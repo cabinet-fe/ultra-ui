@@ -14,13 +14,14 @@
   </div>
 
   <template v-else>
-    {{ items.find((item) => item[valueKey] === model)?.[labelKey] || FORM_EMPTY_CONTENT }}
+    {{ radioGroupSelectedLabel(items, model, valueKey, labelKey) || FORM_EMPTY_CONTENT }}
   </template>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
+import { radioGroupSelectedLabel } from '@veltra/ui-shared/radio-group/selection.ts'
 import { bem, fieldKey, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'

@@ -1,15 +1,12 @@
-import type { FormComponentProps } from '@veltra/utils'
+import type {
+  CheckboxGroupBaseEmits,
+  CheckboxGroupBaseProps
+} from '@veltra/ui-shared/checkbox-group/types.ts'
 
-export interface CheckboxGroupProps extends FormComponentProps {
-  modelValue?: Array<any>
-  items: Array<Record<string, any>>
-  labelKey?: string
-  valueKey?: string
+export interface CheckboxGroupProps extends CheckboxGroupBaseProps {
   block?: boolean
 }
 
-export interface CheckboxGroupEmits {
-  (e: 'update:modelValue', value: Array<any>): void
-}
+export interface CheckboxGroupEmits extends CheckboxGroupBaseEmits {}
 
 export interface CheckboxGroupExposed {}

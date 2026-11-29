@@ -28,6 +28,7 @@
 <script lang="ts" setup>
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
+import { isCheckboxChecked, nextCheckboxChecked } from '@veltra/ui-shared/checkbox/checked.ts'
 import { bem } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
@@ -59,14 +60,14 @@ const className = computed(() => {
     cls.m(size.value),
     bem.is('disabled', disabled.value),
     bem.is('readonly', readonly.value),
-    bem.is('checked', checked.value || props.indeterminate)
+    bem.is('checked', isCheckboxChecked(checked.value, props.indeterminate))
   ]
 })
 
 const handleInput = (e: MouseEvent) => {
-  if (readonly.value) return
-  const target = e.target as HTMLInputElement
-  checked.value = target.checked
-  emit('change', target.checked, e)
+  const next = nextCheckboxChecked(e, readonly.value)
+  if (next === undefined) return
+  checked.value = next
+  emit('change', next, e)
 }
 </script>

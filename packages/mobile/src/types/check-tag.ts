@@ -1,17 +1,12 @@
+import type { CheckTagBaseEmits, CheckTagBaseProps } from '@veltra/ui-shared/check-tag/types.ts'
 import type { DeconstructValue } from '@veltra/utils'
 
-export interface CheckTagProps {
-  modelValue?: boolean
-
-  checked?: boolean
-
+export interface CheckTagProps extends CheckTagBaseProps {
   /** 是否禁用；禁用后点击不切换选中态、不触发任何事件 */
   disabled?: boolean
 }
 
-export interface CheckTagEmits {
-  (e: 'update:modelValue', value: boolean): void
-
+export interface CheckTagEmits extends CheckTagBaseEmits {
   (e: 'change', value: boolean): void
 }
 

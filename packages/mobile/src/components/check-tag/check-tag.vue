@@ -6,6 +6,7 @@
 
 <script lang="ts" setup>
 import './style'
+import { checkTagChecked } from '@veltra/ui-shared/check-tag/checked.ts'
 import { computed } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -22,14 +23,14 @@ const emits = defineEmits<CheckTagEmits>()
 const classList = computed(() => {
   return [
     cls.b,
-    bem.is('checked', props.modelValue ?? props.checked),
+    bem.is('checked', checkTagChecked(props.modelValue, props.checked)),
     bem.is('disabled', props.disabled)
   ]
 })
 
 const handleChange = () => {
   if (props.disabled) return
-  const next = !(props.modelValue ?? props.checked)
+  const next = !checkTagChecked(props.modelValue, props.checked)
   emits('update:modelValue', next)
   emits('change', next)
 }
