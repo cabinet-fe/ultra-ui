@@ -1,22 +1,24 @@
 <template>
   <div class="demo">
     <section>
-      <h3>水平分割线</h3>
-      <p class="poem">春江潮水连海平，海上明月共潮生。</p>
+      <h3>基础用法 · 水平分割线</h3>
+      <p style="margin: 0">春江潮水连海平，海上明月共潮生。</p>
       <UDivider />
-      <p class="poem">滟滟随波千万里，何处春江无月明。</p>
+      <p style="margin: 0">滟滟随波千万里，何处春江无月明。</p>
     </section>
 
     <section>
-      <h3>带文字</h3>
-      <UDivider>默认居中</UDivider>
-      <UDivider align="left">左对齐</UDivider>
-      <UDivider align="right">右对齐</UDivider>
+      <h3>默认插槽文字 + align · 左 / 中 / 右</h3>
+      <div class="stack">
+        <UDivider>默认居中</UDivider>
+        <UDivider align="left">左对齐</UDivider>
+        <UDivider align="right">右对齐</UDivider>
+      </div>
     </section>
 
     <section>
-      <h3>垂直与虚线</h3>
-      <div class="inline-row">
+      <h3>direction="vertical" / dashed · 行内竖线与虚线</h3>
+      <div class="row">
         <span>文本</span>
         <UDivider direction="vertical" />
         <UButton size="small">按钮</UButton>
@@ -30,33 +32,4 @@
 
 <script lang="ts" setup>
 import { UButton, UDivider } from '@veltra/mobile'
-import '@veltra/mobile/components/button/style'
-import '@veltra/mobile/components/divider/style'
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.poem {
-  margin: 0;
-  font-size: 14px;
-  color: var(--u-text-color-main);
-}
-
-.inline-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-</style>

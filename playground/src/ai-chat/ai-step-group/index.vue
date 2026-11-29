@@ -1,144 +1,79 @@
 <template>
-  <div>
-    <CustomCard title="已完成的多步骤过程行（默认折叠）">
-      <UAiStepGroup :steps="settledSteps" :tools="demoTools" />
-    </CustomCard>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · steps 数组（思考步 + 工具步）聚合成一行可展开的过程摘要</h3>
+      <UAiStepGroup :steps="settledSteps" :tools="tools" />
+      <p class="tip">每个步骤都挂所属 message；工具步的 toolCall 决定图标、摘要与状态色。</p>
+    </section>
 
-    <CustomCard title="进行中与待确认自动展开 (live)">
-      <div class="demo-actions">
-        <UButton size="small" plain @click="resetLiveSteps">重置待确认状态</UButton>
-        <span class="demo-hint">包含 awaiting-confirm 工具步时，live 模式自动展开步骤列表</span>
-      </div>
-      <UAiStepGroup
-        :steps="liveSteps"
-        :tools="demoTools"
-        live
-        @respond="handleRespond"
-        @open-panel="(id) => message.info(`打开侧边面板：${id}`)"
-      />
-    </CustomCard>
+    <section>
+      <h3>live · 进行中显示走马灯，遇到待确认自动展开</h3>
+      <UAiStepGroup :steps="liveSteps" :tools="tools" live @respond="respond" />
+      <p class="tip">
+        允许 / 拒绝按钮在展开列表内的卡片头上，收起即不可达，因此 live 下必传 @respond 改状态。
+      </p>
+    </section>
 
-    <CustomCard title="异常与中止终态 (end-status)">
-      <div class="group-stack">
-        <UAiStepGroup :steps="settledSteps" :tools="demoTools" end-status="error" />
-        <UAiStepGroup :steps="settledSteps" :tools="demoTools" end-status="aborted" />
+    <section>
+      <h3>end-status · 段落异常收尾（正常结束不传）</h3>
+      <div class="stack" style="width: 100%">
+        <UAiStepGroup :steps="settledSteps" :tools="tools" end-status="error" />
+        <UAiStepGroup :steps="settledSteps" :tools="tools" end-status="aborted" />
       </div>
-    </CustomCard>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { type AiStepItem, type ChatMessage, type ChatToolMeta, UAiStepGroup } from '@veltra/ai'
-import { UButton, message } from '@veltra/desktop'
-import { Delete, Monitor, Search } from '@veltra/icons/normal'
+import {
+  type AiStepItem,
+  type ChatMessage,
+  type ChatToolCall,
+  type ChatToolMeta,
+  UAiStepGroup
+} from '@veltra/ai'
 import { ref } from 'vue'
 
-import CustomCard from '../../desktop/card/custom-card.vue'
-
-const demoTools: ChatToolMeta[] = [
-  { name: 'searchDocs', label: '检索文档', icon: Search },
-  { name: 'deleteFile', label: '删除文件', icon: Delete },
-  { name: 'openAdmin', label: '打开后台面板', icon: Monitor, renderTo: 'panel' }
+const tools: ChatToolMeta[] = [
+  { name: 'searchDocs', label: '检索文档' },
+  { name: 'deleteFile', label: '删除文件' }
 ]
 
-const settledSource: ChatMessage = {
-  id: 'm-settled',
+const msg: ChatMessage = {
+  id: 'm-1',
   role: 'assistant',
   status: 'done',
-  reasoning: '先检索组件导出边界，再确认面板配置参数。',
+  reasoning: '先检索组件导出边界，再清理过期缓存。',
   content: '已完成检查。'
 }
 
+const call = (id: string, name: string, status: ChatToolCall['status']): ChatToolCall => ({
+  id,
+  name,
+  arguments: '{"path":"/tmp/stale-cache.json"}',
+  status
+})
+
 const settledSteps: AiStepItem[] = [
-  { key: 's-reason', kind: 'reasoning', message: settledSource },
-  {
-    key: 's-tool-1',
-    kind: 'tool',
-    message: settledSource,
-    toolCall: {
-      id: 'call-search',
-      name: 'searchDocs',
-      arguments: '{"query":"UAiStepGroup props"}',
-      status: 'success',
-      result: '{"hits":4}'
-    }
-  },
-  {
-    key: 's-tool-2',
-    kind: 'tool',
-    message: settledSource,
-    toolCall: {
-      id: 'call-panel',
-      name: 'openAdmin',
-      arguments: '{"page":"user-form"}',
-      status: 'success',
-      result: '{"opened":true}'
-    }
-  }
+  { key: 's-reason', kind: 'reasoning', message: msg },
+  { key: 's-search', kind: 'tool', message: msg, toolCall: call('tc-1', 'searchDocs', 'success') }
 ]
 
-const createLiveSteps = (): AiStepItem[] => {
-  const msg: ChatMessage = {
-    id: 'm-live',
-    role: 'assistant',
-    status: 'streaming',
-    reasoning: '准备清理过期缓存文件…',
-    content: ''
+// live 演示：末步待确认，点允许/拒绝后由 respond 改状态
+const liveSteps = ref<AiStepItem[]>([
+  { key: 'l-reason', kind: 'reasoning', message: { ...msg, status: 'streaming', content: '' } },
+  {
+    key: 'l-tool',
+    kind: 'tool',
+    message: { ...msg, status: 'streaming', content: '' },
+    toolCall: call('tc-confirm', 'deleteFile', 'awaiting-confirm')
   }
-  return [
-    { key: 'l-reason', kind: 'reasoning', message: msg },
-    {
-      key: 'l-tool',
-      kind: 'tool',
-      message: msg,
-      toolCall: {
-        id: 'call-confirm',
-        name: 'deleteFile',
-        arguments: '{"path":"/tmp/stale-cache.json"}',
-        status: 'awaiting-confirm'
-      }
-    }
-  ]
-}
+])
 
-const liveSteps = ref<AiStepItem[]>(createLiveSteps())
-
-const handleRespond = (toolCallId: string, approved: boolean) => {
-  liveSteps.value = liveSteps.value.map((step) => {
-    if (step.toolCall?.id !== toolCallId) return step
-    return {
-      ...step,
-      toolCall: {
-        ...step.toolCall,
-        status: approved ? 'success' : 'rejected',
-        result: approved ? '{"deleted":"/tmp/stale-cache.json"}' : undefined
-      }
-    }
-  })
-  message[approved ? 'success' : 'info'](approved ? '已允许执行' : '已拒绝执行')
-}
-
-const resetLiveSteps = () => {
-  liveSteps.value = createLiveSteps()
+const respond = (id: string, approved: boolean) => {
+  for (const step of liveSteps.value) {
+    if (step.toolCall?.id !== id) continue
+    step.toolCall.status = approved ? 'success' : 'rejected'
+  }
 }
 </script>
-
-<style scoped lang="scss">
-.demo-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.demo-hint {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.group-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-</style>

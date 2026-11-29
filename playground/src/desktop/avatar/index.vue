@@ -1,74 +1,48 @@
 <template>
-  <div>
-    <CustomCard title="基础用法（图片、文字回退、形状与尺寸）">
-      <div class="avatar-demo__row">
-        <u-avatar :src="imgSrc" alt="默认头像图">图</u-avatar>
-        <u-avatar src="/not-exists.png">坏</u-avatar>
+  <div class="demo">
+    <section>
+      <h3>src · 图片；未传或加载失败回退默认插槽</h3>
+      <div class="row">
+        <u-avatar :src="img" alt="默认头像">图</u-avatar>
+        <u-avatar src="/not-exists.png">坏图回退</u-avatar>
         <u-avatar>吴</u-avatar>
         <u-avatar>Veltra</u-avatar>
       </div>
+      <p class="tip">图片加载失败（error 事件）后自动展示插槽文字。</p>
+    </section>
 
-      <div class="avatar-demo__row">
-        <u-avatar>圆</u-avatar>
+    <section>
+      <h3>shape / size · circle 为默认形状</h3>
+      <div class="row">
+        <u-avatar shape="circle">圆</u-avatar>
         <u-avatar shape="round">圆角</u-avatar>
         <u-avatar size="small">小</u-avatar>
         <u-avatar size="default">中</u-avatar>
         <u-avatar size="large">大</u-avatar>
       </div>
+    </section>
 
-      <p class="avatar-demo__tip">
-        未传 src 或图片加载失败时自动回退展示插槽文字；shape 支持 circle（默认）与 round。
-      </p>
-    </CustomCard>
-
-    <CustomCard title="头像组（重叠展示与 max 溢出）">
-      <div class="avatar-demo__row">
+    <section>
+      <h3>UAvatarGroup · max 超出部分收起为 +N</h3>
+      <div class="row">
         <u-avatar-group>
-          <u-avatar>吴</u-avatar>
-          <u-avatar>李</u-avatar>
-          <u-avatar>张</u-avatar>
-          <u-avatar>王</u-avatar>
-          <u-avatar>赵</u-avatar>
+          <u-avatar v-for="name of names" :key="name">{{ name }}</u-avatar>
         </u-avatar-group>
-      </div>
-
-      <div class="avatar-demo__row">
         <u-avatar-group :max="3">
-          <u-avatar>吴</u-avatar>
-          <u-avatar>李</u-avatar>
-          <u-avatar>张</u-avatar>
-          <u-avatar>王</u-avatar>
-          <u-avatar>赵</u-avatar>
-          <u-avatar>钱</u-avatar>
+          <u-avatar v-for="name of names" :key="name">{{ name }}</u-avatar>
         </u-avatar-group>
       </div>
-
-      <p class="avatar-demo__tip">设置 max 后超出部分收起为 +N。</p>
-    </CustomCard>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
 import { UAvatar, UAvatarGroup } from '@veltra/desktop'
 
-import CustomCard from '../card/custom-card.vue'
-
-// 内联 SVG 头像图，避免演示页依赖外部图片地址
-const imgSrc = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#409eff"/><circle cx="32" cy="24" r="10" fill="#fff"/><path d="M12 58c2-12 10-17 20-17s18 5 20 17z" fill="#fff"/></svg>'
+// 内联 SVG，避免演示页依赖外部图片
+const img = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="royalblue"/><circle cx="32" cy="24" r="10" fill="white"/><path d="M12 58c2-12 10-17 20-17s18 5 20 17z" fill="white"/></svg>'
 )}`
+
+const names = ['吴', '李', '张', '王', '赵']
 </script>
-
-<style scoped>
-.avatar-demo__row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.avatar-demo__tip {
-  margin: 8px 0 0;
-  font-size: 13px;
-}
-</style>

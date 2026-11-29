@@ -28,7 +28,7 @@ keywords:
 
 # UButton 按钮（@veltra/mobile 移动端）
 
-`@veltra/mobile` 导出按钮组件 `UButton`（`packages/mobile/src/index.ts` 具名导出）。渲染原生 `<button type="button">`，`type` 指定五种语义色，`size` 指定三档尺寸，`plain` / `text` / `circle` 切换形态，`loading` / `disabled` 控制状态，`icon` 传图标组件。与桌面端的差异：移动端任何尺寸的可点击热区不小于 44×44，按压反馈用 `:active` 而非 `:hover`，且不导出 `UButtonGroup`。
+`@veltra/mobile` 导出按钮组件 `UButton`（`packages/mobile/src/index.ts` 具名导出）。渲染原生 `<button type="button">`，`type` 指定五种语义色，`size` 指定三档尺寸，`plain` / `text` / `circle` 切换形态，`loading` / `disabled` 控制状态，`icon` 传图标组件。与桌面端的差异：移动端任何尺寸的可点击热区不小于 44×44，按压反馈用 `:active` 而非 `:hover`。
 
 ## 快速上手
 
@@ -159,9 +159,9 @@ import { UButton } from '@veltra/mobile'
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import { UButton } from '@veltra/mobile'
 import { Edit, Refresh, Search } from '@veltra/icons/normal'
+import { UButton } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const saving = ref(false)
 
@@ -213,7 +213,7 @@ function onAction() {
 >
 > - 移动端任何尺寸的可点击热区不小于 44×44：样式计算 `min-height: max(--um-control-height-<size>, --um-touch-target)`（档位高度 32/40/48，热区下限 44），`circle` 同时保证 `min-width` 不小于 44px；桌面端高度直接跟随档位 token（light 预设 24/32/40px），没有 44px 下限。
 > - 移动端按压反馈是 `:active`（背景色加深一档），没有 `:hover` 悬停态；桌面端主反馈是 `:hover` 变深、`:active` 去阴影。移动端同时用 `-webkit-tap-highlight-color: transparent` 关掉了系统点按高亮。
-> - 移动端包不导出 `UButtonGroup`（桌面端导出）；按钮组场景直接用 `USpace` 排列，或循环渲染 `UButton`。
+> - 移动端按钮组场景直接用 `USpace` 排列，或循环渲染 `UButton`（桌面端使用 `UToolbar` 作为胶囊工具栏）。
 > - 本库原生按钮的 `type` 固定为 `"button"`，没有 `native-type` 属性；需要表单提交时自行监听 click 调用提交逻辑。
 > - 组件不注入默认 `aria-label`：可访问名来自默认插槽文本或你传入的 `aria-label`（透传到根元素）。只有图标的按钮（`circle` + `icon`、无文字）必须自行传 `aria-label`。
 > - 本库图标是 prop（`icon` 传组件），不是 `<template #icon>` 插槽；默认插槽只承载文字内容。

@@ -1,0 +1,64 @@
+/**
+ * 演示页统一样板。所有示例页只写结构 + 数据，不再写各自的样式：
+ *   <div class="demo">
+ *     <section><h3>用法标题</h3> 示例 </section>
+ *   </div>
+ * 布局工具类（都在 .demo 内生效）：row 横排、stack 竖排、grid 自适应网格、tip 说明文字。
+ */
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 960px;
+  padding: 4px;
+
+  > section {
+    padding: 16px;
+    border: 1px solid var(--u-border-color);
+    border-radius: var(--u-radius-large);
+    background: var(--u-bg-color-middle);
+    box-shadow: var(--u-shadow-sm);
+    font-size: var(--u-font-size-main-default);
+    color: var(--u-text-color-main);
+
+    > h3 {
+      margin: 0 0 12px;
+      font-size: var(--u-font-size-title-default);
+      font-weight: 600;
+      color: var(--u-text-color-title);
+    }
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .tip {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--u-text-color-second);
+  }
+
+  /* 行内状态回显（值、计数、当前选中项），与整行说明的 .tip 区分 */
+  .hint {
+    font-size: 12px;
+    color: var(--u-text-color-second);
+  }
+}

@@ -1,75 +1,46 @@
 <template>
-  <div class="box">
-    <CustomCard title="基础单选框">
-      <div class="demo-row">
-        <u-radio
-          v-for="{ label, value } of items"
-          :key="value"
-          v-model="radio1"
-          :value="value"
-          :disabled="value === '3'"
-        >
-          {{ label }}
+  <div class="demo">
+    <section>
+      <h3>u-radio · 多个单选项共享一个 v-model</h3>
+      <div class="row">
+        <u-radio v-for="item of plans" :key="item.value" v-model="single" :value="item.value">
+          {{ item.label }}
         </u-radio>
       </div>
-    </CustomCard>
+      <p class="tip">当前值：{{ single }}</p>
+    </section>
 
-    <CustomCard title="单选框组（默认样式）">
-      <div class="demo-section">
-        <div class="demo-desc">基础横向</div>
-        <u-radio-group :items="items" v-model="radio1" />
-      </div>
+    <section>
+      <h3>u-radio-group · items 数据驱动，一项一个 u-radio</h3>
+      <u-radio-group v-model="grouped" :items="plans" />
+    </section>
 
-      <div class="demo-section">
-        <div class="demo-desc">某项禁用</div>
+    <section>
+      <h3>disabled / disabledItem / block</h3>
+      <div class="stack">
         <u-radio-group
-          :items="items"
-          v-model="radio1"
-          :disabled-item="(item) => item.value === '1'"
+          v-model="grouped"
+          :items="plans"
+          :disabled-item="(i) => i.value === 'free'"
         />
+        <u-radio-group v-model="grouped" :items="plans" block />
+        <u-radio-group v-model="grouped" :items="plans" disabled />
       </div>
-
-      <div class="demo-section">
-        <div class="demo-desc">纵向排布 (block)</div>
-        <u-radio-group :items="items" v-model="radio1" block />
-      </div>
-    </CustomCard>
+      <p class="tip">block 用于纵向排列；disabled 整组禁用，disabledItem 精确到单项。</p>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
 import { URadio, URadioGroup } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
-
-const radio1 = shallowRef('1')
-
-const items = [
-  { label: '选项一', value: '1' },
-  { label: '选项二', value: '2' },
-  { label: '选项三', value: '3' }
+const plans = [
+  { label: '免费版', value: 'free' },
+  { label: '专业版', value: 'pro' },
+  { label: '企业版', value: 'enterprise' }
 ]
+
+const single = shallowRef('pro')
+const grouped = shallowRef('pro')
 </script>
-
-<style scoped lang="scss">
-.demo-section {
-  & + & {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px dashed var(--u-border-color);
-  }
-}
-
-.demo-desc {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-  margin-bottom: 10px;
-}
-
-.demo-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-</style>

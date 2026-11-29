@@ -1,139 +1,84 @@
 <template>
-  <div>
-    <CustomCard title="用户与助手消息气泡">
-      <div class="bubble-stack">
-        <UAiBubble :message="userMessage" @preview-image="openPreview" />
-        <UAiBubble
-          :message="assistantMessage"
-          is-last
-          :duration="3200"
-          @copy="() => message.success('已触发 copy 事件')"
-          @regenerate="() => message.info('已触发 regenerate 事件')"
-        />
+  <div class="demo">
+    <section>
+      <h3>基础用法 · user 气泡展示附件，assistant 气泡渲染 markdown 与操作区</h3>
+      <div class="stack" style="width: 100%">
+        <UAiBubble :message="userMessage" />
+        <UAiBubble :message="assistantMessage" is-last :duration="3200" />
       </div>
-    </CustomCard>
+      <p class="tip">
+        操作区（用时 / 复制 / 重新生成）只在 is-last 且 status 为 done、error、aborted 时出现。
+      </p>
+    </section>
 
-    <CustomCard title="流式输出与终态状态">
-      <div class="demo-actions">
-        <UButton size="small" type="primary" plain @click="startStreaming">模拟流式打字</UButton>
-      </div>
-      <div class="bubble-stack">
+    <section>
+      <h3>#actions · 替换默认操作区</h3>
+      <UAiBubble :message="assistantMessage" is-last>
+        <template #actions="{ copied, copy }">
+          <UButton size="small" plain @click="copy">{{ copied ? '已复制' : '复制全文' }}</UButton>
+        </template>
+      </UAiBubble>
+    </section>
+
+    <section>
+      <h3>status · 流式 / 出错 / 中途停止</h3>
+      <div class="stack" style="width: 100%">
         <UAiBubble :message="streamingMessage" is-last />
         <UAiBubble :message="errorMessage" :show-actions="false" />
         <UAiBubble :message="abortedMessage" :show-actions="false" />
       </div>
-    </CustomCard>
-
-    <CustomCard title="自定义操作区插槽 (#actions)">
-      <UAiBubble :message="assistantMessage" is-last>
-        <template #actions="{ copied, copy }">
-          <UButton size="small" plain @click="copy">{{ copied ? '已复制' : '复制全文' }}</UButton>
-          <UButton size="small" text @click="() => message.info('已点赞该回答')">点赞</UButton>
-        </template>
-      </UAiBubble>
-    </CustomCard>
-
-    <UImagePreviewer
-      v-model:open="previewOpen"
-      :src="previewTarget?.src"
-      :alt="previewTarget?.alt"
-    />
+      <p class="tip">
+        流式只需把 status 置为 streaming 并持续改写 message.content，增量渲染节流由组件负责； error
+        / aborted 会在正文下方给出状态文案。
+      </p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { type ChatMessage, UAiBubble } from '@veltra/ai'
-import { UButton, UImagePreviewer, message } from '@veltra/desktop'
-import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { UButton } from '@veltra/desktop'
 
-import CustomCard from '../../desktop/card/custom-card.vue'
 import { createSampleAttachments } from '../demo-attachments'
 
 const userMessage: ChatMessage = {
   id: 'u-1',
   role: 'user',
-  content: '请结合这两张架构草图与接口契约，梳理消息气泡的渲染要点。',
-  attachments: createSampleAttachments().slice(0, 3)
+  content: '这两张草图里的分层怎么拆？',
+  attachments: createSampleAttachments().slice(0, 2)
 }
 
 const assistantMessage: ChatMessage = {
   id: 'a-1',
   role: 'assistant',
   status: 'done',
-  content:
-    '### 消息气泡渲染要点\n\n- **用户气泡**：自动组合 `UAiAttachments` 展示图片与文档附件。\n- **助手气泡**：通过 `MarkdownRender` 增量渲染正文，并内置复制、重新生成与耗时统计。\n\n```ts\n<UAiBubble :message="msg" :duration="3200" is-last />\n```'
+  content: [
+    '按三层拆：',
+    '',
+    '- **接入层**：只做协议转换',
+    '- **领域层**：承载用例',
+    '- **基础设施层**：实现外部依赖'
+  ].join('\n')
 }
 
-const streamChunks = [
-  '正在按段落流式输出：',
-  '\n1. `UAiBubble` 支持独立接收单条 `ChatMessage`。',
-  '\n2. 流式态通过 `useStreamThrottle` 降低重排频率。',
-  '\n3. 落定为 `done` 后自动显示底部操作栏。'
-]
-
-const streamingMessage = ref<ChatMessage>({
+const streamingMessage: ChatMessage = {
   id: 'a-stream',
   role: 'assistant',
-  status: 'done',
-  content: streamChunks.join('')
-})
-
-let streamTimer: ReturnType<typeof setInterval> | undefined
-
-const startStreaming = () => {
-  clearInterval(streamTimer)
-  let index = 0
-  streamingMessage.value = { id: 'a-stream', role: 'assistant', status: 'streaming', content: '' }
-  streamTimer = setInterval(() => {
-    if (index >= streamChunks.length) {
-      clearInterval(streamTimer)
-      streamingMessage.value = { ...streamingMessage.value, status: 'done' }
-      return
-    }
-    streamingMessage.value = {
-      ...streamingMessage.value,
-      content: streamingMessage.value.content + streamChunks[index]!
-    }
-    index += 1
-  }, 350)
+  status: 'streaming',
+  content: '正在按段落流式输出，'
 }
 
 const errorMessage: ChatMessage = {
-  id: 'a-err',
+  id: 'a-error',
   role: 'assistant',
   status: 'error',
-  content: '部分输出内容已保留。'
+  content: '已生成的内容会保留。'
 }
 
 const abortedMessage: ChatMessage = {
-  id: 'a-abort',
+  id: 'a-aborted',
   role: 'assistant',
   status: 'aborted',
-  content: '回答已在生成中途停止。'
+  content: '回答在生成中途被停止。'
 }
-
-const previewOpen = ref(false)
-const previewTarget = shallowRef<{ src: string; alt?: string } | null>(null)
-
-const openPreview = (src: string, alt?: string) => {
-  if (!src) return
-  previewTarget.value = { src, alt }
-  previewOpen.value = true
-}
-
-onBeforeUnmount(() => {
-  clearInterval(streamTimer)
-})
 </script>
-
-<style scoped lang="scss">
-.bubble-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.demo-actions {
-  margin-bottom: 12px;
-}
-</style>

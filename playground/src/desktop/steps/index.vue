@@ -1,15 +1,15 @@
 <template>
   <div class="demo">
     <section>
-      <h3>横向</h3>
+      <h3>基础用法 · v-model:current 控制当前步，已完成步显示对勾</h3>
       <u-steps v-model:current="current" :items="items" />
-      <div class="actions">
-        <u-button size="small" :disabled="current === 0" @click="current--">上一步</u-button>
+      <div class="row" style="margin-top: 12px">
+        <u-button size="small" :disabled="current === 0" @click="step(-1)">上一步</u-button>
         <u-button
           size="small"
           type="primary"
           :disabled="current === items.length - 1"
-          @click="current++"
+          @click="step(1)"
         >
           下一步
         </u-button>
@@ -17,38 +17,33 @@
     </section>
 
     <section>
-      <h3>横向居中</h3>
-      <u-steps v-model:current="current" :items="items" align-center />
+      <h3>align-center · 圆点与文案在步骤格内居中</h3>
+      <u-steps v-model:current="current" align-center :items="items" />
     </section>
 
     <section>
-      <h3>纵向</h3>
-      <u-steps v-model:current="current" class="vertical" direction="vertical" :items="items">
+      <h3>direction="vertical" · #content 自定义文案，desc 等业务字段自行渲染</h3>
+      <u-steps
+        v-model:current="current"
+        direction="vertical"
+        :items="items"
+        style="max-width: 420px"
+      >
         <template #content="{ item }">
-          <span class="title">{{ item.label }}</span>
-          <span class="desc">{{ item.desc }}</span>
+          <b>{{ item.label }}</b>
+          <div style="color: var(--u-text-color-second); font-size: 12px">{{ item.desc }}</div>
         </template>
       </u-steps>
-    </section>
-
-    <section>
-      <h3>颜色</h3>
-      <u-steps
-        :items="items"
-        :current="1"
-        align-center
-        current-step-type="warning"
-        finished-step-type="primary"
-      />
     </section>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
 import { UButton, USteps } from '@veltra/desktop'
-import { ref } from 'vue'
+import { shallowRef } from 'vue'
 
-const current = ref(1)
+// 不传 current 时所有步骤都会按「已完成」渲染，这里从第 2 步开始演示
+const current = shallowRef(1)
 
 const items = [
   { label: '填写资料', desc: '姓名、手机号与基础信息' },
@@ -56,40 +51,8 @@ const items = [
   { label: '确认提交', desc: '核对信息后进入审核' },
   { label: '完成', desc: '流程结束，等待结果' }
 ]
+
+function step(delta: number) {
+  current.value = Math.min(Math.max(current.value + delta, 0), items.length - 1)
+}
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-
-  h3 {
-    margin: 0 0 12px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.vertical {
-  max-width: 420px;
-}
-
-.title,
-.desc {
-  display: block;
-}
-
-.desc {
-  margin-top: 2px;
-  font-weight: 400;
-  color: var(--u-text-color-second);
-}
-</style>

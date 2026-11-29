@@ -1,123 +1,50 @@
 <template>
-  <div class="box">
-    <CustomCard title="基础胶囊">
-      <div class="demo-row">
-        <u-chip
-          v-for="{ label, value } of items"
-          :key="value"
-          v-model="single"
-          name="chip-demo"
-          :value="value"
-          :disabled="value === '3'"
-        >
-          {{ label }}
-        </u-chip>
+  <div class="demo">
+    <section>
+      <h3>UChip · v-model 单值，同组共享 name 才能方向键切换</h3>
+      <div class="row">
+        <u-chip v-model="single" name="demo" value="a">选项一</u-chip>
+        <u-chip v-model="single" name="demo" value="b">选项二</u-chip>
+        <u-chip v-model="single" name="demo" value="c" disabled>禁用项</u-chip>
       </div>
-      <div class="demo-value">当前值：{{ single }}</div>
-    </CustomCard>
+      <p class="tip">手写 UChip 时 name 必须相同，否则方向键不能组内移动。当前：{{ single }}</p>
+    </section>
 
-    <CustomCard title="胶囊单选组">
-      <u-chip-group :items="items" v-model="grouped" />
-      <div class="demo-value">当前值：{{ grouped }}</div>
-    </CustomCard>
+    <section>
+      <h3>UChipGroup · items + v-model，name / 键盘 / 溢出全自动</h3>
+      <u-chip-group v-model="grouped" :items="items" :disabled-item="(i) => i.value === 'b'" />
+      <u-chip-group v-model="grouped" :items="items" size="small" />
+      <p class="tip">disabled-item 返回 true 的项不可选；size 整组统一。</p>
+    </section>
 
-    <CustomCard title="不同尺寸 (small / default / large)">
-      <div class="demo-section">
-        <div class="demo-desc">胶囊</div>
-        <div class="demo-col">
-          <div class="demo-row">
-            <u-chip
-              v-for="{ label, value } of items"
-              :key="value"
-              v-model="sized"
-              name="chip-size-small"
-              size="small"
-              :value="value"
-            >
-              {{ label }}
-            </u-chip>
-          </div>
-          <div class="demo-row">
-            <u-chip
-              v-for="{ label, value } of items"
-              :key="value"
-              v-model="sized"
-              name="chip-size-default"
-              size="default"
-              :value="value"
-            >
-              {{ label }}
-            </u-chip>
-          </div>
-          <div class="demo-row">
-            <u-chip
-              v-for="{ label, value } of items"
-              :key="value"
-              v-model="sized"
-              name="chip-size-large"
-              size="large"
-              :value="value"
-            >
-              {{ label }}
-            </u-chip>
-          </div>
-        </div>
+    <section>
+      <h3>readonly / disabled · readonly 渲染纯文本，disabled 整组不可选</h3>
+      <u-chip-group v-model="grouped" :items="items" readonly />
+      <u-chip-group v-model="grouped" :items="items" disabled />
+    </section>
+
+    <section>
+      <h3>窄容器溢出 · 被截断项点击先滚入可视区</h3>
+      <div style="width: 220px; border: 1px dashed var(--u-border-color); border-radius: 8px">
+        <u-chip-group v-model="overflow" :items="many" />
       </div>
-
-      <div class="demo-section">
-        <div class="demo-desc">胶囊单选组</div>
-        <div class="demo-col">
-          <u-chip-group :items="items" v-model="sized" size="small" />
-          <u-chip-group :items="items" v-model="sized" size="default" />
-          <u-chip-group :items="items" v-model="sized" size="large" />
-        </div>
-      </div>
-    </CustomCard>
-
-    <CustomCard title="某项禁用">
-      <u-chip-group
-        :items="items"
-        v-model="grouped"
-        :disabled-item="(item) => item.value === '2'"
-      />
-    </CustomCard>
-
-    <CustomCard title="窄容器溢出">
-      <div class="demo-desc">
-        容器宽 220px。不按 Shift
-        滚轮即可横滚，按住拖动也可；点被截断或贴边的纸片会先滚进可视区再选中；方向键在组内移动并露出焦点项。
-      </div>
-      <div class="overflow-box">
-        <u-chip-group :items="many" v-model="overflow" />
-      </div>
-      <div class="demo-value">当前值：{{ overflow }}</div>
-    </CustomCard>
-
-    <CustomCard title="整组禁用">
-      <u-chip-group :items="items" v-model="grouped" disabled />
-    </CustomCard>
-
-    <CustomCard title="只读">
-      <u-chip-group :items="items" v-model="grouped" readonly />
-    </CustomCard>
+      <p class="tip">容器宽度不足时自动出现边缘渐隐，滚动与吸附由组件处理。</p>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
 import { UChip, UChipGroup } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
-
-const single = shallowRef('1')
-const grouped = shallowRef('1')
-const sized = shallowRef('1')
+const single = shallowRef('a')
+const grouped = shallowRef('a')
 const overflow = shallowRef('north')
 
 const items = [
-  { label: '选项一', value: '1' },
-  { label: '选项二', value: '2' },
-  { label: '选项三', value: '3' }
+  { label: '选项一', value: 'a' },
+  { label: '选项二', value: 'b' },
+  { label: '选项三', value: 'c' }
 ]
 
 const many = [
@@ -126,51 +53,6 @@ const many = [
   { label: '华东 · 上海', value: 'east' },
   { label: '华中 · 武汉', value: 'central' },
   { label: '华南 · 广州', value: 'south' },
-  { label: '西南 · 成都', value: 'southwest' },
-  { label: '西北 · 西安', value: 'northwest' },
-  { label: '港澳 · 香港', value: 'hk' }
+  { label: '西南 · 成都', value: 'southwest' }
 ]
 </script>
-
-<style scoped lang="scss">
-.demo-desc {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-  margin-bottom: 10px;
-}
-
-.demo-section {
-  & + & {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px dashed var(--u-border-color);
-  }
-}
-
-.demo-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.demo-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.demo-value {
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.overflow-box {
-  width: 220px;
-  max-width: 100%;
-  border: 1px dashed var(--u-border-color);
-  border-radius: 8px;
-  padding: 8px 0;
-}
-</style>

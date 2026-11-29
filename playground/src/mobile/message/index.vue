@@ -1,107 +1,59 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础用法</h3>
+      <h3>基础用法 · message 为函数式调用，默认 3s 自动关闭</h3>
       <div class="row">
-        <UButton type="primary" @click="show('基础轻提示')">默认 3 秒</UButton>
+        <UButton type="primary" @click="message('已保存')">默认提示</UButton>
         <UButton @click="message.closeAll()">关闭全部</UButton>
       </div>
     </section>
 
     <section>
-      <h3>类型快捷方法</h3>
+      <h3>类型快捷方法 · success / warn / info / error</h3>
       <div class="row">
         <UButton
-          v-for="item of types"
-          :key="item.value"
+          v-for="type of types"
+          :key="type"
           size="small"
-          @click="message[item.value](`${item.label}消息`)"
+          @click="message[type](labels[type])"
         >
-          {{ item.value }}
+          {{ type }}
         </UButton>
       </div>
     </section>
 
     <section>
-      <h3>时长与关闭</h3>
+      <h3>常用配置 · duration / closable，或拿实例手动关闭</h3>
       <div class="row">
-        <UButton size="small" @click="show('常驻提示，点击右侧关闭', 0)">duration 0</UButton>
-        <UButton size="small" @click="show('可手动关闭', 3000, true)">closable</UButton>
-        <UButton size="small" @click="showLong">长文本</UButton>
+        <UButton
+          size="small"
+          @click="message({ message: '常驻提示', duration: 0, closable: true })"
+        >
+          duration 0
+        </UButton>
+        <UButton size="small" @click="sticky">手动 close()</UButton>
       </div>
-    </section>
-
-    <section>
-      <h3>回调</h3>
-      <div class="row">
-        <UButton size="small" @click="showWithCallbacks">onClose / onClosed</UButton>
-        <span class="hint">closed 触发 {{ closedCount }} 次</span>
-      </div>
+      <p class="tip">
+        duration: 0 常驻并自动带关闭按钮；也可保存实例手动 close()，onClosed 在退场动画结束后触发。
+      </p>
     </section>
   </div>
 </template>
 
 <script lang="ts" setup>
+import type { MessageType } from '@veltra/mobile'
 import { message, UButton } from '@veltra/mobile'
-import { shallowRef } from 'vue'
-import '@veltra/mobile/components/button/style'
-import '@veltra/mobile/components/message/style'
 
-const types = [
-  { value: 'success', label: '成功' },
-  { value: 'warn', label: '警告' },
-  { value: 'info', label: '信息' },
-  { value: 'error', label: '错误' },
-  { value: 'default', label: '默认' }
-] as const
-
-function show(text: string, duration = 3000, closable = false) {
-  message({ message: text, duration, closable })
+const types: MessageType[] = ['success', 'warn', 'info', 'error']
+const labels: Record<string, string> = {
+  success: '保存成功',
+  warn: '库存不足',
+  info: '已同步',
+  error: '网络异常'
 }
 
-function showLong() {
-  message.info('顶部长文本轻提示：内容在移动端视口内自动换行且不溢出屏幕')
-}
-
-const closedCount = shallowRef(0)
-
-function showWithCallbacks() {
-  message({
-    message: '带回调的消息',
-    onClose() {
-      console.log('开始关闭')
-    },
-    onClosed() {
-      closedCount.value++
-      console.log('关闭完毕')
-    }
-  })
+function sticky() {
+  const instance = message({ message: '2s 后手动关闭', duration: 0 })
+  setTimeout(() => instance.close(), 2000)
 }
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.hint {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-</style>

@@ -1,53 +1,46 @@
 <template>
-  <div>
-    <CustomCard title="基本使用">
-      <u-radio-group v-model="type" :items="items">选择类型</u-radio-group>
-      <u-radio-group v-model="dataType" :items="dataTypeItems">数据类型 (dataType)</u-radio-group>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · v-model 是 [开始, 结束] 字符串数组</h3>
+      <div class="row">
+        <u-date-range-picker v-model="range" style="width: 320px" />
+        <span class="hint">值：{{ range?.join(' ~ ') }}</span>
+      </div>
+    </section>
+
+    <section>
+      <h3>placeholder 分别配置两端的占位文案</h3>
       <u-date-range-picker
-        v-model="value"
-        :type="type"
-        :data-type="dataType"
-        style="width: 260px"
-        :disabled-date="disabledDate"
-        @change="handleChange"
+        v-model="empty"
+        :placeholder="['入住日期', '离店日期']"
+        style="width: 320px"
       />
-      <div>modelValue: {{ value }}</div>
-      <div>change event: {{ changeVal }}</div>
-    </CustomCard>
+    </section>
+
+    <section>
+      <h3>type="month" · 按月选区间</h3>
+      <u-date-range-picker v-model="months" type="month" style="width: 260px" />
+    </section>
+
+    <section>
+      <h3>disabled-date · 按天禁选（此处禁周末）</h3>
+      <u-date-range-picker v-model="closed" :disabled-date="isWeekend" style="width: 320px" />
+      <p class="tip">清空后 v-model 是 undefined，不是 ['', '']，做判空别只判断数组长度。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { date } from '@cat-kit/core'
-import { UDateRangePicker, URadioGroup } from '@veltra/desktop'
+import { UDateRangePicker } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
+const range = shallowRef<[string, string] | undefined>(['2026-06-01', '2026-06-07'])
+const empty = shallowRef<[string, string] | undefined>()
+const months = shallowRef<[string, string] | undefined>(['2026-01', '2026-06'])
+const closed = shallowRef<[string, string] | undefined>(['2026-06-01', '2026-06-07'])
 
-const value = shallowRef<any>(['2025-03-01', date().format()])
-const changeVal = shallowRef<string>('')
-
-function handleChange(val?: [Date, Date]) {
-  changeVal.value = val ? `[${val[0].toISOString()}, ${val[1].toISOString()}]` : 'undefined'
+/** 周末不可选（weekDay：0 = 周日，6 = 周六） */
+function isWeekend(d: { weekDay: number }) {
+  return d.weekDay === 0 || d.weekDay === 6
 }
-
-function disabledDate(d: any) {
-  return d.timestamp <= Date.now()
-}
-
-const type = shallowRef<'date' | 'month' | 'year'>('date')
-
-const items = shallowRef([
-  { label: '日期', value: 'date' },
-  { label: '月份', value: 'month' },
-  { label: '年份', value: 'year' }
-])
-
-const dataType = shallowRef<'string' | 'date' | 'timestamp'>('string')
-
-const dataTypeItems = shallowRef([
-  { label: '字符串 (string)', value: 'string' },
-  { label: '日期对象 (date)', value: 'date' },
-  { label: '时间戳 (timestamp)', value: 'timestamp' }
-])
 </script>

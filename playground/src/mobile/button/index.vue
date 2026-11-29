@@ -1,65 +1,46 @@
 <template>
   <div class="demo">
     <section>
-      <h3>类型</h3>
+      <h3>type · 语义色（不传 type 为默认灰底）</h3>
       <div class="row">
         <UButton>默认</UButton>
-        <UButton v-for="button of typedButtons" :key="button.type" :type="button.type">
-          {{ button.text }}
-        </UButton>
+        <UButton type="primary">主要</UButton>
+        <UButton type="success">成功</UButton>
+        <UButton type="warning">警告</UButton>
+        <UButton type="danger">危险</UButton>
+        <UButton type="info">信息</UButton>
       </div>
     </section>
 
     <section>
-      <h3>尺寸</h3>
+      <h3>size / plain / text · 尺寸与形态</h3>
       <div class="row">
-        <UButton type="primary" size="large">大按钮</UButton>
-        <UButton type="primary">中按钮</UButton>
-        <UButton type="primary" size="small">小按钮</UButton>
+        <UButton type="primary" size="small">小</UButton>
+        <UButton type="primary">中</UButton>
+        <UButton type="primary" size="large">大</UButton>
+        <UButton type="primary" plain>朴素</UButton>
+        <UButton type="primary" text>文本</UButton>
       </div>
     </section>
 
     <section>
-      <h3>朴素模式</h3>
-      <div class="row">
-        <UButton v-for="button of typedButtons" :key="button.type" :type="button.type" plain>
-          {{ button.text }}
-        </UButton>
-      </div>
-    </section>
-
-    <section>
-      <h3>文本按钮</h3>
-      <div class="row">
-        <UButton v-for="button of typedButtons" :key="button.type" :type="button.type" text>
-          {{ button.text }}
-        </UButton>
-      </div>
-    </section>
-
-    <section>
-      <h3>图标</h3>
+      <h3>icon / circle · 图标按钮需自带 aria-label</h3>
       <div class="row">
         <UButton type="primary" :icon="Edit">编辑</UButton>
         <UButton type="primary" :icon="ArrowRight" icon-position="right">下一步</UButton>
         <UButton type="primary" circle :icon="Search" aria-label="搜索" />
       </div>
+      <p class="tip">组件不注入默认可访问名，仅图标按钮必须显式传 aria-label。</p>
     </section>
 
     <section>
-      <h3>加载与禁用</h3>
+      <h3>loading / disabled · 均不派发 click</h3>
       <div class="row">
-        <UButton loading type="primary">加载中</UButton>
-        <UButton :loading-icon="Refresh" loading type="success">自定义加载图标</UButton>
-        <UButton disabled type="warning">禁用</UButton>
+        <UButton type="primary" :loading="saving" @click="save">保存</UButton>
+        <UButton type="primary" loading :loading-icon="Refresh">自定义加载图标</UButton>
+        <UButton type="warning" disabled>禁用</UButton>
       </div>
-    </section>
-
-    <section>
-      <h3>点击</h3>
-      <div class="row">
-        <UButton type="primary" @click="count++">点击了 {{ count }} 次</UButton>
-      </div>
+      <p class="tip">点击「保存」进入 1.2s 加载态，期间 click 被组件吞掉。</p>
     </section>
   </div>
 </template>
@@ -68,37 +49,11 @@
 import { ArrowRight, Edit, Refresh, Search } from '@veltra/icons/normal'
 import { UButton } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/button/style'
 
-const typedButtons = [
-  { type: 'primary', text: '主题' },
-  { type: 'success', text: '成功' },
-  { type: 'warning', text: '警告' },
-  { type: 'danger', text: '危险' },
-  { type: 'info', text: '信息' }
-] as const
+const saving = shallowRef(false)
 
-const count = shallowRef(0)
+function save() {
+  saving.value = true
+  setTimeout(() => (saving.value = false), 1200)
+}
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-</style>

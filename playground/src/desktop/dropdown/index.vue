@@ -1,87 +1,63 @@
 <template>
-  <div>
-    <div style="height: 80vh">
-      <u-radio-group :items="items" v-model="trigger" />
-
-      <CustomCard title="虚拟触发">
-        <div>
-          <u-button
-            @mouseenter="dropdownRef?.open({ trigger: spanRef })"
-            @mouseleave="dropdownRef?.close()"
-          >
-            浮动触发离开关闭
-          </u-button>
-        </div>
-
-        <br />
-
-        <div>
-          <u-button @click="handleClickTrigger" style="margin-right: 10px"> 点击触发 </u-button>
-        </div>
-
-        <br />
-
-        <div>
-          <span ref="spanRef">触发位置</span>
-        </div>
-
-        <u-dropdown class="bb" width="200px" ref="dropdownRef" :trigger="trigger">
+  <div class="demo">
+    <section>
+      <h3>基础用法 · trigger 插槽是触发元素，content 插槽是浮层内容</h3>
+      <div class="row">
+        <u-dropdown width="160px">
+          <template #trigger>
+            <u-button>hover 悬停</u-button>
+          </template>
           <template #content>
-            <ul>
-              <li>第一层hover第一层hover第一层hover第一层hover第一层hover</li>
-              <li>第二层hover</li>
-              <li>第三层hover</li>
-              <li>第四层hover</li>
-              <li>第五层hover</li>
-              <li>第六层hover</li>
+            <ul style="margin: 0; padding: 8px 12px">
+              <li>个人信息</li>
+              <li>账号设置</li>
+              <li>退出登录</li>
             </ul>
           </template>
         </u-dropdown>
-      </CustomCard>
-    </div>
+      </div>
+      <p class="tip">
+        trigger 默认 hover；浮层 Teleport 到 popper 容器，不会被父级 overflow 裁剪。
+      </p>
+    </section>
 
-    <div style="display: flex; justify-content: right">
-      <u-dropdown :trigger="trigger" class="bb" width="200px">
+    <section>
+      <h3>trigger="click" · 点击切换，点外部关闭</h3>
+      <u-dropdown trigger="click" width="160px">
         <template #trigger>
-          <u-button>dropdown-hover</u-button>
+          <u-button>点击展开</u-button>
         </template>
-
         <template #content>
-          <ul>
-            <li>第一层hover第一层hover第一层hover第一层hover第一层hover</li>
-            <li>第二层hover</li>
-            <li>第三层hover</li>
-            <li>第四层hover</li>
-            <li>第五层hover</li>
-            <li>第六层hover</li>
+          <ul style="margin: 0; padding: 8px 12px">
+            <li>复制</li>
+            <li>重命名</li>
           </ul>
         </template>
       </u-dropdown>
-    </div>
+    </section>
 
-    <div style="height: 80vh"></div>
+    <section>
+      <h3>虚拟触发 · trigger="custom" + ref.open({ trigger }) 指定锚点</h3>
+      <div class="row">
+        <u-button @click="dropdown?.open({ trigger: anchorEl })">在此文本处弹出</u-button>
+        <u-button @click="dropdown?.close()">关闭</u-button>
+        <span ref="anchorEl">锚点文本</span>
+      </div>
+      <u-dropdown ref="dropdown" trigger="custom" width="180px">
+        <template #content>
+          <div style="padding: 8px 12px">内容锚定在 open 时传入的 DOM 上</div>
+        </template>
+      </u-dropdown>
+      <p class="tip">trigger="custom" 不绑定任何内置事件，显隐完全由 ref 的 open / close 控制。</p>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
+import { UButton, UDropdown } from '@veltra/desktop'
 import type { DropdownExposed } from '@veltra/desktop'
-import { UButton, UDropdown, URadioGroup } from '@veltra/desktop'
-import { shallowRef } from 'vue'
+import { useTemplateRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
-
-const items = [
-  { label: '浮动', value: 'hover' },
-  { label: '点击', value: 'click' }
-]
-
-const trigger = shallowRef<'hover' | 'click'>('hover')
-
-const dropdownRef = shallowRef<DropdownExposed>()
-
-const spanRef = shallowRef<HTMLSpanElement>()
-
-function handleClickTrigger() {
-  dropdownRef.value?.open({ trigger: spanRef.value })
-}
+const dropdown = useTemplateRef<DropdownExposed>('dropdown')
+const anchorEl = useTemplateRef<HTMLSpanElement>('anchorEl')
 </script>

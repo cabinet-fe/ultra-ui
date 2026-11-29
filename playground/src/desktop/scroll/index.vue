@@ -1,60 +1,47 @@
 <template>
-  <div>
-    <u-scroll style="padding: 10px" tag="div" class="scroll" ref="scrollbarRef" always>
-      <ul>
-        <li style="width: 2000px" v-for="i of 200" :key="i">
-          {{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i
-          }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i
-          }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i }}{{ i
-          }}{{ i }}{{ i }}
-        </li>
-      </ul>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 容器高度固定后内容超长才滚动</h3>
+      <u-scroll height="160px" style="border: 1px solid var(--u-border-muted-color); padding: 8px">
+        <p v-for="i of 30" :key="i" style="margin: 0 0 6px">第 {{ i }} 行内容</p>
+      </u-scroll>
+      <p class="tip">不传 height 时容器高度为 100%，父级没高度就不会出现滚动条。</p>
+    </section>
 
-      <u-dropdown min-width="200px" trigger="click">
-        <template #trigger>
-          <u-button>aaaaa</u-button>
-        </template>
+    <section>
+      <h3>always · 常显滚动条（默认悬浮才显示）</h3>
+      <u-scroll
+        height="120px"
+        always
+        style="border: 1px solid var(--u-border-muted-color); padding: 8px"
+      >
+        <p v-for="i of 20" :key="i" style="margin: 0 0 6px">第 {{ i }} 行内容</p>
+      </u-scroll>
+    </section>
 
-        <template #content>
-          <div>11111</div>
-          <div>11111</div>
-          <div>11111</div>
-          <div>11111</div>
-          <div>11111</div>
-        </template>
-      </u-dropdown>
-    </u-scroll>
-
-    <u-button @click="scrollToTop">滚动到顶部</u-button>
-    <u-button @click="scrollToLeft">滚动到左侧</u-button>
+    <section>
+      <h3>scrollTo · 通过 ref 编程式滚动</h3>
+      <div class="row" style="margin-bottom: 8px">
+        <u-button size="small" @click="scrollRef?.scrollTo({ y: 0 })">回到顶部</u-button>
+        <u-button size="small" @click="scrollRef?.scrollTo({ x: 0 })">回到最左</u-button>
+      </div>
+      <u-scroll
+        ref="scrollRef"
+        height="120px"
+        style="border: 1px solid var(--u-border-muted-color); padding: 8px"
+      >
+        <p v-for="i of 20" :key="i" style="margin: 0; width: 1200px">
+          第 {{ i }} 行：横向超长内容用于演示横向滚动
+        </p>
+      </u-scroll>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import type { ScrollExposed } from '@veltra/desktop'
-import { UButton, UDropdown, UScroll } from '@veltra/desktop'
+import { UButton, UScroll } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-const scrollbarRef = shallowRef<ScrollExposed>()
-
-function scrollToTop() {
-  scrollbarRef.value?.scrollTo({ y: 0 })
-}
-
-function scrollToLeft() {
-  scrollbarRef.value?.scrollTo({ x: 0 })
-}
+const scrollRef = shallowRef<ScrollExposed>()
 </script>
-
-<style lang="scss">
-.header,
-.footer {
-  height: 60px;
-  flex-shrink: 0;
-}
-.scroll {
-  border: var(--u-border);
-  flex-grow: 1;
-  height: 20vh;
-}
-</style>

@@ -1,82 +1,48 @@
 <template>
-  <div class="progressDemo">
-    <CustomCard title="配置">
-      <div>
-        <span>进度： </span>
-        <u-number-input
-          v-model="config.percentage"
-          :max="100"
-          style="width: 100px"
-          :min="0"
-          :step="10"
-        />
+  <div class="demo">
+    <section>
+      <h3>线形进度条 · percentage 自动夹紧到 0~100</h3>
+      <u-progress :percentage="30" type="primary" style="margin-bottom: 12px" />
+      <u-progress :percentage="75" type="success" />
+      <p class="tip">
+        条形进度条宽度占满父容器（块级元素）；放进 row / stack 的 flex 容器会被压成文字宽度。
+      </p>
+    </section>
+
+    <section>
+      <h3>环形进度条 · circle，size 控制直径</h3>
+      <div class="row">
+        <u-progress circle type="primary" :percentage="65" :size="90" />
+        <u-progress circle :percentage="40" :size="120" type="warning" />
       </div>
-      <div>
-        <span>样式： </span>
+    </section>
 
-        <u-radio-group :items="types" v-model="config.type"></u-radio-group>
-      </div>
+    <section>
+      <h3>状态色 · type 传函数，按百分比返回语义色</h3>
+      <u-progress :percentage="used" :type="statusType" />
+      <p class="tip">函数入参是夹紧后的百分比，常用于磁盘 / 内存等阈值着色。</p>
+    </section>
 
-      <div>
-        <span>环形进度条尺寸 </span>
-
-        <u-number-input v-model="config.size" style="width: 100px" :min="0" :max="200" :step="10" />
-      </div>
-    </CustomCard>
-
-    <CustomCard title="条形进度条">
-      <u-progress v-bind="config" />
-    </CustomCard>
-
-    <CustomCard title="圆形进度条">
-      <u-progress v-bind="config" circle />
-    </CustomCard>
-
-    <CustomCard title="动态状态">
-      <u-progress :percentage="config.percentage" :type="getType">
-        <template #default="{ percentage }">
-          {{ percentage }}%
-          <span v-if="percentage < 70"></span>
-          <span v-else-if="percentage < 90">内存所剩不多 </span>
-          <span v-else>
-            内存严重不足 <u-icon><Warning /></u-icon>
-          </span>
-        </template>
+    <section>
+      <h3>slot · 自定义进度文案，作用域提供 percentage 与 type</h3>
+      <u-progress :percentage="used" v-slot="{ percentage }" type="primary">
+        <span>{{ percentage }}% 已用</span>
       </u-progress>
-      <u-progress
-        :percentage="config.percentage"
-        :size="config.size"
-        circle
-        :type="getType"
-        v-slot="{ percentage, type }"
-      >
-        <div :style="`color: var(--u-color-${type})`">{{ percentage }}%</div>
-      </u-progress>
-    </CustomCard>
+      <p class="tip">插槽内容渲染在填充条内部，继承白色文字；环形则渲染在圆环中心。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import type { ColorType } from '@veltra/desktop'
-import { UIcon, UNumberInput, UProgress, URadioGroup } from '@veltra/desktop'
-import { Warning } from '@veltra/icons/normal'
-import { shallowReactive } from 'vue'
+import { UProgress } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
+// type 传函数时按百分比返回语义色，入参已夹紧到 0~100
+const used = shallowRef(82)
 
-const config = shallowReactive({ percentage: 0, type: 'primary' as ColorType, size: 100 })
-
-const types = ['primary', 'info', 'success', 'warning', 'danger'].map((t) => {
-  return { label: t, value: t }
-})
-
-const getType = (percentage: number) => {
-  if (percentage < 70) {
-    return 'success'
-  }
-  if (percentage < 90) {
-    return 'warning'
-  }
-  return 'danger'
+function statusType(value: number): ColorType {
+  if (value < 70) return 'success'
+  return value < 90 ? 'warning' : 'danger'
 }
 </script>

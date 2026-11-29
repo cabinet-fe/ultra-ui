@@ -1,109 +1,57 @@
 <template>
-  <div>
-    <CustomCard title="可交互待发送队列（插队 · 取回编辑 · 移除）">
-      <div class="demo-actions">
-        <UInput
-          v-model="draft"
-          placeholder="输入排队消息，点击入队或从下方队列取回编辑"
-          clearable
-        />
-        <UButton size="small" type="primary" @click="enqueueDraft">加入队列</UButton>
-        <UButton size="small" plain @click="resetQueue">重置队列</UButton>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 队列只负责展示与发事件，增删由宿主改数组</h3>
+      <UAiMessageQueue :queue="queue" @start-now="drop" @remove="drop" />
+      <p class="tip">start-now / edit / remove 都只回传 id，从 queue 里删掉才会消失。</p>
+    </section>
+
+    <section>
+      <h3>编辑流 · edit 取回内容到输入框，改完再按需插回队列</h3>
+      <div class="row">
+        <UInput v-model="draft" placeholder="取回的消息会落到这里" style="flex: 1" />
+        <UButton size="small" type="primary" :disabled="!draft" @click="enqueue">入队</UButton>
       </div>
+      <UAiMessageQueue :queue="editing" @edit="recall" @remove="dropEditing" />
+    </section>
 
-      <UAiMessageQueue
-        :queue="queue"
-        @start-now="handleStartNow"
-        @edit="handleEdit"
-        @remove="handleRemove"
-      />
-
-      <div v-if="lastAction" class="demo-log">{{ lastAction }}</div>
-    </CustomCard>
-
-    <CustomCard title="只读队列 (readonly)">
-      <UAiMessageQueue :queue="readonlyQueue" readonly />
-    </CustomCard>
+    <section>
+      <h3>readonly · 只读态隐藏立即开始 / 编辑 / 移除</h3>
+      <UAiMessageQueue :queue="staticQueue" readonly />
+      <p class="tip">queue 为空数组时组件不渲染任何 DOM。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { type ChatQueuedMessage, UAiMessageQueue } from '@veltra/ai'
-import { UButton, UInput, message } from '@veltra/desktop'
+import { UButton, UInput } from '@veltra/desktop'
 import { ref } from 'vue'
 
-import CustomCard from '../../desktop/card/custom-card.vue'
-
-const initialQueue = (): ChatQueuedMessage[] => [
-  { id: 'q-1', content: '补充说明 `UAiSidePanel` 的全屏定位容器要求' },
-  { id: 'q-2', content: '生成一份独立组件迁移 checklist' },
-  { id: 'q-3', content: '检查单元测试覆盖情况' }
+const seed = (): ChatQueuedMessage[] => [
+  { id: 'q-1', content: '补充说明侧边面板的全屏容器要求' },
+  { id: 'q-2', content: '生成一份组件迁移 checklist' }
 ]
 
-const queue = ref<ChatQueuedMessage[]>(initialQueue())
+const queue = ref<ChatQueuedMessage[]>(seed())
+const editing = ref<ChatQueuedMessage[]>(seed())
+const staticQueue: ChatQueuedMessage[] = [
+  { id: 'rq-1', content: '仅作待执行排队状态展示' },
+  { id: 'rq-2', content: '只读模式没有操作按钮' }
+]
 const draft = ref('')
-const lastAction = ref('')
-let seq = 4
+let seq = 3
 
-const readonlyQueue: ChatQueuedMessage[] = [
-  { id: 'rq-1', content: '只读模式隐藏插队、编辑与移除按钮' },
-  { id: 'rq-2', content: '仅作待执行排队状态展示' }
-]
+const drop = (id: string) => (queue.value = queue.value.filter((item) => item.id !== id))
+const dropEditing = (id: string) => (editing.value = editing.value.filter((item) => item.id !== id))
 
-const enqueueDraft = () => {
-  const content = draft.value.trim()
-  if (!content) {
-    message.warning('请输入排队内容')
-    return
-  }
-  queue.value = [...queue.value, { id: `q-${seq++}`, content }]
+const recall = (id: string) => {
+  draft.value = editing.value.find((item) => item.id === id)?.content ?? ''
+  dropEditing(id)
+}
+
+const enqueue = () => {
+  editing.value = [...editing.value, { id: `q-${seq++}`, content: draft.value }]
   draft.value = ''
 }
-
-const handleStartNow = (id: string) => {
-  const target = queue.value.find((item) => item.id === id)
-  queue.value = queue.value.filter((item) => item.id !== id)
-  if (target) {
-    lastAction.value = `start-now：插队立即发送「${target.content}」`
-    message.success('已插队立即开始')
-  }
-}
-
-const handleEdit = (id: string) => {
-  const target = queue.value.find((item) => item.id === id)
-  queue.value = queue.value.filter((item) => item.id !== id)
-  if (target) {
-    draft.value = target.content
-    lastAction.value = `edit：已将「${target.content}」取回至上方输入框`
-  }
-}
-
-const handleRemove = (id: string) => {
-  queue.value = queue.value.filter((item) => item.id !== id)
-  lastAction.value = `remove：已移除排队项 ${id}`
-}
-
-const resetQueue = () => {
-  queue.value = initialQueue()
-  lastAction.value = ''
-}
 </script>
-
-<style scoped lang="scss">
-.demo-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-
-  .u-input {
-    flex: 1;
-  }
-}
-
-.demo-log {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--u-text-color-second);
-}
-</style>

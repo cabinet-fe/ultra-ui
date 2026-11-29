@@ -1,40 +1,33 @@
 <template>
   <div class="demo">
     <section>
-      <h3>步进</h3>
-      <UNumberInput v-model="count" :step="1" placeholder="数量" />
-      <UNumberInput
-        v-model="price"
-        :step="0.5"
-        :max-precision="2"
-        suffix="元"
-        placeholder="步长 0.5"
-      />
+      <h3>基础用法</h3>
+      <div class="stack" style="width: 100%">
+        <UNumberInput v-model="count" :step="1" placeholder="数量" />
+        <UNumberInput v-model="price" :step="0.5" :max-precision="2" suffix="元" />
+      </div>
     </section>
 
     <section>
-      <h3>嵌入表单行</h3>
+      <h3>min / max 限制范围</h3>
+      <UNumberInput v-model="limited" :min="0" :max="100" :step="10" placeholder="0 ~ 100" />
+      <p class="tip">输入时模型立即被夹到边界，但输入框显示原始文本，失焦后才回写为夹取后的值。</p>
+    </section>
+
+    <section>
+      <h3>精度与货币 · precision / currency + multiple</h3>
+      <div class="stack" style="width: 100%">
+        <UNumberInput v-model="precise" :precision="2" placeholder="固定两位小数" />
+        <UNumberInput v-model="cents" currency :multiple="100" placeholder="分值绑定，按元展示" />
+      </div>
+      <p class="tip">currency 只改展示；multiple=100 时 v-model 存的是“分”，避免浮点误差。</p>
+    </section>
+
+    <section>
+      <h3>嵌入 UFormItem 自动变行式</h3>
       <UFormItem label="数量">
-        <UNumberInput v-model="count" :step="1" placeholder="行式形态：步进按钮去边框" />
+        <UNumberInput v-model="count" :step="1" />
       </UFormItem>
-      <p class="tip">嵌入 UFormItem 后占满控件区，步进/清除按钮热区各 44px</p>
-    </section>
-
-    <section>
-      <h3>范围限制</h3>
-      <UNumberInput v-model="limited" :step="10" :min="0" :max="100" placeholder="0 ~ 100" />
-    </section>
-
-    <section>
-      <h3>精度</h3>
-      <UNumberInput v-model="precise" :precision="2" placeholder="固定两位小数" />
-      <UNumberInput v-model="currency" currency placeholder="货币格式（分 → 元）" :multiple="100" />
-    </section>
-
-    <section>
-      <h3>状态</h3>
-      <UNumberInput v-model="count" disabled :step="1" placeholder="禁用" />
-      <UNumberInput :model-value="66.6" readonly placeholder="只读" />
     </section>
   </div>
 </template>
@@ -42,33 +35,10 @@
 <script lang="ts" setup>
 import { UFormItem, UNumberInput } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/form-item/style'
-import '@veltra/mobile/components/number-input/style'
 
-const count = shallowRef<number | undefined>(1)
-const price = shallowRef<number | undefined>()
-const limited = shallowRef<number | undefined>(30)
-const precise = shallowRef<number | undefined>()
-const currency = shallowRef<number | undefined>(19900)
+const count = shallowRef<number>(1)
+const price = shallowRef<number>(0)
+const limited = shallowRef<number>(30)
+const precise = shallowRef<number>(0)
+const cents = shallowRef<number>(19900)
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-</style>

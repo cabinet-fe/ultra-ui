@@ -1,61 +1,62 @@
 <template>
-  <div>
-    <CustomCard title="菜单选择器多选、禁用某项、过滤" style="width: 200px">
-      多选{{ treeCheckable }}
-      <u-multi-tree-select
-        v-model="treeCheckable"
-        :data="data"
-        label-key="name"
-        value-key="id"
-        children-key="children"
-        check-strictly
-        checkable
-        :disabledNode="disabledNode"
-        filterable
-        @change="handleChange"
-      ></u-multi-tree-select>
-    </CustomCard>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 多选，v-model 是勾选值的数组，父子默认联动</h3>
+      <u-multi-tree-select v-model="cities" :data="tree" style="width: 320px" />
+      <p class="tip">勾父节点等于勾满全部子孙，父节点 value 也会写进 v-model。</p>
+    </section>
 
-    <CustomCard title="只有叶子节点显示复选框" style="width: 200px">
-      多选{{ leafOnly }}
+    <section>
+      <h3>check-strictly · 关闭父子联动，勾子项不自动勾父级</h3>
+      <u-multi-tree-select
+        v-model="strict"
+        :data="tree"
+        check-strictly
+        expand-all
+        style="width: 320px"
+      />
+    </section>
+
+    <section>
+      <h3>filterable / show-checkbox · 关键字过滤 + 只给叶子渲染复选框</h3>
       <u-multi-tree-select
         v-model="leafOnly"
-        :data="data"
-        label-key="name"
-        value-key="id"
-        children-key="children"
+        :data="tree"
+        filterable
         expand-all
-        :show-checkbox="showLeafCheckbox"
-        @change="handleChange"
-      ></u-multi-tree-select>
-    </CustomCard>
+        :show-checkbox="(_item, node) => !node.children?.length"
+        style="width: 320px"
+      />
+      <p class="tip">父节点仍可展开查看子项，但不会出现在 v-model 与标签里。</p>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
-import type { TreeNode } from '@veltra/desktop'
+<script lang="ts" setup>
 import { UMultiTreeSelect } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
-import { TreeData } from '../form/data'
+const tree = [
+  {
+    label: '华东',
+    value: 'east',
+    children: [
+      { label: '上海', value: 'shanghai' },
+      { label: '杭州', value: 'hangzhou' },
+      { label: '南京', value: 'nanjing' }
+    ]
+  },
+  {
+    label: '华南',
+    value: 'south',
+    children: [
+      { label: '广州', value: 'guangzhou' },
+      { label: '深圳', value: 'shenzhen' }
+    ]
+  }
+]
 
-const treeCheckable = shallowRef(['8', '9'])
-
-const leafOnly = shallowRef(['8-0', '9-0'])
-
-const disabledNode = (data) => {
-  return data.id % 4 === 0
-}
-
-/** 父节点隐藏复选框，叶子正常显示 */
-const showLeafCheckbox = (_data: Record<string, any>, node: TreeNode) => !node.children?.length
-
-const data = shallowRef<any[]>([])
-
-setTimeout(() => {
-  data.value = TreeData
-}, 2000)
-
-const handleChange = (value) => {}
+const cities = shallowRef<string[]>(['shanghai'])
+const strict = shallowRef<string[]>(['east', 'shanghai'])
+const leafOnly = shallowRef<string[]>(['guangzhou'])
 </script>

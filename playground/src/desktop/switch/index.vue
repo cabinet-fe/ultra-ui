@@ -1,62 +1,40 @@
 <template>
-  <div>
-    <CustomCard title="基础使用">
-      <div>开关状态: {{ basicSwitch }}</div>
-      <u-switch v-model="basicSwitch" />
-    </CustomCard>
-
-    <CustomCard title="带文字描述">
-      <div>开关状态: {{ textSwitch }}</div>
-      <u-switch v-model="textSwitch" show-text active-text="开启" inactive-text="关闭" />
-    </CustomCard>
-
-    <CustomCard title="不同尺寸">
-      <div style="display: flex; gap: 16px; align-items: center">
-        <u-switch v-model="basicSwitch" size="small" />
-        <u-switch v-model="basicSwitch" size="default" />
-        <u-switch v-model="basicSwitch" size="large" />
+  <div class="demo">
+    <section>
+      <h3>基础 / 文字 / 尺寸 · 两侧文案与 size</h3>
+      <div class="row">
+        <u-switch v-model="enabled" />
+        <u-switch v-model="enabled" active-text="开" inactive-text="关" />
+        <u-switch v-model="enabled" size="large" />
       </div>
-    </CustomCard>
+      <p class="tip">当前值：{{ enabled }}</p>
+    </section>
 
-    <CustomCard title="禁用状态">
-      <div style="display: flex; gap: 16px; align-items: center">
-        <u-switch v-model="basicSwitch" disabled />
-        <u-switch v-model="trueSwitch" disabled />
+    <section>
+      <h3>disabled / readonly · 禁用灰化，只读保持正常外观不可改</h3>
+      <div class="row">
+        <u-switch :model-value="true" disabled />
+        <u-switch :model-value="false" disabled />
+        <u-switch :model-value="true" readonly />
       </div>
-    </CustomCard>
+      <p class="tip">两者都不响应点击；readonly 用于表单只读回显，disabled 表示业务上不可用。</p>
+    </section>
 
-    <CustomCard title="只读状态">
-      <div style="display: flex; gap: 16px; align-items: center">
-        <u-switch v-model="basicSwitch" readonly />
-        <u-switch v-model="trueSwitch" readonly />
-      </div>
-    </CustomCard>
-
-    <CustomCard title="在表单中使用">
-      <u-form :model="formData">
-        <u-switch
-          field="enabled"
-          label="启用状态"
-          show-text
-          active-text="启用"
-          inactive-text="禁用"
-        />
-        <u-switch field="notification" label="推送通知" />
+    <section>
+      <h3>在表单中 · field 绑字段，label 与校验由 form 接管</h3>
+      <u-form :model="form" label-width="90px">
+        <u-switch field="enabled" label="启用状态" />
+        <u-switch field="notify" label="推送通知" active-text="开" inactive-text="关" />
       </u-form>
-      <div style="margin-top: 16px">表单数据: {{ formData }}</div>
-    </CustomCard>
+      <p class="tip">启用：{{ form.enabled }} / 通知：{{ form.notify }}</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { UForm, USwitch } from '@veltra/desktop'
-import { reactive, ref } from 'vue'
+import { reactive, shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
-
-const basicSwitch = ref(false)
-const textSwitch = ref(true)
-const trueSwitch = ref(true)
-
-const formData = reactive({ enabled: true, notification: false })
+const enabled = shallowRef(true)
+const form = reactive({ enabled: true, notify: false })
 </script>

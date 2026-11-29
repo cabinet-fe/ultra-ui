@@ -1,32 +1,32 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础</h3>
+      <h3>基础用法 · 内置明文切换按钮</h3>
       <UPasswordInput v-model="pwd" placeholder="请输入密码" />
+      <p class="tip">输入内容在组件内部掩码为 ●，v-model 里始终是明文。</p>
     </section>
 
     <section>
-      <h3>嵌入表单行</h3>
-      <UFormItem label="密码">
-        <UPasswordInput v-model="rowPwd" placeholder="行式形态：明文切换热区 44px" />
+      <h3>clearable · 默认关闭</h3>
+      <UPasswordInput v-model="clearPwd" clearable placeholder="clearable 后才有清除按钮" />
+    </section>
+
+    <section>
+      <h3>嵌入 UFormItem 走行式布局</h3>
+      <UFormItem label="登录密码">
+        <UPasswordInput v-model="rowPwd" placeholder="请输入密码" />
       </UFormItem>
     </section>
 
     <section>
-      <h3>可清除</h3>
-      <UPasswordInput v-model="clearablePwd" clearable placeholder="输入后出现清除按钮" />
-    </section>
-
-    <section>
-      <h3>带前缀</h3>
-      <UPasswordInput v-model="pwd" placeholder="请输入密码">
-        <template #prefix>密码</template>
-      </UPasswordInput>
-    </section>
-
-    <section>
-      <h3>禁用</h3>
-      <UPasswordInput v-model="pwd" disabled placeholder="禁用" />
+      <h3>disabled 与 readonly</h3>
+      <div class="stack" style="width: 100%">
+        <UPasswordInput v-model="pwd" disabled placeholder="禁用" />
+        <UPasswordInput v-model="pwd" readonly />
+      </div>
+      <p class="tip">
+        readonly 落在控件自身：不渲染输入框，直接输出明文（UFormItem 的 readonly 只管错误提示）。
+      </p>
     </section>
   </div>
 </template>
@@ -34,31 +34,8 @@
 <script lang="ts" setup>
 import { UFormItem, UPasswordInput } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/form-item/style'
-import '@veltra/mobile/components/password-input/style'
 
 const pwd = shallowRef('')
-const clearablePwd = shallowRef('secret')
+const clearPwd = shallowRef('secret')
 const rowPwd = shallowRef('')
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-</style>

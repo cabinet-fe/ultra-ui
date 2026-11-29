@@ -1,50 +1,34 @@
 <template>
-  <div>
-    <CustomCard title="推理等级选择（4 档）">
-      <div class="demo-row">
-        <UAiReasoningPicker
-          v-model="level"
-          :levels="levels"
-          direction="bottom"
-          alignment="start"
-          @change="handleChange"
-        />
-        <span class="demo-hint">当前等级：{{ level ?? '未选择' }}</span>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · v-model 绑定等级 value，档位文案取 label</h3>
+      <div class="row">
+        <UAiReasoningPicker v-model="level" :levels="levels" />
+        <span class="hint">当前：{{ level ?? '未选择' }}</span>
       </div>
-      <div v-if="changeLog" class="demo-log">{{ changeLog }}</div>
-    </CustomCard>
+    </section>
 
-    <CustomCard title="占位文案、禁用态与单档自动隐藏">
-      <div class="demo-row">
-        <UAiReasoningPicker
-          v-model="unsetLevel"
-          :levels="levels"
-          placeholder="选择思考深度"
-          direction="bottom"
-          alignment="start"
-        />
-        <UAiReasoningPicker
-          v-model="level"
-          :levels="levels"
-          disabled
-          direction="bottom"
-          alignment="start"
-        />
-        <div class="demo-single-box">
-          <span>单档位（levels.length === 1）不渲染：</span>
-          <UAiReasoningPicker :levels="[{ value: 'default', label: '默认' }]" />
-          <span class="demo-tag">（此处无触发器 DOM）</span>
-        </div>
+    <section>
+      <h3>levels.length === 1 · 单档位不渲染任何 DOM</h3>
+      <div class="row">
+        <UAiReasoningPicker v-model="level" :levels="[{ value: 'default', label: '默认' }]" />
+        <span class="hint">左侧留空即组件未渲染，宿主无需自己判断档位数量。</span>
       </div>
-    </CustomCard>
+    </section>
+
+    <section>
+      <h3>placeholder / disabled · 未选中回落到占位文案</h3>
+      <div class="row">
+        <UAiReasoningPicker v-model="unset" :levels="levels" placeholder="选择思考深度" />
+        <UAiReasoningPicker v-model="level" :levels="levels" disabled />
+      </div>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { type ChatReasoningLevel, UAiReasoningPicker } from '@veltra/ai'
 import { ref } from 'vue'
-
-import CustomCard from '../../desktop/card/custom-card.vue'
 
 const levels: ChatReasoningLevel[] = [
   { value: 'low', label: '快速' },
@@ -54,42 +38,5 @@ const levels: ChatReasoningLevel[] = [
 ]
 
 const level = ref<string | undefined>('high')
-const unsetLevel = ref<string | undefined>(undefined)
-const changeLog = ref('')
-
-const handleChange = (value: string, item: ChatReasoningLevel) => {
-  changeLog.value = `change：切换为「${item.label}」（${value}）`
-}
+const unset = ref<string | undefined>(undefined)
 </script>
-
-<style scoped lang="scss">
-.demo-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.demo-hint {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.demo-log {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--u-text-color-second);
-}
-
-.demo-single-box {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--u-text-color-second);
-}
-
-.demo-tag {
-  color: var(--u-text-color-assist);
-}
-</style>

@@ -1,118 +1,53 @@
 <template>
-  <div>
-    <div class="space">
-      <div>类别展示</div>
-      <u-button>默认</u-button>
+  <div class="demo">
+    <section>
+      <h3>type / size / 形态 · 不传 type 为默认灰底</h3>
+      <div class="row">
+        <u-button>默认</u-button>
+        <u-button v-for="t of types" :key="t" :type="t">{{ t }}</u-button>
+        <u-button type="primary" size="small">小</u-button>
+        <u-button type="primary" size="large">大</u-button>
+        <u-button type="primary" plain>朴素</u-button>
+        <u-button type="primary" text>文本</u-button>
+        <u-button type="primary" circle :icon="Edit" aria-label="编辑" />
+      </div>
+    </section>
 
-      <u-button :type="button.type" v-for="button of buttons" :disabled="undefined">
-        {{ button.text }}
-      </u-button>
-    </div>
+    <section>
+      <h3>icon / loading / disabled · loading 与 disabled 均不触发 click</h3>
+      <div class="row">
+        <u-button type="primary" :icon="Search">搜索</u-button>
+        <u-button type="primary" :icon="ArrowRight" icon-position="right">下一步</u-button>
+        <u-button type="primary" :loading="saving" @click="save">保存</u-button>
+        <u-button disabled>禁用</u-button>
+      </div>
+      <p class="tip">点击「保存」进入 1.2s 加载态，期间 click 被组件吞掉。</p>
+    </section>
 
-    <div class="space">
-      <div>尺寸</div>
-      <u-button type="primary" size="large">大按钮</u-button>
-      <u-button type="primary">中按钮</u-button>
-      <u-button type="primary" size="small">小按钮</u-button>
-    </div>
-
-    <div class="space">
-      <div>圆形</div>
-      <u-button type="primary" circle :icon="Edit"></u-button>
-    </div>
-
-    <div class="space">
-      <div>禁用</div>
-      <u-button disabled>默认</u-button>
-      <u-button disabled type="primary">主题</u-button>
-      <u-button disabled type="success">成功</u-button>
-      <u-button disabled type="warning">警告</u-button>
-      <u-button disabled type="danger">危险</u-button>
-      <u-button disabled type="info">信息</u-button>
-    </div>
-
-    <div class="space">
-      <div>加载</div>
-      <u-button loading :loadingIcon="Refresh">默认</u-button>
-      <u-button loading type="primary">主题</u-button>
-      <u-button loading type="success">成功</u-button>
-      <u-button loading type="warning">警告</u-button>
-      <u-button loading type="danger">危险</u-button>
-      <u-button loading type="info">信息</u-button>
-    </div>
-
-    <div class="space">
-      <div>朴素模式</div>
-      <u-button plain>默认</u-button>
-      <u-button plain type="primary">主题</u-button>
-      <u-button plain type="success">成功</u-button>
-      <u-button plain type="warning">警告</u-button>
-      <u-button plain type="danger">危险</u-button>
-      <u-button plain type="info">信息</u-button>
-    </div>
-
-    <div class="space">
-      <div>朴素模式和禁用</div>
-      <u-button plain disabled>默认</u-button>
-      <u-button plain disabled type="primary">主题</u-button>
-      <u-button plain disabled type="success">成功</u-button>
-      <u-button plain disabled type="warning">警告</u-button>
-      <u-button plain disabled type="danger">危险</u-button>
-      <u-button plain disabled type="info">信息</u-button>
-    </div>
-
-    <div class="space">
-      <div>text</div>
-      <u-button text>默认</u-button>
-      <u-button text type="primary" loading>主题</u-button>
-      <u-button text type="success" disabled>成功</u-button>
-      <u-button text type="warning">警告</u-button>
-      <u-button text type="danger">危险</u-button>
-      <u-button text type="info">信息</u-button>
-    </div>
-
-    <div class="space">
-      <div>分组</div>
-      <u-button-group v-slot="{ props }">
-        <u-button
-          v-for="(button, index) of buttons"
-          :class="bem.is('active', index === active)"
-          @click="active = index"
-          v-bind="props"
-        >
-          {{ button.text }}
-        </u-button>
-      </u-button-group>
-    </div>
+    <section>
+      <h3>propagate=false · 阻止冒泡（弹层、表格行内常用）</h3>
+      <div class="row" @click="rowClicks++">
+        <u-button type="primary" :propagate="false" @click="ownClicks++">不冒泡</u-button>
+        <u-button @click="ownClicks++">冒泡</u-button>
+        <span>自身 {{ ownClicks }} 次 / 外层 {{ rowClicks }} 次</span>
+      </div>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { UButton, UButtonGroup } from '@veltra/desktop'
-import { Edit, Refresh } from '@veltra/icons/normal'
-import { bem } from '@veltra/utils'
+import type { ButtonType } from '@veltra/desktop'
+import { UButton } from '@veltra/desktop'
+import { ArrowRight, Edit, Search } from '@veltra/icons/normal'
 import { shallowRef } from 'vue'
 
-const buttons = [
-  { type: 'primary', text: '主题' },
-  { type: 'success', text: '成功' },
-  { type: 'warning', text: '警告' },
-  { type: 'danger', text: '危险' },
-  { type: 'info', text: '信息' }
-] as Array<{ type: any; text: string }>
+const types: ButtonType[] = ['primary', 'success', 'warning', 'danger', 'info']
+const saving = shallowRef(false)
+const ownClicks = shallowRef(0)
+const rowClicks = shallowRef(0)
 
-const active = shallowRef(0)
+function save() {
+  saving.value = true
+  setTimeout(() => (saving.value = false), 1200)
+}
 </script>
-
-<style lang="scss" scoped>
-.space {
-  padding: 8px;
-  & > * {
-    margin-right: 8px;
-  }
-}
-
-.is-active {
-  background-color: #ccc;
-}
-</style>

@@ -1,87 +1,35 @@
 <template>
-  <div>
-    <CustomCard title="默认尺寸（气泡展示态 · 点击图片预览）">
-      <UAiAttachments
-        :items="defaultItems"
-        size="default"
-        @preview="(item) => openPreview(item.dataUrl, item.name)"
-      />
-    </CustomCard>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 图片出缩略图，非图片出扩展名 + 大小卡片</h3>
+      <UAiAttachments :items="items" />
+      <p class="tip">items 为空数组时组件不渲染任何 DOM。</p>
+    </section>
 
-    <CustomCard title="紧凑尺寸（输入区态 · 可移除）">
-      <div class="demo-actions">
-        <UButton size="small" plain @click="resetCompact">重置示例附件</UButton>
-        <span class="demo-hint">当前剩余 {{ compactItems.length }} 个附件</span>
+    <section>
+      <h3>size · 气泡展示态（default）与输入区紧凑态（compact）</h3>
+      <div class="stack">
+        <UAiAttachments :items="items" size="default" />
+        <UAiAttachments :items="items" size="compact" />
       </div>
+    </section>
 
-      <UAiAttachments
-        :items="compactItems"
-        size="compact"
-        removable
-        @remove="handleRemove"
-        @preview="(item) => openPreview(item.dataUrl, item.name)"
-      />
-      <div v-if="!compactItems.length" class="demo-empty">
-        附件列表为空时 `UAiAttachments` 不渲染任何 DOM，点击上方按钮可恢复。
-      </div>
-    </CustomCard>
-
-    <UImagePreviewer
-      v-model:open="previewOpen"
-      :src="previewTarget?.src"
-      :alt="previewTarget?.alt"
-    />
+    <section>
+      <h3>removable · 移除需自己改数据源，组件不受控</h3>
+      <UAiAttachments :items="removable" size="compact" removable @remove="onRemove" />
+      <p class="tip">remove 回传 (index, item)，splice 掉即可；不移除则按钮点了也没变化。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { type ChatAttachment, UAiAttachments } from '@veltra/ai'
-import { UButton, UImagePreviewer, message } from '@veltra/desktop'
-import { ref, shallowRef } from 'vue'
+import { ref } from 'vue'
 
-import CustomCard from '../../desktop/card/custom-card.vue'
 import { createSampleAttachments } from '../demo-attachments'
 
-const defaultItems = createSampleAttachments()
-const compactItems = ref<ChatAttachment[]>(createSampleAttachments())
+const items: ChatAttachment[] = createSampleAttachments()
+const removable = ref<ChatAttachment[]>(createSampleAttachments())
 
-const handleRemove = (index: number, item: ChatAttachment) => {
-  compactItems.value.splice(index, 1)
-  message.info(`已移除附件：${item.name}`)
-}
-
-const resetCompact = () => {
-  compactItems.value = createSampleAttachments()
-}
-
-const previewOpen = ref(false)
-const previewTarget = shallowRef<{ src: string; alt?: string } | null>(null)
-
-const openPreview = (src: string, alt?: string) => {
-  if (!src) {
-    message.info('非图片附件无大图预览')
-    return
-  }
-  previewTarget.value = { src, alt }
-  previewOpen.value = true
-}
+const onRemove = (index: number) => removable.value.splice(index, 1)
 </script>
-
-<style scoped lang="scss">
-.demo-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.demo-hint {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.demo-empty {
-  font-size: 13px;
-  color: var(--u-text-color-assist);
-}
-</style>

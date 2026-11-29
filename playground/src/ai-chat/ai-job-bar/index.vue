@@ -1,61 +1,34 @@
 <template>
-  <div>
-    <CustomCard title="实时作业状态（运行扫光 · 完成 · 失败）">
-      <div class="demo-actions">
-        <UButton size="small" plain @click="markRunning('done')">将进行中置为完成</UButton>
-        <UButton size="small" plain @click="markRunning('error')">将进行中置为失败</UButton>
-        <UButton size="small" plain @click="addRunningJob">新增运行中作业</UButton>
-        <UButton size="small" plain @click="resetJobs">重置作业列表</UButton>
-      </div>
-
+  <div class="demo">
+    <section>
+      <h3>基础用法 · jobs 只给 id / kind / label / status，kind 决定图标</h3>
       <UAiJobBar :jobs="jobs" />
-    </CustomCard>
+      <p class="tip">status 为 running 时文字跑扫光；jobs 为空数组时整条作业条不渲染。</p>
+    </section>
 
-    <CustomCard title="默认折叠态 (default-expanded=false)">
-      <UAiJobBar :jobs="staticJobs" :default-expanded="false" />
-    </CustomCard>
+    <section>
+      <h3>default-expanded=false · 只留一行「作业 · N」摘要，点击才展开</h3>
+      <UAiJobBar :jobs="jobs" :default-expanded="false" />
+    </section>
+
+    <section>
+      <h3>tool-icons · kind 不在内置规则表时用自定义图标补</h3>
+      <UAiJobBar :jobs="customJobs" :tool-icons="{ deploy: Upload }" />
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { type ChatJob, UAiJobBar } from '@veltra/ai'
-import { UButton } from '@veltra/desktop'
-import { ref } from 'vue'
+import { Upload } from '@veltra/icons/normal'
 
-import CustomCard from '../../desktop/card/custom-card.vue'
-
-const initialJobs = (): ChatJob[] => [
+const jobs: ChatJob[] = [
   { id: 'job-1', kind: 'bash', label: '执行 bun run lint 与增量单测', status: 'running' },
   { id: 'job-2', kind: 'fs', label: '扫描 playground/src/ai-chat 目录', status: 'done' },
-  { id: 'job-3', kind: 'search', label: '检索 NAV 配置引用', status: 'done' },
-  { id: 'job-4', kind: 'net', label: '同步远程模型目录（超时重试）', status: 'error' }
+  { id: 'job-3', kind: 'net', label: '同步远程模型目录（超时重试）', status: 'error' }
 ]
 
-const jobs = ref<ChatJob[]>(initialJobs())
-const staticJobs = initialJobs()
-let jobSeq = 5
-
-const markRunning = (status: 'done' | 'error') => {
-  jobs.value = jobs.value.map((job) => (job.status === 'running' ? { ...job, status } : job))
-}
-
-const addRunningJob = () => {
-  jobs.value = [
-    ...jobs.value,
-    { id: `job-${jobSeq++}`, kind: 'bash', label: `后台构建任务 #${jobSeq - 1}`, status: 'running' }
-  ]
-}
-
-const resetJobs = () => {
-  jobs.value = initialJobs()
-}
+const customJobs: ChatJob[] = [
+  { id: 'job-4', kind: 'deploy', label: '推送 @veltra/ai 预览版', status: 'running' }
+]
 </script>
-
-<style scoped lang="scss">
-.demo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-</style>

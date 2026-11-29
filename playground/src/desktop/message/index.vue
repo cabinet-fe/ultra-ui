@@ -1,66 +1,47 @@
 <template>
-  <div>
-    <div class="config">
-      <u-radio-group
-        radioType="btn"
-        :items="[
-          { label: 'default', value: 'default' },
-          { label: 'info', value: 'info' },
-          { label: 'success', value: 'success' },
-          { label: 'warn', value: 'warn' },
-          { label: 'error', value: 'error' }
-        ]"
-        v-model="config.type"
-      />
-      <u-number-input v-model="config.duration" :step="1000" :min="0"></u-number-input>
-      <div>
-        <u-checkbox v-model="config.closable">closable</u-checkbox>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · message / message.success / warn / error 直接函数调用</h3>
+      <div class="row">
+        <u-button @click="message('普通消息')">默认</u-button>
+        <u-button type="success" @click="message.success('保存成功')">success</u-button>
+        <u-button type="warning" @click="message.warn('磁盘空间不足')">warn</u-button>
+        <u-button type="danger" @click="message.error('请求失败')">error</u-button>
+        <u-button type="info" @click="message.info('已复制到剪贴板')">info</u-button>
       </div>
-      <div>
-        <u-checkbox v-model="config.html">渲染html</u-checkbox>
+      <p class="tip">默认 3s 自动关闭；返回实例，可直接 .close()。</p>
+    </section>
+
+    <section>
+      <h3>closable / duration · 手动关闭与常驻</h3>
+      <div class="row">
+        <u-button @click="message({ message: '点右侧 × 关闭', closable: true })">
+          可手动关闭
+        </u-button>
+        <u-button @click="message({ message: '不会自动消失', duration: 0, closable: true })">
+          duration: 0 常驻
+        </u-button>
+        <u-button @click="message.closeAll()">closeAll</u-button>
       </div>
-    </div>
-    <div class="btn">
-      <u-button @click="message.closeAll()">关闭全部</u-button>
-      <u-button type="primary" @click="showMsg">showMessage</u-button>
-    </div>
+    </section>
+
+    <section>
+      <h3>onClosed · 关闭动画结束后回调（也可用实例的 onClosed Promise）</h3>
+      <div class="row">
+        <u-button @click="msg">onClosed 回调</u-button>
+        <span class="hint">已关闭 {{ closed }} 条</span>
+      </div>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
-import { message } from '@veltra/desktop'
-import type { MessageType } from '@veltra/desktop'
-import { UButton, UCheckbox, UNumberInput, URadioGroup } from '@veltra/desktop'
-import { reactive } from 'vue'
+<script lang="ts" setup>
+import { UButton, message } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
-const config = reactive({
-  type: 'default' as MessageType,
-  duration: 3000,
-  closable: false,
-  html: false
-})
+const closed = shallowRef(0)
 
-const showMsg = () => {
-  message({
-    message: '测试消息测试消息abcdABCD阿萨就肯定会今安徽的撒娇<h1>22</h1>',
-    ...config,
-    onClose() {
-      console.log('开始关闭')
-    },
-    onClosed() {
-      console.log('关闭完毕')
-    }
-  })
+function msg() {
+  message({ message: '关闭后回调计数', type: 'success', onClosed: () => closed.value++ })
 }
 </script>
-
-<style lang="scss" scoped>
-.config {
-  display: flex;
-  flex-direction: column;
-}
-.btn {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>

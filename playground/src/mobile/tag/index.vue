@@ -1,57 +1,47 @@
 <template>
   <div class="demo">
     <section>
-      <h3>类型</h3>
+      <h3>type · 语义色（不传为默认灰底）</h3>
       <div class="row">
         <UTag>默认</UTag>
-        <UTag v-for="tag of typedTags" :key="tag.type" :type="tag.type">
-          {{ tag.text }}
-        </UTag>
+        <UTag type="primary">主题</UTag>
+        <UTag type="success">成功</UTag>
+        <UTag type="warning">警告</UTag>
+        <UTag type="danger">危险</UTag>
+        <UTag type="info">信息</UTag>
       </div>
     </section>
 
     <section>
-      <h3>深色</h3>
+      <h3>dark / round / size · 形态与尺寸</h3>
       <div class="row">
-        <UTag dark>默认</UTag>
-        <UTag v-for="tag of typedTags" :key="tag.type" :type="tag.type" dark>
-          {{ tag.text }}
-        </UTag>
+        <UTag type="primary" dark>深色</UTag>
+        <UTag type="success" dark>深色</UTag>
+        <UTag type="primary" round>圆角</UTag>
+        <UTag size="small">small</UTag>
+        <UTag size="default">default</UTag>
+        <UTag size="large">large</UTag>
       </div>
+      <p class="tip">size 不传时在表单内继承表单尺寸，否则为 default。</p>
     </section>
 
     <section>
-      <h3>可移除（触控热区已扩至 44×44）</h3>
+      <h3>closable · @close 由业务移除数据</h3>
       <div class="row">
         <UTag
           v-for="(tag, index) in tags"
           :key="tag.name"
           :type="tag.type"
           closable
-          @close="handleClose(index)"
+          @close="tags.splice(index, 1)"
         >
           {{ tag.name }}
         </UTag>
-        <UButton v-if="tags.length < 6" size="small" @click="reset">恢复</UButton>
+        <UButton v-if="!tags.length" size="small" @click="reset">恢复</UButton>
       </div>
-    </section>
-
-    <section>
-      <h3>尺寸</h3>
-      <div class="row">
-        <UTag size="small">small</UTag>
-        <UTag size="default">default</UTag>
-        <UTag size="large">large</UTag>
-      </div>
-    </section>
-
-    <section>
-      <h3>圆角标签</h3>
-      <div class="row">
-        <UTag v-for="tag of typedTags" :key="tag.type" :type="tag.type" round>
-          {{ tag.text }}
-        </UTag>
-      </div>
+      <p class="tip">
+        组件只派发 close 不自行隐藏，不移除数据标签会一直留着；关闭钮热区已扩到 44×44。
+      </p>
     </section>
   </div>
 </template>
@@ -59,56 +49,16 @@
 <script lang="ts" setup>
 import { UButton, UTag } from '@veltra/mobile'
 import type { ColorType } from '@veltra/utils'
-import { shallowRef } from 'vue'
-import '@veltra/mobile/components/button/style'
-import '@veltra/mobile/components/tag/style'
+import { ref } from 'vue'
 
-const typedTags: Array<{ type: ColorType; text: string }> = [
-  { type: 'primary', text: '主题' },
-  { type: 'success', text: '成功' },
-  { type: 'warning', text: '警告' },
-  { type: 'danger', text: '危险' },
-  { type: 'info', text: '信息' }
-]
-
-const initialTags: Array<{ name: string; type?: ColorType }> = [
+const initial: Array<{ name: string; type?: ColorType }> = [
   { name: '默认' },
   { name: '标签 1', type: 'primary' },
   { name: '标签 2', type: 'success' },
-  { name: '标签 3', type: 'info' },
-  { name: '标签 4', type: 'warning' },
-  { name: '标签 5', type: 'danger' }
+  { name: '标签 3', type: 'info' }
 ]
 
-const tags = shallowRef(initialTags)
+const tags = ref([...initial])
 
-const handleClose = (index: number) => {
-  tags.value = tags.value.filter((_, i) => i !== index)
-}
-
-const reset = () => {
-  tags.value = initialTags
-}
+const reset = () => (tags.value = [...initial])
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-</style>

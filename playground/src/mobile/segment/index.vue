@@ -1,43 +1,39 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础分段选择</h3>
-      <p class="tip">当前选中：{{ segmentValue }}；按住分段项有按压反馈</p>
-      <USegment :items="items" v-model="segmentValue" block />
+      <h3>基础用法 · items + v-model</h3>
+      <USegment v-model="period" :items="items" block />
+      <p class="tip">当前值：{{ period }}</p>
     </section>
 
     <section>
-      <h3>不同尺寸（small / default / large）</h3>
-      <div class="col">
-        <USegment :items="compactItems" v-model="segmentValue" size="small" />
-        <USegment :items="compactItems" v-model="segmentValue" />
-        <USegment :items="compactItems" v-model="segmentValue" size="large" />
+      <h3>尺寸</h3>
+      <div class="stack">
+        <USegment v-model="period" :items="items" size="small" />
+        <USegment v-model="period" :items="items" />
+        <USegment v-model="period" :items="items" size="large" />
       </div>
     </section>
 
     <section>
-      <h3>禁用状态</h3>
+      <h3>disabledItem 与整组 disabled</h3>
       <USegment
+        v-model="period"
         :items="items"
-        v-model="segmentValue"
         block
         :disabled-item="(item) => item.value === 'monthly'"
       />
-      <USegment :items="items" v-model="segmentValue" block disabled />
+      <USegment v-model="period" :items="items" block disabled />
     </section>
 
     <section>
-      <h3>只读状态</h3>
-      <USegment :items="items" v-model="segmentValue" readonly />
-    </section>
-
-    <section>
-      <h3>自定义标签插槽</h3>
-      <USegment :items="items" v-model="segmentValue" block>
+      <h3>#item 插槽自定义标签</h3>
+      <USegment v-model="period" :items="items" block>
         <template #item="{ item, active }">
-          <span :class="{ 'item-active': active }">{{ item.label }} ✓</span>
+          <span :style="{ fontWeight: active ? 600 : 400 }">{{ item.label }}</span>
         </template>
       </USegment>
+      <p class="tip">readonly 时整块渲染为当前项文本，不保留分段外观。</p>
     </section>
   </div>
 </template>
@@ -45,9 +41,6 @@
 <script lang="ts" setup>
 import { USegment } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/segment/style'
-
-const segmentValue = shallowRef('daily')
 
 const items = [
   { label: '按日', value: 'daily' },
@@ -56,42 +49,5 @@ const items = [
   { label: '按年', value: 'yearly' }
 ]
 
-const compactItems = [
-  { label: '日', value: 'daily' },
-  { label: '周', value: 'weekly' },
-  { label: '月', value: 'monthly' }
-]
+const period = shallowRef('daily')
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.tip {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.item-active {
-  color: var(--u-color-primary);
-  font-weight: 600;
-}
-</style>

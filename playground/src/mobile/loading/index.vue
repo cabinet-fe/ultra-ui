@@ -1,101 +1,50 @@
 <template>
   <div class="demo">
     <section>
-      <h3>四种加载动画</h3>
+      <h3>ULoading · 四种动画，绝对定位铺满父容器</h3>
       <div class="grid">
-        <div v-for="t in types" :key="t" class="cell" v-loading:[t]="true">
-          <span class="label">{{ t }}</span>
+        <div
+          v-for="type of types"
+          :key="type"
+          style="
+            position: relative;
+            height: 96px;
+            border: 1px solid var(--u-border-color);
+            border-radius: 8px;
+          "
+        >
+          <ULoading :type="type" />
         </div>
       </div>
+      <p class="tip">
+        组件是 position: absolute + 100% 宽高，父容器必须自带 position: relative 与高度。
+      </p>
     </section>
 
     <section>
-      <h3>v-loading 指令</h3>
-      <div class="row">
-        <UButton size="small" v-for="t in types" :key="t" @click="setLoading(t)">
-          {{ t }}
-        </UButton>
-        <UButton size="small" :type="loading ? 'primary' : 'default'" @click="toggle">
+      <h3>v-loading:[type] · 指令按布尔值挂载遮罩，并给目标元素补 position: relative</h3>
+      <div class="row" style="margin-bottom: 12px">
+        <UButton type="primary" size="small" @click="loading = !loading">
           {{ loading ? '停止加载' : '开始加载' }}
         </UButton>
+        <USegment v-model="type" :items="typeItems" size="small" />
       </div>
-      <div class="cell" v-loading:[type]="loading">
-        <span class="label">内容区域：加载时整块覆盖，居中呈现</span>
+      <div v-loading:[type]="loading" style="height: 96px; padding: 8px">
+        内容区：加载时整块覆盖并阻断点击
       </div>
-    </section>
-
-    <section>
-      <h3>组件形态</h3>
-      <div class="cell static">
-        <ULoading type="dot" />
-        <span class="label">ULoading 覆盖父级定位容器</span>
-      </div>
+      <p class="tip">容器自身没有高度时遮罩不可见 —— 指令只补 position: relative，不补尺寸。</p>
     </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { UButton, ULoading, vLoading } from '@veltra/mobile'
+import type { LoadingType } from '@veltra/mobile'
+import { UButton, ULoading, USegment, vLoading } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/button/style'
-import '@veltra/mobile/components/loading/style'
 
-const types = ['dual-ring', 'dot', 'ring', 'bars'] as const
+const types: LoadingType[] = ['dual-ring', 'dot', 'ring', 'bars']
+const typeItems = types.map((type) => ({ label: type, value: type }))
 
-const type = shallowRef<(typeof types)[number]>('dual-ring')
-const loading = shallowRef(false)
-
-function setLoading(t: (typeof types)[number]) {
-  type.value = t
-  loading.value = true
-}
-
-function toggle() {
-  loading.value = !loading.value
-}
+const type = shallowRef<LoadingType>('dual-ring')
+const loading = shallowRef(true)
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.cell {
-  position: relative;
-  height: 96px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 12px;
-  border-radius: var(--u-radius-large);
-  background: var(--u-bg-color-middle);
-}
-
-.label {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-</style>

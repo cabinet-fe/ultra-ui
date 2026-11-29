@@ -1,186 +1,73 @@
 <template>
-  <div>
-    <u-card>
-      <u-card-header>基础表格</u-card-header>
-      <u-card-content>
-        <u-table
-          style="height: 500px"
-          :data="students"
-          :columns="columns"
-          v-model:checked="checked"
-        >
-          <template #column:action>
-            <u-action-group :max="4">
-              <u-action need-confirm type="danger">删除</u-action>
-            </u-action-group>
-          </template>
-        </u-table>
-      </u-card-content>
-    </u-card>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · columns + data，插槽操作列 + 多选</h3>
+      <u-table
+        row-key="id"
+        checkable
+        border
+        :columns="columns"
+        :data="students"
+        v-model:checked="checked"
+      >
+        <template #column:action="{ rowData }">
+          <u-action type="danger" need-confirm @run="remove(rowData.id)">删除</u-action>
+        </template>
+      </u-table>
+      <p class="tip">列插槽名为 #column:{key}；多选回显依赖 row-key，两者缺一勾选态不会同步。</p>
+    </section>
 
-    <u-card style="margin-top: 24px">
-      <u-card-header>树形表格</u-card-header>
-      <u-card-content>
-        <u-table
-          style="height: 500px"
-          :data="orgData"
-          :columns="treeColumns"
-          tree
-          default-expand-all
-          v-model:checked="treeChecked"
-        />
-      </u-card-content>
-    </u-card>
+    <section>
+      <h3>树形表格 · tree + default-expand-all，子节点取 children</h3>
+      <u-table
+        tree
+        default-expand-all
+        row-key="id"
+        border
+        :columns="treeColumns"
+        :data="treeData"
+      />
+    </section>
 
-    <u-card style="margin-top: 24px">
-      <u-card-header>省略号 + 悬浮提示</u-card-header>
-      <u-card-content>
-        <u-table
-          style="height: 360px"
-          :data="noteData"
-          :columns="noteColumns"
-          text-ellipsis
-          show-index
-        />
-      </u-card-content>
-    </u-card>
+    <section>
+      <h3>show-index + text-ellipsis · 序号列，超长文本省略后悬浮看全文</h3>
+      <u-table
+        show-index
+        text-ellipsis
+        border
+        row-key="id"
+        style="max-width: 420px"
+        :columns="noteColumns"
+        :data="notes"
+      />
+      <p class="tip">非空单元格悬浮约 200ms 都会弹出完整文本，组件不判断是否真被截断。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { defineTableColumns } from '@veltra/desktop'
-import { UAction, UActionGroup, UCard, UCardContent, UCardHeader, UTable } from '@veltra/desktop'
+import { UAction, UTable, defineTableColumns } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-const seeds = [
-  { name: '张三', age: 15, grade: '高一', class: '1班', score: 95 },
-  { name: '李四', age: 16, grade: '高二', class: '2班', score: 88 },
-  { name: '王五', age: 17, grade: '高三', class: '3班', score: 92 }
-]
-
-// 扩展至 200 行以覆盖 u-table 默认 virtualThreshold=80 的虚拟分支，
-// 同时保持原有列的展示含义，便于手动回归。
-const students = Array.from({ length: 10 }).map((_, i) => {
-  const seed = seeds[i % seeds.length]!
-  return Object.assign({ id: i + 1 }, seed, { name: `${seed.name}-${i}` })
-})
-
-const checked = shallowRef([])
+const students = shallowRef([
+  { id: 1, name: '张三', age: 15, grade: '高一', score: 95 },
+  { id: 2, name: '李四', age: 16, grade: '高二', score: 88 },
+  { id: 3, name: '王五', age: 17, grade: '高三', score: 92 },
+  { id: 4, name: '赵六', age: 16, grade: '高二', score: 76 }
+])
+const checked = shallowRef<Record<string, any>[]>([])
 
 const columns = defineTableColumns([
-  { key: 'name', name: '姓名', width: 60, fixed: 'left' },
-  { key: 'age', name: '年龄', align: 'center', style: { color: '#409eff', fontSize: 14 } },
-  {
-    key: 'grade',
-    name: '年级',
-    align: 'center',
-    headerAlign: 'right',
-    style: { fontSize: 12 },
-    headerStyle: { color: '#e6a23c', fontSize: 16 }
-  },
-  { key: 'class', name: '班级', align: 'center' },
-  { key: 'score', name: '分数', align: 'center' },
-  { key: 'action', name: '操作', align: 'center' }
+  { key: 'name', name: '姓名', width: 100, fixed: 'left' },
+  { key: 'age', name: '年龄' },
+  { key: 'grade', name: '年级' },
+  { key: 'score', name: '分数' },
+  { key: 'action', name: '操作', width: 120 }
 ])
 
-interface OrgNode {
-  id: number
-  name: string
-  role: string
-  headcount: number
-  children?: OrgNode[]
+function remove(id: number) {
+  students.value = students.value.filter((row) => row.id !== id)
 }
-
-const orgData: OrgNode[] = [
-  {
-    id: 1,
-    name: '技术部',
-    role: '部门',
-    headcount: 45,
-    children: [
-      {
-        id: 11,
-        name: '前端组',
-        role: '团队',
-        headcount: 15,
-        children: [
-          { id: 111, name: '张三', role: '高级工程师', headcount: 1 },
-          { id: 112, name: '李四', role: '工程师', headcount: 1 },
-          { id: 113, name: '王五', role: '实习生', headcount: 1 }
-        ]
-      },
-      {
-        id: 12,
-        name: '后端组',
-        role: '团队',
-        headcount: 20,
-        children: [
-          { id: 121, name: '赵六', role: '高级工程师', headcount: 1 },
-          { id: 122, name: '钱七', role: '工程师', headcount: 1 }
-        ]
-      },
-      {
-        id: 13,
-        name: '测试组',
-        role: '团队',
-        headcount: 10,
-        children: [{ id: 131, name: '孙八', role: '高级测试工程师', headcount: 1 }]
-      }
-    ]
-  },
-  {
-    id: 2,
-    name: '产品部',
-    role: '部门',
-    headcount: 20,
-    children: [
-      {
-        id: 21,
-        name: '产品一组',
-        role: '团队',
-        headcount: 8,
-        children: [
-          { id: 211, name: '周九', role: '产品经理', headcount: 1 },
-          { id: 212, name: '吴十', role: '助理产品经理', headcount: 1 }
-        ]
-      },
-      {
-        id: 22,
-        name: '产品二组',
-        role: '团队',
-        headcount: 12,
-        children: [{ id: 221, name: '郑十一', role: '产品总监', headcount: 1 }]
-      }
-    ]
-  },
-  {
-    id: 3,
-    name: '设计部',
-    role: '部门',
-    headcount: 12,
-    children: [
-      {
-        id: 31,
-        name: 'UI 设计组',
-        role: '团队',
-        headcount: 6,
-        children: [
-          { id: 311, name: '冯十二', role: '高级设计师', headcount: 1 },
-          { id: 312, name: '陈十三', role: '设计师', headcount: 1 }
-        ]
-      },
-      {
-        id: 32,
-        name: '交互设计组',
-        role: '团队',
-        headcount: 6,
-        children: [{ id: 321, name: '褚十四', role: '交互设计师', headcount: 1 }]
-      }
-    ]
-  }
-]
-
-const treeChecked = shallowRef([])
 
 const treeColumns = defineTableColumns([
   { key: 'name', name: '名称', width: 200, fixed: 'left' },
@@ -188,24 +75,31 @@ const treeColumns = defineTableColumns([
   { key: 'headcount', name: '人数', align: 'center' }
 ])
 
+const treeData = [
+  {
+    id: 1,
+    name: '技术部',
+    role: '部门',
+    headcount: 45,
+    children: [
+      { id: 11, name: '前端组', role: '团队', headcount: 15 },
+      { id: 12, name: '后端组', role: '团队', headcount: 20 }
+    ]
+  },
+  { id: 2, name: '产品部', role: '部门', headcount: 20 }
+]
+
 const noteColumns = defineTableColumns([
-  { key: 'title', name: '标题（左）', width: 140 },
-  { key: 'owner', name: '负责人（中）', width: 90, align: 'center' },
-  { key: 'score', name: '评分（右）', width: 80, align: 'right' },
-  { key: 'remark', name: '备注（左）' },
-  { key: 'link', name: '链接（左）' }
+  { key: 'title', name: '标题', width: 140 },
+  { key: 'owner', name: '负责人', width: 90 },
+  { key: 'remark', name: '备注' }
 ])
 
-const noteData = Array.from({ length: 12 }).map((_, i) => ({
-  title: `第 ${i + 1} 条待办：${['接口联调', '样式走查', '回归测试', '文档补全'][i % 4]}`,
-  owner: ['张三', '李四', '王五'][i % 3],
-  score: `${88 + i} 分（很长的评分说明文本）`,
-  remark:
-    i % 3 === 0
-      ? '短备注'
-      : `这是一段很长很长的备注文本，用来验证省略号截断之后悬浮单元格能完整展示全部内容（第 ${
-          i + 1
-        } 条）。`,
-  link: i % 2 === 0 ? 'https://example.com/very/long/path/to/resource' : '短链接'
-}))
+const long = '超长备注文本会被截断为单行省略号，悬浮单元格可查看完整内容。'
+const notes = [
+  { id: 1, title: '接口联调', owner: '张三', remark: long },
+  { id: 2, title: '样式走查', owner: '李四', remark: '短备注' },
+  { id: 3, title: '回归测试', owner: '王五', remark: long },
+  { id: 4, title: '文档补全', owner: '赵六', remark: '短备注' }
+]
 </script>

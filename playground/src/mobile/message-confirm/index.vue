@@ -1,44 +1,26 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础用法</h3>
+      <h3>基础用法 · 传对象，onClosed 回调拿到 confirm / cancel</h3>
+      <UButton type="primary" @click="remove">删除记录</UButton>
+      <p class="tip">最近操作：{{ lastAction || '-' }}</p>
+    </section>
+
+    <section>
+      <h3>快捷方法 · danger / warning / success，语义色落在确认按钮</h3>
       <div class="row">
-        <UButton type="primary" @click="showBasic">确认 / 取消</UButton>
-        <UButton @click="showOnlyConfirm">仅确认按钮</UButton>
+        <UButton type="danger" size="small" @click="askDanger">danger</UButton>
+        <UButton size="small" @click="askWarning">warning</UButton>
+        <UButton size="small" @click="askSuccess">success</UButton>
       </div>
     </section>
 
     <section>
-      <h3>快捷方法</h3>
-      <div class="row">
-        <UButton size="small" type="danger" @click="showDanger">danger</UButton>
-        <UButton size="small" @click="showWarning">warning</UButton>
-        <UButton size="small" @click="showSuccess">success</UButton>
-      </div>
-    </section>
-
-    <section>
-      <h3>标题与长文本</h3>
-      <div class="row">
-        <UButton size="small" @click="showTitled">带标题</UButton>
-        <UButton size="small" @click="showLong">长内容</UButton>
-      </div>
-    </section>
-
-    <section>
-      <h3>回调</h3>
-      <div class="row">
-        <UButton size="small" @click="showWithPromise">Promise 形式</UButton>
-        <span class="hint">最近操作：{{ lastAction || '无' }}</span>
-      </div>
-    </section>
-
-    <section>
-      <h3>背景滚动锁定</h3>
-      <div class="row">
-        <UButton size="small" @click="showLockDemo">打开确认框</UButton>
-        <span class="hint">打开期间页面不可滚动，关闭后回到原滚动位置</span>
-      </div>
+      <h3>onClosed 是 Promise · await 用户选择再继续业务</h3>
+      <UButton size="small" @click="confirmThenSubmit">确认后提交</UButton>
+      <p class="tip">
+        返回值是 'confirm' | 'cancel'；也可用 onClosed 回调。不传 cancelButtonText 即只有确认按钮。
+      </p>
     </section>
   </div>
 </template>
@@ -46,89 +28,36 @@
 <script lang="ts" setup>
 import { messageConfirm, UButton } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/button/style'
-import '@veltra/mobile/components/message-confirm/style'
-
-function showBasic() {
-  messageConfirm({
-    title: '删除确认',
-    message: '确定要删除这条记录吗？',
-    cancelButtonText: '取消',
-    onClosed: (action) => console.log('onClosed:', action)
-  })
-}
-
-function showOnlyConfirm() {
-  messageConfirm('已保存至草稿箱', { confirmButtonText: '知道了' })
-}
-
-function showDanger() {
-  messageConfirm
-    .danger('确认删除该文件吗？此操作不可撤销', { cancelButtonText: '取消' })
-    .onClosed.then((action) => console.log('danger closed:', action))
-}
-
-function showWarning() {
-  messageConfirm.warning('当前网络不稳定，建议稍后重试', { cancelButtonText: '暂不' })
-}
-
-function showSuccess() {
-  messageConfirm.success('同步完成，是否查看结果？', { cancelButtonText: '以后再看' })
-}
-
-function showTitled() {
-  messageConfirm({ title: '通知', message: '这是一个居中卡片形态的确认框。' })
-}
-
-function showLong() {
-  messageConfirm({
-    title: '服务协议',
-    message: '长内容在移动端视口内自动换行，卡片宽度受视口约束不会溢出屏幕边缘。'
-  })
-}
 
 const lastAction = shallowRef('')
 
-function showWithPromise() {
-  messageConfirm({ message: '记录最近一次用户操作', cancelButtonText: '取消' }).onClosed.then(
-    (action) => {
-      lastAction.value = action
-    }
-  )
-}
-
-function showLockDemo() {
+function remove() {
   messageConfirm({
-    title: '滚动锁定',
-    message: '确认框打开期间背景滚动被锁定，关闭后恢复原滚动位置。',
-    cancelButtonText: '取消'
+    title: '删除确认',
+    message: '删除后无法恢复，确定继续吗？',
+    cancelButtonText: '取消',
+    onClosed: (action) => (lastAction.value = action)
   })
 }
+
+async function confirmThenSubmit() {
+  const action = await messageConfirm({
+    title: '提交',
+    message: '提交后进入审核流程。',
+    cancelButtonText: '取消'
+  }).onClosed
+  lastAction.value = action === 'confirm' ? '已提交' : '已取消'
+}
+
+function askDanger() {
+  messageConfirm.danger('确认删除该文件吗？', { cancelButtonText: '取消' })
+}
+
+function askWarning() {
+  messageConfirm.warning('网络不稳定，建议稍后重试', { cancelButtonText: '暂不' })
+}
+
+function askSuccess() {
+  messageConfirm.success('同步完成，是否查看结果？', { cancelButtonText: '以后再看' })
+}
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.hint {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-</style>

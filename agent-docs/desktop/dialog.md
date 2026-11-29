@@ -82,7 +82,7 @@ export interface DialogProps {
   title?: string
   /** 弹框头部文字，优先于 title */
   header?: string
-  /** 大小尺寸，只影响标题栏内边距与标题字号。默认 'default' */
+  /** 大小尺寸，影响弹框内边距与标题/正文字号，不改变弹框宽高。默认 'default' */
   size?: ComponentSize
   /** 显示模态遮罩。默认 true */
   modal?: boolean
@@ -121,7 +121,7 @@ export interface DialogExposed {
 | `modelValue` | `boolean`                         | `false`        |  否  | 用 `v-model` 绑定；`false` 时整棵弹框 DOM 不渲染                                     |
 | `title`      | `string`                          | —              |  否  | 标题文字；`header` 存在时被忽略                                                      |
 | `header`     | `string`                          | —              |  否  | 标题文字，优先于 `title`；要自定义结构时改用 `#header` 插槽                          |
-| `size`       | `'small' \| 'default' \| 'large'` | `'default'`    |  否  | 仅影响标题栏 `padding` 与标题字号，不改变弹框宽高                                    |
+| `size`       | `'small' \| 'default' \| 'large'` | `'default'`    |  否  | 影响弹框内边距与标题/正文字号，不改变弹框宽高                                        |
 | `modal`      | `boolean`                         | `true`         |  否  | `true` 时显示遮罩且点遮罩关闭；`false` 时遮罩 `pointer-events: none`，点击外部不关闭 |
 | `fullscreen` | `boolean`                         | —              |  否  | 已声明但当前版本未实现任何行为                                                       |
 | `transition` | `'fade-scale'`                    | `'fade-scale'` |  否  | 当前仅接受 `'fade-scale'`                                                            |

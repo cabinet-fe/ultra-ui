@@ -1,90 +1,62 @@
 <template>
-  <u-card class="panel">
-    <u-card-header>消息确认</u-card-header>
-    <u-card-content>
-      <u-form class="fields" :model="config" :cols="2" label-position="top" no-tips>
-        <u-input label="标题" field="title" placeholder="可留空" />
-        <u-input label="内容" field="message" placeholder="确认文案" />
-        <u-input label="确认按钮" field="confirmButtonText" />
-        <u-input label="取消按钮" field="cancelButtonText" placeholder="留空则不显示" />
-        <u-radio-group
-          label="确认按钮类型"
-          field="confirmButtonType"
-          span="full"
-          :items="buttonTypes"
-        />
-      </u-form>
-    </u-card-content>
-    <u-card-action align-right>
-      <u-button plain type="danger" @click="showDanger">危险确认</u-button>
-      <u-button type="primary" @click="showMsg">打开确认框</u-button>
-    </u-card-action>
-  </u-card>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 返回实例，onClosed Promise 解析用户操作</h3>
+      <div class="row">
+        <u-button type="primary" @click="confirm">打开确认框</u-button>
+        <span class="hint">上次结果：{{ result || '—' }}</span>
+      </div>
+      <p class="tip">onClosed 在关闭动画结束后 resolve，值为 'confirm' | 'cancel'。</p>
+    </section>
+
+    <section>
+      <h3>语义快捷方法 · messageConfirm.danger / warning 预设确认按钮类型</h3>
+      <div class="row">
+        <u-button type="danger" @click="remove">删除文件</u-button>
+        <u-button @click="warning">警告确认</u-button>
+      </div>
+      <p class="tip">快捷方法第一个参数只传 message，配置项仍可照常传。</p>
+    </section>
+
+    <section>
+      <h3>自定义按钮文案 + onClose 同步回调</h3>
+      <u-button @click="submit">提交审核</u-button>
+      <p class="tip">cancelButtonText 传空字符串即不显示取消按钮；onClose 在点击时同步触发。</p>
+    </section>
+  </div>
 </template>
 
-<script setup lang="ts">
-import {
-  messageConfirm,
-  UButton,
-  UCard,
-  UCardAction,
-  UCardContent,
-  UCardHeader,
-  UForm,
-  UInput,
-  URadioGroup
-} from '@veltra/desktop'
-import type { ColorType } from '@veltra/desktop'
-import { reactive } from 'vue'
+<script lang="ts" setup>
+import { UButton, messageConfirm } from '@veltra/desktop'
+import type { MessageConfirmAction } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
-const buttonTypes = [
-  { label: 'primary', value: 'primary' },
-  { label: 'info', value: 'info' },
-  { label: 'success', value: 'success' },
-  { label: 'warning', value: 'warning' },
-  { label: 'danger', value: 'danger' }
-]
+const result = shallowRef<MessageConfirmAction | ''>('')
 
-const config = reactive({
-  confirmButtonType: 'primary' as ColorType,
-  title: '确认操作',
-  message: '此操作执行后无法撤销，确定继续吗？',
-  confirmButtonText: '确定',
-  cancelButtonText: '取消'
-})
-
-const showMsg = () => {
+function confirm() {
   messageConfirm({
-    title: config.title,
-    message: config.message,
-    confirmButtonType: config.confirmButtonType,
-    confirmButtonText: config.confirmButtonText,
-    cancelButtonText: config.cancelButtonText,
-    onClose: (action) => {
-      console.log('onClose:', action)
-    }
-  }).onClosed.then((action) => {
-    console.log('onClosed:', action)
+    title: '确认操作',
+    message: '此操作执行后无法撤销，确定继续吗？'
+  }).onClosed.then((action) => (result.value = action))
+}
+
+function remove() {
+  messageConfirm
+    .danger('确认删除该文件吗？此操作不可撤销')
+    .onClosed.then((action) => (result.value = action))
+}
+
+function warning() {
+  messageConfirm.warning('余额不足，是否继续？').onClosed.then((action) => (result.value = action))
+}
+
+function submit() {
+  messageConfirm({
+    title: '提交审核',
+    message: '提交后将不能再修改，确认提交吗？',
+    confirmButtonText: '提交',
+    cancelButtonText: '再想想',
+    onClose: (action) => (result.value = action)
   })
 }
-
-const showDanger = () => {
-  messageConfirm
-    .danger('确认删除该文件吗？此操作不可撤销', { cancelButtonText: '取消' })
-    .onClosed.then((action) => {
-      console.log('danger closed:', action)
-    })
-}
 </script>
-
-<style lang="scss" scoped>
-@use 'pkg:@veltra/styles/functions' as fn;
-
-.panel {
-  max-width: 640px;
-}
-
-.fields {
-  row-gap: calc(#{fn.use-var(gap, default)} * 2);
-}
-</style>

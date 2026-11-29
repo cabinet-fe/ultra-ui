@@ -1,146 +1,67 @@
 <template>
-  <div class="loading-demo">
-    <CustomCard title="四种加载动画">
-      <div class="loading-demo__grid">
+  <div class="demo">
+    <section>
+      <h3>ULoading · 四种动画，绝对定位铺满父容器</h3>
+      <div class="grid">
         <div
-          v-for="t in items"
-          :key="t.value"
-          class="loading-demo__cell"
-          v-loading:[t.value]="true"
+          v-for="t of types"
+          :key="t"
+          style="
+            position: relative;
+            height: 96px;
+            border: 1px solid var(--u-border-color);
+            border-radius: 8px;
+          "
         >
-          <span class="loading-demo__label">{{ t.label }}</span>
+          <u-loading :type="t" />
         </div>
       </div>
-    </CustomCard>
+      <p class="tip">
+        组件是 position: absolute + 100% 宽高，父容器必须自带 position: relative 与高度。
+      </p>
+    </section>
 
-    <CustomCard title="v-loading 指令 — 表格加载">
-      <div class="loading-demo__toolbar">
-        <u-radio-group :items="items" v-model="type" />
-        <u-button @click="toggle"> {{ loading ? '停止加载' : '开始加载' }} </u-button>
+    <section>
+      <h3>v-loading:[type] · 指令按布尔值挂载遮罩，并给目标元素补 position: relative</h3>
+      <div class="row" style="margin-bottom: 12px">
+        <u-button type="primary" size="small" @click="loading = !loading">
+          {{ loading ? '停止加载' : '开始加载' }}
+        </u-button>
+        <u-segment v-model="type" :items="typeItems" size="small" />
       </div>
-      <u-table :data="data" :columns="columns" v-loading:[type]="loading" />
-    </CustomCard>
+      <u-table
+        v-loading:[type]="loading"
+        row-key="id"
+        border
+        style="height: 200px"
+        :columns="columns"
+        :data="rows"
+      />
+      <p class="tip">遮罩整块覆盖目标元素并阻断点击；值为 falsy 时移除。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { defineTableColumns, vLoading } from '@veltra/desktop'
-import { UButton, URadioGroup, UTable } from '@veltra/desktop'
+import { UButton, ULoading, USegment, UTable, defineTableColumns, vLoading } from '@veltra/desktop'
+import type { LoadingType } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
+const types: LoadingType[] = ['dual-ring', 'dot', 'ring', 'bars']
+const typeItems = types.map((t) => ({ label: t, value: t }))
 
-const items = [
-  { label: 'dual-ring', value: 'dual-ring' },
-  { label: 'dot', value: 'dot' },
-  { label: 'ring', value: 'ring' },
-  { label: 'bars', value: 'bars' }
-]
+const type = shallowRef<LoadingType>('dual-ring')
+const loading = shallowRef(true)
 
-const type = shallowRef('spinner')
-const loading = shallowRef(false)
-
-const columns = defineTableColumns(
-  [
-    { name: '姓名', key: 'name', align: 'center', fixed: 'left' },
-    { name: '年龄', key: 'age', fixed: 'left' },
-    { name: '性别', key: 'sex', fixed: 'right' },
-    {
-      name: '地址',
-      key: 'address',
-      children: [
-        { name: '省', key: 'province' },
-        { name: '市', key: 'city' },
-        { name: '区', key: 'area' },
-        { name: '街道', key: 'street' },
-        {
-          name: '小区',
-          key: 'community',
-          fixed: 'right',
-          children: [
-            { name: 'a', key: 'a', fixed: 'right' },
-            { name: 'b', key: 'b', fixed: 'right' }
-          ]
-        }
-      ]
-    }
-  ],
-  { minWidth: 180 }
-)
-
-const data = shallowRef<any>([
-  {
-    name: '张三',
-    age: 28,
-    sex: '男',
-    province: '江苏',
-    city: '苏州',
-    area: '姑苏',
-    street: '金昌',
-    community: '彩香',
-    a: '-',
-    b: '-'
-  },
-  {
-    name: '李四',
-    age: 32,
-    sex: '女',
-    province: '浙江',
-    city: '杭州',
-    area: '西湖',
-    street: '文三',
-    community: '翠苑',
-    a: '-',
-    b: '-'
-  },
-  {
-    name: '王五',
-    age: 45,
-    sex: '男',
-    province: '上海',
-    city: '上海',
-    area: '浦东',
-    street: '世纪',
-    community: '陆家嘴',
-    a: '-',
-    b: '-'
-  }
+const columns = defineTableColumns([
+  { key: 'name', name: '姓名', width: 120 },
+  { key: 'age', name: '年龄', align: 'center' },
+  { key: 'city', name: '城市' }
 ])
 
-const toggle = () => {
-  loading.value = !loading.value
-}
+const rows = [
+  { id: 1, name: '张三', age: 28, city: '苏州' },
+  { id: 2, name: '李四', age: 32, city: '杭州' },
+  { id: 3, name: '王五', age: 45, city: '上海' }
+]
 </script>
-
-<style scoped>
-.loading-demo__grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.loading-demo__cell {
-  position: relative;
-  height: 120px;
-  border-radius: 8px;
-  background: var(--u-bg-color-container);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 12px;
-}
-
-.loading-demo__label {
-  font-size: 13px;
-  color: var(--u-text-color-secondary);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.loading-demo__toolbar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-</style>

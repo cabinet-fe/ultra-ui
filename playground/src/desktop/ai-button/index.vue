@@ -1,101 +1,52 @@
 <template>
-  <div>
-    <CustomCard title="全局配置与流式开关">
-      <div class="demo-row">
-        <span>流式返回</span>
-        <u-switch v-model="stream" @change="onStreamChange" />
-        <span class="demo-hint">
-          setConfig({ ai: { url, model, stream } }) 字段级合并，多个 AI 按钮共用一份全局配置
-        </span>
-      </div>
-    </CustomCard>
-
-    <CustomCard title="普通变体">
-      <div class="demo-row">
-        <u-input v-model="title" placeholder="点击右侧 AI 按钮生成标题" clearable />
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 点击发起一次请求，结果从 success 事件取</h3>
+      <div class="row">
+        <u-input v-model="title" placeholder="点击右侧按钮生成标题" style="width: 280px" />
         <u-ai-button
           system-prompt="你是一个文案专家，用一句话输出商品推广标题，不超过 20 字"
           prompt="为一款轻量级开源电子表格组件写推广标题"
-          @delta="title += $event"
           @success="title = $event"
           @error="onError"
         />
       </div>
-    </CustomCard>
+      <p class="tip">每次点击都是独立单轮请求，组件不保存历史；流式时用 @delta 增量拼接。</p>
+    </section>
 
-    <CustomCard title="pre-input 变体">
-      <div class="demo-row">
-        <u-input v-model="summary" placeholder="点击右侧 AI 按钮，先补充场景再生成" clearable />
+    <section>
+      <h3>variant="pre-input" · 先经气泡补充输入，确认后再请求</h3>
+      <div class="row">
+        <u-input v-model="summary" placeholder="生成的摘要会回填到这里" style="width: 280px" />
         <u-ai-button
           variant="pre-input"
           system-prompt="你是一个文案专家，用一句话输出场景化摘要，不超过 30 字"
           :prompt="`为以下内容写摘要：${topic}`"
-          @delta="summary += $event"
           @success="summary = $event"
           @error="onError"
         >
           <template #pre-input>
-            <div class="demo-pre-input">
-              <div class="demo-pre-input__label">摘要主题</div>
-              <u-input v-model="topic" placeholder="要摘要的主题，如：一次前端组件库发布会" />
-            </div>
+            <u-input v-model="topic" placeholder="要摘要的主题" style="width: 240px" />
           </template>
         </u-ai-button>
       </div>
-    </CustomCard>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { useConfig } from '@veltra/compositions'
-import { message } from '@veltra/desktop'
-import { UAiButton, UInput, USwitch } from '@veltra/desktop'
-import { ref } from 'vue'
+import { UAiButton, UInput, message } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
+// 全局兜底服务商：playground 走同源 DeepSeek 代理，API Key 只在服务端
+useConfig().setConfig({ ai: { url: '/ai/chat/completions', model: 'deepseek-v4-flash' } })
 
-/** 全局 AI 服务商配置：走 playground 同源 DeepSeek 代理，API Key 只在服务端 */
-const { setConfig } = useConfig()
-setConfig({ ai: { url: '/ai/chat/completions', model: 'deepseek-v4-flash', stream: false } })
-
-const stream = ref(false)
-function onStreamChange() {
-  setConfig({ ai: { stream: stream.value } })
-}
-
-const title = ref('')
-const summary = ref('')
-const topic = ref('')
+const title = shallowRef('')
+const summary = shallowRef('')
+const topic = shallowRef('')
 
 function onError(error: Error) {
-  message({ type: 'error', message: error.message })
+  message.error(error.message)
 }
 </script>
-
-<style lang="scss" scoped>
-.demo-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-
-  .u-input {
-    flex: 1;
-  }
-}
-
-.demo-hint {
-  color: var(--u-text-color-assist);
-  font-size: 12px;
-}
-
-.demo-pre-input {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 240px;
-
-  &__label {
-    font-size: 13px;
-  }
-}
-</style>

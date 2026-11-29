@@ -1,37 +1,27 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础</h3>
-      <UTextarea v-model="text" placeholder="请输入多行内容" :rows="3" />
+      <h3>基础用法 · rows 控制初始高度</h3>
+      <UTextarea v-model="text" :rows="3" placeholder="请输入多行内容" />
     </section>
 
     <section>
-      <h3>自适应高度</h3>
-      <UTextarea v-model="autosizeText" autosize placeholder="内容增多时自动长高" />
+      <h3>showCount 字数统计，需同时传 maxlength</h3>
+      <UTextarea v-model="limited" :maxlength="50" show-count placeholder="最多 50 字" />
+      <p class="tip">只传 show-count 不传 maxlength 时计数不渲染。</p>
     </section>
 
     <section>
-      <h3>字数统计</h3>
-      <UTextarea
-        v-model="countText"
-        :maxlength="50"
-        show-count
-        placeholder="最多 50 字，超长自动截断"
-      />
-      <p class="tip">计数为「当前字数/最大字数」，展示在文本域右下角</p>
+      <h3>autosize 自适应高度</h3>
+      <UTextarea v-model="auto" autosize placeholder="内容增多时自动长高" />
     </section>
 
     <section>
-      <h3>嵌入表单行（label 上方）</h3>
+      <h3>长控件放进 UFormItem 用 label 在上方</h3>
       <UFormItem label="留言" label-position="top">
-        <UTextarea v-model="rowText" :rows="2" placeholder="长控件建议 label-position 为 top" />
+        <UTextarea v-model="remark" :rows="2" placeholder="请输入留言" />
       </UFormItem>
-    </section>
-
-    <section>
-      <h3>状态</h3>
-      <UTextarea model-value="禁用状态的内容" disabled :rows="2" />
-      <UTextarea model-value="只读状态的内容" readonly :rows="2" />
+      <p class="tip">行式（label 在左）会把文本域挤窄，长文本一律 label-position="top"。</p>
     </section>
   </div>
 </template>
@@ -39,32 +29,9 @@
 <script lang="ts" setup>
 import { UFormItem, UTextarea } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/form-item/style'
-import '@veltra/mobile/components/textarea/style'
 
 const text = shallowRef('')
-const autosizeText = shallowRef('')
-const countText = shallowRef('')
-const rowText = shallowRef('')
+const limited = shallowRef('')
+const auto = shallowRef('')
+const remark = shallowRef('')
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-</style>

@@ -1,8 +1,8 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础（行式，选中标记在行右）</h3>
-      <div class="list">
+      <h3>基础用法 · 同一组共享一个 v-model</h3>
+      <div class="stack">
         <URadio v-model="picked" :value="1" label="选项一" />
         <URadio v-model="picked" :value="2" label="选项二" />
       </div>
@@ -10,27 +10,18 @@
     </section>
 
     <section>
-      <h3>插槽内容</h3>
-      <div class="list">
-        <URadio v-model="slotPicked" :value="'a'">插槽 A</URadio>
-        <URadio v-model="slotPicked" :value="'b'">插槽 B</URadio>
+      <h3>默认插槽代替 label</h3>
+      <div class="stack">
+        <URadio v-model="slotPicked" value="a">货到付款</URadio>
+        <URadio v-model="slotPicked" value="b">在线支付</URadio>
       </div>
     </section>
 
     <section>
-      <h3>尺寸</h3>
-      <div class="list">
-        <URadio v-model="picked" :value="1" size="small">小</URadio>
-        <URadio v-model="picked" :value="2">默认</URadio>
-        <URadio v-model="picked" :value="1" size="large">大</URadio>
-      </div>
-    </section>
-
-    <section>
-      <h3>禁用</h3>
-      <div class="list">
-        <URadio v-model="picked" :value="1" disabled>选中禁用</URadio>
-        <URadio v-model="picked" :value="2" disabled>未选禁用</URadio>
+      <h3>disabled · 单个选项禁用，整组仍可选</h3>
+      <div class="stack">
+        <URadio v-model="picked" :value="1" disabled label="禁用·已选" />
+        <URadio v-model="picked" :value="2" label="可选中" />
       </div>
     </section>
   </div>
@@ -39,35 +30,7 @@
 <script lang="ts" setup>
 import { URadio } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/radio/style'
 
 const picked = shallowRef<number>(1)
-const slotPicked = shallowRef<string>('a')
+const slotPicked = shallowRef('a')
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-}
-
-// 行式选项按列表纵向排布，更贴近表单场景
-.list {
-  display: flex;
-  flex-direction: column;
-}
-
-.tip {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--u-text-color-second);
-}
-</style>

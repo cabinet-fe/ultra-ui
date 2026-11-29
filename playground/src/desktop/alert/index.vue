@@ -1,64 +1,55 @@
 <template>
-  <div class="alert-demo">
-    <CustomCard title="基本用法">
-      <u-alert
-        v-for="item of types"
-        :key="item"
-        :type="item"
-        :title="titles[item]"
-        description="行内提示条：常驻页面内，不会自动消失，也不会遮挡内容。"
-        show-icon
-      />
-    </CustomCard>
+  <div class="demo">
+    <section>
+      <h3>type · 四种语义色（不传为 info）</h3>
+      <div class="stack">
+        <u-alert v-for="item of alerts" :key="item.type" v-bind="item" show-icon />
+      </div>
+    </section>
 
-    <CustomCard title="仅标题 + show-icon">
-      <u-alert v-for="item of types" :key="item" :type="item" :title="titles[item]" show-icon />
-    </CustomCard>
+    <section>
+      <h3>title / description · 描述可省略，也可用默认插槽</h3>
+      <div class="stack">
+        <u-alert title="仅标题" type="info" show-icon />
+        <u-alert type="success" title="标题来自 title prop" show-icon>
+          描述可以走默认插槽，能放任意节点。
+        </u-alert>
+      </div>
+    </section>
 
-    <CustomCard title="可关闭">
-      <u-alert
-        v-for="(item, index) of closableAlerts"
-        :key="item.type"
-        :type="item.type"
-        :title="item.title"
-        closable
-        @close="handleClose(index)"
-      />
-    </CustomCard>
+    <section>
+      <h3>closable · 组件只隐藏自身，数据由 close 事件移除</h3>
+      <div class="stack">
+        <u-alert
+          v-for="(item, i) of closable"
+          :key="item.type"
+          :type="item.type"
+          :title="item.title"
+          closable
+          @close="closable.splice(i, 1)"
+        />
+      </div>
+      <p class="tip">
+        组件关闭后只是隐藏自身，数据不会自动删——需在 close 里自己移除（示例已 splice）。
+      </p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import type { AlertType } from '@veltra/desktop'
+import type { AlertProps } from '@veltra/desktop'
 import { UAlert } from '@veltra/desktop'
-import { shallowRef } from 'vue'
+import { ref } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
+const alerts: AlertProps[] = [
+  { type: 'info', title: '信息提示', description: '行内提示条常驻页面，不会自动消失。' },
+  { type: 'success', title: '操作成功', description: '数据已保存。' },
+  { type: 'warning', title: '注意警告', description: '该操作会影响线上数据。' },
+  { type: 'error', title: '错误提示', description: '请求失败，请稍后重试。' }
+]
 
-const types: AlertType[] = ['info', 'success', 'warning', 'error']
-
-const titles: Record<AlertType, string> = {
-  info: '信息提示',
-  success: '操作成功',
-  warning: '注意警告',
-  error: '错误提示'
-}
-
-const closableAlerts = shallowRef<Array<{ type: AlertType; title: string }>>([
+const closable = ref<AlertProps[]>([
   { type: 'info', title: '点击右侧图标关闭' },
-  { type: 'warning', title: '关闭后由事件回调移除数据' }
+  { type: 'warning', title: '关闭后从列表移除' }
 ])
-
-/** 组件隐藏自身后，移除对应数据源 */
-const handleClose = (index: number) => {
-  closableAlerts.value = closableAlerts.value.filter((_, i) => i !== index)
-}
 </script>
-
-<style lang="scss" scoped>
-.alert-demo {
-  :deep(.u-alert) {
-    margin-bottom: 12px;
-  }
-}
-</style>

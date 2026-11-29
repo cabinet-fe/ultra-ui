@@ -1,101 +1,46 @@
 <template>
-  <div>
-    <CustomCard title="基础上传">
-      <u-file-picker @pick="files = [...files, ...$event]">
-        <u-button>上传文件</u-button>
-      </u-file-picker>
-      <ul>
-        <li v-for="file of files">{{ file.name }} {{ file.size }}</li>
-      </ul>
-    </CustomCard>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 点击选择，pick 回传 File[]</h3>
+      <div class="row">
+        <u-file-picker @pick="picked = $event">
+          <u-button>选择文件</u-button>
+        </u-file-picker>
+        <span class="hint">已选：{{ picked.map((f) => f.name).join('、') || '无' }}</span>
+      </div>
+    </section>
 
-    <CustomCard title="多文件上传">
-      <u-file-picker multiple @pick="files = [...files, ...$event]">
-        <u-button>上传文件</u-button>
-      </u-file-picker>
-      <ul>
-        <li v-for="file of files">{{ file.name }} {{ file.size }}</li>
-      </ul>
-    </CustomCard>
+    <section>
+      <h3>accept + multiple · 限制类型与多选</h3>
+      <div class="row">
+        <u-file-picker accept="image/*" multiple @pick="images = $event">
+          <u-button type="primary">选择图片（可多选）</u-button>
+        </u-file-picker>
+        <span class="hint"
+          >{{ images.length }} 张：{{ images.map((f) => f.name).join('、') || '无' }}</span
+        >
+      </div>
+      <p class="tip">accept 在 pick 前按扩展名 / MIME 过滤，不匹配的文件被静默丢弃。</p>
+    </section>
 
-    <CustomCard title="图片上传">
-      <u-file-picker accept="image/*" @pick="files = [...files, ...$event]">
-        <u-button>上传文件</u-button>
-      </u-file-picker>
-    </CustomCard>
-
-    <CustomCard title="拖拽上传">
-      <u-file-picker
-        v-slot="{ isDragover }"
-        class="upload-dragger"
-        @pick="files = [...files, ...$event]"
-      >
-        <div class="upload-content" :class="{ 'is-dragover': isDragover }">
-          <div class="icon">
-            <u-icon><Upload /></u-icon>
-          </div>
-          <div class="text">
-            <span v-if="isDragover">释放以上传文件</span>
-            <span v-else>将文件拖到此处，或<em>点击上传</em></span>
-          </div>
+    <section>
+      <h3>拖拽上传 · 插槽作用域暴露 isDragover</h3>
+      <u-file-picker v-slot="{ isDragover }" style="display: block" @pick="picked = $event">
+        <div :style="dropzone(isDragover)">
+          {{ isDragover ? '释放以上传' : '拖文件到此处，或点击选择' }}
         </div>
       </u-file-picker>
-    </CustomCard>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { UButton, UFilePicker, UIcon } from '@veltra/desktop'
-import { Upload } from '@veltra/icons/normal'
+import { UButton, UFilePicker } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
+const picked = shallowRef<File[]>([])
+const images = shallowRef<File[]>([])
 
-const files = shallowRef<File[]>([])
+const dropzone = (active: boolean) =>
+  `padding: 32px; text-align: center; border: 1px dashed ${active ? 'var(--u-color-primary)' : 'var(--u-border-color)'}; border-radius: var(--u-radius-default); background: ${active ? 'var(--u-bg-color-hover)' : 'transparent'}; cursor: pointer;`
 </script>
-
-<style scoped>
-.upload-dragger {
-  display: block;
-  width: 100%;
-}
-
-.upload-content {
-  background-color: var(--u-bg-color-middle);
-  border: 1px dashed var(--u-border-color);
-  border-radius: 6px;
-  box-sizing: border-box;
-  text-align: center;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  padding: 40px 0;
-  transition:
-    border-color 0.3s,
-    background-color 0.3s;
-}
-
-.upload-content:hover,
-.upload-content.is-dragover {
-  border-color: var(--u-color-primary);
-  background-color: var(--u-file-picker-hover-bg);
-}
-
-.icon {
-  font-size: 48px;
-  color: var(--u-text-color-second);
-  margin-bottom: 16px;
-  line-height: 1;
-}
-
-.text {
-  color: var(--u-text-color-main);
-  font-size: 14px;
-}
-
-.text em {
-  color: var(--u-primary-color, #409eff);
-  font-style: normal;
-  font-weight: 500;
-}
-</style>

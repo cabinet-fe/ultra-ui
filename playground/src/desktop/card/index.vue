@@ -1,46 +1,43 @@
 <template>
-  <div>
-    <u-card width="400">
-      <u-card-header>标题</u-card-header>
-      <u-card-content>正文示例</u-card-content>
-      <u-card-action align-right>
-        <u-button type="primary" text>返回</u-button>
-        <u-button type="primary">确认</u-button>
-      </u-card-action>
-    </u-card>
+  <div class="demo">
+    <section>
+      <h3>header / content / action · 常规三件套，width 传数字自动加 px</h3>
+      <div class="row" style="align-items: flex-start">
+        <u-card :width="320">
+          <u-card-header>标题</u-card-header>
+          <u-card-content>正文内容</u-card-content>
+          <u-card-action align-right>
+            <u-button type="primary" text>取消</u-button>
+            <u-button type="primary">确认</u-button>
+          </u-card-action>
+        </u-card>
 
-    <u-card width="400" integrate>
-      <u-card-header>融合卡片</u-card-header>
-      <u-card-content>integrate 示例</u-card-content>
-      <u-card-action align-right>
-        <u-button type="primary" text>返回</u-button>
-        <u-button type="primary">确认</u-button>
-      </u-card-action>
-    </u-card>
+        <u-card :width="320" integrate>
+          <u-card-header>integrate</u-card-header>
+          <u-card-content>去掉阴影，用于嵌在已有卡片/面板里</u-card-content>
+        </u-card>
+      </div>
+      <p class="tip">u-card-* 子组件只能写在 u-card 内，脱离会告警且丢样式。</p>
+    </section>
 
-    <u-card width="400">
-      <u-card-cover
-        src="http://5b0988e595225.cdn.sohucs.com/images/20190625/2a57bb7082f84e33b53dd79b30b949df.jpeg"
-      />
-      <u-card-action style="display: flex; justify-content: space-between; align-items: center">
-        <u-text :max-rows="1" as="title">描述</u-text>
-        <button-common-props tag="span" size="small" :loading="loading">
-          <u-button
-            v-for="btn of buttons"
-            :key="btn.type"
-            :icon="btn.icon"
-            :type="btn.type"
-            @click="handleClick"
-          />
-        </button-common-props>
-      </u-card-action>
-    </u-card>
+    <section>
+      <h3>cover · 封面图，搭配 content 时可自行控制内边距</h3>
+      <u-card :width="320">
+        <u-card-cover :src="cover" :height="120" />
+        <u-card-content>
+          <u-text as="title">卡片标题</u-text>
+          <p class="tip">封面 + 内容 + 操作区是最常见的组合。</p>
+        </u-card-content>
+        <u-card-action align-right>
+          <u-button type="primary" text :icon="Star">收藏</u-button>
+          <u-button type="primary" :icon="MoreFilled" aria-label="更多" />
+        </u-card-action>
+      </u-card>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
-import { useComponentProps } from '@veltra/compositions'
-import type { ButtonProps } from '@veltra/desktop'
+<script lang="ts" setup>
 import {
   UButton,
   UCard,
@@ -50,33 +47,10 @@ import {
   UCardHeader,
   UText
 } from '@veltra/desktop'
-import { Lock, MoreFilled, Star } from '@veltra/icons/normal'
-import { shallowRef } from 'vue'
+import { MoreFilled, Star } from '@veltra/icons/normal'
 
-const ButtonCommonProps = useComponentProps<ButtonProps>({
-  circle: true,
-  iconSize: 18,
-  loading: false
-})
-
-const buttons = [
-  { type: 'primary' as const, icon: Star },
-  { type: 'warning' as const, icon: Lock },
-  { icon: MoreFilled }
-]
-
-const loading = shallowRef(false)
-
-function handleClick() {
-  loading.value = true
-  setTimeout(() => {
-    loading.value = false
-  }, 1000)
-}
+// 内联 SVG，避免演示页依赖外部图片
+const cover = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120"><rect width="320" height="120" fill="#4d7ea8"/></svg>'
+)}`
 </script>
-
-<style lang="scss" scoped>
-div > .u-card {
-  margin-bottom: 10px;
-}
-</style>

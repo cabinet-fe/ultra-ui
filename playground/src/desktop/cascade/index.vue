@@ -1,111 +1,62 @@
 <template>
-  <div>
-    <CustomCard title="完全演示">
-      {{ propsModel }}
-      <u-form style="display: flex; gap: 12px" :model="propsModel">
-        <u-checkbox label="多选" field="multiple" @change="value = undefined" />
-        <u-checkbox label="严格模式" field="strict" />
-        <u-checkbox label="过滤" field="filterable" />
-        <u-checkbox label="完整路径" field="showFullPath" @change="value = undefined" />
-        <u-checkbox label="只读" field="readonly" />
-        <u-checkbox label="禁用" field="disabled" />
-        <u-input
-          label="分隔符"
-          field="separator"
-          style="width: 200px"
-          @native:input="value = undefined"
-        />
-      </u-form>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 单选，v-model 是用 / 串联的完整路径</h3>
+      <u-cascade v-model="region" :data="regions" style="width: 320px" />
+      <p class="tip">strict 为 true 时才只在叶子节点提交；默认点任意层级都会提交该层路径。</p>
+    </section>
 
-      <u-cascade
-        v-model="value"
-        v-bind="propsModel"
-        :data="data"
-        label-key="name"
-        value-key="code"
-      />
+    <section>
+      <h3>show-full-path="false" · 只提交并回显叶子节点的 value</h3>
+      <u-cascade v-model="leaf" :data="regions" :show-full-path="false" style="width: 320px" />
+      <p class="tip">showFullPath=false 只回显叶子节点 label，v-model 也只剩叶子 value。</p>
+    </section>
 
-      <div>值：{{ value }}</div>
+    <section>
+      <h3>multiple / filterable · 多选标签 + 关键字过滤</h3>
+      <u-cascade v-model="areas" :data="regions" multiple filterable style="width: 360px" />
+      <p class="tip">勾父节点会级联勾满全部子孙，v-model 收到每个命中节点的 value。</p>
+    </section>
 
-      <u-button type="primary" @click="handleClick">获取默认值</u-button>
-    </CustomCard>
-
-    <CustomCard width="480px" title="未命中选项时的兜底文案（text）">
-      <div style="font-size: 12px; color: #666; margin-bottom: 8px">
-        modelValue 路径不在 data 中时（如选项已被删除的回显数据）展示 text，避免露出编码
-      </div>
-      <u-cascade
-        v-model="missingValue"
-        :data="data"
-        label-key="name"
-        value-key="code"
-        text="已删除的地区"
-      />
-    </CustomCard>
+    <section>
+      <h3>text · 回显值不在 data 中时展示兜底文案，不裸露编码</h3>
+      <u-cascade v-model="removed" :data="regions" text="该地区已下线" style="width: 320px" />
+      <p class="tip">选项被删掉的历史数据，末级未命中时整条路径回退成 text。</p>
+    </section>
   </div>
 </template>
+
 <script lang="ts" setup>
-import { UButton, UCascade, UCheckbox, UForm, UInput } from '@veltra/desktop'
-import { reactive, shallowRef } from 'vue'
+import { UCascade } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
-import CustomCard from '../card/custom-card.vue'
-import { area } from './area.js'
-
-const value = shallowRef()
-
-/** 兜底回显：路径不在 data 中，展示 text 兜底文案 */
-const missingValue = shallowRef('99/9999/999999')
-
-const propsModel = reactive({
-  multiple: false,
-  strict: false,
-  filterable: false,
-  showFullPath: true,
-  separator: '/',
-  readonly: false,
-  disabled: false
-})
-
-const data = shallowRef<any[]>([])
-
-setTimeout(() => {}, 300)
-
-setTimeout(() => {
-  data.value = area
-}, 500)
-
-function handleClick() {
-  if (propsModel.data.multiple) {
-    value.value = [
-      '11',
-      '1101',
-      '110101',
-      '110102',
-      '110105',
-      '110106',
-      '110107',
-      '110108',
-      '110109',
-      '110111',
-      '110112',
-      '110113',
-      '110114',
-      '110115',
-      '110116',
-      '110117',
-      '110118',
-      '110119',
-      '110120',
-      '110156',
-      '130203',
-      '130204',
-      '120102',
-      '120103',
-      '120104',
-      '120105'
+const regions = [
+  {
+    label: '广东省',
+    value: 'guangdong',
+    children: [
+      {
+        label: '深圳市',
+        value: 'shenzhen',
+        children: [
+          { label: '南山区', value: 'nanshan' },
+          { label: '福田区', value: 'futian' }
+        ]
+      },
+      { label: '广州市', value: 'guangzhou', children: [{ label: '天河区', value: 'tianhe' }] }
     ]
-  } else {
-    value.value = '22'
+  },
+  {
+    label: '浙江省',
+    value: 'zhejiang',
+    children: [
+      { label: '杭州市', value: 'hangzhou', children: [{ label: '西湖区', value: 'xihu' }] }
+    ]
   }
-}
+]
+
+const region = shallowRef('guangdong/shenzhen/nanshan')
+const leaf = shallowRef('nanshan')
+const areas = shallowRef(['xihu'])
+const removed = shallowRef('jiangsu/nanjing/xuanwu')
 </script>

@@ -1,167 +1,51 @@
 <template>
-  <div>
-    <CustomCard title="上下文窗口占比与缓存明细">
-      <div class="demo-controls">
-        <USegment v-model="preset" :items="presetOptions" size="small" />
-        <label class="demo-toggle">
-          <span>显示缓存明细 (detail)</span>
-          <USwitch v-model="detail" />
-        </label>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 环的占比取 last-request-usage.totalTokens / context-window</h3>
+      <div class="row">
+        <UAiContextUsage :usage="usage" :last-request-usage="usage" :context-window="128_000" />
+        <span class="hint">悬停展开「上下文占用 + 总 / 输入 / 输出」</span>
       </div>
+    </section>
 
-      <div class="demo-row">
+    <section>
+      <h3>detail · 额外列出有数据的缓存命中 / 未命中</h3>
+      <div class="row">
+        <UAiContextUsage :usage="usage" :last-request-usage="usage" :context-window="128_000" />
         <UAiContextUsage
-          :usage="activePreset.usage"
-          :last-request-usage="activePreset.lastRequest"
-          :context-window="contextWindow"
-          :detail="detail"
-          direction="bottom"
-          alignment="start"
-        />
-        <span class="demo-hint">
-          悬停左侧进度环查看明细（窗口上限 128K，当前单次请求 {{ activePreset.desc }}）
-        </span>
-      </div>
-    </CustomCard>
-
-    <CustomCard title="自定义面板插槽">
-      <div class="demo-row">
-        <UAiContextUsage
-          :usage="activePreset.usage"
-          :last-request-usage="activePreset.lastRequest"
-          :context-window="contextWindow"
+          :usage="usage"
+          :last-request-usage="usage"
+          :context-window="128_000"
           detail
-          direction="bottom"
-          alignment="start"
-        >
-          <template #default="{ contextText, rows }">
-            <div class="custom-usage-panel">
-              <div class="custom-usage-panel__title">Token 统计摘要</div>
-              <div v-if="contextText" class="custom-usage-panel__ctx">{{ contextText }}</div>
-              <div v-for="row in rows" :key="row.label" class="custom-usage-panel__row">
-                <span>{{ row.label }}</span>
-                <strong>{{ row.value }}</strong>
-              </div>
-            </div>
-          </template>
-        </UAiContextUsage>
-        <span class="demo-hint">通过默认作用域插槽自定义弹出面板排版</span>
+        />
       </div>
-    </CustomCard>
+      <p class="tip">
+        占比口径是最近一次请求，不是会话累计；缺 contextWindow 或 last-request-usage 时环始终为空。
+      </p>
+    </section>
+
+    <section>
+      <h3>默认插槽 · 自绘面板，作用域给 contextText 与 rows</h3>
+      <UAiContextUsage :usage="usage" :last-request-usage="usage" :context-window="128_000" detail>
+        <template #default="{ contextText, rows }">
+          <div class="stack" style="padding: 8px; font-size: 12px">
+            <strong>{{ contextText }}</strong>
+            <span v-for="row in rows" :key="row.label">{{ row.label }}：{{ row.value }}</span>
+          </div>
+        </template>
+      </UAiContextUsage>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { type ChatTokenUsage, UAiContextUsage } from '@veltra/ai'
-import { USegment, USwitch } from '@veltra/desktop'
-import { computed, ref } from 'vue'
 
-import CustomCard from '../../desktop/card/custom-card.vue'
-
-type PresetKey = 'low' | 'medium' | 'high'
-
-const contextWindow = 128_000
-const preset = ref<PresetKey>('medium')
-const detail = ref(true)
-
-const presetOptions = [
-  { label: '轻载 15%', value: 'low' },
-  { label: '中载 55%', value: 'medium' },
-  { label: '近满载 92%', value: 'high' }
-]
-
-const presetMap: Record<
-  PresetKey,
-  { desc: string; lastRequest: ChatTokenUsage; usage: ChatTokenUsage }
-> = {
-  low: {
-    desc: '19.2K / 128K',
-    lastRequest: { promptTokens: 16_000, completionTokens: 3_200, totalTokens: 19_200 },
-    usage: {
-      promptTokens: 28_000,
-      completionTokens: 5_400,
-      totalTokens: 33_400,
-      cacheHitTokens: 12_000,
-      cacheMissTokens: 16_000
-    }
-  },
-  medium: {
-    desc: '70.4K / 128K',
-    lastRequest: { promptTokens: 61_000, completionTokens: 9_400, totalTokens: 70_400 },
-    usage: {
-      promptTokens: 142_000,
-      completionTokens: 21_500,
-      totalTokens: 163_500,
-      cacheHitTokens: 86_000,
-      cacheMissTokens: 56_000
-    }
-  },
-  high: {
-    desc: '117.8K / 128K',
-    lastRequest: { promptTokens: 106_000, completionTokens: 11_800, totalTokens: 117_800 },
-    usage: {
-      promptTokens: 320_000,
-      completionTokens: 48_000,
-      totalTokens: 368_000,
-      cacheHitTokens: 210_000,
-      cacheMissTokens: 110_000
-    }
-  }
+const usage: ChatTokenUsage = {
+  promptTokens: 61_000,
+  completionTokens: 9_400,
+  totalTokens: 70_400,
+  cacheHitTokens: 12_000,
+  cacheMissTokens: 49_000
 }
-
-const activePreset = computed(() => presetMap[preset.value])
 </script>
-
-<style scoped lang="scss">
-.demo-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.demo-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.demo-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.demo-hint {
-  font-size: 13px;
-  color: var(--u-text-color-second);
-}
-
-.custom-usage-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--u-text-color-main);
-}
-
-.custom-usage-panel__title {
-  font-weight: 600;
-  color: var(--u-text-color-title);
-}
-
-.custom-usage-panel__ctx {
-  color: var(--u-color-primary);
-  font-weight: 500;
-}
-
-.custom-usage-panel__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  color: var(--u-text-color-second);
-}
-</style>

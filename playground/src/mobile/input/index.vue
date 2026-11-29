@@ -1,52 +1,43 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础</h3>
-      <UInput v-model="text" placeholder="请输入内容" />
+      <h3>基础用法 · v-model 绑定字符串</h3>
+      <div class="stack" style="width: 100%">
+        <UInput v-model="text" placeholder="请输入内容" />
+        <UInput v-model="amount" prefix="¥" suffix="元" placeholder="0.00" />
+      </div>
     </section>
 
     <section>
-      <h3>嵌入表单行</h3>
+      <h3>清空按钮 · 有值即显示，clearable 关闭</h3>
+      <div class="stack" style="width: 100%">
+        <UInput v-model="clearable" placeholder="输入后右侧出现清除按钮" />
+        <UInput
+          v-model="kept"
+          :clearable="false"
+          suffix="元"
+          placeholder="clearable=false 保留后缀"
+        />
+      </div>
+      <p class="tip">
+        清除按钮与 suffix 互斥：有值时 suffix 被清除按钮顶掉，需要常显后缀就设 clearable=false。
+      </p>
+    </section>
+
+    <section>
+      <h3>输入约束走原生属性 · pattern / maxlength / inputmode</h3>
+      <div class="stack" style="width: 100%">
+        <UInput v-model="phone" :pattern="/^\d*$/" inputmode="numeric" placeholder="仅数字" />
+        <UInput v-model="nickname" :maxlength="10" placeholder="最多 10 字" />
+      </div>
+      <p class="tip">pattern 不匹配时直接丢弃输入：请给已有值一个能通过正则的默认值。</p>
+    </section>
+
+    <section>
+      <h3>嵌入 UFormItem 自动变行式</h3>
       <UFormItem label="姓名">
-        <UInput v-model="rowName" placeholder="行式形态：去边框占满控件区" />
+        <UInput v-model="name" placeholder="行式：去边框、占满控件区" />
       </UFormItem>
-      <UFormItem label="金额" :label-width="88">
-        <UInput v-model="rowAmount" prefix="¥" suffix="元" />
-      </UFormItem>
-      <p class="tip">嵌入 UFormItem 后呈行式形态（透明底、占满控件区、清除热区 44px）</p>
-    </section>
-
-    <section>
-      <h3>清除</h3>
-      <UInput v-model="clearableText" placeholder="输入后出现清除按钮" />
-      <UInput v-model="noClearText" :clearable="false" placeholder="不可清除" />
-    </section>
-
-    <section>
-      <h3>前后缀</h3>
-      <UInput v-model="amount" prefix="¥" suffix="元" />
-      <UInput v-model="domain" placeholder="请输入域名">
-        <template #prefix>https://</template>
-        <template #suffix>.com</template>
-      </UInput>
-    </section>
-
-    <section>
-      <h3>输入约束</h3>
-      <UInput
-        v-model="phone"
-        :pattern="/^\d*$/"
-        placeholder="仅可输入数字（数字键盘）"
-        inputmode="numeric"
-      />
-      <UInput v-model="remark" :maxlength="20" placeholder="最多 20 字" />
-      <UInput v-model="keyword" placeholder="回车键显示「发送」" enterkeyhint="send" />
-    </section>
-
-    <section>
-      <h3>状态</h3>
-      <UInput v-model="text" disabled placeholder="禁用" />
-      <UInput model-value="只读内容" readonly />
     </section>
   </div>
 </template>
@@ -54,38 +45,12 @@
 <script lang="ts" setup>
 import { UFormItem, UInput } from '@veltra/mobile'
 import { shallowRef } from 'vue'
-import '@veltra/mobile/components/form-item/style'
-import '@veltra/mobile/components/input/style'
 
 const text = shallowRef('')
-const clearableText = shallowRef('可清除的内容')
-const noClearText = shallowRef('不可清除的内容')
 const amount = shallowRef('100')
-const domain = shallowRef('')
-const phone = shallowRef('')
-const remark = shallowRef('')
-const keyword = shallowRef('')
-const rowName = shallowRef('')
-const rowAmount = shallowRef('')
+const clearable = shallowRef('可清除的内容')
+const kept = shallowRef('带后缀的内容')
+const phone = shallowRef('13800138000')
+const nickname = shallowRef('')
+const name = shallowRef('')
 </script>
-
-<style lang="scss" scoped>
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--u-text-color-title);
-  }
-
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-</style>

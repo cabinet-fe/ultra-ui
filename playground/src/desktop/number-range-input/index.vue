@@ -1,13 +1,13 @@
 <template>
-  <div class="sample">
+  <div class="demo">
     <section>
-      <h3>基础</h3>
-      <p>v-model: {{ range }}</p>
-      <u-number-range-input v-model="range" style="width: 300px" />
+      <h3>基础用法 · v-model 绑定 [起始, 结束] 元组</h3>
+      <u-number-range-input v-model="range" style="width: 320px" />
+      <p class="tip">值：{{ range }}</p>
     </section>
 
     <section>
-      <h3>min / max / step</h3>
+      <h3>min / max / step · 边界约束与两端占位、分隔符</h3>
       <u-number-range-input
         v-model="bounded"
         :min="0"
@@ -16,32 +16,22 @@
         start-placeholder="最小"
         end-placeholder="最大"
         separator="至"
-        style="width: 300px"
+        style="width: 320px"
       />
-      <p>{{ bounded }}</p>
     </section>
 
     <section>
-      <h3>禁用</h3>
-      <u-number-range-input v-model="range" disabled style="width: 300px" />
-    </section>
-
-    <section>
-      <h3>只读</h3>
-      <u-number-range-input v-model="bounded" readonly style="width: 300px" />
-    </section>
-
-    <section>
-      <h3>v-model:start / v-model:end</h3>
-      <p>start: {{ splitStart }}，end: {{ splitEnd }}</p>
+      <h3>v-model:start / v-model:end · 拆成两侧单独绑定</h3>
       <u-number-range-input
-        v-model:start="splitStart"
-        v-model:end="splitEnd"
+        v-model:start="start"
+        v-model:end="end"
         :min="0"
         :max="50"
-        separator="至"
-        style="width: 300px"
+        style="width: 320px"
       />
+      <p class="tip">
+        start={{ start }}，end={{ end }}；有坑：失焦时若 start &gt; end，刚改的一侧被压回另一侧。
+      </p>
     </section>
   </div>
 </template>
@@ -49,30 +39,10 @@
 <script lang="ts" setup>
 import type { NumberRangeTuple } from '@veltra/desktop'
 import { UNumberRangeInput } from '@veltra/desktop'
-import { ref } from 'vue'
+import { shallowRef } from 'vue'
 
-const range = ref<NumberRangeTuple>([undefined, undefined])
-const bounded = ref<NumberRangeTuple>([10, 80])
-const splitStart = ref<number | undefined>(5)
-const splitEnd = ref<number | undefined>(20)
+const range = shallowRef<NumberRangeTuple>([undefined, undefined])
+const bounded = shallowRef<NumberRangeTuple>([10, 80])
+const start = shallowRef<number | undefined>(5)
+const end = shallowRef<number | undefined>(20)
 </script>
-
-<style scoped>
-.sample {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-section h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-}
-
-section p {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--u-text-color-secondary, #888);
-}
-</style>

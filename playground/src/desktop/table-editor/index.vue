@@ -1,80 +1,54 @@
 <template>
-  <div style="max-width: 1000px">
-    <u-card>
-      <u-card-header>行内编辑与校验</u-card-header>
-      <u-card-content>
-        <u-table-editor ref="editor" :columns="columns" v-model="data" :readonly="readonly">
-          <template #column:name="{ model }">
-            <u-input v-bind="model" placeholder="请输入姓名" />
-          </template>
-          <template #column:age="{ model }">
-            <u-number-input v-bind="model" />
-          </template>
-          <template #column:email="{ model }">
-            <u-input v-bind="model" placeholder="请输入邮箱" />
-          </template>
-        </u-table-editor>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · 声明 #column:key 插槽的列常驻渲染控件，值原地写回 data</h3>
+      <u-table-editor ref="editor" v-model="rows" :columns="columns" border>
+        <template #column:name="{ model }">
+          <u-input v-bind="model" placeholder="请输入姓名" />
+        </template>
+        <template #column:age="{ model }">
+          <u-number-input v-bind="model" />
+        </template>
+        <template #column:email="{ model }">
+          <u-input v-bind="model" placeholder="请输入邮箱" />
+        </template>
+      </u-table-editor>
+      <p class="tip">未声明插槽的列渲染原始值；行尾操作列内置「删除 / 下插 / 复制」。</p>
+    </section>
 
-        <div class="demo-toolbar">
-          <u-switch v-model="readonly" active-text="只读" inactive-text="编辑" />
-          <u-button type="primary" @click="handleValidate">校验全表</u-button>
-          <span v-if="validateResult !== null">
-            {{ validateResult ? '校验通过' : '校验未通过' }}
-          </span>
-        </div>
-      </u-card-content>
-    </u-card>
+    <section>
+      <h3>新增 / 删除行 · v-model 整体替换数组，validate() 走列的 rules</h3>
+      <div class="row">
+        <u-button size="small" @click="rows = [...rows, { name: '', age: 18 }]">追加一行</u-button>
+        <u-button size="small" @click="rows = rows.slice(0, -1)">删除末行</u-button>
+        <u-button size="small" @click="check">校验全表</u-button>
+        <span class="hint">共 {{ rows.length }} 行，{{ checked }}</span>
+      </div>
+      <p class="tip">校验不通过时列名标红并汇总各行错误；未配置 rules 的列不参与校验。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import type { TableEditorColumn, TableEditorExposed } from '@veltra/desktop'
-import {
-  UButton,
-  UCard,
-  UCardContent,
-  UCardHeader,
-  UInput,
-  UNumberInput,
-  USwitch,
-  UTableEditor
-} from '@veltra/desktop'
-import { ref, shallowRef, useTemplateRef } from 'vue'
+import { UButton, UInput, UNumberInput, UTableEditor } from '@veltra/desktop'
+import { shallowRef, useTemplateRef } from 'vue'
 
 const columns: TableEditorColumn[] = [
-  { key: 'name', name: '姓名', width: 220, rules: { required: '请输入姓名' } },
-  {
-    key: 'age',
-    name: '年龄',
-    width: 140,
-    rules: { min: [0, '年龄不能小于 0'], max: [150, '年龄不能大于 150'] }
-  },
-  { key: 'email', name: '邮箱', width: 280, rules: { preset: 'email' } }
+  { key: 'name', name: '姓名', width: 200, rules: { required: '请输入姓名' } },
+  { key: 'age', name: '年龄', width: 120, rules: { min: [0, '年龄不能小于 0'] } },
+  { key: 'email', name: '邮箱', rules: { preset: 'email' } }
 ]
 
-// 第二、三行邮箱预置非法格式：点击「校验全表」后第二行未通过，邮箱列表头标红，
-// 懒校验遇到错误行即停，第三行不校验、气泡不含其明细
-const data = shallowRef([
+const rows = shallowRef([
   { name: '张三', age: 18, email: 'zhangsan@example.com' },
-  { name: '李四', age: 25, email: 'invalid-email' },
-  { name: '王五', age: 30, email: 'bad-email' }
+  { name: '李四', age: 25, email: 'invalid-email' }
 ])
 
 const editor = useTemplateRef<TableEditorExposed>('editor')
-const validateResult = shallowRef<boolean | null>(null)
-// 只读开关：切换对比编辑与只读形态（控件只读、操作列与空态「添加」按钮隐藏）
-const readonly = ref(false)
+const checked = shallowRef('未校验')
 
-async function handleValidate() {
-  validateResult.value = (await editor.value?.validate()) ?? false
+async function check() {
+  checked.value = (await editor.value?.validate()) ? '校验通过' : '存在未通过项'
 }
 </script>
-
-<style scoped>
-.demo-toolbar {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-</style>

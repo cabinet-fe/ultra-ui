@@ -11,6 +11,44 @@ bun run dev:web    # 仅前端；演示服务需另开 bun run server
 bun run server     # 仅参考服务（填报 + DeepSeek 代理 + AI 建模内存库，同一端口）
 ```
 
+## 示例页写法（硬约束）
+
+演示页同时扮演两个角色：人看的预览、agent 抄的用法示例（`agent-docs/` 的示例以其为准）。因此**示例页的代码本身就是文档**，必须短到能一口气读完。
+
+统一骨架（`src/demo.scss` 全局提供样式，页面不再写 `<style>`）：
+
+```vue
+<template>
+  <div class="demo">
+    <section>
+      <h3>用法标题（一句话说清这个例子演示什么）</h3>
+      <div class="row">...示例...</div>
+      <p class="tip">仅在有坑/非直觉行为时写一行说明</p>
+    </section>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import { UButton } from '@veltra/desktop'
+// 数据/状态
+</script>
+```
+
+- 骨架：`div.demo` > 若干 `section`（`h3` 标题 + 内容）。可用工具类：`row`（横排换行）、`stack`（竖排）、`grid`（自适应网格）、`tip`（整行说明）、`hint`（行内状态回显，如"当前值：x"）。需要特殊布局时优先 `style="..."` 一行内联，不新增 `<style>`。
+- `h3` 标题格式固定为 `核心 API · 一句话说明`（用全角间隔号 `·`，不用冒号）。
+- 行内状态回显（值 / 计数 / 当前选中项）用 `span.hint`；整行说明用 `p.tip`，不要混用。
+- **禁止**写 `<style scoped>`：所有排版由 `demo.scss` 承担。只有需要演示 CSS 定制（如 `:deep` 覆写组件内部）时才允许，且只写必要几行。
+- 禁止引入 `CustomCard` / 本地 `custom-card.vue`，禁止自造 `.demo__xxx`、`.xxx-demo` 之类页面级 BEM 类。
+- **极简原则**：每个 section 只演示一个概念，示例代码取**最小可运行**形态。禁止为了"展示全部 props"堆砌开关面板、配置工具栏、JSON 预览、事件日志。有坑的默认值用一行注释说明即可。
+- JSON 预览只允许出现在「组件的数据形态本身就是 JSON 契约」且示例已无可读替代的场合（如 `condition-editor`），并压成一行 tip 或注释；其余组件一律用一句话描述数据结构。
+- 需要静态资源（图片 / PDF / 样本文件）时，`src` 必须写成 `new URL('./samples/x.pdf', import.meta.url)` 这类**字面量**形式：Vite 只能静态分析字面量，写成变量后产物不会 emit 文件，生产构建 404。
+- 页面总量：一般组件 ≤ 60 行（template + script），复杂组件（表格 / 表单 / 富文本 / 拖拽 / AI 组合件）≤ 150 行。超了就砍示例数，不砍可读性。
+- 数据内联：选项、表格行等直接写在 script 顶部（5~10 条足够），不抽 `.ts` 数据文件（现有 `data.ts` / `area.ts` 保留）。
+- 命名：桌面端组件用 `u-button` 等 kebab 标签，移动端用 `UButton` 等 PascalCase 标签（现有约定，保持一致）。
+- 覆盖优先级：**核心 API 与典型组合 > 边界状态**。每个组件至少展示：基础用法、2~3 个关键 props/形态、一个有坑的典型场景（禁用 / loading / 空态 / 受控 etc）。
+- 移动端页额外要求：不写 `@veltra/mobile/components/*/style` 手动样式导入（组件已 `import './style'` 按需加载），保持 import 只有组件本身。
+- 例外页：`src/desktop/showcase` 是场景组合展示（`scenes/*.vue`），不是组件用法示例，不套本规范；其 `index.vue` 只保留场景切换壳。
+
 ## 导航
 
 - 侧栏使用 `UDualNav`：左轨 Icons / Desktop / Mobile / AI Chat / Sheet；Icons 右栏为「图标库 / 图标组合」；Desktop 右栏为「分类 → 组件」两级导航；Mobile 右栏为组件演示一级列表；AI Chat 右栏为「AI 对话 / AI 数据库建模」；Sheet 右栏为「基础演示 / 大数据量演示 / 在线填报」
@@ -68,7 +106,8 @@ bun run server     # 仅参考服务（填报 + DeepSeek 代理 + AI 建模内�
 ## 结构
 
 ```
-src/main.ts            # normalize + router
+src/main.ts            # normalize + demo.scss + router
+src/demo.scss          # 示例页统一骨架（.demo/section）与 row / stack / grid / tip / hint 工具类
 src/App.vue            # 应用壳：双栏导航 + 主题/尺寸设置 + 路由出口（mobile 页套 device-frame）
 src/router.ts
 src/nav-config.ts      # 导航分类与中英文元数据（含导航搜索匹配逻辑）

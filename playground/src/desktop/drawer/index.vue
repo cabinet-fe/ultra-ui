@@ -1,91 +1,50 @@
 <template>
-  <div class="demo-drawer">
-    <h2>抽屉组件 Drawer</h2>
-
-    <div class="demo-section">
-      <h3>基础用法</h3>
-      <u-button @click="basicVisible = true" type="primary">打开抽屉</u-button>
-      <u-drawer v-model="basicVisible" title="基础抽屉">
-        <p>这是抽屉的内容区域。</p>
-        <p>您可以在这里放置任何内容。</p>
+  <div class="demo">
+    <section>
+      <h3>基础用法 · v-model 控制显隐，title 生成标题栏</h3>
+      <u-button type="primary" @click="basic = true">打开抽屉</u-button>
+      <u-drawer v-model="basic" title="基础抽屉">
+        <p>默认从右侧滑出，内容放在默认插槽。</p>
       </u-drawer>
-    </div>
+      <p class="tip">点遮罩、点关闭按钮、按 Esc 都会关闭；打开期间 body 滚动被锁定。</p>
+    </section>
 
-    <div class="demo-section">
-      <h3>不同方向</h3>
-      <u-button @click="leftVisible = true" type="primary">左侧抽屉</u-button>
-      <u-button @click="rightVisible = true" type="primary">右侧抽屉</u-button>
-      <u-button @click="topVisible = true" type="primary">顶部抽屉</u-button>
-      <u-button @click="bottomVisible = true" type="primary">底部抽屉</u-button>
-
-      <u-drawer v-model="leftVisible" direction="left" title="左侧抽屉" :size="300">
-        <p>这是从左侧弹出的抽屉</p>
+    <section>
+      <h3>direction · 四个方向，size 按方向映射宽 / 高</h3>
+      <div class="row">
+        <u-button v-for="d of directions" :key="d" @click="open(d)">{{ d }}</u-button>
+      </div>
+      <u-drawer v-model="visible" :direction="dir" :size="320" :title="`${dir} 抽屉`">
+        <p>左右方向 size 为宽度，上下方向为高度；数字按 px。</p>
       </u-drawer>
+    </section>
 
-      <u-drawer v-model="rightVisible" direction="right" title="右侧抽屉" :size="400">
-        <p>这是从右侧弹出的抽屉</p>
+    <section>
+      <h3>show-close=false · 隐藏右上角关闭按钮，只留业务按钮</h3>
+      <u-button @click="noClose = true">打开</u-button>
+      <u-drawer v-model="noClose" title="无关闭按钮" :show-close="false">
+        <p>
+          关闭入口只留业务按钮；点遮罩或按 Esc 依然会关闭，需要彻底锁死再加 :close-on-esc="false"。
+        </p>
+        <u-button type="primary" @click="noClose = false">完成</u-button>
       </u-drawer>
-
-      <u-drawer v-model="topVisible" direction="top" title="顶部抽屉" :size="200">
-        <p>这是从顶部弹出的抽屉</p>
-      </u-drawer>
-
-      <u-drawer v-model="bottomVisible" direction="bottom" title="底部抽屉" :size="250">
-        <p>这是从底部弹出的抽屉</p>
-      </u-drawer>
-    </div>
-
-    <div class="demo-section">
-      <h3>自定义配置</h3>
-      <u-button @click="customVisible = true" type="primary">自定义抽屉</u-button>
-
-      <u-drawer
-        v-model="customVisible"
-        :size="500"
-        :show-close="false"
-        title="自定义抽屉（size: 500）"
-      >
-        <div>
-          <p>这是一个自定义配置的抽屉：</p>
-          <ul>
-            <li>宽度设置为 500px</li>
-            <li>不显示关闭按钮</li>
-            <li>内容区自带留白，多段内容不贴边</li>
-          </ul>
-        </div>
-      </u-drawer>
-    </div>
+    </section>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
 import { UButton, UDrawer } from '@veltra/desktop'
-import { ref } from 'vue'
+import type { DrawerDirection } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
-const basicVisible = ref(false)
-const leftVisible = ref(false)
-const rightVisible = ref(false)
-const topVisible = ref(false)
-const bottomVisible = ref(false)
-const customVisible = ref(false)
+const basic = shallowRef(false)
+const noClose = shallowRef(false)
+const visible = shallowRef(false)
+const dir = shallowRef<DrawerDirection>('right')
+const directions: DrawerDirection[] = ['left', 'right', 'top', 'bottom']
+
+function open(d: DrawerDirection) {
+  dir.value = d
+  visible.value = true
+}
 </script>
-
-<style scoped>
-.demo-drawer {
-  padding: 20px;
-}
-
-.demo-section {
-  margin-bottom: 40px;
-}
-
-.demo-section h3 {
-  margin-bottom: 16px;
-  color: #333;
-}
-
-.demo-section button {
-  margin-right: 12px;
-  margin-bottom: 12px;
-}
-</style>
