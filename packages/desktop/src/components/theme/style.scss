@@ -276,12 +276,16 @@ $root-name: theme;
 
   @include m.e(glass) {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 12px;
     padding: 8px 10px;
     border-radius: fn.use-var(radius, small);
     border: 1px solid fn.color-a(border, 40, color);
     background: fn.use-var(bg-color, middle);
+
+    @include m.bem($root-name, reset-btn) {
+      margin-left: auto;
+    }
 
     @include m.is(changed) {
       border-color: fn.color-a(color, 50, primary);
@@ -289,25 +293,12 @@ $root-name: theme;
     }
   }
 
-  @include m.e(glass-toggle) {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-
-    @include m.bem($root-name, reset-btn) {
-      margin-left: auto;
-    }
-  }
-
   @include m.e(glass-sliders) {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 28px;
-    transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
-
-    @include m.is(disabled) {
-      opacity: 0.45;
-    }
+    flex: 1;
+    min-width: 0;
   }
 
   @include m.e(glass-row) {

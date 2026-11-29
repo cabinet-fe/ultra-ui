@@ -133,8 +133,21 @@ export function navSurfaceTokens(
 /** 当前已加载主题。loadTheme 之前为 undefined */
 export const currentTheme: ShallowRef<UITheme | undefined>
 
-/** 加载主题并注入文档。默认 lightTheme；切换时默认从视口中心播放圆形涟漪过渡，传 false 可关闭，不抛错 */
-export function loadTheme(theme?: UITheme, transition?: boolean): void
+/** 全局毛玻璃总开关（只读响应式引用，由 loadTheme 的 options.glass 控制，首次默认 true） */
+export const glassEnabled: Readonly<ShallowRef<boolean>>
+
+export interface LoadThemeOptions {
+  /** 切换主题时是否播放圆形涟漪过渡动画，默认 true */
+  transition?: boolean
+  /**
+   * 是否全局开启毛玻璃效果。
+   * 首次默认 true；后续省略该字段时沿用当前状态，显式传入时切换。
+   */
+  glass?: boolean
+}
+
+/** 加载主题并注入文档。默认 lightTheme；options 可传布尔值控制过渡或 { transition?, glass? } */
+export function loadTheme(theme?: UITheme, options?: boolean | LoadThemeOptions): void
 ```
 
 ### 主题对象 Theme
@@ -279,16 +292,17 @@ import {
 
 ### loadTheme
 
-| 参数         | 类型      | 默认         | 必填 | 约束                                                          |
-| ------------ | --------- | ------------ | :--: | ------------------------------------------------------------- |
-| `theme`      | `UITheme` | `lightTheme` |  否  | 预设实例或 `UITheme` / `UITheme#new` 的返回值                 |
-| `transition` | `boolean` | `true`       |  否  | 切换主题时是否从视口中心播放 400ms 圆形涟漪过渡；`false` 关闭 |
+| 参数     | 类型                          | 默认         | 必填 | 约束                                                                                                                 |
+| -------- | ----------------------------- | ------------ | :--: | -------------------------------------------------------------------------------------------------------------------- |
+| `theme`  | `UITheme`                     | `lightTheme` |  否  | 预设实例或 `UITheme` / `UITheme#new` 的返回值                                                                        |
+| `options`| `boolean \| LoadThemeOptions` | `true`       |  否  | 传 `boolean` 时仅控制 `transition`；传对象时 `transition` 默认 `true`，`glass` 首次默认 `true` 且省略时沿用当前状态 |
 
 调用行为（按序）：
 
-1. 无 `document`（SSR）时仅写入 `currentTheme.value` 并返回
-2. `transition === false`、首次加载（`currentTheme.value` 为 `undefined`）、浏览器不支持 `document.startViewTransition`、`document.visibilityState === 'hidden'` 或命中 `(prefers-reduced-motion: reduce)` 时，同步执行切换：更新 `currentTheme.value`、同步 `html` 尺寸 class（`small` / `default` / `large`），并调用 `theme.render()`
-3. 满足过渡条件时，动态注入 `::view-transition-old(root)` / `::view-transition-new(root)` 样式后调用 `document.startViewTransition`，在回调内同步更新主题并等待 `nextTick()`，在 `ready` 阶段通过 `document.documentElement.animate` 从视口中心向外执行 400ms `clipPath: circle(...)` 动画，并在最新一次过渡 `finished` 后移除临时样式
+1. 解析 `transition`（默认 `true`）与 `glass`（仅显式传入时更新全局 `glassEnabled` 与 `html[data-glass]`，不修改主题对象的 `bg.filter`）
+2. 无 `document`（SSR）时按需更新全局 `glassEnabled`，仅写入 `currentTheme.value` 并返回
+3. `transition === false`、首次加载（`currentTheme.value` 为 `undefined`）、浏览器不支持 `document.startViewTransition`、`document.visibilityState === 'hidden'` 或命中 `(prefers-reduced-motion: reduce)` 时，同步执行切换：更新 `currentTheme.value`、同步 `html` 尺寸 class（`small` / `default` / `large`），并调用 `theme.render()`
+4. 满足过渡条件时，动态注入 `::view-transition-old(root)` / `::view-transition-new(root)` 样式后调用 `document.startViewTransition`，在回调内同步更新主题并等待 `nextTick()`，在 `ready` 阶段通过 `document.documentElement.animate` 从视口中心向外执行 400ms `clipPath: circle(...)` 动画，并在最新一次过渡 `finished` 后移除临时样式
 
 ### UITheme 构造参数
 
@@ -304,7 +318,7 @@ import {
 | --------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | :--: | ------------------------------------------------------------------------------------------------------------------ |
 | `color.primary`                                           | `string`                                        | `'#2563eb'`                                                                                                                                |  是  | 其余：success `'#16a34a'`、warning `'#d97706'`、danger `'#dc2626'`、info `'#0891b2'`、disabled/default `'#f4f4f5'` |
 | `bg.color.*`                                              | `string`                                        | bottom `'#f4f4f5'`、middle `'#fafafa'`、top `'#ffffff'`、hover `'#f4f4f5'`、black `'#000000'`                                              |  是  | 非十六进制值（rgba 等）不生成 alpha 派生 token                                                                     |
-| `bg.filter`                                               | `{ blur: string; saturate: string }`            | `'none'` / `'none'`                                                                                                                        |  是  | 合成 `--u-bg-filter`；blur 为 `'none'` 时整体 `'none'`                                                             |
+| `bg.filter`                                               | `{ blur: string; saturate: string }`            | `'blur(12px)'` / `'saturate(150%)'`                                                                                                        |  是  | 合成 `--u-bg-filter`；全局 `glass` 关闭或 `blur` 为 `'none'` 时整体 `'none'`                                       |
 | `border`                                                  | `{ color; mutedColor; width; style }`           | `'#e4e4e7'`、`'#d4d4d8'`、`1`、`'solid'`                                                                                                   |  是  | width 数字补 px                                                                                                    |
 | `text-color.*`                                            | `string`                                        | title `'#18181b'`、main `'#3f3f46'`、placeholder `'#a1a1aa'`、second `'#71717a'`、assist `'#d4d4d8'`、disabled `'#a1a1aa'`、white `'#fff'` |  是  | —                                                                                                                  |
 | `radius`                                                  | `{ small; default; large }`                     | `6` / `8` / `12`                                                                                                                           |  是  | 数字补 px                                                                                                          |

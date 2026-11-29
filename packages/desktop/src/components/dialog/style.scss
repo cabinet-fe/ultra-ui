@@ -1,16 +1,12 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
-@use 'pkg:@veltra/styles/vars';
 
 $root-name: dialog;
 
 @include m.bem($root-name, overlay) {
   pointer-events: none;
   position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   outline: none;
   @include m.flex($justify: center);
 
@@ -35,25 +31,16 @@ $root-name: dialog;
 
 @include m.b($root-name) {
   pointer-events: auto;
-  border-radius: fn.use-var(radius, large);
+  border-radius: calc(#{fn.use-var(radius, large)} + 4px);
+  border: fn.use-var(border);
+  color: fn.use-var(text-color, main);
   display: flex;
   flex-direction: column;
   max-height: 90vh;
   box-shadow: fn.use-var(shadow, lg);
-  backdrop-filter: fn.use-var(bg-filter);
-  -webkit-backdrop-filter: fn.use-var(bg-filter);
+  @include m.glass-surface;
   flex-wrap: nowrap;
   overflow: hidden;
-
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 
   &.fade-scale-enter-active,
   &.fade-scale-leave-active,
@@ -64,31 +51,19 @@ $root-name: dialog;
   }
 
   @include m.size using ($size) {
+    --u-dialog-px: calc(#{fn.use-var(gap, $size)} * 2);
+    --u-dialog-py: calc(#{fn.use-var(gap, $size)} * 1.5);
+    font-size: fn.use-var(font-size-main, $size);
+
     @include m.bem($root-name, header) {
-      padding: 0 fn.use-var(gap, $size);
       font-size: fn.use-var(font-size-title, $size);
     }
   }
 
-  @include m.e(header, footer) {
-    flex-shrink: 0;
-    overflow: hidden;
-    background-color: fn.use-var(bg-surface, middle);
-
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      background-color: fn.use-var(bg-color, middle);
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-      background-color: fn.use-var(bg-color, middle);
-    }
-  }
-
-  // 弹框头
   @include m.e(header) {
-    height: 49px;
-    border-bottom: fn.use-var(border);
-    border-radius: fn.use-var(radius, large) fn.use-var(radius, large) 0 0;
+    flex-shrink: 0;
+    padding: var(--u-dialog-py) var(--u-dialog-px) calc(var(--u-dialog-py) * 0.5);
+    gap: fn.use-var(gap, default);
     @include m.flex($justify: space-between);
 
     &:active {
@@ -97,83 +72,59 @@ $root-name: dialog;
   }
 
   @include m.e(title) {
-    line-height: 1em;
+    color: fn.use-var(text-color, title);
+    font-weight: 600;
+    line-height: 1.4;
+
     &:active {
       cursor: text;
     }
   }
 
   @include m.e(body) {
-    background-color: fn.use-var(bg-surface, top);
     flex-grow: 1;
-
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      background-color: fn.use-var(bg-color, top);
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-      background-color: fn.use-var(bg-color, top);
-    }
+    line-height: 1.6;
 
     // padding 加在滚动内容而非 body 本身：u-scroll 的 overflow 会裁切子元素 box-shadow
     // 用子代链限定 body 自己的滚动内容，避免命中弹框内嵌套的 u-scroll
     > #{fn.bem(scroll, container)} > #{fn.bem(scroll, content)} {
-      padding: 8px;
+      padding: calc(var(--u-dialog-py) * 0.5) var(--u-dialog-px) var(--u-dialog-py);
     }
   }
 
   @include m.e(footer) {
-    border-top: fn.use-var(border);
-    padding: 8px;
-    text-align: right;
-    border-radius: 0 0 fn.use-var(radius, large) fn.use-var(radius, large);
-
-    #{fn.bem(button)} + #{fn.bem(button)} {
-      margin-left: fn.use-var(gap, default);
-    }
+    flex-shrink: 0;
+    padding: calc(var(--u-dialog-py) * 0.25) var(--u-dialog-px) var(--u-dialog-py);
+    gap: fn.use-var(gap, default);
+    @include m.flex($justify: flex-end);
   }
 
   @include m.e(buttons) {
-    gap: fn.use-var(gap, default);
+    gap: 4px;
+    margin-right: -4px;
     @include m.flex;
   }
-  @include m.e(btn-close, btn-minimize, btn-maximize, btn-recover) {
+
+  @include m.e(btn-close, btn-maximize, btn-recover) {
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    overflow: hidden;
-    color: #fff;
-    font-size: 12px;
-    width: 16px;
-    height: 16px;
+    color: fn.use-var(text-color, second);
+    font-size: 16px;
     cursor: pointer;
-    transition: transform fn.use-var(transition, fast) fn.use-var(transition, ease-out);
+    transition:
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease-out);
+
+    &:hover {
+      color: fn.use-var(text-color, title);
+      background-color: fn.use-var(bg-color, hover);
+    }
 
     &:active {
       transform: scale(0.92);
     }
-
-    & > svg {
-      opacity: 0;
-      transition: opacity fn.use-var(transition, normal);
-    }
-
-    &:hover {
-      & > svg {
-        opacity: 1;
-      }
-    }
-  }
-  @include m.e(btn-close) {
-    background-color: #ff7330;
-  }
-  @include m.e(btn-minimize) {
-    background-color: #e4bf2e;
-  }
-  @include m.e(btn-maximize, btn-recover) {
-    background-color: #34c759;
-  }
-
-  @include m.m(opened) {
-    overflow: hidden !important;
   }
 }
 
@@ -182,8 +133,11 @@ $root-name: dialog;
   width: 100vw !important;
   height: 100vh !important;
   max-height: 100vh;
+  border-radius: 0;
+  border: none;
   // 重置拖拽偏移; 不动 scale 以免与 spring leave 的 scale: 0 冲突
   translate: 0 0 !important;
+
   @include m.bem($root-name, header) {
     &:active {
       cursor: default;

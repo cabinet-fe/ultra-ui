@@ -91,6 +91,11 @@
           <u-segment v-model="navVariant" :items="navVariantOptions" block />
         </section>
 
+        <section class="drawer-section drawer-section--inline">
+          <h3 class="drawer-section-title">毛玻璃效果</h3>
+          <u-switch v-model="glass" />
+        </section>
+
         <footer class="drawer-footer">
           <u-button plain size="small" @click="resetSettings">恢复默认</u-button>
         </footer>
@@ -102,7 +107,16 @@
 <script lang="tsx" setup>
 import { useConfig } from '@veltra/compositions'
 import type { ComponentSize, NavItem } from '@veltra/desktop'
-import { UButton, UDrawer, UDualNav, UIcon, UScroll, USegment, UWatermark } from '@veltra/desktop'
+import {
+  UButton,
+  UDrawer,
+  UDualNav,
+  UIcon,
+  UScroll,
+  USegment,
+  USwitch,
+  UWatermark
+} from '@veltra/desktop'
 import { Check, Setting } from '@veltra/icons/normal'
 import {
   auroraTheme,
@@ -248,17 +262,30 @@ const effectiveTheme = computed(() => {
   return base
 })
 
-watch([themePreset, radiusMode], () => {
-  localStorage.setItem('themePreset', themePreset.value)
-  localStorage.setItem('themeRadius', radiusMode.value)
-  loadTheme(effectiveTheme.value)
-})
+function readInitialGlass(): boolean {
+  return localStorage.getItem('themeGlass') !== 'false'
+}
+
+const glass = ref<boolean>(readInitialGlass())
+
+watch(
+  [themePreset, radiusMode, glass],
+  ([nextPreset, nextRadius, nextGlass], [prevPreset, prevRadius]) => {
+    localStorage.setItem('themePreset', nextPreset)
+    localStorage.setItem('themeRadius', nextRadius)
+    localStorage.setItem('themeGlass', String(nextGlass))
+    loadTheme(effectiveTheme.value, {
+      glass: nextGlass,
+      transition: nextPreset !== prevPreset || nextRadius !== prevRadius
+    })
+  }
+)
 
 watch(navVariant, (value) => {
   localStorage.setItem('navVariant', value)
 })
 
-loadTheme(effectiveTheme.value)
+loadTheme(effectiveTheme.value, { glass: glass.value })
 
 const showDrawer = ref(false)
 
@@ -295,6 +322,7 @@ function resetSettings() {
   size.value = 'default'
   radiusMode.value = 'default'
   navVariant.value = 'follow'
+  glass.value = true
 }
 </script>
 
@@ -480,6 +508,12 @@ html[data-theme='dark'] .content-backdrop::before {
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  &--inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 
 .drawer-section-title {

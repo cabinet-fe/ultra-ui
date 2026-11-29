@@ -77,17 +77,15 @@ $root-name: message;
     }
   }
 
+  @include m.m(color-default) {
+    @include m.glass-surface;
+    color: fn.use-var(text-color, main);
+  }
+
   @each $type, $_ in vars.$color-types {
-    @if ($type == 'default') {
-      @include m.m(color-#{$type}) {
-        background-color: fn.use-var(color, $type);
-        color: fn.use-var(text-color, main);
-      }
-    } @else {
-      @include m.m(color-#{$type}) {
-        background-color: fn.use-var(color, $type, 'light-9');
-        color: fn.use-var(color, $type);
-      }
+    @include m.m(color-#{$type}) {
+      background-color: fn.use-var(color, $type, 'light-9');
+      color: fn.use-var(color, $type);
     }
   }
 }
@@ -96,6 +94,8 @@ $root-name: message;
 .#{$root-name}-move,
 .#{$root-name}-enter-active,
 .#{$root-name}-leave-active {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   transition:
     opacity fn.use-var(transition, normal) fn.use-var(transition, ease),
     transform fn.use-var(transition, normal) fn.use-var(transition, ease);

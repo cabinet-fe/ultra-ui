@@ -57,19 +57,17 @@ $root-name: message;
     }
   }
 
+  @include m.m(color-default) {
+    @include m.glass-surface;
+    color: fn.use-var(text-color, main);
+    box-shadow: fn.use-var(shadow, lg);
+  }
+
   @each $type, $_ in vars.$color-types {
-    @if ($type == 'default') {
-      @include m.m(color-#{$type}) {
-        background-color: fn.use-var(color, $type);
-        color: fn.use-var(text-color, main);
-        box-shadow: fn.use-var(shadow, lg);
-      }
-    } @else {
-      @include m.m(color-#{$type}) {
-        background-color: fn.use-var(color, $type, 'light-9');
-        color: fn.use-var(color, $type);
-        box-shadow: fn.use-var(shadow, lg);
-      }
+    @include m.m(color-#{$type}) {
+      background-color: fn.use-var(color, $type, 'light-9');
+      color: fn.use-var(color, $type);
+      box-shadow: fn.use-var(shadow, lg);
     }
   }
 }
@@ -80,6 +78,8 @@ $root-name: message;
   transition-duration: fn.use-var(transition, normal);
   transition-timing-function: fn.use-var(transition, ease-out);
   transition-property: opacity, transform;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* 出场比入场快 */

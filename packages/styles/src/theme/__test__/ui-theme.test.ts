@@ -328,13 +328,13 @@ describe('UITheme', () => {
   })
 
   it('glass surface tokens track bg.filter and series opacity', () => {
-    // 关闭态（none 与 blur(0px)）均回落为实色引用
+    // 显式关闭态（none 与 blur(0px)）均回落为实色引用
     for (const inactive of [
-      lightTheme,
-      darkTheme,
+      lightTheme.new({ bg: { filter: { blur: 'none', saturate: 'none' } } }),
       lightTheme.new({ bg: { filter: { blur: 'blur(0px)', saturate: 'saturate(180%)' } } })
     ]) {
       const decls = inactive.themeToDeclarationList(inactive.theme)
+      expect(decls).toContain('--u-bg-filter: none')
       expect(decls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
       expect(decls).toContain('--u-bg-surface-middle: var(--u-bg-color-middle)')
       expect(inactive.navSidebarDecls(inactive.theme)).toContain(
@@ -342,26 +342,31 @@ describe('UITheme', () => {
       )
     }
 
-    // aurora（深色 + 16px）：top=78% / middle=74%，nav 深底=76%
-    const auroraDecls = auroraTheme.themeToDeclarationList(auroraTheme.theme)
-    expect(auroraDecls).toContain('--u-bg-surface-top: rgba(18, 38, 46, 0.78)')
-    expect(auroraDecls).toContain('--u-bg-surface-middle: rgba(12, 27, 32, 0.74)')
-    expect(auroraTheme.navSidebarDecls(auroraTheme.theme)).toContain(
-      '--u-nav-bg-surface: rgba(12, 27, 32, 0.76)'
+    // 浅色主题默认开启轻毛玻璃：blur(12px) saturate(150%)，top=90% / middle=86%；浅/深侧栏分别取 88% / 84%
+    const lightDecls = lightTheme.themeToDeclarationList(lightTheme.theme)
+    expect(lightDecls).toContain('--u-bg-filter: blur(12px) saturate(150%)')
+    expect(lightDecls).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.9)')
+    expect(lightDecls).toContain('--u-bg-surface-middle: rgba(250, 250, 250, 0.86)')
+    expect(lightTheme.navSidebarDecls(lightTheme.theme, 'light')).toContain(
+      '--u-nav-bg-surface: rgba(250, 250, 250, 0.88)'
+    )
+    expect(lightTheme.navSidebarDecls(lightTheme.theme, 'dark')).toContain(
+      '--u-nav-bg-surface: rgba(24, 24, 27, 0.84)'
     )
 
-    // 浅色开启：top=82% / middle=78%；浅/深侧栏分别取 82% / 76%
-    const lightGlass = lightTheme.new({
-      bg: { filter: { blur: 'blur(8px)', saturate: 'saturate(150%)' } }
-    })
-    const lightGlassDecls = lightGlass.themeToDeclarationList(lightGlass.theme)
-    expect(lightGlassDecls).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.82)')
-    expect(lightGlassDecls).toContain('--u-bg-surface-middle: rgba(250, 250, 250, 0.78)')
-    expect(lightGlass.navSidebarDecls(lightGlass.theme, 'light')).toContain(
-      '--u-nav-bg-surface: rgba(250, 250, 250, 0.82)'
-    )
-    expect(lightGlass.navSidebarDecls(lightGlass.theme, 'dark')).toContain(
-      '--u-nav-bg-surface: rgba(24, 24, 27, 0.76)'
+    // 深色主题默认继承轻毛玻璃：top=85% / middle=82%
+    const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
+    expect(darkDecls).toContain('--u-bg-filter: blur(12px) saturate(150%)')
+    expect(darkDecls).toContain('--u-bg-surface-top: rgba(28, 28, 33, 0.85)')
+    expect(darkDecls).toContain('--u-bg-surface-middle: rgba(20, 20, 23, 0.82)')
+
+    // aurora（深色 + 16px）：top=85% / middle=82%，nav 深底=84%
+    const auroraDecls = auroraTheme.themeToDeclarationList(auroraTheme.theme)
+    expect(auroraDecls).toContain('--u-bg-filter: blur(16px) saturate(180%)')
+    expect(auroraDecls).toContain('--u-bg-surface-top: rgba(18, 38, 46, 0.85)')
+    expect(auroraDecls).toContain('--u-bg-surface-middle: rgba(12, 27, 32, 0.82)')
+    expect(auroraTheme.navSidebarDecls(auroraTheme.theme)).toContain(
+      '--u-nav-bg-surface: rgba(12, 27, 32, 0.84)'
     )
 
     // 非 hex 背景开启毛玻璃时回落 var(--u-bg-color-top)，保留用户自定义透明度且无 NaN
@@ -374,5 +379,33 @@ describe('UITheme', () => {
     const rgbaGlassDecls = rgbaGlass.themeToDeclarationList(rgbaGlass.theme)
     expect(rgbaGlassDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
     expect(rgbaGlassDecls.some((d) => d.includes('NaN'))).toBe(false)
+  })
+
+  it('default button component vars adapt to color.default across themes while iris keeps white', () => {
+    expect(componentCssVarsLight['--u-button-default-bg']).toBe('var(--u-color-default)')
+    expect(componentCssVarsLight['--u-button-default-hover-bg']).toBe(
+      'var(--u-color-default-dark-1)'
+    )
+    expect(componentCssVarsLight['--u-button-default-hover-border']).toBe(
+      'var(--u-border-muted-color)'
+    )
+    expect(componentCssVarsDark['--u-button-default-hover-bg']).toBe(
+      'var(--u-color-default-light-1)'
+    )
+
+    expect(
+      lightTheme
+        .themeToDeclarationList(lightTheme.theme)
+        .some((d) => d.startsWith('--u-button-default-bg:'))
+    ).toBe(false)
+    expect(
+      guochaoTheme
+        .themeToDeclarationList(guochaoTheme.theme)
+        .some((d) => d.startsWith('--u-button-default-bg:'))
+    ).toBe(false)
+
+    const irisDecls = irisTheme.themeToDeclarationList(irisTheme.theme)
+    expect(irisDecls).toContain('--u-button-default-bg: #FFFFFF')
+    expect(irisDecls).toContain('--u-button-default-hover-bg: var(--u-bg-color-hover)')
   })
 })

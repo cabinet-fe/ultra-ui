@@ -25,10 +25,8 @@ $motion-ease: fn.use-var(transition, ease-out);
   }
 
   @include m.e(mask) {
-    // 只轻轻压暗再虚化，底保持亮，卡片的投影才看得出来
-    background-color: rgba(0, 0, 0, 0.08);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    // 轻压暗背景让弹窗投影清晰浮起；避免整屏叠毛玻璃造成双重模糊
+    background-color: rgba(0, 0, 0, 0.24);
     position: fixed;
     top: 0;
     right: 0;
@@ -43,7 +41,7 @@ $motion-ease: fn.use-var(transition, ease-out);
     display: flex;
     flex-direction: column;
     width: min(400px, calc(100vw - 48px));
-    background-color: fn.use-var(bg-color, top);
+    @include m.glass-surface;
     // lg 负责各主题下的浮起；外面再加一圈更散的投影，接近参考图的软边
     box-shadow:
       0 18px 40px -12px fn.color-a(shadow-color, 16),
@@ -117,6 +115,11 @@ $motion-ease: fn.use-var(transition, ease-out);
   transition-duration: $enter-duration;
   transition-timing-function: $motion-ease;
   transition-property: opacity;
+
+  @include m.bem($root-name, box) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* 出场更快：根 / mask / box（含 scale、translate）一起缩短 */

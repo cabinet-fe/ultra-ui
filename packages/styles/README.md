@@ -44,12 +44,14 @@ import '@veltra/styles/transitions/fade.css'
 ```ts
 import { loadTheme, lightTheme, irisTheme, auroraTheme } from '@veltra/styles/theme'
 
-loadTheme() // 默认 lightTheme
+loadTheme() // 默认 lightTheme（默认开启轻毛玻璃效果）
 loadTheme(irisTheme) // 应用指定预设
 loadTheme(darkTheme, false) // 关闭切换过渡动画
+loadTheme(lightTheme, { glass: false }) // 全局关闭毛玻璃效果（后续切换主题沿用该设置）
+loadTheme(darkTheme, { transition: false, glass: true }) // 同时控制过渡动画与毛玻璃开关
 ```
 
-切换主题时默认在支持的浏览器中通过 View Transitions API 从视口中心播放圆形涟漪过渡；首屏初始化、SSR、`prefers-reduced-motion: reduce` 或不支持的浏览器自动降级为同步切换。
+切换主题时默认在支持的浏览器中通过 View Transitions API 从视口中心播放圆形涟漪过渡；首屏初始化、SSR、`prefers-reduced-motion: reduce` 或不支持的浏览器自动降级为同步切换。可通过导出的只读响应式状态 `glassEnabled` 读取当前全局毛玻璃开关。
 
 预设主题按系列组织，应用主题即确定明暗（`html[data-theme]` 同步写入）：
 

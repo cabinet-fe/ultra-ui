@@ -9,6 +9,7 @@ import {
   resolveNavSidebarDecls,
   type NavSidebarVariant
 } from './component-css-vars'
+import { isGlobalGlassEnabled } from './glass-state'
 import { hexRgbOnly, hexWithAlpha, isHexColor, mixColor } from './helper'
 import type { Theme } from './type'
 
@@ -215,12 +216,12 @@ export class UITheme {
     return lines.join(';')
   }
 
-  private renderBGFilter(theme: Theme): string {
+  private renderBGFilter(theme: Theme, glass = isGlobalGlassEnabled()): string {
     const { filter, color } = theme.bg
-    const active = isGlassActive(filter)
-    const value = filter.blur === 'none' ? 'none' : `${filter.blur} ${filter.saturate}`
+    const active = glass && isGlassActive(filter)
+    const value = active ? `${filter.blur} ${filter.saturate}` : 'none'
 
-    const surfaceAlpha = this.series === 'dark' ? { top: 78, middle: 74 } : { top: 82, middle: 78 }
+    const surfaceAlpha = this.series === 'dark' ? { top: 85, middle: 82 } : { top: 90, middle: 86 }
     const surfaceTop =
       active && isHexColor(color.top)
         ? hexWithAlpha(color.top, surfaceAlpha.top)
@@ -308,13 +309,14 @@ export class UITheme {
     theme: Theme,
     series: ThemeSeries,
     variant: NavSidebarVariant,
-    themeVars?: Map<string, string>
+    themeVars?: Map<string, string>,
+    glass = isGlobalGlassEnabled()
   ): string[] {
     const decls = [
       ...resolveNavSidebarDecls(series, variant),
       ...this.navOverrideDecls(theme, variant)
     ]
-    if (!isGlassActive(theme.bg?.filter)) {
+    if (!glass || !isGlassActive(theme.bg?.filter)) {
       decls.push('--u-nav-bg-surface: var(--u-nav-bg-color)')
       return decls
     }
@@ -323,7 +325,7 @@ export class UITheme {
     const rawNavBg = navVars.get('--u-nav-bg-color') ?? ''
     const resolvedThemeVars = themeVars ?? UITheme.toVariableMap(this.themeToDeclarationList(theme))
     const resolvedNavBg = UITheme.resolveVarValue(rawNavBg, navVars, resolvedThemeVars)
-    const alpha = navSurfaceTone(series, variant) === 'dark' ? 76 : 82
+    const alpha = navSurfaceTone(series, variant) === 'dark' ? 84 : 88
     const navSurface = isHexColor(resolvedNavBg)
       ? hexWithAlpha(resolvedNavBg, alpha)
       : 'var(--u-nav-bg-color)'
@@ -458,6 +460,7 @@ export class UITheme {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = this.series
       document.documentElement.dataset.navSurface = navSurfaceTone(this.series, activeVariant)
+      document.documentElement.dataset.glass = isGlobalGlassEnabled() ? 'on' : 'off'
     }
   }
 

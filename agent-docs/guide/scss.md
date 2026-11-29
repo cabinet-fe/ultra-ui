@@ -196,7 +196,7 @@ $heights: (
 | `$border-muted-color` | `var(--u-border-muted-color)`                                  |
 | `$bg-color-top`       | `var(--u-bg-color-top)`                                        |
 | `$sizes`              | `(small, default, large)`                                      |
-| `$color-types`        | `(primary, success, warning, danger, info, disabled, default)` |
+| `$color-types`        | `(primary, success, warning, danger, info)`                    |
 
 ### 6. 自定义命名空间（可选）
 

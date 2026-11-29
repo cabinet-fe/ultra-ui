@@ -3,6 +3,7 @@ import {
   componentCssVarsDarkDecls,
   componentCssVarsLightDecls,
   currentTheme,
+  glassEnabled,
   lightTheme,
   loadTheme,
   type Theme,
@@ -21,7 +22,6 @@ import {
 type PlainTheme = Record<string, any>
 
 export interface GlassFilterState {
-  enabled: boolean
   blur: number
   saturate: number
 }
@@ -183,10 +183,6 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
   const activePresetValue = shallowRef<string>('light')
   const revision = shallowRef(0)
 
-  // 记录最近一次开启毛玻璃时的非零参数，关闭后重新打开可恢复手感
-  let lastGlassBlur = 16
-  let lastGlassSaturate = 180
-
   const sourceTheme = computed(() => getPropTheme() ?? currentTheme.value ?? lightTheme)
 
   watch(
@@ -203,14 +199,6 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
       baselineTheme.value = cloneThemeData(nextTheme.theme)
       baselineSeries.value = nextTheme.series
       activePresetValue.value = resolvePresetKey(theme)
-
-      const filter = nextTheme.theme.bg?.filter
-      if (filter?.blur && filter.blur !== 'none') {
-        lastGlassBlur = parseCssFnNumber(filter.blur, 16)
-      }
-      if (filter?.saturate && filter.saturate !== 'none') {
-        lastGlassSaturate = parseCssFnNumber(filter.saturate, 180)
-      }
 
       revision.value++
 
@@ -268,6 +256,7 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
     const seriesChanged = (editorTheme.value?.series ?? 'light') !== baselineSeries.value
 
     for (const field of ALL_THEME_FIELDS) {
+      if (field.kind === 'glass' && !glassEnabled.value) continue
       const curRaw = getRawFieldValue(field, current, activeVariant)
       const baseRaw = getRawFieldValue(field, base, activeVariant)
       const curVal = normalizeForCompare(curRaw, field.kind)
@@ -405,41 +394,20 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
   const glassState: ComputedRef<GlassFilterState> = computed(() => {
     void revision.value
     const filter = editorTheme.value?.theme.bg?.filter
-    const blurStr = filter?.blur ?? 'none'
-    const satStr = filter?.saturate ?? 'none'
-    const enabled = blurStr !== 'none'
     return {
-      enabled,
-      blur: enabled ? parseCssFnNumber(blurStr, lastGlassBlur) : lastGlassBlur,
-      saturate:
-        enabled && satStr !== 'none'
-          ? parseCssFnNumber(satStr, lastGlassSaturate)
-          : lastGlassSaturate
+      blur: parseCssFnNumber(filter?.blur, 12),
+      saturate: parseCssFnNumber(filter?.saturate, 150)
     }
   })
-
-  function toggleGlass(enabled: boolean) {
-    if (!editorTheme.value) return
-    const rawTheme = editorTheme.value.theme as PlainTheme
-    if (enabled) {
-      setByPath(rawTheme, ['bg', 'filter', 'blur'], `blur(${lastGlassBlur}px)`)
-      setByPath(rawTheme, ['bg', 'filter', 'saturate'], `saturate(${lastGlassSaturate}%)`)
-    } else {
-      setByPath(rawTheme, ['bg', 'filter', 'blur'], 'none')
-      setByPath(rawTheme, ['bg', 'filter', 'saturate'], 'none')
-    }
-    renderAndNotify()
-  }
 
   function updateGlassBlur(px: number) {
     if (!editorTheme.value) return
     const next = Math.max(0, Math.min(40, Math.round(px)))
-    lastGlassBlur = next
     const rawTheme = editorTheme.value.theme as PlainTheme
     setByPath(rawTheme, ['bg', 'filter', 'blur'], `blur(${next}px)`)
     const sat = getByPath(rawTheme, ['bg', 'filter', 'saturate'])
     if (!sat || sat === 'none') {
-      setByPath(rawTheme, ['bg', 'filter', 'saturate'], `saturate(${lastGlassSaturate}%)`)
+      setByPath(rawTheme, ['bg', 'filter', 'saturate'], 'saturate(150%)')
     }
     renderAndNotify()
   }
@@ -447,12 +415,11 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
   function updateGlassSaturate(pct: number) {
     if (!editorTheme.value) return
     const next = Math.max(100, Math.min(260, Math.round(pct)))
-    lastGlassSaturate = next
     const rawTheme = editorTheme.value.theme as PlainTheme
     setByPath(rawTheme, ['bg', 'filter', 'saturate'], `saturate(${next}%)`)
     const blur = getByPath(rawTheme, ['bg', 'filter', 'blur'])
     if (!blur || blur === 'none') {
-      setByPath(rawTheme, ['bg', 'filter', 'blur'], `blur(${lastGlassBlur}px)`)
+      setByPath(rawTheme, ['bg', 'filter', 'blur'], 'blur(12px)')
     }
     renderAndNotify()
   }
@@ -461,14 +428,8 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
     if (!editorTheme.value) return
     const rawTheme = editorTheme.value.theme as PlainTheme
     const baseFilter = baselineTheme.value.bg?.filter
-    setByPath(rawTheme, ['bg', 'filter', 'blur'], baseFilter?.blur ?? 'none')
-    setByPath(rawTheme, ['bg', 'filter', 'saturate'], baseFilter?.saturate ?? 'none')
-    if (baseFilter?.blur && baseFilter.blur !== 'none') {
-      lastGlassBlur = parseCssFnNumber(baseFilter.blur, 16)
-    }
-    if (baseFilter?.saturate && baseFilter.saturate !== 'none') {
-      lastGlassSaturate = parseCssFnNumber(baseFilter.saturate, 180)
-    }
+    setByPath(rawTheme, ['bg', 'filter', 'blur'], baseFilter?.blur ?? 'blur(12px)')
+    setByPath(rawTheme, ['bg', 'filter', 'saturate'], baseFilter?.saturate ?? 'saturate(150%)')
     renderAndNotify()
   }
 
@@ -533,14 +494,6 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
     baselineSeries.value = preset.series
     activePresetValue.value = preset.value
 
-    const filter = preset.theme.theme.bg?.filter
-    if (filter?.blur && filter.blur !== 'none') {
-      lastGlassBlur = parseCssFnNumber(filter.blur, 16)
-    }
-    if (filter?.saturate && filter.saturate !== 'none') {
-      lastGlassSaturate = parseCssFnNumber(filter.saturate, 180)
-    }
-
     renderAndNotify()
   }
 
@@ -570,7 +523,6 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
     glassState,
     getFieldValue,
     updateField,
-    toggleGlass,
     updateGlassBlur,
     updateGlassSaturate,
     resetGlass,

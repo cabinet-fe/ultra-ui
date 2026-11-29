@@ -41,7 +41,7 @@ $dialog-max-width: 320px;
   max-height: 86%;
   // NutUI 惯例：大圆角居中卡片（弹层容器圆角）
   border-radius: t.use-var('panel-radius');
-  background-color: fn.use-var(bg-color, top);
+  @include m.glass-surface;
   box-shadow: fn.use-var(shadow, lg);
 
   // NutUI 惯例：标题居中加粗，主字号

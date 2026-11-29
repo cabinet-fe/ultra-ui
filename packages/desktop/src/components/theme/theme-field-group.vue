@@ -35,26 +35,7 @@
 
       <template v-else-if="group.layout === 'glass'">
         <div :class="[cls.e('glass'), bem.is('changed', groupChangedCount > 0)]">
-          <div :class="cls.e('glass-toggle')">
-            <span :class="cls.e('field-label')">启用毛玻璃效果</span>
-            <u-switch
-              size="small"
-              :model-value="glassState.enabled"
-              @update:model-value="(val) => emit('toggleGlass', !!val)"
-            />
-            <u-button
-              v-if="groupChangedCount"
-              text
-              circle
-              size="small"
-              :icon="Rollback"
-              :class="cls.e('reset-btn')"
-              title="恢复默认"
-              @click="emit('resetGlass')"
-            />
-          </div>
-
-          <div :class="[cls.e('glass-sliders'), bem.is('disabled', !glassState.enabled)]">
+          <div :class="cls.e('glass-sliders')">
             <div v-if="hasGlassField('bg.filter.blur')" :class="cls.e('glass-row')">
               <span :class="cls.e('field-label')">模糊强度</span>
               <div :class="cls.e('glass-slider')">
@@ -62,7 +43,6 @@
                   size="small"
                   :min="0"
                   :max="40"
-                  :disabled="!glassState.enabled"
                   :model-value="glassState.blur"
                   @update:model-value="
                     (val) => typeof val === 'number' && emit('updateGlassBlur', val)
@@ -79,7 +59,6 @@
                   size="small"
                   :min="100"
                   :max="260"
-                  :disabled="!glassState.enabled"
                   :model-value="glassState.saturate"
                   @update:model-value="
                     (val) => typeof val === 'number' && emit('updateGlassSaturate', val)
@@ -89,6 +68,17 @@
               <span :class="cls.e('glass-val')">{{ glassState.saturate }}%</span>
             </div>
           </div>
+
+          <u-button
+            v-if="groupChangedCount"
+            text
+            circle
+            size="small"
+            :icon="Rollback"
+            :class="cls.e('reset-btn')"
+            title="恢复默认"
+            @click="emit('resetGlass')"
+          />
         </div>
       </template>
 
@@ -178,7 +168,6 @@ import { UPalette } from '../palette'
 import { USegment } from '../segment'
 import { USelect } from '../select'
 import { USlider } from '../slider'
-import { USwitch } from '../switch'
 import type { ThemeField, ThemeFieldOption, ThemeSubGroup } from './schema'
 import type { GlassFilterState } from './use-theme-editor'
 
@@ -194,7 +183,6 @@ const { group, changedKeys, glassState, getValue } = defineProps<{
 const emit = defineEmits<{
   update: [field: ThemeField, value: string | number | undefined]
   reset: [field: ThemeField]
-  toggleGlass: [enabled: boolean]
   updateGlassBlur: [px: number]
   updateGlassSaturate: [pct: number]
   resetGlass: []

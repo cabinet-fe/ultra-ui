@@ -40,7 +40,7 @@ export const irisTheme = lightTheme.new({
     sm: '0 1px 3px 0 rgba(24, 20, 72, 0.06)',
     lg: '0 10px 28px -2px rgba(24, 20, 72, 0.14), 0 2px 6px 0 rgba(24, 20, 72, 0.06)'
   },
-  button: { 'default-bg': '#FFFFFF' },
+  button: { 'default-bg': '#FFFFFF', 'default-hover-bg': 'var(--u-bg-color-hover)' },
   // 现代 SaaS 浅色侧栏（演示浅色变体）
   nav: { variant: 'light' }
 })

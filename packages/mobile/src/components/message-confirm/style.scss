@@ -42,7 +42,7 @@ $root-name: message-confirm;
     padding-bottom: 0;
     gap: t.use-var(spacing-md);
     border-radius: t.use-var('panel-radius');
-    background-color: fn.use-var(bg-color, top);
+    @include m.glass-surface;
     box-shadow: fn.use-var(shadow, lg);
     transition:
       opacity fn.use-var(transition, normal) fn.use-var(transition, ease),
@@ -107,6 +107,11 @@ $root-name: message-confirm;
   transition-duration: fn.use-var(transition, normal);
   transition-timing-function: fn.use-var(transition, ease);
   transition-property: opacity;
+
+  @include m.bem($root-name, box) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .#{$root-name}-enter-from,

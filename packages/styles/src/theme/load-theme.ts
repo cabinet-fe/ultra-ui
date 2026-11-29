@@ -1,10 +1,23 @@
 import { useConfig } from '@veltra/compositions'
 import { nextTick, shallowRef, type ShallowRef } from 'vue'
 
+import { glassEnabled, setGlassEnabled } from './glass-state'
 import { lightTheme } from './presets'
 import type { UITheme } from './ui-theme'
 
+export { glassEnabled }
+
 export const currentTheme: ShallowRef<UITheme | undefined> = shallowRef<UITheme>()
+
+export interface LoadThemeOptions {
+  /** 切换主题时是否播放圆形涟漪过渡动画，默认 true */
+  transition?: boolean
+  /**
+   * 是否全局开启毛玻璃效果。
+   * 首次默认 true；后续省略该字段时沿用当前状态，显式传入时切换。
+   */
+  glass?: boolean
+}
 
 const SIZES = ['small', 'default', 'large'] as const
 const TRANSITION_STYLE_ID = 'ultra-ui-theme-transition'
@@ -14,7 +27,10 @@ const TRANSITION_CSS =
 let transitionSheet: CSSStyleSheet | null = null
 let transitionSeq = 0
 
-function applyTheme(theme: UITheme): void {
+function applyTheme(theme: UITheme, glass?: boolean): void {
+  if (glass !== undefined) {
+    setGlassEnabled(glass)
+  }
   currentTheme.value = theme
   const { config } = useConfig()
   const classList = document.documentElement.classList
@@ -57,10 +73,22 @@ function toggleTransitionStyle(mount: boolean): void {
  *
  * 主题自带系列（`theme.series`），应用时会注入全局 token 与
  * 同系列的组件级 token，并把 `html[data-theme]` 置为对应系列。
- * 切换主题时默认从视口中心播放圆形涟漪过渡（可传 `transition = false` 关闭）。
+ *
+ * `options` 可传布尔值（仅控制过渡动画）或配置对象 `{ transition?, glass? }`：
+ * - `transition`：切换主题时默认从视口中心播放圆形涟漪过渡，传 `false` 可关闭；
+ * - `glass`：全局毛玻璃总开关，首次默认 `true`，后续省略时沿用当前状态。
  */
-export function loadTheme(theme: UITheme = lightTheme, transition = true): void {
+export function loadTheme(
+  theme: UITheme = lightTheme,
+  options: boolean | LoadThemeOptions = true
+): void {
+  const transition = typeof options === 'boolean' ? options : (options.transition ?? true)
+  const glass = typeof options === 'boolean' ? undefined : options.glass
+
   if (typeof document === 'undefined') {
+    if (glass !== undefined) {
+      setGlassEnabled(glass)
+    }
     currentTheme.value = theme
     return
   }
@@ -76,7 +104,7 @@ export function loadTheme(theme: UITheme = lightTheme, transition = true): void 
     document.visibilityState === 'hidden' ||
     reducedMotion
   ) {
-    applyTheme(theme)
+    applyTheme(theme, glass)
     return
   }
 
@@ -89,7 +117,7 @@ export function loadTheme(theme: UITheme = lightTheme, transition = true): void 
 
   try {
     const vt = document.startViewTransition(async () => {
-      applyTheme(theme)
+      applyTheme(theme, glass)
       await nextTick()
     })
 
@@ -118,6 +146,6 @@ export function loadTheme(theme: UITheme = lightTheme, transition = true): void 
     if (seq === transitionSeq) {
       toggleTransitionStyle(false)
     }
-    applyTheme(theme)
+    applyTheme(theme, glass)
   }
 }

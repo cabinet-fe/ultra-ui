@@ -105,8 +105,8 @@ loadTheme()
 | `--u-bg-color-bottom` / `-middle` / `-top` / `-hover` / `-black` | 五层背景：页底、卡面、浮面、悬停、纯黑                                     |
 | `--u-bg-color-{type}-alpha`                                      | 背景 hex 值叠 `aa` 透明度（固定档）                                        |
 | `--u-bg-color-{type}-a-70`                                       | 背景 alpha token，仅 `70` 一档                                             |
-| `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；`blur` 为 `'none'` 时整体 `'none'` |
-| `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃开关自动派生表面底色：关闭回落 `--u-bg-color-*`，开启转为半透明 `rgba()` |
+| `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；全局 `glass` 关闭或 `blur` 为 `'none'` 时整体 `'none'` |
+| `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃状态自动派生表面底色：关闭回落 `--u-bg-color-*`（完全不透明），开启转为半透明 `rgba()`   |
 
 ### 文字色组
 

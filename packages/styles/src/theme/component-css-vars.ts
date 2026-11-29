@@ -44,11 +44,11 @@ export const componentCssVarsLight: Record<string, string> = {
   '--u-breadcrumb-large': '24px',
   '--u-drawer-size': '320px',
 
-  '--u-button-default-bg': T('bg-color', 'top'),
+  '--u-button-default-bg': T('color', 'default'),
   '--u-button-default-border': T('border', 'color'),
   '--u-button-default-color': T('text-color', 'main'),
-  '--u-button-default-hover-bg': T('bg-color', 'hover'),
-  '--u-button-default-hover-border': T('border', 'color'),
+  '--u-button-default-hover-bg': T('color', 'default', 'dark', '1'),
+  '--u-button-default-hover-border': T('border', 'muted-color'),
   '--u-button-primary-plain-bg': T('color', 'primary', 'light', '9'),
   '--u-button-primary-plain-shadow': T('color', 'primary', 'light', '5'),
   '--u-button-success-plain-bg': T('color', 'success', 'light', '9'),
@@ -157,6 +157,7 @@ export const componentCssVarsDark: Record<string, string> = {
   '--u-steps-danger-finished-bg': T('color', 'danger'),
   '--u-steps-info-finished-bg': T('color', 'info'),
 
+  '--u-button-default-hover-bg': T('color', 'default', 'light', '1'),
   '--u-button-primary-plain-bg': T('color', 'primary', 'dark', '9'),
   '--u-button-primary-plain-shadow': T('color', 'primary', 'dark', '7'),
   '--u-button-success-plain-bg': T('color', 'success', 'dark', '9'),

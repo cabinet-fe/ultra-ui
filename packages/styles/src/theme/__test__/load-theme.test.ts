@@ -2,8 +2,16 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { currentTheme, loadTheme } from '../load-theme'
+import { currentTheme, glassEnabled, loadTheme } from '../load-theme'
 import { darkTheme, lightTheme } from '../presets'
+
+function getInjectedCss(): string {
+  const adopted = [...document.adoptedStyleSheets]
+    .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+    .join('\n')
+  const fallback = document.getElementById('ultra-ui-theme')?.textContent ?? ''
+  return adopted || fallback
+}
 
 function createDeferred<T = void>() {
   let resolve!: (value: T | PromiseLike<T>) => void
@@ -30,8 +38,10 @@ describe('loadTheme', () => {
   const originalInnerHeight = window.innerHeight
 
   beforeEach(() => {
+    loadTheme(lightTheme, { glass: true, transition: false })
     currentTheme.value = undefined
     document.documentElement.removeAttribute('data-theme')
+    document.documentElement.removeAttribute('data-glass')
     Object.defineProperty(window, 'innerWidth', { value: 1000, configurable: true })
     Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true })
     Object.defineProperty(window, 'matchMedia', {
@@ -41,7 +51,10 @@ describe('loadTheme', () => {
   })
 
   afterEach(() => {
+    loadTheme(lightTheme, { glass: true, transition: false })
     currentTheme.value = undefined
+    document.documentElement.removeAttribute('data-theme')
+    document.documentElement.removeAttribute('data-glass')
     document.startViewTransition = originalStartViewTransition
     document.documentElement.animate = originalAnimate
     Object.defineProperty(window, 'matchMedia', { value: originalMatchMedia, configurable: true })
@@ -197,5 +210,41 @@ describe('loadTheme', () => {
     await secondFinished.promise
     await Promise.resolve()
     expect(hasMountedTransitionSheet(baseSheetCount)).toBe(false)
+  })
+
+  it('controls global glass switch via loadTheme options without mutating theme data and persists across switches', () => {
+    // 默认开启
+    loadTheme(lightTheme)
+    expect(glassEnabled.value).toBe(true)
+    expect(document.documentElement.dataset.glass).toBe('on')
+    expect(getInjectedCss()).toContain('--u-bg-filter: blur(12px) saturate(150%)')
+    expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.9)')
+
+    // 关闭全局毛玻璃：不篡改 theme.bg.filter，但注入实色表面与 none 滤镜
+    loadTheme(lightTheme, { glass: false, transition: false })
+    expect(glassEnabled.value).toBe(false)
+    expect(document.documentElement.dataset.glass).toBe('off')
+    expect(lightTheme.theme.bg.filter).toEqual({ blur: 'blur(12px)', saturate: 'saturate(150%)' })
+    const offCss = getInjectedCss()
+    expect(offCss).toContain('--u-bg-filter: none')
+    expect(offCss).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+    expect(offCss).toContain('--u-nav-bg-surface: var(--u-nav-bg-color)')
+
+    // 记忆语义：切暗色主题未传 glass，以及主题实例原地 render()，均保持关闭
+    loadTheme(darkTheme, false)
+    expect(glassEnabled.value).toBe(false)
+    expect(document.documentElement.dataset.glass).toBe('off')
+    expect(getInjectedCss()).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+
+    darkTheme.render()
+    expect(document.documentElement.dataset.glass).toBe('off')
+    expect(getInjectedCss()).toContain('--u-bg-filter: none')
+
+    // 显式重新开启
+    loadTheme(darkTheme, { glass: true, transition: false })
+    expect(glassEnabled.value).toBe(true)
+    expect(document.documentElement.dataset.glass).toBe('on')
+    expect(getInjectedCss()).toContain('--u-bg-filter: blur(12px) saturate(150%)')
+    expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(28, 28, 33, 0.85)')
   })
 })

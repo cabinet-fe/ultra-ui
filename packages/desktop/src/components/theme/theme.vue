@@ -18,7 +18,7 @@
 
         <u-button
           size="small"
-          :type="changedOnly ? 'primary' : 'default'"
+          :type="changedOnly ? 'primary' : undefined"
           :plain="changedOnly"
           @click="changedOnly = !changedOnly"
         >
@@ -105,7 +105,6 @@
                 :get-value="getFieldValue"
                 @update="updateField"
                 @reset="resetField"
-                @toggle-glass="toggleGlass"
                 @update-glass-blur="updateGlassBlur"
                 @update-glass-saturate="updateGlassSaturate"
                 @reset-glass="resetGlass"
@@ -123,6 +122,7 @@
 <script lang="ts" setup>
 import './style'
 import { Download, Rollback, Search } from '@veltra/icons/normal'
+import { glassEnabled } from '@veltra/styles/theme'
 import { bem } from '@veltra/utils'
 import { computed, shallowRef, watchEffect } from 'vue'
 
@@ -163,7 +163,6 @@ const {
   glassState,
   getFieldValue,
   updateField,
-  toggleGlass,
   updateGlassBlur,
   updateGlassSaturate,
   resetGlass,
@@ -193,9 +192,10 @@ const sectionStates = computed<SectionState[]>(() => {
 
   return THEME_SECTIONS.map((section) => {
     const sectionHit = `${section.title} ${section.description}`.toLowerCase().includes(kw)
+    const activeGroups = section.groups.filter((g) => g.layout !== 'glass' || glassEnabled.value)
 
     const visibleGroups: ThemeSubGroup[] = []
-    for (const group of section.groups) {
+    for (const group of activeGroups) {
       const groupHit = group.title.toLowerCase().includes(kw)
       const fields = group.fields.filter((field) => {
         const matchesKw =
@@ -213,9 +213,8 @@ const sectionStates = computed<SectionState[]>(() => {
     }
 
     const visibleFieldCount = visibleGroups.reduce((sum, g) => sum + g.fields.length, 0)
-    const changedCount = getSectionFields(section).filter((f) =>
-      changedFieldKeys.value.has(f.key)
-    ).length
+    const activeFields = activeGroups.flatMap((g) => g.fields)
+    const changedCount = activeFields.filter((f) => changedFieldKeys.value.has(f.key)).length
 
     return {
       key: section.key,

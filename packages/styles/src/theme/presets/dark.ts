@@ -19,8 +19,7 @@ export const darkTheme = lightTheme.new(
         top: '#1c1c21',
         hover: '#26262c',
         black: '#000000'
-      },
-      filter: { blur: 'none', saturate: 'none' }
+      }
     },
 
     'text-color': {

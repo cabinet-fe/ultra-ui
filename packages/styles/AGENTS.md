@@ -56,7 +56,7 @@ src/
 
 `UITheme.render()` 同时注入容器级变体规则 `html[data-theme] [data-nav-variant]`（同一主题内任意子树可切菜单深浅，无需重建主题）、`html[data-nav-surface]`（实际底色色调）与一组 `--u-nav-surface-*` 表面装饰 token（叠层/描边/chip/选中态/滚动条，供应用壳使用）。新 API：`withNavVariant()`、`navSidebarColors()`、`navSurfaceTone()`、`navSurfaceTokens()`。
 
-`loadTheme(theme, transition = true)` 切换主题时默认通过 View Transitions API 从视口中心播放圆形涟漪过渡，传 `false` 可关闭；在 SSR、`currentTheme` 尚未初始化、缺少 `startViewTransition`、页面隐藏或 `prefers-reduced-motion: reduce` 时自动降级为同步切换。
+`loadTheme(theme, options = true)` 支持传入 `boolean`（控制涟漪过渡）或 `{ transition?: boolean; glass?: boolean }`：`transition` 默认 `true`，切换主题时通过 View Transitions API 从视口中心播放圆形涟漪过渡（在 SSR、`currentTheme` 尚未初始化、缺少 `startViewTransition`、页面隐藏或 `prefers-reduced-motion: reduce` 时自动降级为同步切换）；`glass` 为全局毛玻璃总开关，首次默认 `true`，后续省略时沿用当前状态（并导出只读响应式状态 `glassEnabled`）。预设主题默认开启轻毛玻璃滤镜（`blur(12px) saturate(150%)`，`auroraTheme` 为 `blur(16px) saturate(180%)`）。
 
 ## 依赖
 

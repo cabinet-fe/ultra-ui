@@ -22,7 +22,7 @@ export const lightTheme: UITheme = new UITheme(
         black: '#000000'
       },
 
-      filter: { blur: 'none', saturate: 'none' }
+      filter: { blur: 'blur(12px)', saturate: 'saturate(150%)' }
     },
 
     // color 用于结构分隔线（保持安静）；mutedColor 用于表单控件/卡片描边（需要清晰的 affordance）
@@ -75,9 +75,7 @@ export const lightTheme: UITheme = new UITheme(
 
     gap: defineBySize({ small: 6, default: 8, large: 12 }),
 
-    breakpoint: { xs: 600, sm: 960, md: 1280, lg: 1920 },
-
-    button: { 'default-bg': 'var(--u-bg-color-top)' }
+    breakpoint: { xs: 600, sm: 960, md: 1280, lg: 1920 }
   },
   { reactive: false }
 )

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { celadonTheme, lightTheme } from '@veltra/styles/theme'
+import { celadonTheme, lightTheme, loadTheme } from '@veltra/styles/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createApp, nextTick, ref } from 'vue'
 
@@ -51,6 +51,7 @@ describe('UTheme', () => {
   })
 
   afterEach(() => {
+    loadTheme(lightTheme, { glass: true, transition: false })
     document.body.innerHTML = ''
   })
 
@@ -69,7 +70,7 @@ describe('UTheme', () => {
     }
   })
 
-  it('毛玻璃开关可切换开启/关闭并注入合法 --u-bg-filter，且其它大类无裸文本输入框', async () => {
+  it('主题配置仅调模糊参数且随全局毛玻璃开关显隐，其它大类无裸文本输入框', async () => {
     const draft = lightTheme.new({})
     const { host, unmount } = mountTheme(draft)
 
@@ -80,31 +81,37 @@ describe('UTheme', () => {
       otherBtn!.click()
       await nextTick()
 
-      // 编辑区仅保留数字步进器/下拉/分段/开关/滑块，无纯文本 UInput
+      // 编辑区仅保留数字步进器/下拉/分段/滑块，无纯文本 UInput
       const rawTextInputs = [
         ...host.querySelectorAll('.u-theme__groups .u-input:not(.u-number-input):not(.u-select *)')
       ]
       expect(rawTextInputs.length).toBe(0)
 
-      // 打开毛玻璃开关
-      const switchInput = host.querySelector<HTMLInputElement>('.u-theme__glass .u-switch__native')
-      expect(switchInput).not.toBeNull()
-      switchInput!.checked = true
-      switchInput!.dispatchEvent(new Event('input', { bubbles: true }))
-      await nextTick()
-
-      expect(draft.theme.bg.filter).toEqual({ blur: 'blur(16px)', saturate: 'saturate(180%)' })
-      expect(getInjectedCss()).toContain('--u-bg-filter: blur(16px) saturate(180%)')
+      // 毛玻璃分组不再包含开关，默认显示模糊强度与饱和度
+      const glassGroup = host.querySelector('.u-theme__glass')
+      expect(glassGroup).not.toBeNull()
+      expect(glassGroup!.querySelector('.u-switch')).toBeNull()
+      expect(glassGroup!.querySelectorAll('.u-slider').length).toBe(2)
+      expect(draft.theme.bg.filter).toEqual({ blur: 'blur(12px)', saturate: 'saturate(150%)' })
+      expect(getInjectedCss()).toContain('--u-bg-filter: blur(12px) saturate(150%)')
       expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(')
 
-      // 关闭毛玻璃开关
-      switchInput!.checked = false
-      switchInput!.dispatchEvent(new Event('input', { bubbles: true }))
-      await nextTick()
+      // 调整模糊强度并验证注入
+      draft.theme.bg.filter = { blur: 'blur(20px)', saturate: 'saturate(180%)' }
+      draft.render()
+      expect(getInjectedCss()).toContain('--u-bg-filter: blur(20px) saturate(180%)')
 
-      expect(draft.theme.bg.filter).toEqual({ blur: 'none', saturate: 'none' })
+      // loadTheme 关闭全局毛玻璃后，主题配置组件隐藏毛玻璃分组
+      loadTheme(draft, { glass: false, transition: false })
+      await nextTick()
+      expect(host.querySelector('.u-theme__glass')).toBeNull()
       expect(getInjectedCss()).toContain('--u-bg-filter: none')
       expect(getInjectedCss()).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+
+      // 重新开启后恢复展示
+      loadTheme(draft, { glass: true, transition: false })
+      await nextTick()
+      expect(host.querySelector('.u-theme__glass')).not.toBeNull()
     } finally {
       unmount()
     }
@@ -212,6 +219,24 @@ describe('UTheme', () => {
         (el) => el.textContent?.includes('当前变体色彩')
       )
       expect(navColorsGroup?.textContent).not.toContain('已修改')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('仅看改动按钮未激活时不挂 color-default 类，激活后切换为 primary', async () => {
+    const { host, unmount } = mountTheme()
+    try {
+      await nextTick()
+      const changedBtn = [...host.querySelectorAll<HTMLButtonElement>('button')].find((btn) =>
+        btn.textContent?.includes('仅看改动')
+      )!
+      expect(changedBtn.classList.contains('u-button--color-default')).toBe(false)
+      expect(changedBtn.classList.contains('u-button--color-primary')).toBe(false)
+
+      changedBtn.click()
+      await nextTick()
+      expect(changedBtn.classList.contains('u-button--color-primary')).toBe(true)
     } finally {
       unmount()
     }
