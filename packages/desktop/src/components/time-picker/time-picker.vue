@@ -52,9 +52,14 @@
 
 <script lang="ts" setup>
 import './style'
-import { date, Dater } from '@cat-kit/core'
+import { date, type Dater } from '@cat-kit/core'
 import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
 import { Time } from '@veltra/icons/normal'
+import {
+  formatPickerModelValue,
+  parseTimePickerModelValue,
+  resolveTimePickerFormat
+} from '@veltra/ui-shared/time-picker/index.js'
 import { bem, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 
@@ -85,22 +90,14 @@ const placeholder = computed(() => props.placeholder ?? '选择时间')
 
 const clearable = computed(() => props.clearable ?? true)
 
-const formatStr = computed(() => props.format ?? 'HH:mm:ss')
+const formatStr = computed(() => resolveTimePickerFormat(props.format))
 
 const currentTime = shallowRef<Dater>()
 
 const { userAction, isUserActive } = useUserAction()
 
-function parseModelValue(val?: string | number | Date): Dater | undefined {
-  if (val == null || val === '') return undefined
-  if (val instanceof Date || typeof val === 'number') {
-    const d = date(val)
-    return isNaN(d.timestamp) ? undefined : d
-  }
-  const parsed = Dater.parse(val, props.valueFormat ?? formatStr.value)
-  if (!isNaN(parsed.timestamp)) return parsed
-  const fallback = date(val)
-  return isNaN(fallback.timestamp) ? undefined : fallback
+function parseModelValue(val?: string | number | Date) {
+  return parseTimePickerModelValue(val, props.valueFormat ?? formatStr.value)
 }
 
 watch(
@@ -141,9 +138,7 @@ function buildValues(count: number, disabled: Set<number>): TimeItem[] {
 const pad = (value: number) => `${value}`.padStart(2, '0')
 
 function formatModelValue(d: Dater) {
-  if (props.dataType === 'date') return d.raw
-  if (props.dataType === 'timestamp') return d.timestamp
-  return d.format(props.valueFormat ?? formatStr.value)
+  return formatPickerModelValue(d, props.dataType, props.valueFormat ?? formatStr.value)
 }
 
 const commitSelectedTime = userAction((time: Dater) => {

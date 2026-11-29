@@ -103,9 +103,14 @@
 
 <script lang="ts" setup>
 import './style'
-import { date, Dater } from '@cat-kit/core'
+import { date, type Dater } from '@cat-kit/core'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Calendar, Close, Left, Right } from '@veltra/icons/normal'
+import {
+  formatPickerModelValue,
+  parseDatePickerModelValue,
+  resolveDatePickerFormat
+} from '@veltra/ui-shared/date-picker/index.js'
 import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
 import { computed, shallowRef, watch } from 'vue'
 
@@ -137,10 +142,8 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
   readonly: false
 })
 
-const formats = { date: 'yyyy-MM-dd', month: 'yyyy-MM', year: 'yyyy' } as const
-
 /** 选中格式串：显示与字符串值共用的模板 */
-const formatStr = computed(() => props.format ?? formats[props.type ?? 'date'])
+const formatStr = computed(() => resolveDatePickerFormat(props.type, props.format))
 
 const currentDate = shallowRef<Dater>()
 
@@ -149,18 +152,11 @@ const sheetVisible = shallowRef(false)
 /** 面板浏览中的年月（与选中值解耦，翻页不改动选中） */
 const panelDate = shallowRef(date())
 
-function parseModelValue(val?: string | number | Date): Dater | undefined {
-  if (val == null || val === '') return undefined
-  if (val instanceof Date || typeof val === 'number') {
-    const d = date(val)
-    return isNaN(d.timestamp) ? undefined : d
-  }
-  if (props.dataType === 'string' && props.valueFormat) {
-    const parsed = Dater.parse(val, props.valueFormat)
-    if (!isNaN(parsed.timestamp)) return parsed
-  }
-  const fallback = date(val)
-  return isNaN(fallback.timestamp) ? undefined : fallback
+function parseModelValue(val?: string | number | Date) {
+  return parseDatePickerModelValue(val, {
+    dataType: props.dataType,
+    valueFormat: props.valueFormat
+  })
 }
 
 watch(
@@ -183,9 +179,7 @@ const displayedValue = computed(() => currentDate.value?.format(formatStr.value)
 const showClear = computed(() => props.clearable && !disabled.value && !!displayedValue.value)
 
 function formatModelValue(d: Dater) {
-  if (props.dataType === 'date') return d.raw
-  if (props.dataType === 'timestamp') return d.timestamp
-  return d.format(props.valueFormat ?? formatStr.value)
+  return formatPickerModelValue(d, props.dataType, props.valueFormat ?? formatStr.value)
 }
 
 /** 选中比对串（按 type 粒度：日比到日、月比到月、年比到年） */

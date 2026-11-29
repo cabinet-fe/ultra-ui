@@ -37,11 +37,15 @@
 
 <script lang="ts" setup>
 import './style'
-import { date, Dater } from '@cat-kit/core'
+import { type Dater } from '@cat-kit/core'
 import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
 import { Calendar } from '@veltra/icons/normal'
-import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
+import {
+  formatPickerModelValue,
+  parseDatePickerModelValue,
+  resolveDatePickerFormat
+} from '@veltra/ui-shared/date-picker/index.js'
+import { bem, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
 import { computed, shallowRef, watch } from 'vue'
 
 import type { DatePickerEmits, DatePickerProps } from '../../types'
@@ -80,34 +84,17 @@ const className = computed(() => {
 
 const dropdownRef = shallowRef<DropdownExposed>()
 
-const formatStr = computed(() => {
-  const { format, type } = props
-  if (format) return format
-  if (type === 'date') return 'yyyy-MM-dd'
-  if (type === 'month') return 'yyyy-MM'
-  if (type === 'year') return 'yyyy'
-  return 'yyyy-MM-dd'
-})
+const formatStr = computed(() => resolveDatePickerFormat(props.type, props.format))
 
 const currentDate = shallowRef<Dater>()
 
 const { userAction, isUserActive } = useUserAction()
 
-function parseModelValue(val?: string | number | Date): Dater | undefined {
-  if (val == null || val === '') return undefined
-  if (val instanceof Date || typeof val === 'number') {
-    const d = date(val)
-    return isNaN(d.timestamp) ? undefined : d
-  }
-  if (typeof val === 'string') {
-    if (props.dataType === 'string' && props.valueFormat) {
-      const parsed = Dater.parse(val, props.valueFormat)
-      if (!isNaN(parsed.timestamp)) return parsed
-    }
-    const fallback = date(val)
-    return isNaN(fallback.timestamp) ? undefined : fallback
-  }
-  return undefined
+function parseModelValue(val?: string | number | Date) {
+  return parseDatePickerModelValue(val, {
+    dataType: props.dataType,
+    valueFormat: props.valueFormat
+  })
 }
 
 watch(
@@ -124,13 +111,7 @@ const displayedValue = computed(() => {
 })
 
 function formatModelValue(d: Dater) {
-  if (props.dataType === 'date') {
-    return d.raw
-  }
-  if (props.dataType === 'timestamp') {
-    return d.timestamp
-  }
-  return d.format(props.valueFormat ?? formatStr.value)
+  return formatPickerModelValue(d, props.dataType, props.valueFormat ?? formatStr.value)
 }
 
 const commitSelectedDate = userAction((date: Dater) => {

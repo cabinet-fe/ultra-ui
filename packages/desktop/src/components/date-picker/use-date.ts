@@ -1,4 +1,5 @@
 import { date, type Dater } from '@cat-kit/core'
+import { resolveDatePickerFormat } from '@veltra/ui-shared/date-picker/index.js'
 import { bem, type BEM } from '@veltra/utils'
 import {
   computed,
@@ -52,10 +53,7 @@ export function useDate(type: 'provide' | 'inject', config?: DateProvideConfig):
   }
 
   const { props, emit, closeDropdown } = config!
-  const formats = { date: 'yyyy-MM-dd', month: 'yyyy-MM', year: 'yyyy' }
-  const formatStr = computed(() => {
-    return props.format ?? formats[props.type!]
-  })
+  const formatStr = computed(() => resolveDatePickerFormat(props.type, props.format))
 
   const typePanels = { date: ['year', 'month', 'day'], month: ['year', 'month'], year: ['year'] }
 
