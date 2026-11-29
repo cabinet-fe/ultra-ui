@@ -73,6 +73,13 @@ import './style'
 import { debounce, dfs, o } from '@cat-kit/core'
 import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
 import { ArrowDown, Close } from '@veltra/icons/normal'
+import {
+  TREE_SELECT_REMOTE_DEBOUNCE,
+  createRemoteTreeLoader,
+  isTreeSelectLoader,
+  resolveTreeSelectLabelUpdate,
+  treeSelectFilterable
+} from '@veltra/ui-shared/tree-select/logic.ts'
 import { bem, fieldKey, FORM_EMPTY_CONTENT, renderLabelTemplate } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
@@ -135,7 +142,7 @@ function nodeEmitText(data: Record<string, any>) {
   return props.labelKey === undefined ? renderNodeLabel(data) : o(data).get(labelKey.value)
 }
 
-const filterable = computed(() => props.filterable || typeof props.data === 'function')
+const filterable = computed(() => treeSelectFilterable(props.filterable, props.data))
 
 const qs = shallowRef('')
 
@@ -146,34 +153,34 @@ const remoteData = shallowRef<Record<string, any>[]>()
 const treeData = computed(() => (typeof props.data === 'function' ? remoteData.value : props.data))
 
 const remoteLoading = shallowRef(false)
-/** 远程请求序号；响应返回时序号不一致说明已有更新的请求，结果作废 */
-let remoteSeq = 0
+const remoteTree = createRemoteTreeLoader()
 
 const debouncedRemoteSearch = debounce(
   async (
     query: string,
     dataFn: (qs: string) => Promise<Record<string, any>[]> | Record<string, any>[]
   ) => {
-    const seq = ++remoteSeq
+    const id = remoteTree.start()
     remoteLoading.value = true
     try {
       const data = await dataFn(query)
+      const accepted = remoteTree.accept(id, query, qs.value, data)
       // 响应到达时查询词可能已变化或已有更新的请求，过期结果直接丢弃
-      if (seq !== remoteSeq || query !== qs.value) return
-      remoteData.value = data ?? []
+      if (!accepted) return
+      remoteData.value = accepted
       // 搜索结果展示完整命中路径，与本地过滤自动展开祖先的行为对齐
       if (query) nextTick(() => treeRef.value?.expandAll())
     } finally {
-      if (seq === remoteSeq) remoteLoading.value = false
+      if (remoteTree.isCurrent(id)) remoteLoading.value = false
     }
   },
-  200
+  TREE_SELECT_REMOTE_DEBOUNCE
 )
 
 watch(
   [qs, () => props.data],
   ([query, data]) => {
-    if (typeof data === 'function') {
+    if (isTreeSelectLoader(data)) {
       debouncedRemoteSearch(query, data)
       return
     }
@@ -283,43 +290,45 @@ watch(
   [treeData, model],
   ([data, modelVal]) => {
     if (isUserActive()) return
-    if (modelVal === undefined || modelVal === null || modelVal === '') {
-      setLabel(undefined)
-      return
+
+    let matched: { label?: string; text?: string } | undefined
+    if (data?.length) {
+      const childrenKey = props.childrenKey ?? 'children'
+      data.some((item) => {
+        let founded = false
+        dfs(
+          item,
+          (record) => {
+            if (record[valueKey.value] === modelVal) {
+              matched = { label: renderNodeLabel(record), text: nodeEmitText(record) }
+              founded = true
+              return true
+            }
+          },
+          childrenKey
+        )
+        return founded
+      })
     }
 
-    // 数据未就绪（远程加载等）：保留现有文案与父级 text 兜底，避免中途被清空
-    if (!data?.length) return
-
-    let nextLabel: string | undefined
-    let nextText: string | undefined
-    const childrenKey = props.childrenKey ?? 'children'
-    data.some((item) => {
-      let founded = false
-      dfs(
-        item,
-        (v) => {
-          if (v[valueKey.value] === modelVal) {
-            nextLabel = renderNodeLabel(v)
-            nextText = nodeEmitText(v)
-            founded = true
-            return true
-          }
-        },
-        childrenKey
-      )
-
-      return founded
+    const update = resolveTreeSelectLabelUpdate({
+      modelValue: modelVal,
+      dataEmpty: !data?.length,
+      holdWhenDataEmpty: true,
+      matched,
+      fallbackText: props.text
     })
-    if (nextLabel !== undefined) {
-      setLabel(nextLabel, nextText)
-    } else if (props.text) {
+    if (update.type === 'hold') return
+    if (update.type === 'fallback') {
       // 未命中但有 text 兜底：文案以父级为准，不回发
       label.value = undefined
-    } else {
-      // 未命中且无兜底：如实通知父级当前没有可展示文案
-      setLabel(undefined)
+      return
     }
+    if (update.type === 'set') {
+      setLabel(update.label, update.text)
+      return
+    }
+    setLabel(undefined)
   },
   { immediate: true }
 )

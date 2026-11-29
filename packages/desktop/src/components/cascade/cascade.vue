@@ -106,9 +106,11 @@
 
 <script lang="ts" setup>
 import './style'
-import { Forest, o } from '@cat-kit/core'
+import { Forest, TreeNode, o } from '@cat-kit/core'
 import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
 import { ArrowDown, Close, Search } from '@veltra/icons/normal'
+import { cascadeLabelMatches } from '@veltra/ui-shared/cascade/logic.ts'
+import { createCascadeForest, createCascadeNodeClass } from '@veltra/ui-shared/cascade/node.ts'
 import { bem, fieldKey, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import { computed, provide, shallowRef, triggerRef, watch } from 'vue'
@@ -121,10 +123,12 @@ import { UInput } from '../input'
 import { UTag } from '../tag'
 import UCascadePanelItem from './cascade-panel-item.vue'
 import { CascadeDIKey } from './di'
-import { CascadeNode } from './node'
 import { useCheck } from './use-check'
 import { useDataMap } from './use-data-map'
 import { useSelect } from './use-select'
+
+const CascadeNode = createCascadeNodeClass(TreeNode)
+type CascadeNode = InstanceType<typeof CascadeNode>
 
 defineOptions({ name: 'UCascade', inheritAttrs: false })
 
@@ -161,23 +165,13 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
 const dropdownRef = shallowRef<DropdownExposed>()
 
 const forest = computed(() => {
-  return new Forest<Record<string, unknown>, any>({
-    data: (props.data ?? []) as Record<string, unknown>[],
+  return createCascadeForest(Forest, {
+    data: (props.data ?? []) as Record<string, any>[],
     childrenKey: props.childrenKey,
-    createNode: (data, index, depth, _forest, parent) => {
-      if (!data) {
-        return new CascadeNode({ data, index, depth, value: '', label: '', parent })
-      }
-
-      return new CascadeNode({
-        data,
-        index,
-        depth,
-        value: o(data).get(valueKey.value) ?? '',
-        label: o(data).get(labelKey.value) ?? '',
-        parent
-      })
-    }
+    valueKey: valueKey.value,
+    labelKey: labelKey.value,
+    read: (data, key) => o(data).get(key),
+    Node: CascadeNode
   })
 })
 
@@ -253,7 +247,7 @@ watch([qs, forest], ([qs, forest]) => {
   const cache = new Set<CascadeNode>()
 
   forest.dfs((node) => {
-    if (node.label?.toLowerCase().includes(qs.toLowerCase())) {
+    if (cascadeLabelMatches(node.label, qs)) {
       node.visible = true
       let parent = node.parent
       while (parent && !cache.has(parent)) {

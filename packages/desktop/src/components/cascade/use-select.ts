@@ -1,4 +1,8 @@
-import { Forest } from '@cat-kit/core'
+import {
+  buildCascadeSingleChange,
+  cascadePathKeys,
+  resolveCascadeDisplayedValue
+} from '@veltra/ui-shared/cascade/logic.js'
 import { createIncrease } from '@veltra/utils'
 import {
   computed,
@@ -23,19 +27,9 @@ interface SelectOptions {
   props: CascadeProps
   emit: CascadeEmits
   isUserActive: () => boolean
-  forest: Ref<Forest<Record<string, unknown>, any>>
+  forest: Ref<{ roots: CascadeNode[] }>
   dataMap: Ref<Map<string, CascadeNode>>
   dropdownRef: Ref<DropdownExposed | undefined>
-}
-
-function buildPathKeys(leaf: CascadeNode): string[] {
-  const keys: string[] = []
-  let node: CascadeNode | undefined = leaf
-  while (node) {
-    keys.unshift(node.value)
-    node = node.parent
-  }
-  return keys
 }
 
 interface UseSelectReturned {
@@ -63,15 +57,14 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
 
   const displayedValue = computed(() => {
     const { modelValue, separator, showFullPath } = props
-    if (!modelValue || typeof modelValue !== 'string') return ''
-
-    if (showFullPath) {
-      const keys = modelValue.split(separator!)
-      // 末级未命中视为整条路径无效，回退 text 兜底，避免露出不可读的编码
-      if (!dataMap.value.has(keys[keys.length - 1]!)) return props.text ?? modelValue
-      return keys.map((v) => dataMap.value.get(v)?.label ?? v).join(separator)
-    }
-    return dataMap.value.get(modelValue)?.label ?? props.text ?? modelValue
+    return resolveCascadeDisplayedValue({
+      modelValue,
+      separator: separator ?? '/',
+      showFullPath: !!showFullPath,
+      text: props.text,
+      hasValue: (value) => dataMap.value.has(value),
+      labelOf: (value) => dataMap.value.get(value)?.label
+    })
   })
 
   function getPanelItemList(data?: CascadeNode[]) {
@@ -101,23 +94,21 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
   function updateSingleValue() {
     const { separator, showFullPath } = props
     const keys = selectedNodeKeys.value
+    const labels = keys.map((key) => dataMap.value.get(key)?.label)
     const leafKey = keys.length ? keys[keys.length - 1] : undefined
-    const leafLabel = leafKey ? dataMap.value.get(leafKey)?.label : undefined
-
-    const targetValue = showFullPath ? (keys.length ? keys.join(separator!) : undefined) : leafKey
-    const targetLabel = showFullPath
-      ? keys
-          .map((key) => dataMap.value.get(key)?.label)
-          .filter(Boolean)
-          .join(separator!)
-      : leafLabel
-
     const leafNode = leafKey ? dataMap.value.get(leafKey) : undefined
-    const changeItem = leafNode?.data ? { ...leafNode.data, fullLabel: targetLabel } : undefined
+    const change = buildCascadeSingleChange({
+      showFullPath: !!showFullPath,
+      separator: separator ?? '/',
+      keys,
+      labels,
+      leafData: leafNode?.data,
+      skipEmptyLabels: true
+    })
 
-    emit('update:modelValue', targetValue)
-    emit('update:label', targetLabel)
-    emit('change', changeItem, targetLabel)
+    emit('update:modelValue', change.value)
+    emit('update:label', change.label)
+    emit('change', change.item, change.label)
   }
 
   function selectItem(panelIndex: number, item: CascadeNode) {
@@ -142,10 +133,10 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
     if (modelValue && typeof modelValue === 'string') {
       let keys: string[]
       if (showFullPath) {
-        keys = modelValue.split(separator!)
+        keys = modelValue.split(separator ?? '/')
       } else {
         const leaf = dataMap.value.get(modelValue)
-        keys = leaf ? buildPathKeys(leaf) : [modelValue]
+        keys = leaf ? cascadePathKeys(leaf) : [modelValue]
       }
       selectedNodeKeys.value = keys
       getPanelItemList(forest.value.roots)
