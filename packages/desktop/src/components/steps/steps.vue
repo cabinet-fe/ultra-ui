@@ -1,13 +1,13 @@
 <template>
-  <ol :class="className" ref="steps">
+  <ol :class="state.className" ref="steps">
     <li
       v-for="(item, index) in items"
       :key="index"
       :class="[
         cls.e('item'),
-        bem.is('current', index === currentIndex),
-        bem.is('finished', currentIndex === undefined || index < currentIndex),
-        bem.is('wait', currentIndex !== undefined && index > currentIndex)
+        bem.is('current', index === state.currentIndex),
+        bem.is('finished', state.currentIndex === undefined || index < state.currentIndex),
+        bem.is('wait', state.currentIndex !== undefined && index > state.currentIndex)
       ]"
       @click="handleStepClick(item, index)"
     >
@@ -18,7 +18,7 @@
           @mouseleave="handleStepMouseleave"
         >
           <slot name="icon" :item="item" :index="index">
-            <UIcon v-if="currentIndex === undefined || index < currentIndex">
+            <UIcon v-if="state.currentIndex === undefined || index < state.currentIndex">
               <Check />
             </UIcon>
 
@@ -33,7 +33,7 @@
 
       <div :class="cls.e('content')">
         <slot name="content" :item="item" :index="index">
-          {{ o(item).get(labelKey) }}
+          {{ o(item).get(state.labelKey) }}
         </slot>
       </div>
     </li>
@@ -57,21 +57,22 @@ import './style'
 import { n, o } from '@cat-kit/core'
 import { useFallbackProps } from '@veltra/compositions'
 import { Check } from '@veltra/icons/normal'
-import { bem, fieldKey } from '@veltra/utils'
+import {
+  resolveStepCurrent,
+  resolveStepsView,
+  scrollCurrentStep
+} from '@veltra/ui-shared/steps/state.ts'
+import { bem } from '@veltra/utils'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
-import type { StepsProps, StepsEmits, ComponentSize, StepsSlotScope } from '../../types'
+import type { ComponentSize, StepsEmits, StepsProps, StepsSlotScope } from '../../types'
 import { UIcon } from '../icon'
 import { UNodeRender } from '../node-render'
 import { UTip } from '../tip'
 
 defineOptions({ name: 'USteps' })
 
-const props = withDefaults(defineProps<StepsProps>(), {
-  direction: 'horizontal',
-  finishedStepType: 'success',
-  labelKey: 'label'
-})
+const props = defineProps<StepsProps>()
 
 const emit = defineEmits<StepsEmits>()
 
@@ -83,60 +84,34 @@ const slots = defineSlots<{
 
 const cls = bem('steps')
 
-const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
-
 const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
-const className = computed(() => {
-  const { direction, currentStepType, finishedStepType } = props
-  const ret: string[] = [
-    cls.b,
-    bem.is(direction),
-    cls.m(size.value),
-    bem.is('align-center', props.alignCenter),
-    cls.em('finished', finishedStepType)
-  ]
-  currentStepType && ret.push(cls.em('current', currentStepType))
-  return ret
-})
+function readField(item: Record<string, any>, key: string) {
+  return o(item).get(key)
+}
+
+const state = computed(() =>
+  resolveStepsView(cls, bem.is, props, size.value, {
+    read: readField,
+    clamp: (index, last) => n(index).range(0, last)
+  })
+)
 
 const stepsRef = useTemplateRef('steps')
 
-const currentToIndexMap = computed<Record<string, number> | undefined>(() => {
-  const { currentKey, items } = props
-  if (!currentKey) return undefined
-  return items.reduce(
-    (acc, item, index) => {
-      acc[o(item).get(currentKey)] = index
-      return acc
-    },
-    {} as Record<string, number>
-  )
-})
-
-const currentIndex = computed<number | undefined>(() => {
-  const { currentKey, current } = props
-  if (current === undefined) return undefined
-
-  if (currentKey) {
-    return currentToIndexMap.value?.[current]
+watch(
+  () => state.value.currentIndex,
+  (index) => {
+    scrollCurrentStep(stepsRef.value, index, props.direction, {
+      behavior: 'smooth',
+      block: 'center'
+    })
   }
-
-  if (typeof current !== 'number') return undefined
-  return n(current).range(0, props.items.length - 1)
-})
-
-watch(currentIndex, (index) => {
-  if (index === undefined || props.direction === 'vertical') return
-  const step = stepsRef.value?.children[index]
-  if (step) {
-    step.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-})
+)
 
 function handleStepClick(item: Record<string, any>, index: number) {
   emit('item-click', item, index)
-  emit('update:current', props.currentKey ? o(item).get(props.currentKey) : index)
+  emit('update:current', resolveStepCurrent(item, index, props.currentKey, readField))
 }
 
 const tipVisible = shallowRef(false)

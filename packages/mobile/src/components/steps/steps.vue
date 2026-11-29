@@ -1,20 +1,20 @@
 <template>
-  <ol :class="className" ref="steps">
+  <ol :class="state.className" ref="steps">
     <li
       v-for="(item, index) in items"
       :key="index"
       :class="[
         cls.e('item'),
-        bem.is('current', index === currentIndex),
-        bem.is('finished', currentIndex === undefined || index < currentIndex),
-        bem.is('wait', currentIndex !== undefined && index > currentIndex)
+        bem.is('current', index === state.currentIndex),
+        bem.is('finished', state.currentIndex === undefined || index < state.currentIndex),
+        bem.is('wait', state.currentIndex !== undefined && index > state.currentIndex)
       ]"
       @click="handleStepClick(item, index)"
     >
       <div :class="cls.e('node')">
         <span :class="cls.e('icon')">
           <slot name="icon" :item="item" :index="index">
-            <Check v-if="currentIndex === undefined || index < currentIndex" />
+            <Check v-if="state.currentIndex === undefined || index < state.currentIndex" />
 
             <template v-else>
               {{ index + 1 }}
@@ -27,7 +27,7 @@
 
       <div :class="cls.e('content')">
         <slot name="content" :item="item" :index="index">
-          {{ item[labelKey] }}
+          {{ item[state.labelKey] }}
         </slot>
       </div>
     </li>
@@ -37,7 +37,11 @@
 <script lang="ts" setup>
 import './style'
 import { Check } from '@veltra/icons/normal'
-import { fieldKey } from '@veltra/utils'
+import {
+  resolveStepCurrent,
+  resolveStepsView,
+  scrollCurrentStep
+} from '@veltra/ui-shared/steps/state.ts'
 import { computed, useTemplateRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -45,11 +49,7 @@ import type { StepsEmits, StepsProps, StepsSlotScope } from '../../types/steps'
 
 defineOptions({ name: 'USteps' })
 
-const props = withDefaults(defineProps<StepsProps>(), {
-  direction: 'horizontal',
-  finishedStepType: 'success',
-  labelKey: 'label'
-})
+const props = defineProps<StepsProps>()
 
 const emit = defineEmits<StepsEmits>()
 
@@ -57,57 +57,32 @@ defineSlots<{ icon?: (scope: StepsSlotScope) => any; content?: (scope: StepsSlot
 
 const cls = bem('steps')
 
-const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
+function readField(item: Record<string, any>, key: string) {
+  return item[key]
+}
 
-const className = computed(() => {
-  const { direction, currentStepType, finishedStepType } = props
-  const ret: string[] = [
-    cls.b,
-    bem.is(direction),
-    cls.m(props.size ?? 'default'),
-    bem.is('align-center', props.alignCenter),
-    cls.em('finished', finishedStepType)
-  ]
-  currentStepType && ret.push(cls.em('current', currentStepType))
-  return ret
-})
+const state = computed(() =>
+  resolveStepsView(cls, bem.is, props, props.size, {
+    read: readField,
+    clamp: (index, last) => Math.min(Math.max(index, 0), last)
+  })
+)
 
 const stepsRef = useTemplateRef('steps')
 
-const currentToIndexMap = computed<Record<string, number> | undefined>(() => {
-  const { currentKey, items } = props
-  if (!currentKey) return undefined
-  return items.reduce(
-    (acc, item, index) => {
-      acc[item[currentKey]] = index
-      return acc
-    },
-    {} as Record<string, number>
-  )
-})
-
-const currentIndex = computed<number | undefined>(() => {
-  const { currentKey, current } = props
-  if (current === undefined) return undefined
-
-  if (currentKey) {
-    return currentToIndexMap.value?.[current]
+watch(
+  () => state.value.currentIndex,
+  (index) => {
+    scrollCurrentStep(stepsRef.value, index, props.direction, {
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center'
+    })
   }
-
-  if (typeof current !== 'number') return undefined
-  return Math.min(Math.max(current, 0), props.items.length - 1)
-})
-
-watch(currentIndex, (index) => {
-  if (index === undefined || props.direction === 'vertical') return
-  const step = stepsRef.value?.children[index]
-  if (step) {
-    step.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-  }
-})
+)
 
 function handleStepClick(item: Record<string, any>, index: number) {
   emit('item-click', item, index)
-  emit('update:current', props.currentKey ? item[props.currentKey] : index)
+  emit('update:current', resolveStepCurrent(item, index, props.currentKey, readField))
 }
 </script>
