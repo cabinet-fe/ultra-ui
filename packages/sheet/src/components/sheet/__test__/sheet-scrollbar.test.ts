@@ -6,6 +6,7 @@ import { createApp, h, nextTick, ref, type App } from 'vue'
 
 import { USheet } from '../../../index'
 import type { SheetExposed } from '../../../types'
+import { engineOf } from './grid-test-utils'
 
 const apps: App[] = []
 const containers: HTMLElement[] = []
@@ -44,7 +45,7 @@ describe('USheet scrollbar（缺省画布常驻档，boolean 透传）', () => {
     await nextTick()
 
     // 组件缺省 true：引擎归一化为 canvas always + reserve，滚动条常驻画在画布内
-    expect(exposed.value!.getGrid()!.getTable().options.scrollbar).toBe(true)
+    expect(engineOf(exposed.value!.getGrid()!).options.scrollbar).toBe(true)
   })
 
   it('scrollbar: false：整体关闭语义透传', async () => {
@@ -56,7 +57,7 @@ describe('USheet scrollbar（缺省画布常驻档，boolean 透传）', () => {
     }))
     await nextTick()
 
-    expect(exposed.value!.getGrid()!.getTable().options.scrollbar).toBe(false)
+    expect(engineOf(exposed.value!.getGrid()!).options.scrollbar).toBe(false)
   })
 
   it('watch 重建：boolean 切换触发网格重建，新配置生效', async () => {
@@ -70,20 +71,20 @@ describe('USheet scrollbar（缺省画布常驻档，boolean 透传）', () => {
     await nextTick()
 
     const gridOn = exposed.value!.getGrid()
-    expect(gridOn!.getTable().options.scrollbar).toBe(true)
+    expect(engineOf(gridOn!).options.scrollbar).toBe(true)
 
     // true → false：构造期选项变化 → 重建，整体关闭
     state.value = false
     await nextTick()
     const gridOff = exposed.value!.getGrid()
     expect(gridOff).not.toBe(gridOn)
-    expect(gridOff!.getTable().options.scrollbar).toBe(false)
+    expect(engineOf(gridOff!).options.scrollbar).toBe(false)
 
     // false → true：恢复画布常驻档，同样重建
     state.value = true
     await nextTick()
     const gridOnAgain = exposed.value!.getGrid()
     expect(gridOnAgain).not.toBe(gridOff)
-    expect(gridOnAgain!.getTable().options.scrollbar).toBe(true)
+    expect(engineOf(gridOnAgain!).options.scrollbar).toBe(true)
   })
 })

@@ -42,7 +42,7 @@ import {
   BORDER_STYLE_WIDTH,
   type BorderEdge,
   type BorderLineStyle,
-  type CellStylePatch
+  type SheetCellStylePatch
 } from 'infinitable/sheet'
 import { ref } from 'vue'
 
@@ -77,7 +77,7 @@ const borderLineStyle = ref<BorderLineStyle>('thin')
 const borderColor = ref('#000000')
 
 /** 均匀边框补丁（可写进行/列默认样式）；outer/inner 几何相关 → null */
-function uniformBorderPatch(preset: BorderPresetId, edge: BorderEdge): CellStylePatch | null {
+function uniformBorderPatch(preset: BorderPresetId, edge: BorderEdge): SheetCellStylePatch | null {
   switch (preset) {
     case 'all':
       return { border: { top: edge, right: edge, bottom: edge, left: edge } }

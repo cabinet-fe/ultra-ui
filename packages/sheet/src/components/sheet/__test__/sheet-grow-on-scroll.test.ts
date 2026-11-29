@@ -6,6 +6,7 @@ import { createApp, h, nextTick, ref, type App } from 'vue'
 
 import { USheet } from '../../../index'
 import type { SheetExposed } from '../../../types'
+import { engineOf } from './grid-test-utils'
 
 const apps: App[] = []
 const containers: HTMLElement[] = []
@@ -46,7 +47,7 @@ async function nextFrames(count: number): Promise<void> {
 
 /** 滚动到水平最末端（引擎按内容宽度钳制到 maxLeft，可视缓冲触到当前列数） */
 function scrollToLeftEnd(exposed: { value: SheetExposed | undefined }): void {
-  exposed.value!.getGrid()!.getTable().setScrollLeft(Number.MAX_SAFE_INTEGER)
+  engineOf(exposed.value!.getGrid()!).setScrollLeft(Number.MAX_SAFE_INTEGER)
 }
 
 afterEach(() => {

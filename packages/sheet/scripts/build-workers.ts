@@ -2,7 +2,7 @@
  * Worker 自包含构建（在 `vp pack` 主构建之后运行）：
  *
  * unbundle 主构建把 import.worker / export.worker 作为 entry 只做单文件转译，
- * 产物保留 `import('infinitable/sheet')` 裸说明符。宿主 Vite 生产构建无法静态
+ * 产物保留 `import('infinitable/sheet')` / `import('infinitable/sheet/io')` 裸说明符。宿主 Vite 生产构建无法静态
  * 识别 `new Worker(url)` 的变量形态，worker 文件被当作静态资源原样拷贝、不经
  * 依赖解析，浏览器原生执行时解析不了裸说明符 → 导入/导出必失败（dev 与 dist
  * 消费场景因 onerror 走主线程回退被长期掩盖）。
@@ -13,12 +13,12 @@
  * 主线程 `new URL('./xxx.worker.js', import.meta.url)` 引用照旧。主构建仍负责
  * 生成 worker 的 .d.ts（本脚本不重复生成）。
  *
- * worker 源码里的运行时动态 `import('infinitable/sheet')` 在 dev（vite dev 按
+ * worker 源码里的运行时动态 `import('infinitable/sheet(/io)')` 在 dev（vite dev 按
  * URL 直载源码）语义不变；此处 inlineDynamicImports 仅作用于库 dist 产物。
  */
 import { resolve } from 'node:path'
 
-import { build } from 'vite'
+import { build } from 'vite-plus'
 
 const pkgRoot = resolve(import.meta.dirname, '..')
 

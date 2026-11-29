@@ -12,7 +12,7 @@ import type { FloatContextMenuPayload, SheetExposed } from '../../../types'
 import { USheet } from '../index'
 import { buildColHeaderMenus, buildRowHeaderMenus } from '../sheet-context-menu'
 // 引擎指针事件模拟与画布几何（cellX/cellY）：setup 已跨包引用同目录 setup.ts
-import { cellX, cellY, fire, gridEventTarget } from './grid-test-utils'
+import { cellX, cellY, engineOf, fire, gridEventTarget } from './grid-test-utils'
 
 const apps: App[] = []
 const containers: HTMLElement[] = []
@@ -103,7 +103,7 @@ function popBodyContextMenu(
   row: number,
   col: number
 ): void {
-  const table = exposed.value!.getGrid()!.getTable()
+  const table = engineOf(exposed.value!.getGrid()!)
   const event = {
     cell: { row, col },
     region: 'body',
@@ -111,7 +111,7 @@ function popBodyContextMenu(
     y: 40,
     originalEvent: new MouseEvent('contextmenu')
   }
-  for (const listener of table.contextMenuListeners) {
+  for (const listener of table.interactionState.contextMenuListeners) {
     listener(event as Parameters<typeof listener>[0])
   }
 }
@@ -286,7 +286,7 @@ describe('USheet 组件', () => {
     // grid 已重建到 Sheet2：写入 Sheet2 应在表格可见（引擎数据坐标 (0,0) = 模型 A1）
     workbook.getSheet('Sheet2')!.setCellValue({ row: 0, col: 0 }, 's2')
     await nextTick()
-    expect(exposed.value?.getGrid()?.getTable().getCellText(0, 0)).toBe('s2')
+    expect(engineOf(exposed.value!.getGrid()!).getCellText(0, 0)).toBe('s2')
   })
 
   it('props 变更响应：showToolbar/showTabs 显隐，rows 变化重建 grid', async () => {
@@ -331,7 +331,7 @@ describe('USheet 组件', () => {
 
     workbook.activeSheet.setCellValue({ row: 0, col: 0 }, 'A1')
     await nextTick()
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     expect(table.options.showRowHeader).toBe(false)
     expect(table.options.showColHeader).toBe(false)
     // 行号列与列头折叠：内容原点回落 (0,0)
@@ -387,10 +387,10 @@ describe('USheet 组件', () => {
     sheet.setCellStyle({ start: addr, end: addr }, { fill: { color: '#CCCCCC' } })
     await nextTick()
 
-    const table = exposed.value?.getGrid()?.getTable()
+    const table = exposed.value?.getGrid()
     expect(table).toBeDefined()
     // 引擎公开样式投影：格 (1,1) 命中 resolveCellStyle 补丁（fill → background 覆盖）
-    expect(table!.resolveStyle(1, 1).background).toBe('#FFE0E0')
+    expect(engineOf(table!).resolveStyle(1, 1).background).toBe('#FFE0E0')
     expect(sheet.getCellStyle(addr)?.fill?.color).toBe('#CCCCCC')
   })
 
@@ -1081,7 +1081,7 @@ describe('USheet 行高/列宽右键菜单', () => {
     exposed: { value: SheetExposed | undefined },
     kind: 'row-header' | 'col-header'
   ): void {
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     const event = {
       cell: null,
       region: kind,
@@ -1089,7 +1089,7 @@ describe('USheet 行高/列宽右键菜单', () => {
       y: kind === 'row-header' ? 40 : 10,
       originalEvent: new MouseEvent('contextmenu')
     }
-    for (const listener of table.contextMenuListeners) {
+    for (const listener of table.interactionState.contextMenuListeners) {
       listener(event as Parameters<typeof listener>[0])
     }
   }
@@ -1276,7 +1276,7 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
     )
     await nextTick()
 
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
 
     const hoverEvent = {
       col: 0,
@@ -1287,11 +1287,11 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
       y: 33,
       originalEvent: new MouseEvent('pointermove')
     }
-    for (const listener of table.cellLinkHoverListeners) listener(hoverEvent)
+    for (const listener of table.interactionState.cellLinkHoverListeners) listener(hoverEvent)
     expect(hover).toEqual([hoverEvent])
 
     const leaveEvent = { col: 0, row: 0 }
-    for (const listener of table.cellLinkLeaveListeners) listener(leaveEvent)
+    for (const listener of table.interactionState.cellLinkLeaveListeners) listener(leaveEvent)
     expect(leave).toEqual([leaveEvent])
 
     const clickEvent = {
@@ -1301,7 +1301,7 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
       text: '示例',
       originalEvent: new MouseEvent('pointerup')
     }
-    for (const listener of table.cellLinkClickListeners) listener(clickEvent)
+    for (const listener of table.interactionState.cellLinkClickListeners) listener(clickEvent)
     expect(click).toEqual([clickEvent])
     // 单元格链接：组件接管直开（保持引擎原默认行为）
     expect(openSpy).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer')
@@ -1319,7 +1319,7 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
       url: 'https://example.com/float.png',
       originalEvent: new MouseEvent('pointerup')
     }
-    for (const listener of table.imageLinkClickListeners) {
+    for (const listener of table.interactionState.imageLinkClickListeners) {
       listener(cellImageLink)
       listener(floatImageLink)
     }
@@ -1334,7 +1334,7 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
     await nextTick()
 
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     const event = {
       kind: 'float' as const,
       id: 'img-1',
@@ -1350,7 +1350,7 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
       ...latestConfirmBox().querySelectorAll<HTMLButtonElement>('.u-message-confirm__footer button')
     ]
 
-    for (const listener of table.imageLinkClickListeners) listener(event)
+    for (const listener of table.interactionState.imageLinkClickListeners) listener(event)
     await nextTick()
     expect(openSpy).not.toHaveBeenCalled()
     expect(latestConfirmBox().textContent).toContain('https://example.com/float.png')
@@ -1361,7 +1361,7 @@ describe('USheet 引擎链接 / 图片事件透传', () => {
     await nextTick()
     expect(openSpy).not.toHaveBeenCalled()
 
-    for (const listener of table.imageLinkClickListeners) listener(event)
+    for (const listener of table.interactionState.imageLinkClickListeners) listener(event)
     await nextTick()
     confirmButtons()
       .find((btn) => btn.textContent?.includes('打开'))!
@@ -1491,13 +1491,13 @@ describe('USheet 单元格超链接 UI（右键菜单 → 配置弹窗 → 写�
     const exposed: { value: SheetExposed | undefined } = { value: undefined }
     const { el } = mount(() => ({ workbook, rows: 10, cols: 6 }), exposed)
     await nextTick()
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     const tooltip = (): HTMLElement | null =>
       el.querySelector<HTMLElement>('.u-sheet__link-tooltip')
 
     expect(tooltip()).toBeNull()
 
-    for (const listener of table.cellLinkHoverListeners) {
+    for (const listener of table.interactionState.cellLinkHoverListeners) {
       listener({
         col: 0,
         row: 0,
@@ -1511,7 +1511,7 @@ describe('USheet 单元格超链接 UI（右键菜单 → 配置弹窗 → 写�
     expect(tooltip()).not.toBeNull()
     expect(tooltip()!.textContent).toBe('https://example.com')
 
-    for (const listener of table.cellLinkLeaveListeners) {
+    for (const listener of table.interactionState.cellLinkLeaveListeners) {
       listener({ col: 0, row: 0 })
     }
     await nextTick()
@@ -1736,13 +1736,13 @@ describe('fx 选区锚点', () => {
     const el = mountSheet(exposed)
     await nextTick()
 
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     const fxInput = fxInputOf(el)
-    expect(table.selectionAnchor).toBeNull()
+    expect(table.interactionState.selectionAnchor).toBeNull()
 
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
 
     fxInput.value = '=SUM('
     fxInput.setSelectionRange(5, 5)
@@ -1756,7 +1756,7 @@ describe('fx 选区锚点', () => {
     // 拦截命中：拾取段选区流动被消费为引用（C3 已插入），不落模型选区，
     // 画布回推模型选区；锚点仍钉在被编辑格 A1
     expect(exposed.value!.getActiveSheet().getSelection().activeCell).toEqual({ row: 0, col: 0 })
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
 
     // fx 按钮选函数（insertFunction 重置会话内容）：锚点保持在目标格
     el.querySelector<HTMLButtonElement>('.u-sheet__fx-label')!.click()
@@ -1766,7 +1766,7 @@ describe('fx 选区锚点', () => {
     item!.click()
     await nextTick()
     expect(fxInput.value).toMatch(/^=\w+\(\)$/)
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
   })
 
   it('提交（Enter/✓/失焦）与取消（Esc/✗）清锚点', async () => {
@@ -1774,47 +1774,47 @@ describe('fx 选区锚点', () => {
     const el = mountSheet(exposed)
     await nextTick()
 
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     const fxInput = fxInputOf(el)
     const commitButton = () => el.querySelectorAll<HTMLButtonElement>('.u-sheet__fx-btn')[0]!
     const cancelButton = () => el.querySelectorAll<HTMLButtonElement>('.u-sheet__fx-btn')[1]!
 
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
     fxInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     await nextTick()
-    expect(table.selectionAnchor).toBeNull()
+    expect(table.interactionState.selectionAnchor).toBeNull()
 
     // ✓ 按钮
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
     commitButton().click()
     await nextTick()
-    expect(table.selectionAnchor).toBeNull()
+    expect(table.interactionState.selectionAnchor).toBeNull()
 
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
     fxInput.dispatchEvent(new Event('blur'))
     await nextTick()
-    expect(table.selectionAnchor).toBeNull()
+    expect(table.interactionState.selectionAnchor).toBeNull()
 
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
     fxInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await nextTick()
-    expect(table.selectionAnchor).toBeNull()
+    expect(table.interactionState.selectionAnchor).toBeNull()
 
     // ✗ 按钮
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    expect(table.selectionAnchor).toEqual(A1_ANCHOR)
+    expect(table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
     cancelButton().click()
     await nextTick()
-    expect(table.selectionAnchor).toBeNull()
+    expect(table.interactionState.selectionAnchor).toBeNull()
   })
 
   it('切 sheet 清锚点：切回原表缓存实例无残留高亮', async () => {
@@ -1825,18 +1825,18 @@ describe('fx 选区锚点', () => {
     const fxInput = fxInputOf(el)
     fxInput.dispatchEvent(new Event('focus'))
     await nextTick()
-    const sheet1Table = exposed.value!.getGrid()!.getTable()
-    expect(sheet1Table.selectionAnchor).toEqual(A1_ANCHOR)
+    const sheet1Table = engineOf(exposed.value!.getGrid()!)
+    expect(sheet1Table.interactionState.selectionAnchor).toEqual(A1_ANCHOR)
 
     tabs(el)[1]!.click()
     await nextTick()
-    const sheet2Table = exposed.value!.getGrid()!.getTable()
+    const sheet2Table = engineOf(exposed.value!.getGrid()!)
     expect(sheet2Table).not.toBe(sheet1Table)
-    expect(sheet2Table.selectionAnchor).toBeNull()
+    expect(sheet2Table.interactionState.selectionAnchor).toBeNull()
 
     tabs(el)[0]!.click()
     await nextTick()
     expect(exposed.value!.getGrid()!.getTable()).toBe(sheet1Table)
-    expect(sheet1Table.selectionAnchor).toBeNull()
+    expect(sheet1Table.interactionState.selectionAnchor).toBeNull()
   })
 })

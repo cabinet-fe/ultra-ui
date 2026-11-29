@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * XLSX 导出 Worker：infinitable/sheet exportWorkbookXlsx（模型序列化 + ZIP 压缩，
+ * XLSX 导出 Worker：infinitable/sheet/io exportWorkbookXlsx（模型序列化 + ZIP 压缩，
  * 大工作簿为秒级同步重活）移到独立线程，主线程保持空闲。
  *
  * 协议：主线程 postMessage({ sheets: [{ name, snapshot }], activeIndex }）
@@ -26,7 +26,7 @@ export interface ExportWorkerResponse {
 }
 
 self.onmessage = (e: MessageEvent<ExportWorkerPayload>): void => {
-  void Promise.all([import('infinitable/sheet'), import('infinitable/sheet')])
+  void Promise.all([import('infinitable/sheet/io'), import('infinitable/sheet')])
     .then(([{ exportWorkbookXlsx }, { Workbook }]) => {
       const wb = new Workbook()
       const sheets = e.data.sheets

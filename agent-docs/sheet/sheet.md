@@ -326,12 +326,12 @@ export type SheetExposed = DeconstructValue<_SheetExposed>
 `getActiveSheet()` 返回的 `Sheet` 来自 `infinitable/sheet`。填报只读控制的三个模型方法签名（本包不 re-export）：
 
 ```ts
-import type { CellAddress, CellRange } from 'infinitable/sheet'
+import type { CellAddress, SheetRange } from 'infinitable/sheet'
 // CellAddress = { row: number; col: number }
-// CellRange = { start: CellAddress; end: CellAddress }（闭区间，start 恒为左上角）
+// SheetRange = { start: CellAddress; end: CellAddress }（闭区间，start 恒为左上角）
 
 sheet.setCellReadonly(addr: CellAddress, readonly = true): void // 标记/解除单格只读
-sheet.setRangeReadonly(range: CellRange, readonly = true): void // 区域批量标记，事务合并为单 undo 单元
+sheet.setRangeReadonly(range: SheetRange, readonly = true): void // 区域批量标记，事务合并为单 undo 单元
 sheet.isCellReadonly(addr: CellAddress): boolean // 合并格解析锚点后判断
 ```
 
@@ -557,7 +557,8 @@ function fillReportData(): void {
 
 > [!WARNING]
 >
-> - 模型与命令从 `infinitable/sheet` 导入，本包不 re-export：`Workbook` / `Sheet` / `setCellReadonly` / `setRangeReadonly` / `exportWorkbookXlsx` 等一律 `from 'infinitable/sheet'`；`ResolveCellStyleHook` 等 hook 类型同入口。
+> - 模型与命令从 `infinitable/sheet` 导入，本包不 re-export：`Workbook` / `Sheet` / `setCellReadonly` / `setRangeReadonly` 等一律 `from 'infinitable/sheet'`；`ResolveCellStyleHook` 等 hook 类型同入口。`exportWorkbookXlsx` / `importXlsx` 等 xlsx / csv 导入导出从 `infinitable/sheet/io` 导入（引擎 0.4.0 起，`infinitable/sheet` 不再导出）。
+> - 区域 / 样式 / 选区类型从 `infinitable/sheet` 按名称 `SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState` 导入（引擎 0.4.0 起），不是旧名 `CellRange` / `CellStyle` / `CellStylePatch` / `SelectionState`。
 > - 宿主必须给 `.u-sheet` 明确高度（如 `style="height: 480px"`）；本库不是自动撑满父容器。
 > - 填报锁格必须同时 `:show-toolbar="false"` 与 `:show-formula-bar="false"`：公式栏可绕过只读标记写任意格。
 > - 组件 prop `readonly` 是整表只读预览，不是填报锁格；按格控制用 `setCellReadonly` / `setRangeReadonly`，且模型层不设防——直接调用 `sheet.setCellValue` 仍能写入只读格。

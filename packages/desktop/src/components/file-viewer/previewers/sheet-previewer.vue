@@ -34,8 +34,11 @@ import { getExtension, toArrayBuffer } from '../helper'
 
 defineOptions({ name: 'UFileViewerSheetPreviewer' })
 
-/** 仅类型查询；运行时通过动态 import 加载（保持 sheet 层按需分包，不打进主产物） */
-type SheetCoreModule = typeof import('infinitable/sheet')
+/**
+ * 仅类型查询；运行时通过动态 import 加载（保持 sheet 层按需分包，不打进主产物）。
+ * 模型 / 网格在 infinitable/sheet，xlsx / csv 解析在 infinitable/sheet/io
+ */
+type SheetCoreModule = typeof import('infinitable/sheet') & typeof import('infinitable/sheet/io')
 type Sheet = InstanceType<SheetCoreModule['Sheet']>
 type SheetGrid = InstanceType<SheetCoreModule['SheetGrid']>
 
@@ -59,15 +62,19 @@ let grid: SheetGrid | undefined
 let sheetCore: SheetCoreModule | undefined
 
 function releaseGrid() {
-  grid?.release()
+  grid?.destroy()
   grid = undefined
 }
 
-/** 动态加载电子表格层（infinitable/sheet）；加载失败（缺依赖）时返回 undefined */
+/** 动态加载电子表格层（infinitable/sheet + /sheet/io）；加载失败（缺依赖）时返回 undefined */
 async function resolveSheetCore(): Promise<SheetCoreModule | undefined> {
   if (sheetCore) return sheetCore
   try {
-    sheetCore = await import('infinitable/sheet')
+    const [core, io] = await Promise.all([
+      import('infinitable/sheet'),
+      import('infinitable/sheet/io')
+    ])
+    sheetCore = { ...core, ...io }
     return sheetCore
   } catch {
     return undefined

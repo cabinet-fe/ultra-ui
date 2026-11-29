@@ -9,7 +9,7 @@
  *   defaultColWidth? }], activeIndex }（快照为纯数据，可结构化克隆；默认行列
  *   尺寸未声明不携带）；失败 { type: 'done', ok: false, error }。
  *
- * 解析与构建经 infinitable/sheet importXlsx 完成（hucre 已内联进引擎统一包）；
+ * 解析与构建经 infinitable/sheet/io importXlsx 完成（hucre 已内联进引擎统一包）；
  * 名字唯一化与活动表对齐在 worker 内完成，主线程直接把快照替换进目标
  * （无 undo 历史——替换语义由确认后的 replaceWorkbookWithSnapshots 负责）。
  *
@@ -39,7 +39,7 @@ self.onmessage = (e: MessageEvent<{ buffer: ArrayBuffer }>): void => {
   const { buffer } = e.data
   void (async () => {
     try {
-      const { importXlsx } = await import('infinitable/sheet')
+      const { importXlsx } = await import('infinitable/sheet/io')
       // 分片构建：按 10% 粒度回报进度（避免 196 条/秒的消息风暴与文字跳变过快；
       // 模型构建段约 1s，10 次更新肉眼可见数字推进）
       let lastPercent = -1

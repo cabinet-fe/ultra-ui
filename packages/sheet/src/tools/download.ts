@@ -1,6 +1,6 @@
 import { saveBlob } from '@cat-kit/fe'
-import { exportSheetCsv, exportWorkbookXlsx } from 'infinitable/sheet'
 import type { Workbook } from 'infinitable/sheet'
+import { exportSheetCsv, exportWorkbookXlsx } from 'infinitable/sheet/io'
 
 import type { SheetContext } from './context'
 import type { ExportWorkerPayload, ExportWorkerResponse } from './export.worker'

@@ -24,7 +24,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build, parseAst } from 'vite'
+import { build, parseAst } from 'vite-plus'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 const vpBin = join(repoRoot, 'node_modules/.bin/vp')

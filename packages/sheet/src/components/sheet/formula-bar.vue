@@ -103,9 +103,9 @@ import {
   formatRange,
   parseRange,
   type CellAddress,
-  type CellRange
+  type SheetRange
 } from 'infinitable/sheet'
-import type { SelectionState } from 'infinitable/sheet'
+import type { SheetSelectionState } from 'infinitable/sheet'
 import type { Sheet } from 'infinitable/sheet'
 import {
   computed,
@@ -153,14 +153,14 @@ const props = defineProps<{
   /** fx 编辑会话置/清引擎选区锚点（use-sheet-grid 经活动实例透传；缺省静默） */
   setSelectionAnchor?: (addr: CellAddress | null) => void
   /** 公式引用染色框同步（use-sheet-grid 经活动实例透传；空数组清除；缺省静默） */
-  setRefHighlights?: (items: { range: CellRange; color: string }[]) => void
+  setRefHighlights?: (items: { range: SheetRange; color: string }[]) => void
 }>()
 
 const cls = bem('sheet')
 
 const fxRef = useTemplateRef<HTMLTextAreaElement>('fxRef')
 
-const selection = shallowRef<SelectionState>({ activeCell: null, ranges: [] })
+const selection = shallowRef<SheetSelectionState>({ activeCell: null, ranges: [] })
 const nameDraft = ref('')
 const nameFocused = ref(false)
 const editing = ref(false)
@@ -212,7 +212,7 @@ function beginBlurSuppress(): void {
 /** 选区拦截回调：插入 A1 / A1:B2 到光标处（仅引用选择模式；弹框打开但非引用上下文时不插入）。
  * 拾取会话延续（lastRefInsert 存在）：替换上次插入的引用——shift 扩展回交（Excel 锚点
  * 恒定连续扩展）与普通点选（Point mode 换目标）同走此路径，编辑不中断 */
-function handleRefSelect(range: CellRange): void {
+function handleRefSelect(range: SheetRange): void {
   // 延续拾取放行：插入后光标离开触发位、isRefSelectContext 失效，延续回交
   // 靠 lastRefInsert 而非光标上下文成立
   if (!isRefSelecting() && !lastRefInsert) return
@@ -265,7 +265,7 @@ function syncRefHighlights(): void {
 function refToHighlight(
   scanned: ScannedReference,
   index: number
-): { range: CellRange; color: string } {
+): { range: SheetRange; color: string } {
   const color = REF_HIGHLIGHT_COLORS[index % REF_HIGHLIGHT_COLORS.length]!
   const ref = scanned.ref
   if (scanned.isRange) {
@@ -287,7 +287,7 @@ function refToHighlight(
 // 提交同文提交时 fxDraft 不变但 editing 翻转，watch 仍触发完成清除）
 watch([fxDraft, editing, mirroring], syncRefHighlights)
 
-function nameText(state: SelectionState): string {
+function nameText(state: SheetSelectionState): string {
   const range = state.ranges[0]
   if (range) {
     if (state.activeCell) {
@@ -567,7 +567,7 @@ function cancelEdit(): void {
   refreshFx()
 }
 
-function handleSelectionChange(state: SelectionState): void {
+function handleSelectionChange(state: SheetSelectionState): void {
   selection.value = state
   if (!nameFocused.value) refreshName()
   if (editing.value) return

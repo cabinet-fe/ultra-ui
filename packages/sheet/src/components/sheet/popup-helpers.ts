@@ -1,4 +1,4 @@
-import type { CellAddress, CellLinkPayload, CellRange } from 'infinitable/sheet'
+import type { CellAddress, CellLinkPayload, SheetRange } from 'infinitable/sheet'
 import type { BorderPreset } from 'infinitable/sheet'
 import {
   BORDER_STYLE_WIDTH,
@@ -10,7 +10,7 @@ import {
 import type { SheetContext } from '../../tools/context'
 
 /** 当前选区（ranges[0] 优先；无区域选区时用活动格单格） */
-export function currentRange(context: SheetContext): CellRange | null {
+export function currentRange(context: SheetContext): SheetRange | null {
   const { activeCell, ranges } = context.getSelection()
   return ranges[0] ?? (activeCell ? { start: activeCell, end: activeCell } : null)
 }

@@ -76,15 +76,11 @@ type MockSheet = {
 
 vi.mock('@veltra/desktop', () => ({ message: mocks.message, messageConfirm: mocks.messageConfirm }))
 
-vi.mock('infinitable/sheet', async (importActual) => {
-  const actual = await importActual<typeof import('infinitable/sheet')>()
-  return {
-    ...actual,
-    importCsv: mocks.importCsv,
-    importXlsx: mocks.importXlsx,
-    replaceWorkbookWithSnapshots: mocks.replaceWorkbookWithSnapshots
-  }
-})
+vi.mock('infinitable/sheet/io', () => ({
+  importCsv: mocks.importCsv,
+  importXlsx: mocks.importXlsx,
+  replaceWorkbookWithSnapshots: mocks.replaceWorkbookWithSnapshots
+}))
 
 function makeOptions(
   overrides: {

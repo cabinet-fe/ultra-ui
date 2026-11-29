@@ -1,6 +1,6 @@
-import type { CellRange } from 'infinitable/sheet'
+import type { SheetRange } from 'infinitable/sheet'
 import type { SetAxisStyleItem } from 'infinitable/sheet'
-import type { CellStylePatch } from 'infinitable/sheet'
+import type { SheetCellStylePatch } from 'infinitable/sheet'
 
 /** 样式写入目标：整行 / 整列默认样式，或逐格 */
 export type SelectionStyleTarget = 'row' | 'col' | 'cell'
@@ -12,7 +12,7 @@ export type SelectionStyleTarget = 'row' | 'col' | 'cell'
  * - 其余（含全表 / 局部）→ 单元格样式
  */
 export function classifySelectionStyleTarget(
-  range: CellRange,
+  range: SheetRange,
   renderRows: number,
   renderCols: number
 ): SelectionStyleTarget {
@@ -27,9 +27,9 @@ export function classifySelectionStyleTarget(
 
 /** 整行/整列选区 → set-axis-style 写入项（partial）或清除项（clear） */
 export function axisStyleItemsForRange(
-  range: CellRange,
+  range: SheetRange,
   axis: 'row' | 'col',
-  patch: { partial: CellStylePatch } | { clear: true }
+  patch: { partial: SheetCellStylePatch } | { clear: true }
 ): SetAxisStyleItem[] {
   const start = axis === 'row' ? range.start.row : range.start.col
   const end = axis === 'row' ? range.end.row : range.end.col

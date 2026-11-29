@@ -1,6 +1,6 @@
 # AGENTS.md — @veltra/sheet
 
-Vue 电子表格编辑器（USheet）。数据模型 / 命令 / 公式 / IO / 渲染内核全部来自 npm 包 `infinitable`（`/sheet` 子路径），本包只做工具系统与 Vue UI 编排，不 re-export 引擎符号（消费方直导 `infinitable/sheet`）。
+Vue 电子表格编辑器（USheet）。数据模型 / 命令 / 公式 / IO / 渲染内核全部来自 npm 包 `infinitable`（`/sheet` 子路径，xlsx / csv IO 在 `/sheet/io` 子路径），本包只做工具系统与 Vue UI 编排，不 re-export 引擎符号（消费方直导 `infinitable/sheet`）。
 
 ## 目录结构
 
@@ -30,8 +30,8 @@ src/
 
 ## 引用 infinitable
 
-- 模型 / 命令 / 公式 / IO / `SheetGrid` / hooks 类型统一走 `from 'infinitable/sheet'`；公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` / `formulaError` 等）走主入口 `from 'infinitable'`。本包主入口不 re-export 引擎符号——消费方直导。
-- `infinitable` 无深路径导出（exports 仅 `.` 与 `./sheet`），不要试图深导入；官方未导出的符号属于内部实现。
+- 模型 / 命令 / `SheetGrid` / hooks 类型走 `from 'infinitable/sheet'`；区域 / 样式 / 选区类型用 `SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState`（0.4.0 起，旧名 `CellRange` 等不再导出）；xlsx / csv 导入导出（`importXlsx` / `exportWorkbookXlsx` / `exportSheetCsv` / `replaceWorkbookWithSnapshots` 等）走 `from 'infinitable/sheet/io'`；公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` / `formulaError` 等）走主入口 `from 'infinitable'`。本包主入口不 re-export 引擎符号——消费方直导。
+- `infinitable` 无深路径导出（exports 仅 `.`、`./sheet`、`./sheet/io`、`./pivot`），不要试图深导入；官方未导出的符号属于内部实现。
 - 类成员方法（`Sheet.setCell` / `setCellStyles` 等）为引擎内部便捷写入口，非公开承诺 API；写操作一律走命令系统。
 
 ## USheet
@@ -59,7 +59,7 @@ src/
 - UI：工具栏 `import` 点击直接系统文件选择（`components/sheet/import-file.ts`）；`export` 仍为弹层选
   xlsx / csv。解析进度遮罩由 sheet.vue 持有的 `parsing` / `parseProgress` 驱动
 - 大 xlsx 在 Web Worker 解析（`components/sheet/popups/import.worker.ts`：动态 import
-  `infinitable/sheet` 的 `importXlsx(buffer, onProgress)` 完成解析 + 分片构建）：
+  `infinitable/sheet/io` 的 `importXlsx(buffer, onProgress)` 完成解析 + 分片构建）：
   worker 返回快照数组，主线程**不再 restore 重建临时工作簿**——
   确认后快照直接替换进目标（`replaceWorkbookWithSnapshots`）；导出对称地在 Worker 序列化
   （`tools/export.worker.ts`，`tools/download.ts` 采集快照发起，失败回退主线程）；
@@ -67,12 +67,12 @@ src/
   行高随 `SheetSnapshot.rowHeights?` 跨 worker / 持久化传输
 - worker 分片构建按 10% 粒度回报进度；sheet 自绘「遮罩+动画+文字」覆盖层
   （`.u-sheet__loading-mask`，动画上文字下同层），不动 desktop Loading 组件
-- IO 实现与保真度约定（快照整表替换、批量合并、表名校验等）在 `infinitable/sheet`
-  的 core/io（自包含，无 hucre 运行时依赖）
+- IO 实现与保真度约定（快照整表替换、批量合并、表名校验等）在 `infinitable/sheet/io`
+  （hucre 已内联，无外部运行时依赖）
 
 ## 依赖
 
-- **dependencies**：`infinitable`（引擎统一包：`/sheet` 子路径 + 主入口公式 API，自包含不携带 hucre）
+- **dependencies**：`infinitable`（引擎统一包：`/sheet` + `/sheet/io` 子路径 + 主入口公式 API，自包含不携带 hucre）
 - **peer**：`@cat-kit/core`（查找防抖 `debounce`）、`@cat-kit/fe`（`saveBlob` 下载）、`vue`、`@veltra/desktop`、`@veltra/icons`、`@veltra/utils`、`@veltra/styles`
 - **被依赖**：playground
 
@@ -80,11 +80,11 @@ src/
 
 - **pack entry**：`src/index.ts`、`src/components/sheet/style.ts`、`src/components/sheet/popups/import.worker.ts`、`src/tools/export.worker.ts`（worker 经 `new Worker(new URL())` 引用，非 import 可达——unbundle 模式下必须显式列为 entry 才会编译进 dist）
 - **worker 自包含构建**：build 任务 = `vp pack && bun scripts/build-workers.ts`。主构建的 worker 产物含
-  `import('infinitable/sheet')` 裸说明符（infinitable 是 peer），而宿主生产构建只把 worker 当静态资源拷贝、
+  `import('infinitable/sheet')` / `import('infinitable/sheet/io')` 裸说明符（infinitable 是 peer），而宿主生产构建只把 worker 当静态资源拷贝、
   不做依赖解析，浏览器原生执行必失败；`build-workers.ts` 对两个 worker 入口各跑一次无 external 打包，
   把 `infinitable` + `@cat-kit/core` inline 进 `dist/**/import.worker.js`、`dist/tools/export.worker.js`
-  （文件名与相对位置不变，各约 170KB gzip——worker 只用 importXlsx / exportWorkbookXlsx，但引擎 dist
-  是预打包单文件，无法按导出裁剪）。主构建仍负责 worker 的 .d.ts。
+  （文件名与相对位置不变，各约 130KB / 190KB gzip——worker 只用 importXlsx / exportWorkbookXlsx，但它们所在的
+  `infinitable/sheet/io` 是含 xlsx 读写库的预打包整包，无法按导出裁剪）。主构建仍负责 worker 的 .d.ts。
 - 主线程侧 worker `{ ok: false }` 与 onerror 同口径回退主线程（import-file.ts / download.ts），worker
   产物在任何宿主环境下最多退化为一次主线程卡顿。
 - **neverBundle**：peer + `infinitable`（正则匹配 `/^infinitable(\/|$)/`，覆盖子路径导入）；treeshake `moduleSideEffects` 保留 `components/sheet/style.ts`

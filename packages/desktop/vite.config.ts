@@ -6,7 +6,7 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import { NodePackageImporter } from 'sass-embedded'
 import unpluginVueJsx from 'unplugin-vue-jsx/rolldown'
 import unpluginVue from 'unplugin-vue/rolldown'
-import type { Plugin } from 'vite'
+import type { Plugin } from 'vite-plus'
 import { defineConfig } from 'vite-plus'
 
 const repoRoot = resolve(import.meta.dirname, '../..')

@@ -92,13 +92,13 @@ import { USheet } from '@veltra/sheet'
 import '@veltra/sheet/components/sheet/style'
 import {
   Workbook,
-  exportWorkbookXlsx,
   findAll,
   type CellData,
   type CellValue,
   type SetCellValueItem,
   type Sheet
 } from 'infinitable/sheet'
+import { exportWorkbookXlsx } from 'infinitable/sheet/io'
 import { nextTick, ref, shallowRef, computed } from 'vue'
 
 /** 列数固定 12（A..L） */

@@ -306,7 +306,7 @@ createApp(App).mount('#app')
 | USheet                   | 电子表格组件：工具栏 / 公式栏 / 网格 / sheet 标签，填报只读与动态样式 | `sheet/sheet.md`       |
 | SheetTool / SheetContext | 工具栏扩展：registerTool / unregisterTool 自定义工具与操作门面        | `sheet/sheet-tools.md` |
 
-> 表格模型 / 命令 / 公式 / IO / SheetGrid 引擎在 npm 包 `infinitable`（`/sheet` 子路径），不在本仓库文档范围；细节用 docs-search 检索 `infinite-table` 库。
+> 表格模型 / 命令 / 公式 / SheetGrid 引擎在 npm 包 `infinitable`（`/sheet` 子路径；xlsx / csv 导入导出在 `/sheet/io` 子路径），不在本仓库文档范围；细节用 docs-search 检索 `infinite-table` 库。
 
 ### styles 样式与主题（@veltra/styles）
 

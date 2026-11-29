@@ -1,13 +1,13 @@
-import type { CellAddress, CellRange } from 'infinitable/sheet'
+import type { CellAddress, SheetRange } from 'infinitable/sheet'
 import type { CellData, CellValue } from 'infinitable/sheet'
 import type { HistoryState } from 'infinitable/sheet'
 import type { ImageUpdateFields } from 'infinitable/sheet'
 import type { SetCellValueItem } from 'infinitable/sheet'
 import type { ImageInput, SheetImage } from 'infinitable/sheet'
 import type { CellInfo } from 'infinitable/sheet'
-import type { SelectionState } from 'infinitable/sheet'
+import type { SheetSelectionState } from 'infinitable/sheet'
 import type { FrozenState, Sheet } from 'infinitable/sheet'
-import type { CellStyle, CellStylePatch } from 'infinitable/sheet'
+import type { SheetCellStyle, SheetCellStylePatch } from 'infinitable/sheet'
 import type { Workbook } from 'infinitable/sheet'
 import type { CellImagePayload, CellLinkPayload } from 'infinitable/sheet'
 
@@ -33,10 +33,10 @@ export interface SheetContext {
    */
   readonly workbook?: Workbook
 
-  getSelection(): SelectionState
+  getSelection(): SheetSelectionState
   /** 选中单格（被覆盖格自动定位锚点） */
   selectCell(addr: CellAddress): void
-  selectRange(range: CellRange, active?: CellAddress): void
+  selectRange(range: SheetRange, active?: CellAddress): void
 
   /** 原始存储语义读取（被合并覆盖格 → undefined） */
   getCellData(addr: CellAddress): CellData | undefined
@@ -51,36 +51,36 @@ export interface SheetContext {
    * 整行选区 → rowStyles；整列选区 → colStyles；其余 → 逐格。
    * 判定依赖 createSheetContext 注入的渲染尺寸；未注入时一律走 setCellStyle。
    */
-  applyStyle(range: CellRange, partial: CellStylePatch): void
+  applyStyle(range: SheetRange, partial: SheetCellStylePatch): void
   /**
    * 选区样式目标（与 applyStyle 同一判定）；未注入渲染尺寸时恒为 'cell'。
    */
-  resolveStyleTarget(range: CellRange): 'row' | 'col' | 'cell'
+  resolveStyleTarget(range: SheetRange): 'row' | 'col' | 'cell'
   /**
    * 按选区形态清除样式：整行/整列清对应默认样式；其余清单元格 s。
    * 未注入渲染尺寸时一律走 clearCellStyle。
    */
-  clearStyle(range: CellRange): void
-  /** 设置区域单元格样式（部分合并语义，见 CellStylePatch）；空样式 = 删除 s 字段 */
-  setCellStyle(range: CellRange, partial: CellStylePatch): void
+  clearStyle(range: SheetRange): void
+  /** 设置区域单元格样式（部分合并语义，见 SheetCellStylePatch）；空样式 = 删除 s 字段 */
+  setCellStyle(range: SheetRange, partial: SheetCellStylePatch): void
   /** 清除区域单元格样式（保留值 / 公式） */
-  clearCellStyle(range: CellRange): void
+  clearCellStyle(range: SheetRange): void
   /** 设置行默认样式（部分合并，进 undo） */
-  setRowStyle(row: number, partial: CellStylePatch): void
+  setRowStyle(row: number, partial: SheetCellStylePatch): void
   /** 设置列默认样式（部分合并，进 undo） */
-  setColStyle(col: number, partial: CellStylePatch): void
+  setColStyle(col: number, partial: SheetCellStylePatch): void
   /** 读取单元格样式（原始存储语义：被覆盖格 → undefined；不含行列默认） */
-  getCellStyle(addr: CellAddress): CellStyle | undefined
+  getCellStyle(addr: CellAddress): SheetCellStyle | undefined
   /** 有效样式：列 → 行 → 格字段级叠加（空格可继承行列默认） */
-  getEffectiveStyle(addr: CellAddress): CellStyle | undefined
+  getEffectiveStyle(addr: CellAddress): SheetCellStyle | undefined
 
   // ─── 写入（全部经命令系统，可 undo） ───────────────────────
   setCellValue(addr: CellAddress, value: CellValue): void
   setCellFormula(addr: CellAddress, formula: string): void
   /** 批量写入（一次调用 = 一个 undo 单元） */
   setCells(items: SetCellValueItem[]): void
-  mergeCells(range: CellRange): CellRange
-  unmergeCells(range: CellRange): void
+  mergeCells(range: SheetRange): SheetRange
+  unmergeCells(range: SheetRange): void
   /** 执行命令注册表中的自定义命令（高级扩展点） */
   executeCommand<R = void>(commandId: string, params: unknown): R | undefined
 
@@ -149,7 +149,7 @@ export interface SheetContext {
   hasCellImage(addr: CellAddress): boolean
 
   // ─── 事件订阅（订阅时绑定到当前活动 sheet；tab 切换后需重新订阅） ──
-  onSelectionChange(handler: (state: SelectionState) => void): () => void
+  onSelectionChange(handler: (state: SheetSelectionState) => void): () => void
   onHistoryChange(handler: (state: HistoryState) => void): () => void
   onFrozenChange(handler: (state: FrozenState) => void): () => void
   /** 图片集合变化（单图带 id；整表替换时 id 缺省） */
@@ -193,7 +193,7 @@ export function createSheetContext(
     typeof workbook === 'function' ? workbook : workbook != null ? () => workbook : undefined
   const resolveGridSize = options?.resolveGridSize
   const syncAxisSizes = options?.syncAxisSizes
-  const resolveTarget = (range: CellRange) => {
+  const resolveTarget = (range: SheetRange) => {
     const size = resolveGridSize?.()
     return size ? classifySelectionStyleTarget(range, size.rows, size.cols) : 'cell'
   }

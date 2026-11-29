@@ -7,7 +7,7 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 核心域：
 
 - 桌面 UI：`@veltra/desktop` 及底层 utils / styles / compositions / directives / icons
-- 电子表格：`@veltra/sheet`（USheet）；模型/公式/IO/网格来自 npm 包 `infinitable`（`/sheet` 子路径）
+- 电子表格：`@veltra/sheet`（USheet）；模型/公式/IO/网格来自 npm 包 `infinitable`（`/sheet` 子路径，IO 在 `/sheet/io` 子路径）
 - 版式文档：`@veltra/ofd-core`（零依赖 OFD 解析渲染内核，SVG 页面输出；desktop `u-file-viewer` 的 ofd 预览只做组件壳）
 - AI 对话：`@veltra/ai`（UAiChat、useChat、可插拔 transport）
 - 移动 UI：`@veltra/mobile`（`um-` BEM 前缀，API 与 desktop 同名组件对齐、按 NutUI 移动惯例允许分叉）
@@ -46,7 +46,7 @@ CI：`.github/workflows/release.yml`（发版流水线，流程统一见发版�
 | 语言 / runtime          | TypeScript ^6、Bun（packageManager bun@1.4）                       | 库代码 ESM                                                        |
 | 框架                    | Vue 3.5+（Composition API + `<script setup>`）                     | peer；playground 另用 vue-router                                  |
 | 样式                    | SCSS（sass-embedded）+ BEM + CSS 变量                              | `@use 'pkg:@veltra/styles/...'`，构建需 `NodePackageImporter`     |
-| 表格渲染 / IO           | `infinitable`（npm 统一入口：`/sheet` 子路径 + 主入口公式 API，自包含） | sheet / desktop / playground 直连                                 |
+| 表格渲染 / IO           | `infinitable`（npm 统一入口：`/sheet` 子路径 + `/sheet/io` 导入导出 + 主入口公式 API，自包含） | sheet / desktop / playground 直连                                 |
 | 富文本 / PDF / Markdown | Lexical、pdfjs-dist（desktop）；markstream-vue（ai）               | 见各包 dependencies                                               |
 | 版式文档 OFD            | 自研 `@veltra/ofd-core`（DecompressionStream + DOMParser，零依赖） | desktop file-viewer 组件壳调用                                    |
 | 构建 / 包管理           | Vite+（`vp`）、workspaces `packages/*` + `playground`              | 根 `vite.config.ts` 只管 test/lint/fmt/run/staged；库 pack 在包内 |

@@ -5,9 +5,10 @@ import type {
   CellLinkHoverEvent,
   CellLinkLeaveEvent,
   ImageLinkClickEvent,
+  ListTable,
   ThemeOverride
 } from 'infinitable'
-import type { CellAddress, CellRange } from 'infinitable/sheet'
+import type { CellAddress, SheetRange } from 'infinitable/sheet'
 import type { Sheet } from 'infinitable/sheet'
 import { SheetGrid, type SheetGridContextMenuInfo } from 'infinitable/sheet'
 import type { SheetGridHighlight } from 'infinitable/sheet'
@@ -40,7 +41,7 @@ export interface FormulaBarMirror {
   /** 网格 pointerdown → 挂起 blur 提交（引用选择或拾取会话延续中） */
   beginBlurSuppress: () => void
   /** 画布选区 → 插入/替换引用文本（拾取会话延续中替换上次插入的引用） */
-  handleRefSelect: (range: CellRange) => void
+  handleRefSelect: (range: SheetRange) => void
 }
 
 interface UseSheetGridOptions {
@@ -72,7 +73,7 @@ interface CachedGrid {
   grid: SheetGrid
   el: HTMLDivElement
   lastUsed: number
-  /** 释放实例：取消 structure-change 订阅 + grid.release + 移除容器 */
+  /** 释放实例：取消 structure-change 订阅 + grid.destroy + 移除容器 */
   release: () => void
   /** 隐藏期间发生 structure-change（程序化行列变更）→ 切回时需重建 */
   dirty: boolean
@@ -211,8 +212,9 @@ export function useSheetGrid(options: UseSheetGridOptions) {
       dirty = true
     })
     // 引擎链接 / 浮动图事件透传：与 structure-change 订阅同生命周期，release 时解绑
-    //（LRU 多实例各持各的订阅，淘汰 / 重建不残留）
-    const table = grid.getTable()
+    //（LRU 多实例各持各的订阅，淘汰 / 重建不残留）。链接事件不在协议面
+    // TableEngine 上，经底层 ListTable 订阅
+    const table = grid.getTable() as ListTable
     const offEngineEvents = [
       table.onCellLinkHover((event) => options.onCellLinkHover?.(event)),
       table.onCellLinkLeave((event) => options.onCellLinkLeave?.(event)),
@@ -243,7 +245,7 @@ export function useSheetGrid(options: UseSheetGridOptions) {
     const release = (): void => {
       offStructureChange()
       for (const off of offEngineEvents) off()
-      grid.release()
+      grid.destroy()
       el.remove()
     }
     return {

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 
+import type { ListTable } from 'infinitable'
 import { parseRange } from 'infinitable/sheet'
 import { Workbook } from 'infinitable/sheet'
-import type { SheetGrid } from 'infinitable/sheet'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createApp, h, nextTick, type App } from 'vue'
 
@@ -10,7 +10,7 @@ import { USheet } from '../../../index'
 import { createSheetContext } from '../../../tools/context'
 import type { SheetExposed } from '../../../types'
 import UFormulaBar from '../formula-bar.vue'
-import { gridEventTarget } from './grid-test-utils'
+import { engineOf, gridEventTarget } from './grid-test-utils'
 
 const apps: App[] = []
 const containers: HTMLElement[] = []
@@ -217,7 +217,7 @@ describe('USheet 公式栏（名称框 + fx 输入栏）', () => {
     expect(sheet.getCellData({ row: 2, col: 0 })).toMatchObject({ f: 'SUM(A1:A2)', v: 3 })
 
     // 提交后网格渲染计算值（模型 A3 = 引擎数据坐标 (0,2)，无行列头偏移）
-    expect(exposed.value?.getGrid()?.getTable().getCellText(0, 2)).toBe('3')
+    expect(engineOf(exposed.value!.getGrid()!).getCellText(0, 2)).toBe('3')
   })
 
   it('网格侧编辑提交（change_cell_value）后公式栏同步显示', async () => {
@@ -246,13 +246,13 @@ describe('USheet 公式栏（名称框 + fx 输入栏）', () => {
     await nextTick()
 
     // 程序化进入网格编辑（引擎数据坐标 (0,0) = 模型 A1）
-    expect(exposed.value?.getGrid()?.getTable().startEdit(0, 0)).toBe(true)
+    expect(engineOf(exposed.value!.getGrid()!).startEdit(0, 0)).toBe(true)
     await nextTick()
     expect(fxInput(el).readOnly).toBe(true)
     expect(fxInput(el).value).toBe('=SUM(1,2)')
 
     // 提交 → 编辑器 onEnd → 公式栏退出镜像（显示模型内容）
-    exposed.value?.getGrid()?.getTable().commitEdit()
+    engineOf(exposed.value!.getGrid()!).commitEdit()
     await nextTick()
     expect(sheet.getCellData({ row: 0, col: 0 })).toMatchObject({ f: 'SUM(1,2)' })
     expect(fxInput(el).readOnly).toBe(false)
@@ -581,13 +581,13 @@ describe('USheet 公式栏：函数补全与引用选择', () => {
     sheet.selectCell({ row: 0, col: 0 })
     await nextTick()
 
-    expect(exposed.value?.getGrid()?.getTable().startEdit(0, 0)).toBe(true)
+    expect(engineOf(exposed.value!.getGrid()!).startEdit(0, 0)).toBe(true)
     await nextTick()
     expect(fxInput(el).readOnly).toBe(true)
     expect(fxInput(el).value).toBe('=SUM(1,2)')
     expect(suggestList(el)).toBeNull()
 
-    exposed.value?.getGrid()?.getTable().commitEdit()
+    engineOf(exposed.value!.getGrid()!).commitEdit()
     await nextTick()
   })
 
@@ -826,7 +826,7 @@ describe('USheet 公式栏：引用染色框（画布视觉反馈）', () => {
   })
 })
 
-type GridTable = ReturnType<SheetGrid['getTable']>
+type GridTable = ListTable
 
 /** 模拟画布点选格（引擎选区事件管线：selectCells 即驱动拦截 / 回写路径） */
 function canvasClickCell(table: GridTable, col: number, row: number): void {
@@ -853,7 +853,7 @@ describe('USheet 公式栏：目标格选区高亮保持', () => {
     expect(functionsPanel()).not.toBeNull()
 
     // 弹框打开期间点选画布 B2（引擎数据坐标 (1,1)）
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     canvasClickCell(table, 1, 1)
 
     expect(sheet.getSelection().activeCell).toEqual({ row: 2, col: 0 })
@@ -889,7 +889,7 @@ describe('USheet 公式栏：目标格选区高亮保持', () => {
     expect(input.value).toBe('=SUM()')
 
     // 点选参数格 A1（引擎数据坐标 (0,0)）→ 只插入引用文本（括号随 =SUM() 模板闭合），目标格选区不变
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     canvasClickCell(table, 0, 0)
     await nextTick()
     expect(input.value).toBe('=SUM(A1)')
@@ -927,7 +927,7 @@ describe('USheet 公式栏：目标格选区高亮保持', () => {
     await flushPopup()
     expect(functionsPanel()).not.toBeNull()
 
-    const table = exposed.value!.getGrid()!.getTable()
+    const table = engineOf(exposed.value!.getGrid()!)
     canvasClickCell(table, 1, 1)
     expect(sheet.getSelection().activeCell).toEqual({ row: 2, col: 0 })
     expect(lastCanvasRange(table)).toMatchObject({
@@ -975,7 +975,7 @@ describe('USheet 公式栏：目标格选区高亮保持', () => {
     expect(sheet.getCellData({ row: 2, col: 0 })).toMatchObject({ f: '1+1', v: 2 })
     expect(sheet.getSelection().activeCell).toEqual({ row: 2, col: 0 })
     expect(nameBox(el).value).toBe('A3')
-    expect(lastCanvasRange(exposed.value!.getGrid()!.getTable())).toMatchObject({
+    expect(lastCanvasRange(engineOf(exposed.value!.getGrid()!))).toMatchObject({
       start: { col: 0, row: 2 },
       end: { col: 0, row: 2 }
     })

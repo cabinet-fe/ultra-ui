@@ -1,5 +1,5 @@
 import type { ContextmenuItem } from '@veltra/desktop'
-import { createRange, type CellAddress, type CellRange } from 'infinitable/sheet'
+import { createRange, type CellAddress, type SheetRange } from 'infinitable/sheet'
 import type { ImageInput, NumFmt } from 'infinitable/sheet'
 import { defineComponent, h } from 'vue'
 
@@ -25,26 +25,26 @@ export const AXIS_SIZE_MAX = 1000
 export const FALLBACK_ROW_HEIGHT = 28
 export const FALLBACK_COL_WIDTH = 80
 
-export function defaultInsertCount(range: CellRange | null, axis: 'row' | 'col'): number {
+export function defaultInsertCount(range: SheetRange | null, axis: 'row' | 'col'): number {
   if (!range) return INSERT_COUNT_MIN
   const n =
     axis === 'row' ? range.end.row - range.start.row + 1 : range.end.col - range.start.col + 1
   return Math.min(INSERT_COUNT_MAX, Math.max(INSERT_COUNT_MIN, n))
 }
 
-export function isRowInSelection(ranges: CellRange[], row: number): boolean {
+export function isRowInSelection(ranges: SheetRange[], row: number): boolean {
   return ranges.some((r) => r.start.row <= row && row <= r.end.row)
 }
 
-export function isColInSelection(ranges: CellRange[], col: number): boolean {
+export function isColInSelection(ranges: SheetRange[], col: number): boolean {
   return ranges.some((r) => r.start.col <= col && col <= r.end.col)
 }
 
-export function wholeRowRange(row: number, colCount: number): CellRange {
+export function wholeRowRange(row: number, colCount: number): SheetRange {
   return createRange({ row, col: 0 }, { row, col: Math.max(colCount - 1, 0) })
 }
 
-export function wholeColRange(col: number, rowCount: number): CellRange {
+export function wholeColRange(col: number, rowCount: number): SheetRange {
   return createRange({ row: 0, col }, { row: Math.max(rowCount - 1, 0), col })
 }
 
@@ -133,7 +133,7 @@ function axisSizeMenuItem(options: {
   }
 }
 
-function primaryRange(ctx: SheetContext): CellRange | null {
+function primaryRange(ctx: SheetContext): SheetRange | null {
   return ctx.getSelection().ranges[0] ?? null
 }
 

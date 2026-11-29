@@ -11,14 +11,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@cat-kit/fe', () => ({ saveBlob: mocks.saveBlob }))
 
-vi.mock('infinitable/sheet', async (importActual) => {
-  const actual = await importActual<typeof import('infinitable/sheet')>()
-  return {
-    ...actual,
-    exportWorkbookXlsx: mocks.exportWorkbookXlsx,
-    exportSheetCsv: mocks.exportSheetCsv
-  }
-})
+vi.mock('infinitable/sheet/io', () => ({
+  exportWorkbookXlsx: mocks.exportWorkbookXlsx,
+  exportSheetCsv: mocks.exportSheetCsv
+}))
 
 /** 最小 workbook 形状：download.ts 只读 name / snapshot / activeSheetIndex / activeSheet.name */
 function makeCtx(): SheetContext {

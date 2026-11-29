@@ -14,6 +14,6 @@
 ## `infinitable` 检索
 
 - 检索 slug 为 `infinite-table`，不要把 npm 包名 `infinitable` 当 slug。
-- 使用方从 `infinitable` 单入口导入；sheet 层能力（模型/命令/公式/IO/SheetGrid）经 `infinitable/sheet` 子路径，公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` 等）经主入口；`@infinitable/*` 是其仓内分层包，不对外使用。
+- 使用方从 `infinitable` 单入口导入；sheet 层能力（模型/命令/公式/SheetGrid）经 `infinitable/sheet` 子路径，xlsx / csv 导入导出经 `infinitable/sheet/io` 子路径，公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` 等）经主入口；`@infinitable/*` 是其仓内分层包，不对外使用。
 - 不确定导出在哪篇：先 `get --library infinite-table --path index.md`，按「模块速查」表定位 API 文档；插件能力经 `createXxxPlugin` 工厂返回的 handle 消费。
 - 查询写法与故障处理见 docs-search 技能。

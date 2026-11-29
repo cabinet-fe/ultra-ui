@@ -2,11 +2,21 @@
  * SheetGrid 测试几何与事件工具。几何口径与官方 `infinitable/sheet` 的
  * grid-theme 取值一致：行号列宽 46、列头高 28、列宽 80、行高 28。
  */
+import type { ListTable } from 'infinitable'
+import type { SheetGrid } from 'infinitable/sheet'
 
 const ROW_HEADER_WIDTH = 46
 const HEADER_HEIGHT = 28
 const DEFAULT_COL_WIDTH = 80
 const DEFAULT_ROW_HEIGHT = 28
+
+/**
+ * 底层 ListTable：`getTable()` 对外是协议面 TableEngine，测试要摸的调试面
+ * （options / 编辑会话 / interactionState 监听器集合等）在具体类上。
+ */
+export function engineOf(grid: SheetGrid): ListTable {
+  return grid.getTable() as ListTable
+}
 
 /** 数据格 (col, row) 的层坐标（+5 落在格内而非边线上） */
 export const cellX = (col: number) => ROW_HEADER_WIDTH + col * DEFAULT_COL_WIDTH + 5

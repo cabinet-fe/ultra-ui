@@ -49,7 +49,7 @@ registerTool({
 ## API 签名
 
 ```ts
-import type { CellAddress, CellRange, Sheet, Workbook } from 'infinitable/sheet'
+import type { CellAddress, SheetRange, Sheet, Workbook } from 'infinitable/sheet'
 
 /** 弹层型工具类型：vue 层按类型渲染弹层面板，面板交互走 SheetContext 命令入口 */
 export type SheetToolPopupType =
@@ -148,10 +148,10 @@ export interface SheetContext {
   readonly workbook?: Workbook
 
   // ─── 选区 ────────────────────────────────────────────────
-  getSelection(): SelectionState // { activeCell: CellAddress | null; ranges: CellRange[] }
+  getSelection(): SheetSelectionState // { activeCell: CellAddress | null; ranges: SheetRange[] }
   /** 选中单格（被覆盖格自动定位锚点） */
   selectCell(addr: CellAddress): void
-  selectRange(range: CellRange, active?: CellAddress): void
+  selectRange(range: SheetRange, active?: CellAddress): void
 
   // ─── 读取 ────────────────────────────────────────────────
   /** 原始存储语义读取（被合并覆盖格 → undefined） */
@@ -163,31 +163,31 @@ export interface SheetContext {
 
   // ─── 样式（写入经命令系统，可 undo） ───────────────────────
   /** 按选区形态写样式：整行选区 → rowStyles；整列选区 → colStyles；其余逐格 */
-  applyStyle(range: CellRange, partial: CellStylePatch): void
+  applyStyle(range: SheetRange, partial: SheetCellStylePatch): void
   /** 选区样式目标（与 applyStyle 同一判定）；未注入渲染尺寸时恒为 'cell' */
-  resolveStyleTarget(range: CellRange): 'row' | 'col' | 'cell'
+  resolveStyleTarget(range: SheetRange): 'row' | 'col' | 'cell'
   /** 按选区形态清除样式；未注入渲染尺寸时一律走 clearCellStyle */
-  clearStyle(range: CellRange): void
+  clearStyle(range: SheetRange): void
   /** 设置区域单元格样式（部分合并语义）；空样式 = 删除 s 字段 */
-  setCellStyle(range: CellRange, partial: CellStylePatch): void
+  setCellStyle(range: SheetRange, partial: SheetCellStylePatch): void
   /** 清除区域单元格样式（保留值 / 公式） */
-  clearCellStyle(range: CellRange): void
+  clearCellStyle(range: SheetRange): void
   /** 设置行默认样式（部分合并，进 undo） */
-  setRowStyle(row: number, partial: CellStylePatch): void
+  setRowStyle(row: number, partial: SheetCellStylePatch): void
   /** 设置列默认样式（部分合并，进 undo） */
-  setColStyle(col: number, partial: CellStylePatch): void
+  setColStyle(col: number, partial: SheetCellStylePatch): void
   /** 读取单元格样式（原始存储语义：被覆盖格 → undefined；不含行列默认） */
-  getCellStyle(addr: CellAddress): CellStyle | undefined
+  getCellStyle(addr: CellAddress): SheetCellStyle | undefined
   /** 有效样式：列 → 行 → 格字段级叠加（空格可继承行列默认） */
-  getEffectiveStyle(addr: CellAddress): CellStyle | undefined
+  getEffectiveStyle(addr: CellAddress): SheetCellStyle | undefined
 
   // ─── 写入（全部经命令系统，可 undo） ───────────────────────
   setCellValue(addr: CellAddress, value: CellValue): void
   setCellFormula(addr: CellAddress, formula: string): void
   /** 批量写入（一次调用 = 一个 undo 单元） */
   setCells(items: SetCellValueItem[]): void
-  mergeCells(range: CellRange): CellRange
-  unmergeCells(range: CellRange): void
+  mergeCells(range: SheetRange): SheetRange
+  unmergeCells(range: SheetRange): void
   /** 执行命令注册表中的自定义命令（高级扩展点） */
   executeCommand<R = void>(commandId: string, params: unknown): R | undefined
 
@@ -235,7 +235,7 @@ export interface SheetContext {
   getImages(): readonly SheetImage[]
 
   // ─── 事件订阅（绑定订阅时的活动 sheet；tab 切换后需重新订阅） ──
-  onSelectionChange(handler: (state: SelectionState) => void): () => void
+  onSelectionChange(handler: (state: SheetSelectionState) => void): () => void
   onHistoryChange(handler: (state: HistoryState) => void): () => void
   onFrozenChange(handler: (state: FrozenState) => void): () => void
   /** 图片集合变化（单图带 id；整表替换时 id 缺省） */
@@ -243,7 +243,7 @@ export interface SheetContext {
 }
 ```
 
-`SelectionState` / `CellData` / `CellValue` / `CellStylePatch` / `ImageInput` 等类型从 `infinitable/sheet` 导入。
+`SheetSelectionState` / `CellData` / `CellValue` / `SheetCellStylePatch` / `ImageInput` 等类型从 `infinitable/sheet` 导入。区域 / 样式 / 选区类型名随引擎 0.4.0 变更：`CellRange` → `SheetRange`、`CellStyle` → `SheetCellStyle`、`CellStylePatch` → `SheetCellStylePatch`、`SelectionState` → `SheetSelectionState`，旧名不再从 `infinitable/sheet` 导出。
 
 ## 参数说明
 
@@ -335,7 +335,7 @@ registerTool(clearSheetTool)
 ```ts
 import { registerTool, unregisterTool, defaultToolRegistry } from '@veltra/sheet'
 import type { SheetContext } from '@veltra/sheet'
-import { exportWorkbookXlsx } from 'infinitable/sheet'
+import { exportWorkbookXlsx } from 'infinitable/sheet/io'
 
 // 覆盖内置 export：点击直接导出 xlsx，不再弹选择面板
 // （同 id 替换保留原位置；新定义若用 popup 必须是 8 个内置类型之一）
@@ -403,7 +403,8 @@ console.log(sheet.getDisplayValue({ row: 0, col: 0 })) // => undefined（值已�
 > - `popup` 仅接受 8 个内置类型值，自定义字符串无法让 USheet 渲染面板；需要自定义面板时用普通按钮 + 宿主自己的弹层。
 > - `activeCell` 的类型是 `CellAddress | null`（未选中为 `null`），不是 `undefined`；判断用 `!== null`。
 > - 注册表是模块级单例：`registerTool` 在模块顶层执行即完成注册。内置工具在 `defaultToolRegistry` 构造时装入（导入 `USheet` 或 `registerTool` 即包含全部内置工具），不依赖包入口的副作用导入。禁止在多实例组件的 setup 里重复注册。
-> - 本包不 re-export 引擎的任何符号；`Workbook` / `exportWorkbookXlsx` / `exportSheetCsv` 等一律从 `infinitable/sheet` 导入。
+> - `SheetContext` 签名中的区域 / 样式 / 选区类型是 `SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState`（引擎 0.4.0 起的名称），不是旧名 `CellRange` / `CellStyle` / `CellStylePatch` / `SelectionState`；写类型标注时从 `infinitable/sheet` 按新名导入。
+> - 本包不 re-export 引擎的任何符号；`Workbook` / `Sheet` 等模型符号从 `infinitable/sheet` 导入，`exportWorkbookXlsx` / `exportSheetCsv` / `importXlsx` 等 xlsx / csv 导入导出从 `infinitable/sheet/io` 导入（引擎 0.4.0 起 `infinitable/sheet` 不再导出 IO 函数）。
 
 ## 常见问题
 

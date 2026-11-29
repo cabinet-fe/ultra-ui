@@ -1,8 +1,8 @@
 import { message, messageConfirm } from '@veltra/desktop'
 import { nextFrame } from '@veltra/utils'
-import { importCsv, importXlsx, replaceWorkbookWithSnapshots } from 'infinitable/sheet'
 import type { Sheet, SheetSnapshot } from 'infinitable/sheet'
 import type { Workbook } from 'infinitable/sheet'
+import { importCsv, importXlsx, replaceWorkbookWithSnapshots } from 'infinitable/sheet/io'
 import type { Ref } from 'vue'
 
 import type { ImportWorkerResponse } from './popups/import.worker'
