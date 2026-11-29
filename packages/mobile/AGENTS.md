@@ -1,6 +1,6 @@
 # AGENTS.md — @veltra/mobile
 
-移动端 UI 组件库（Vue 3，`um-` BEM 前缀，API 与 desktop 同名组件对齐、按 NutUI 移动惯例允许分叉）。
+移动端 UI 组件库（Vue 3，`um-` BEM 前缀，API 与 desktop 同名组件对齐、按 NutUI 移动惯例允许分叉）。与 desktop 重叠组件的公共类型从 `src/types/<name>.ts` 导出，公共 Base 在 `@veltra/ui-shared`，本文件 `extends` 或再导出；只在 mobile 存在的交互 Props 留在本文件。
 
 ## 目录结构
 

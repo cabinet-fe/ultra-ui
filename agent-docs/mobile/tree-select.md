@@ -161,7 +161,7 @@ export interface TreeSelectEmits {
    * 传了 text 兜底则不发出（父级文案已是事实来源），未传 text 时发出 undefined；readonly 下不发出
    */
   (e: 'update:text', text?: string): void
-  (e: 'change', node?: Record<string, any>): void
+  (e: 'change', selectedData?: Record<string, any>): void
   (e: 'clear'): void
 }
 ```
@@ -197,7 +197,7 @@ export interface TreeSelectEmits {
 ## 方法与事件
 
 - `update:modelValue` — payload 为选中节点 `valueKey` 字段的原值（`string | number`）；清除时为 `undefined`。`v-model` 即绑定此事件。
-- `change` — payload `(node?: Record<string, any>)`：用户选择时为**整个节点原始数据对象**，清除时为 `undefined`。仅用户操作触发；在 `UFormItem` 内会冒泡为 Item 的 `change`。
+- `change` — payload `(selectedData?: Record<string, any>)`：用户选择时为**整个节点原始数据对象**，清除时为 `undefined`。仅用户操作触发；在 `UFormItem` 内会冒泡为 Item 的 `change`。
 - `update:text` — payload `(text?: string)`：选中项展示文案，可直接 `v-model:text` 绑定冗余字段。触发时机与取值：用户选择、`modelValue` 回显命中、远程搜索树到达后完成回显时发出节点 label；清空时发出 `undefined`；未命中节点时传了 `text` 兜底则**不发出**（父级文案即事实来源），未传 `text` 时发出 `undefined`；`readonly` 下一律不发出。
 - `clear` — 点击清除按钮。
 - 面板交互：点击触发器弹出底部面板；每次展开重新初始化展开状态；点击行选中并收起面板（禁用节点忽略），点击行首箭头只展开/收起该节点；点击遮罩直接收起面板（不改动已选值）。

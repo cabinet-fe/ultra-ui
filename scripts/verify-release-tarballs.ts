@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +10,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
 const PACKAGES_DIR = join(REPO_ROOT, 'packages')
 const INTERNAL_SCOPE = '@veltra/'
+/** 发布声明必须自包含的包。@veltra/ui-shared 是 private，不进入可发布列表。 */
+const SELF_CONTAINED_DTS_PACKAGES = new Set(['@veltra/desktop', '@veltra/mobile'])
+const UI_SHARED_SPECIFIER =
+  /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(['"])(@veltra\/ui-shared(?:\/[^'"]*)?)\1/g
 const DEPENDENCY_FIELDS = [
   'dependencies',
   'devDependencies',
@@ -207,6 +211,47 @@ function checkTarball(tarball: Tarball): string[] {
   return errors
 }
 
+function declarationEntries(entries: Set<string>): string[] {
+  return [...entries].filter((file) => file.endsWith('.d.ts')).toSorted()
+}
+
+async function checkSelfContainedDeclarations(
+  extractDir: string,
+  entries: Set<string>
+): Promise<string[]> {
+  const errors: string[] = []
+
+  const sources = await Promise.all(
+    declarationEntries(entries).map(async (file) => {
+      try {
+        return { file, source: await readFile(join(extractDir, file), 'utf8') }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return { file, source: null, message }
+      }
+    })
+  )
+
+  for (const item of sources) {
+    if (item.source == null) {
+      errors.push(`读取 ${item.file} 失败: ${item.message}`)
+      continue
+    }
+
+    const hits = new Set<string>()
+
+    for (const match of item.source.matchAll(UI_SHARED_SPECIFIER)) {
+      hits.add(match[2]!)
+    }
+
+    for (const specifier of hits) {
+      errors.push(`${item.file} 含模块说明符 ${specifier}`)
+    }
+  }
+
+  return errors
+}
+
 type PackageResult = { errors: string[]; fileCount: number | null }
 
 async function verifyPackage(entry: PackageEntry): Promise<PackageResult> {
@@ -215,8 +260,21 @@ async function verifyPackage(entry: PackageEntry): Promise<PackageResult> {
   try {
     const tarballPath = await packToTarball(entry, tempDir)
     const tarball = readTarball(tarballPath, entry.directory)
+    const errors = checkTarball(tarball)
 
-    return { errors: checkTarball(tarball), fileCount: tarball.fileCount }
+    if (SELF_CONTAINED_DTS_PACKAGES.has(entry.name)) {
+      const extractDir = join(tempDir, 'extract')
+      await mkdir(extractDir)
+      const extracted = run('tar', ['-xzf', tarballPath, '-C', extractDir], entry.directory)
+
+      if (extracted.code !== 0) {
+        errors.push(`解包失败: ${extracted.stderr.trim()}`)
+      } else {
+        errors.push(...(await checkSelfContainedDeclarations(extractDir, tarball.entries)))
+      }
+    }
+
+    return { errors, fileCount: tarball.fileCount }
   } catch (error) {
     return { errors: [error instanceof Error ? error.message : String(error)], fileCount: null }
   } finally {
