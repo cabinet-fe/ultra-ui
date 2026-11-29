@@ -1,12 +1,5 @@
-export interface DividerProps {
-  /** 默认 'horizontal' */
-  direction?: 'horizontal' | 'vertical'
+import type { DividerBaseProps } from '@veltra/ui-shared/divider/types.ts'
 
-  /** 默认 false */
-  dashed?: boolean
+export type { DividerEmits } from '@veltra/ui-shared/divider/types.ts'
 
-  /** 嵌套文字的对齐位置，仅水平方向生效，默认 'center' */
-  align?: 'left' | 'center' | 'right'
-}
-
-export interface DividerEmits {}
+export interface DividerProps extends DividerBaseProps {}

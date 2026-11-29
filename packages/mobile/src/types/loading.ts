@@ -1,16 +1,10 @@
-import type { DeconstructValue } from '@veltra/utils'
+import type { LoadingBaseProps } from '@veltra/ui-shared/loading/types.ts'
 
-export type LoadingType = 'dual-ring' | 'dot' | 'ring' | 'bars'
+export type {
+  LoadingEmits,
+  LoadingExposed,
+  LoadingType,
+  _LoadingExposed
+} from '@veltra/ui-shared/loading/types.ts'
 
-export interface LoadingProps {
-  type: LoadingType
-}
-
-export interface LoadingEmits {
-  (e: 'update:modelValue', value: string): void
-}
-
-export interface _LoadingExposed {}
-
-/** 组件外部使用, 引用的值会被自动解构 */
-export type LoadingExposed = DeconstructValue<_LoadingExposed>
+export interface LoadingProps extends LoadingBaseProps {}

@@ -1,30 +1,14 @@
 <template>
-  <div :class="className" role="separator" :aria-orientation="direction">
-    <span v-if="slots.default" :class="cls.e('text')">
+  <Divider v-bind="$attrs" bem-prefix="u-">
+    <template v-if="$slots.default" #default>
       <slot />
-    </span>
-  </div>
+    </template>
+  </Divider>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { bem } from '@veltra/utils'
-import { computed, useSlots } from 'vue'
+import Divider from '@veltra/ui-shared/divider/divider.vue'
 
-import type { DividerProps } from '../../types'
-
-defineOptions({ name: 'UDivider' })
-
-const { direction = 'horizontal', dashed = false, align = 'center' } = defineProps<DividerProps>()
-
-const slots = useSlots()
-const cls = bem('divider')
-
-const className = computed(() => [
-  cls.b,
-  cls.m(direction),
-  bem.is('dashed', dashed),
-  bem.is('with-text', !!slots.default),
-  slots.default && cls.m(align)
-])
+defineOptions({ name: 'UDivider', inheritAttrs: false })
 </script>
