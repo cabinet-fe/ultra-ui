@@ -91,7 +91,7 @@ $size-padding: (
   }
 
   // 按压态（移动端无 hover，用 :active 提供触控反馈）
-  &:active {
+  &:where(:not(.is-disabled):not(.is-loading)):active {
     background-color: fn.component-var(
       button,
       default-hover-bg,

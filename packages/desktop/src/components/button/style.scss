@@ -30,7 +30,7 @@ $root-name: button;
 
   @include m.flex($display: inline-flex, $justify: center);
 
-  &:hover {
+  &:where(:not(.is-disabled):not(.is-loading)):hover {
     background-color: fn.component-var(
       button,
       default-hover-bg,
@@ -176,22 +176,5 @@ $root-name: button;
   // box-shadow: none 覆盖（焦点指示必须始终可见）
   &:focus-visible:not(.is-disabled):not(.is-loading) {
     box-shadow: fn.use-var(focus-ring);
-  }
-}
-
-@include m.b(#{$root-name}-group) {
-  display: inline-flex;
-
-  @include m.b($root-name) {
-    border-radius: 0;
-
-    @include m.size using ($size) {
-      &:first-child {
-        border-radius: fn.use-var(radius, $size) 0 0 fn.use-var(radius, $size);
-      }
-      &:last-child {
-        border-radius: 0 fn.use-var(radius, $size) fn.use-var(radius, $size) 0;
-      }
-    }
   }
 }

@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vite-plus/test'
 import { createApp, h } from 'vue'
 
@@ -46,5 +49,11 @@ describe('UButton 原生属性与可访问名', () => {
     expect(button.getAttribute('type')).toBe('button')
 
     unmount()
+  })
+
+  it('默认悬停规则使用 :where 保持低优先级，不覆盖语义色按钮 hover 样式', () => {
+    const scss = readFileSync(resolve(import.meta.dirname, '../style.scss'), 'utf8')
+    expect(scss).toContain('&:where(:not(.is-disabled):not(.is-loading)):hover')
+    expect(scss).not.toContain('&:hover:not(.is-disabled):not(.is-loading)')
   })
 })
