@@ -69,10 +69,22 @@
 
 <script lang="ts" setup>
 import './style'
-import { $n, n, o, isUndef } from '@cat-kit/core'
+import { o } from '@cat-kit/core'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Close, Minus, Plus } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, Tween, injectFormContext } from '@veltra/utils'
+import {
+  applyNumberPrecision,
+  canDecrease,
+  canIncrease,
+  clampNumberValue,
+  formatNumberDisplay,
+  parseNumberDisplay,
+  resolveDefaultMaxPrecision,
+  resolveStep,
+  stepNumber,
+  toStoredValue
+} from '@veltra/ui-shared/number-input/format'
+import { FORM_EMPTY_CONTENT, injectFormContext, Tween } from '@veltra/utils'
 import { computed, shallowRef, useAttrs, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -141,52 +153,22 @@ const showClear = computed(() => {
   return props.clearable && !disabled.value && displayed.value !== ''
 })
 
-const stepVal = computed<number>(() => {
-  const { step } = props
-  if (step === undefined) return 1
-  return typeof step === 'boolean' ? 1 : step
-})
+const stepVal = computed(() => resolveStep(props.step))
 
-const increasable = computed(() => {
-  const { max, multiple } = props
-  if (isUndef(max) || isUndef(model.value)) return true
-  const rawValue = multiple ? $n.div(model.value, multiple) : model.value
-  return rawValue < max
-})
+const increasable = computed(() =>
+  canIncrease(model.value, { max: props.max, multiple: props.multiple })
+)
 
-const reducible = computed(() => {
-  const { min, multiple } = props
-  if (isUndef(min) || isUndef(model.value)) return true
-  const rawValue = multiple ? $n.div(model.value, multiple) : model.value
-  return rawValue > min
-})
+const reducible = computed(() =>
+  canDecrease(model.value, { min: props.min, multiple: props.multiple })
+)
 
-const defaultMaxPrecision = computed(() => {
-  const { multiple } = props
-  const rawValue =
-    multiple && model.value !== undefined ? $n.div(model.value, multiple) : model.value
-  return Math.max(
-    String(rawValue).split('.')[1]?.length ?? 0,
-    String(stepVal.value).split('.')[1]?.length ?? 0
-  )
-})
+const defaultMaxPrecision = computed(() =>
+  resolveDefaultMaxPrecision(model.value, stepVal.value, props.multiple)
+)
 
 function getDisplayed(num?: number): string {
-  if (!num && num !== 0) return ''
-
-  const {
-    currency,
-    precision,
-    minPrecision,
-    maxPrecision = defaultMaxPrecision.value,
-    multiple
-  } = props
-
-  const displayValue = multiple ? $n.div(num, multiple) : num
-
-  return currency
-    ? n(displayValue).currency('CNY', { precision, minPrecision, maxPrecision })
-    : n(displayValue).fixed(precision ?? { minPrecision, maxPrecision })
+  return formatNumberDisplay(num, props, defaultMaxPrecision.value)
 }
 
 watch(
@@ -198,49 +180,9 @@ watch(
   { immediate: true }
 )
 
-function parseDisplayed(str: string): number | undefined {
-  if (!str) return undefined
-
-  const number = +str.replace(/,/g, '')
-  const { multiple } = props
-
-  let result: number | undefined
-  if (isNaN(number)) {
-    if (model.value === undefined) return undefined
-    result = multiple ? $n.div(model.value, multiple) : model.value
-  } else {
-    result = number
-  }
-
-  if (result === undefined) return undefined
-
-  const { precision, maxPrecision, minPrecision } = props
-
-  const fixedResult = +n(result).fixed(precision ?? { minPrecision, maxPrecision })
-
-  return multiple ? $n.mul(fixedResult, multiple) : fixedResult
-}
-
-function getValidValue<T extends undefined | number>(val: T): T {
-  if (val === undefined) return val
-  const { min, max, multiple } = props
-
-  if (multiple) {
-    const rawVal = $n.div(val, multiple)
-    let validRawVal = rawVal
-    if (min !== undefined && rawVal < min) validRawVal = min
-    if (max !== undefined && rawVal > max) validRawVal = max
-    return $n.mul(validRawVal, multiple) as T
-  }
-
-  if (min !== undefined && val < min) return min as T
-  if (max !== undefined && val > max) return max as T
-  return val
-}
-
 function handleUpdateModelValue(input: string): void {
-  const newVal = parseDisplayed(input)
-  model.value = getValidValue(newVal)
+  const newVal = parseNumberDisplay(input, model.value, props)
+  model.value = clampNumberValue(newVal, props)
   displayed.value = input
 }
 
@@ -261,10 +203,8 @@ const tween = new Tween(
     onUpdate(state) {
       const _rawInput = inputDom.value
       if (!_rawInput) return
-      const { multiple } = props
       // 如果存在倍数，tween.state.n 存储的是原始值，需要乘以倍数后传给 getDisplayed
-      const actualValue = multiple ? $n.mul(state.n, multiple) : state.n
-      _rawInput.value = getDisplayed(actualValue)
+      _rawInput.value = getDisplayed(toStoredValue(state.n, props.multiple))
     },
     // 动画进行的过程值有可能被改变, 因此在onComplete中确保还原的是原本的值
     onComplete() {
@@ -288,48 +228,26 @@ function updateStepDisplay(rawFrom: number, rawTarget: number): void {
     tween.state.n = rawTarget
     const _rawInput = inputDom.value
     if (!_rawInput) return
-    const { multiple } = props
-    _rawInput.value = getDisplayed(multiple ? $n.mul(rawTarget, multiple) : rawTarget)
+    _rawInput.value = getDisplayed(toStoredValue(rawTarget, props.multiple))
     return
   }
 
   tween.to({ n: rawTarget })
 }
 
-function increase(): void {
+function commitStep(direction: 'increase' | 'decrease'): void {
   if (disabled.value) return
-  const { multiple } = props
-  const val = model.value ?? 0
+  const next = stepNumber(model.value, direction, props)
+  model.value = next.value
+  updateStepDisplay(next.rawFrom, next.rawTarget)
+}
 
-  if (multiple) {
-    const rawVal = $n.div(val, multiple)
-    const newRawVal = $n.plus(rawVal, stepVal.value)
-    const target = getValidValue($n.mul(newRawVal, multiple))
-    model.value = target
-    updateStepDisplay($n.div(val, multiple), $n.div(target, multiple))
-  } else {
-    const target = getValidValue($n.plus(val, stepVal.value))
-    model.value = target
-    updateStepDisplay(val, target)
-  }
+function increase(): void {
+  commitStep('increase')
 }
 
 function decrease(): void {
-  if (disabled.value) return
-  const { multiple } = props
-  const val = model.value ?? 0
-
-  if (multiple) {
-    const rawVal = $n.div(val, multiple)
-    const newRawVal = $n.minus(rawVal, stepVal.value)
-    const target = getValidValue($n.mul(newRawVal, multiple))
-    model.value = target
-    updateStepDisplay($n.div(val, multiple), $n.div(target, multiple))
-  } else {
-    const target = getValidValue($n.minus(val, stepVal.value))
-    model.value = target
-    updateStepDisplay(val, target)
-  }
+  commitStep('decrease')
 }
 
 function handleKeydown(e: KeyboardEvent): void {
@@ -348,15 +266,7 @@ function handleFocus(): void {
   focused.value = true
 
   if (model.value === undefined) return
-  const { precision, maxPrecision, minPrecision, multiple } = props
-
-  if (multiple) {
-    const rawVal = $n.div(model.value, multiple)
-    const fixedRawVal = +n(rawVal).fixed(precision ?? { maxPrecision, minPrecision })
-    model.value = $n.mul(fixedRawVal, multiple)
-  } else {
-    model.value = +n(model.value).fixed(precision ?? { maxPrecision, minPrecision })
-  }
+  model.value = applyNumberPrecision(model.value, props)
 }
 
 function handleBlur(): void {
