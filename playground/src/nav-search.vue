@@ -134,6 +134,9 @@ function onClickOutside(event: MouseEvent) {
 
 function onKeydown(event: KeyboardEvent) {
   if (!panelOpen.value) return
+  // 输入法组字中的 Enter / 方向键属于候选词操作，不能当成本组件的确认与高亮移动。
+  // keyCode 229 兜底 Safari 等浏览器确认候选词时 isComposing 已复位的情况
+  if (event.isComposing || event.keyCode === 229) return
 
   if (event.key === 'Escape') {
     event.preventDefault()
