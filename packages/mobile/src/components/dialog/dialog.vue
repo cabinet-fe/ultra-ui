@@ -50,8 +50,9 @@
 <script lang="ts" setup>
 import './style'
 import { Close } from '@veltra/icons/normal'
+import { useOverlayPresence } from '@veltra/ui-shared/overlay/use-overlay-presence.ts'
 import { zIndex } from '@veltra/utils'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { DialogEmits, DialogProps, _DialogExposed } from '../../types/dialog'
@@ -75,36 +76,24 @@ const cls = bem('dialog')
 
 const visible = defineModel<boolean>({ default: false })
 
-const overlayVisible = shallowRef(false)
-const dialogVisible = shallowRef(false)
 const overlayZIndex = shallowRef<number>()
 
 // 打开期间锁定背景滚动（body / 设备外壳视口），完全关闭后恢复原滚动位置
 const scrollLock = useOverlayScrollLock()
 
 // 打开时盖在新一层级上；关闭链路：卡片退场 -> 遮罩退场 -> closed
-// immediate：初始即为 true 时直接进入打开态，由 appear 补上进场动画
-watch(
-  visible,
-  (v) => {
-    if (v) {
-      overlayZIndex.value = zIndex()
-      scrollLock.lock()
-      overlayVisible.value = true
-    } else {
-      dialogVisible.value = false
-    }
-  },
-  { immediate: true }
-)
-
-function onOverlayEnter() {
-  dialogVisible.value = true
-}
-
-function onAfterDialogLeave() {
-  overlayVisible.value = false
-}
+// 初始即为 true 时直接进入打开态，由 appear 补上进场动画
+const {
+  overlayVisible,
+  contentVisible: dialogVisible,
+  onOverlayEnter,
+  onContentLeave: onAfterDialogLeave
+} = useOverlayPresence(visible, {
+  onOpen() {
+    overlayZIndex.value = zIndex()
+    scrollLock.lock()
+  }
+})
 
 /** 遮罩退场完成即整条关闭链路结束：解锁背景滚动并通知 closed */
 function onOverlayLeave() {

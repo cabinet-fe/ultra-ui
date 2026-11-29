@@ -76,6 +76,7 @@
 import './style'
 import { useDrag, useFallbackProps } from '@veltra/compositions'
 import { Close, Maximum, Recover } from '@veltra/icons/normal'
+import { useOverlayPresence } from '@veltra/ui-shared/overlay/use-overlay-presence.ts'
 import { bem, extractNormalVNodes, setStyles, zIndex } from '@veltra/utils'
 import { shallowRef, watch, computed, provide, nextTick, useId } from 'vue'
 
@@ -124,19 +125,6 @@ const headerRef = shallowRef<HTMLDivElement>()
 
 const visible = defineModel<boolean>({ default: false })
 
-// 初始即打开时没有进入过渡钩子，直接按打开状态渲染（初始挂载不播进入动画）
-const overlayVisible = shallowRef(visible.value)
-const dialogVisible = shallowRef(visible.value)
-
-watch(visible, (v) => {
-  if (v) {
-    overlayVisible.value = true
-  } else {
-    cancelMaximizeMotion()
-    dialogVisible.value = false
-  }
-})
-
 function getTriggerNode() {
   const nodes = slots.trigger?.()
   if (!nodes?.length) return null
@@ -145,15 +133,15 @@ function getTriggerNode() {
   return node
 }
 
-function onOverlayEnter() {
-  dialogVisible.value = true
-}
-
-function onAfterDialogLeave() {
-  overlayVisible.value = false
-}
-
 const { toggleMaximize, maximized, cancelMaximizeMotion } = useMaximum({ dialogRef, cls })
+
+// 初始即打开时没有进入过渡钩子，直接按打开状态渲染（初始挂载不播进入动画）
+const {
+  overlayVisible,
+  contentVisible: dialogVisible,
+  onOverlayEnter,
+  onContentLeave: onAfterDialogLeave
+} = useOverlayPresence(visible, { syncInitial: true, onClose: cancelMaximizeMotion })
 
 const className = computed(() => {
   return [cls.b, cls.m(size.value)]

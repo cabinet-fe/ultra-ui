@@ -51,8 +51,9 @@
 <script lang="ts" setup>
 import './style'
 import { Close } from '@veltra/icons/normal'
+import { useOverlayPresence } from '@veltra/ui-shared/overlay/use-overlay-presence.ts'
 import { zIndex } from '@veltra/utils'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import { shouldCloseByDrag, useTouchGesture } from '../../shared/use-touch-gesture'
@@ -70,8 +71,6 @@ const overlayCls = bem('drawer-overlay')
 
 const visible = defineModel<boolean>({ default: false })
 
-const overlayVisible = shallowRef(false)
-const drawerVisible = shallowRef(false)
 const overlayZIndex = shallowRef<number>()
 
 const transitionName = computed(() => `drawer-slide-${props.placement}`)
@@ -79,29 +78,28 @@ const transitionName = computed(() => `drawer-slide-${props.placement}`)
 // 打开期间锁定背景滚动（body / 设备外壳视口），完全关闭后恢复原滚动位置
 const scrollLock = useOverlayScrollLock()
 
+/** 沿关闭方向的实时偏移，经 CSS 变量并入滑动过渡，松手回弹或继续滑出 */
+const dragOffset = shallowRef(0)
+const dragging = shallowRef(false)
+
+function resetDrag() {
+  dragging.value = false
+  dragOffset.value = 0
+}
+
 // 打开时盖在新一层级上；关闭链路：抽屉滑出 -> 遮罩退场 -> closed
-watch(
-  visible,
-  (v) => {
-    if (v) {
-      overlayZIndex.value = zIndex()
-      resetDrag()
-      scrollLock.lock()
-      overlayVisible.value = true
-    } else {
-      drawerVisible.value = false
-    }
-  },
-  { immediate: true }
-)
-
-function onOverlayEnter() {
-  drawerVisible.value = true
-}
-
-function onAfterDrawerLeave() {
-  overlayVisible.value = false
-}
+const {
+  overlayVisible,
+  contentVisible: drawerVisible,
+  onOverlayEnter,
+  onContentLeave: onAfterDrawerLeave
+} = useOverlayPresence(visible, {
+  onOpen() {
+    overlayZIndex.value = zIndex()
+    resetDrag()
+    scrollLock.lock()
+  }
+})
 
 /** 遮罩退场完成即整条关闭链路结束：解锁背景滚动并通知 closed */
 function onOverlayLeave() {
@@ -109,7 +107,7 @@ function onOverlayLeave() {
   emit('closed')
 }
 
-/** 关闭抽屉：写回 model（emit update:modelValue），滑出经 watch 驱动 */
+/** 关闭抽屉：写回 model（emit update:modelValue），滑出由可见性变化驱动 */
 const close = () => {
   visible.value = false
   emit('close')
@@ -122,10 +120,6 @@ const DRAG_DISMISS: Record<DrawerPlacement, { axis: 'x' | 'y'; sign: 1 | -1 }> =
   left: { axis: 'x', sign: -1 },
   right: { axis: 'x', sign: 1 }
 }
-
-/** 沿关闭方向的实时偏移，经 CSS 变量并入滑动过渡，松手回弹或继续滑出 */
-const dragOffset = shallowRef(0)
-const dragging = shallowRef(false)
 
 const dragStyle = computed(() => {
   return dragOffset.value ? { '--u-drawer-drag': `${dragOffset.value}px` } : undefined
@@ -159,9 +153,4 @@ const dragHandlers = useTouchGesture({
     dragOffset.value = 0
   }
 })
-
-function resetDrag() {
-  dragging.value = false
-  dragOffset.value = 0
-}
 </script>
