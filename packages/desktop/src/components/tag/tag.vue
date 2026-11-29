@@ -14,8 +14,8 @@
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { bem } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
+import { tagClassList } from '@veltra/ui-shared/tag/tag-class.ts'
+import { bem, injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
 
 import type { TagEmits, TagProps } from '../../types'
@@ -36,14 +36,5 @@ const handleClose = () => {
   emit('close')
 }
 
-const className = computed(() => {
-  const { type } = props
-  return [
-    cls.b,
-    cls.m(size.value),
-    type && cls.m('color-' + type),
-    bem.is('round', props.round),
-    bem.is('dark', props.dark)
-  ]
-})
+const className = computed(() => tagClassList(cls, bem, props, size.value))
 </script>

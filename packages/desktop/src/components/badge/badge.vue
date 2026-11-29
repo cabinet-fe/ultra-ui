@@ -10,6 +10,7 @@
 <script lang="ts" setup>
 import './style'
 import { useFallbackProps } from '@veltra/compositions'
+import { badgeSupClassList, resolveBadgeValue } from '@veltra/ui-shared/badge/badge-state.ts'
 import { bem, setStyles, zIndex } from '@veltra/utils'
 import { computed, nextTick, onMounted, shallowRef, watch } from 'vue'
 
@@ -24,22 +25,9 @@ const props = withDefaults(defineProps<BadgeProps>(), { max: 99 })
 
 const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
-const badgeValue = computed(() => {
-  if (props.dot) return ''
-  if (typeof props.value === 'number' && typeof props.max === 'number') {
-    return props.value > props.max ? `${props.max}+` : props.value
-  }
-  return props.value
-})
+const badgeValue = computed(() => resolveBadgeValue(props))
 
-const classList = computed(() => {
-  return [
-    cls.e('sup'),
-    props.type && cls.m('color-' + props.type),
-    cls.m(size.value),
-    bem.is('dot', props.dot)
-  ]
-})
+const classList = computed(() => badgeSupClassList(cls, bem, props, size.value))
 
 const supRef = shallowRef<HTMLElement>()
 

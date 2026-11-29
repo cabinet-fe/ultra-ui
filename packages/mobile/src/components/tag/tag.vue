@@ -12,7 +12,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFormFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
+import { tagClassList } from '@veltra/ui-shared/tag/tag-class.ts'
 import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
 
@@ -28,23 +30,12 @@ const props = defineProps<TagProps>()
 
 const emit = defineEmits<TagEmits>()
 
-// 表单内继承表单尺寸，与 desktop tag 行为一致
 const { formProps } = injectFormContext()
-
-const size = computed(() => props.size ?? formProps?.size ?? 'default')
+const { size } = useFormFallbackProps([formProps ?? {}, props], { size: 'default' })
 
 const handleClose = () => {
   emit('close')
 }
 
-const className = computed(() => {
-  const { type } = props
-  return [
-    cls.b,
-    cls.m(size.value),
-    type && cls.m('color-' + type),
-    bem.is('round', props.round),
-    bem.is('dark', props.dark)
-  ]
-})
+const className = computed(() => tagClassList(cls, bem, props, size.value))
 </script>

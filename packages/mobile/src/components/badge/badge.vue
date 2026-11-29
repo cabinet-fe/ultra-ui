@@ -7,7 +7,9 @@
 
 <script lang="ts" setup>
 import './style'
-import { setStyles, zIndex } from '@veltra/utils'
+import { useFallbackProps } from '@veltra/compositions'
+import { badgeSupClassList, resolveBadgeValue } from '@veltra/ui-shared/badge/badge-state.ts'
+import { type ComponentSize, setStyles, zIndex } from '@veltra/utils'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -19,22 +21,11 @@ const cls = bem('badge')
 
 const props = withDefaults(defineProps<BadgeProps>(), { max: 99 })
 
-const badgeValue = computed(() => {
-  if (props.dot) return ''
-  if (typeof props.value === 'number' && typeof props.max === 'number') {
-    return props.value > props.max ? `${props.max}+` : props.value
-  }
-  return props.value
-})
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
-const classList = computed(() => {
-  return [
-    cls.e('sup'),
-    props.type && cls.m('color-' + props.type),
-    cls.m(props.size ?? 'default'),
-    bem.is('dot', props.dot)
-  ]
-})
+const badgeValue = computed(() => resolveBadgeValue(props))
+
+const classList = computed(() => badgeSupClassList(cls, bem, props, size.value))
 
 const supRef = shallowRef<HTMLElement>()
 
@@ -51,7 +42,7 @@ const setPosition = () => {
 }
 
 // sup 因 hidden 切换而销毁重建、或 size/dot 改变自身尺寸时，重新写入偏移
-watch([supRef, () => props.size, () => props.dot], ([el]) => {
+watch([supRef, () => size.value, () => props.dot], ([el]) => {
   if (!el) return
   nextTick(() => {
     setPosition()
