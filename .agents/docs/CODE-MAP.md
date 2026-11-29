@@ -100,6 +100,7 @@ graph TD
   ai --> catkit
   uiShared --> utils
   uiShared --> vue
+  uiShared --> compositions
   uiShared --> catkit
   mobile --> uiShared
   mobile --> utils

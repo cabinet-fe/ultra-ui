@@ -1,24 +1,12 @@
 <template>
-  <i :class="cls.b" :style="style">
-    <slot></slot>
-  </i>
+  <Icon v-bind="$attrs" bem-prefix="um-">
+    <slot />
+  </Icon>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { withUnit } from '@veltra/utils'
-import { type CSSProperties, computed } from 'vue'
+import Icon from '@veltra/ui-shared/icon/icon.vue'
 
-import { bem } from '../../shared/bem'
-import type { IconProps } from '../../types/icon'
-
-defineOptions({ name: 'UIcon' })
-
-const props = defineProps<IconProps>()
-
-const cls = bem('icon')
-
-const style = computed<CSSProperties>(() => {
-  return { fontSize: withUnit(props.size, 'px') }
-})
+defineOptions({ name: 'UIcon', inheritAttrs: false })
 </script>
