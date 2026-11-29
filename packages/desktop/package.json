@@ -78,7 +78,8 @@
     "@codemirror/state": "catalog:",
     "@codemirror/theme-one-dark": "catalog:",
     "@codemirror/view": "catalog:",
-    "@veltra/ofd-core": "workspace:*"
+    "@veltra/ofd-core": "workspace:*",
+    "@veltra/ui-shared": "workspace:*"
   },
   "peerDependencies": {
     "@cat-kit/core": ">=1.2.1",

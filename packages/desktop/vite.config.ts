@@ -47,7 +47,13 @@ const config = {
         moduleSideEffects: [{ test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true }]
       },
       deps: {
-        alwaysBundle: [/^@codemirror\//, /^@lezer\//, 'style-mod', '@veltra/ofd-core'],
+        alwaysBundle: [
+          /^@codemirror\//,
+          /^@lezer\//,
+          'style-mod',
+          '@veltra/ofd-core',
+          '@veltra/ui-shared'
+        ],
         onlyBundle: false,
         neverBundle: [
           'vue',

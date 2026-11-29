@@ -26,7 +26,7 @@ const config = {
       moduleSideEffects: [{ test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true }]
     },
     deps: {
-      alwaysBundle: [],
+      alwaysBundle: ['@veltra/ui-shared'],
       onlyBundle: false,
       neverBundle: [
         'vue',

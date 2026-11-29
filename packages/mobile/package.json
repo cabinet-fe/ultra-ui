@@ -33,6 +33,9 @@
       "import": "./dist/*"
     }
   },
+  "devDependencies": {
+    "@veltra/ui-shared": "workspace:*"
+  },
   "peerDependencies": {
     "@cat-kit/core": ">=1.2.1",
     "@veltra/compositions": "^2.0.0",

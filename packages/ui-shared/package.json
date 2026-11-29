@@ -1,0 +1,36 @@
+{
+  "name": "@veltra/ui-shared",
+  "version": "0.0.0",
+  "private": true,
+  "homepage": "https://github.com/cabinet-fe/ultra-ui#readme",
+  "bugs": {
+    "url": "https://github.com/cabinet-fe/ultra-ui/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cabinet-fe/ultra-ui",
+    "directory": "packages/ui-shared"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "veltra-dev": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*",
+      "veltra-dev": "./src/*",
+      "import": "./dist/*"
+    }
+  },
+  "peerDependencies": {
+    "@veltra/utils": "^2.0.0",
+    "vue": ">=3.5.44"
+  }
+}
