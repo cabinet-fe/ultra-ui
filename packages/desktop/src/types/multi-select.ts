@@ -1,13 +1,10 @@
-import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
-import type { CSSProperties } from 'vue'
+import type {
+  MultiSelectBaseEmits,
+  MultiSelectBaseProps
+} from '@veltra/ui-shared/multi-select/types.ts'
+import type { DeconstructValue } from '@veltra/utils'
 
-export interface MultiSelectProps extends FormComponentProps {
-  modelValue?: Array<any>
-  options?:
-    | Record<string, any>[]
-    | ((qs: string) => Promise<Record<string, any>[]> | Record<string, any>[])
-  valueKey?: string
-  labelKey?: string
+export interface MultiSelectProps extends MultiSelectBaseProps {
   /**
    * 标签展示模板
    * @description `{fieldKey}` 占位符按选项行字段插值（支持嵌套路径取值），
@@ -16,25 +13,14 @@ export interface MultiSelectProps extends FormComponentProps {
    * @example '{label}（{code}）'
    */
   labelTemplate?: string
-  clearable?: boolean
-  placeholder?: string
-  filterable?: boolean
-  visibilityLimit?: number
-  max?: number
-  contentStyle?: CSSProperties | string
-  contentClass?: unknown
   minWidth?: string
   /**
    * @default '220px'
    */
   width?: string
-  creatable?: boolean
 }
 
-export interface MultiSelectEmits {
-  (e: 'update:modelValue', value: Array<any>): void
-  (e: 'change', options: Record<string, any>[]): void
-}
+export interface MultiSelectEmits extends MultiSelectBaseEmits {}
 
 export interface _MultiSelectExposed {}
 
