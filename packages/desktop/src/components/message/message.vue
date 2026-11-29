@@ -22,13 +22,28 @@
 <script lang="ts" setup>
 import './style'
 import { useFallbackProps } from '@veltra/compositions'
-import { Close } from '@veltra/icons/normal'
+import {
+  CircleCheckFilled,
+  CircleClose,
+  Close,
+  InfoFilled,
+  QuestionFilled,
+  WarningFilled
+} from '@veltra/icons/normal'
+import { createGetTypeIcon, getTypeColor } from '@veltra/ui-shared/message/helper.js'
 import { bem } from '@veltra/utils'
 import { onMounted } from 'vue'
 
 import type { MessageProps } from '../../types'
 import { UIcon } from '../icon'
-import { getTypeColor, getTypeIcon } from './helper'
+
+const getTypeIcon = createGetTypeIcon({
+  default: InfoFilled,
+  info: QuestionFilled,
+  success: CircleCheckFilled,
+  warn: WarningFilled,
+  error: CircleClose
+})
 
 defineOptions({ name: 'UMessage' })
 
