@@ -104,7 +104,6 @@ export async function validateField(
 
   const { validator, required, ...normalRules } = rules
 
-  // 必填要先去校验
   if (required) {
     const err = ruleTypes.required(value, required)
     if (err) return err
@@ -119,7 +118,6 @@ export async function validateField(
     if (err) return err
   }
 
-  // 自定义校验最后校验
   if (validator) {
     const err = await validator(value, formData)
     if (err) return err

@@ -2,10 +2,13 @@ import { copy, o } from '@cat-kit/core'
 import type { FormFieldItem } from '@veltra/utils'
 import { nextTick, shallowRef, watch } from 'vue'
 
-import type { FormProps } from '../../types/form'
+export interface FormFieldsSource {
+  model?: Record<string, any>
+  initialModel?: Record<string, any>
+}
 
 interface Options {
-  props: FormProps
+  props: FormFieldsSource
 }
 
 /** 按快照逐字段写回 model，支持 undefined 与嵌套对象 */

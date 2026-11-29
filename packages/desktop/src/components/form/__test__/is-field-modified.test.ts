@@ -1,6 +1,5 @@
+import { isFieldModified } from '@veltra/ui-shared/form/is-field-modified.ts'
 import { describe, expect, it } from 'vite-plus/test'
-
-import { isFieldModified } from '../is-field-modified'
 
 describe('isFieldModified', () => {
   it('primitive 严格相等视为未变更', () => {

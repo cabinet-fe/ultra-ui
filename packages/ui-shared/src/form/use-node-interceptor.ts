@@ -1,6 +1,6 @@
 import { o } from '@cat-kit/core'
 import { extractNormalVNodes } from '@veltra/utils'
-import { cloneVNode, useSlots, type VNode } from 'vue'
+import { useSlots, type VNode } from 'vue'
 
 export type SlotRenderItem = {
   isFormItem: boolean
@@ -12,6 +12,16 @@ export type SlotRenderItem = {
   renderKey: string | number | symbol
 }
 
+export interface NodeInterceptorOptions {
+  /** 裸控件透传到自动 UFormItem 的 prop 名 */
+  formItemKeys: readonly string[]
+  /**
+   * 同时读取 kebab-case，且缺省键不写入结果。
+   * 关闭时只按原键取值，缺省键保留为 undefined。
+   */
+  resolveKebab?: boolean
+}
+
 function getVNodeTypeName(node: VNode): string {
   const type = node.type as { name?: string; __name?: string } | string
   if (typeof type === 'string') return type
@@ -19,20 +29,26 @@ function getVNodeTypeName(node: VNode): string {
   return ''
 }
 
-/**
- * 从源 vnode 派生一份未挂载副本。
- * Vue 的 cloneVNode 会拷贝 el/component，同一源 vnode 渲两次会把实例从编辑控件抢走。
- */
-export function forkUnmountedVNode(node: VNode, extra?: Record<string, unknown>): VNode {
-  const forked = extra ? cloneVNode(node, extra) : cloneVNode(node)
-  forked.el = null
-  forked.component = null
-  forked.anchor = null
-  forked.suspense = null
-  return forked
+function pickFormItemProps(
+  raw: Record<string, any>,
+  keys: readonly string[],
+  resolveKebab: boolean
+): Record<string, any> {
+  if (!resolveKebab) return o(raw).pick([...keys])
+
+  const result: Record<string, any> = {}
+  for (const key of keys) {
+    const kebab = key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
+    const value = raw[key] ?? raw[kebab]
+    if (value !== undefined) result[key] = value
+  }
+  return result
 }
 
-export function useNodeInterceptor(): { getSlotsNodes: () => SlotRenderItem[] | null } {
+export function useNodeInterceptor(options: NodeInterceptorOptions): {
+  getSlotsNodes: () => SlotRenderItem[] | null
+} {
+  const { formItemKeys, resolveKebab = false } = options
   const slots = useSlots()
 
   function getSlotsNodes() {
@@ -53,14 +69,11 @@ export function useNodeInterceptor(): { getSlotsNodes: () => SlotRenderItem[] | 
       const field = props?.field as string | undefined
       const isFormItem = (type as any)?.name === 'UFormItem'
 
-      const formItemProps = o((props ?? {}) as Record<string, any>).pick([
-        'label',
-        'rules',
-        'span',
-        'tips',
-        'readonly',
-        'field'
-      ]) as Record<string, any>
+      const formItemProps = pickFormItemProps(
+        (props ?? {}) as Record<string, any>,
+        formItemKeys,
+        resolveKebab
+      )
 
       let renderKey: string | number | symbol
       if (node.key != null) {
