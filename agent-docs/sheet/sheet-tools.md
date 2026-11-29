@@ -243,7 +243,7 @@ export interface SheetContext {
 }
 ```
 
-`SheetSelectionState` / `CellData` / `CellValue` / `SheetCellStylePatch` / `ImageInput` 等类型从 `infinitable/sheet` 导入。区域 / 样式 / 选区类型名随引擎 0.4.0 变更：`CellRange` → `SheetRange`、`CellStyle` → `SheetCellStyle`、`CellStylePatch` → `SheetCellStylePatch`、`SelectionState` → `SheetSelectionState`，旧名不再从 `infinitable/sheet` 导出。
+`SheetSelectionState` / `CellData` / `CellValue` / `SheetCellStylePatch` / `ImageInput` 等类型从 `infinitable/sheet` 导入。
 
 ## 参数说明
 
@@ -403,8 +403,7 @@ console.log(sheet.getDisplayValue({ row: 0, col: 0 })) // => undefined（值已�
 > - `popup` 仅接受 8 个内置类型值，自定义字符串无法让 USheet 渲染面板；需要自定义面板时用普通按钮 + 宿主自己的弹层。
 > - `activeCell` 的类型是 `CellAddress | null`（未选中为 `null`），不是 `undefined`；判断用 `!== null`。
 > - 注册表是模块级单例：`registerTool` 在模块顶层执行即完成注册。内置工具在 `defaultToolRegistry` 构造时装入（导入 `USheet` 或 `registerTool` 即包含全部内置工具），不依赖包入口的副作用导入。禁止在多实例组件的 setup 里重复注册。
-> - `SheetContext` 签名中的区域 / 样式 / 选区类型是 `SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState`（引擎 0.4.0 起的名称），不是旧名 `CellRange` / `CellStyle` / `CellStylePatch` / `SelectionState`；写类型标注时从 `infinitable/sheet` 按新名导入。
-> - 本包不 re-export 引擎的任何符号；`Workbook` / `Sheet` 等模型符号从 `infinitable/sheet` 导入，`exportWorkbookXlsx` / `exportSheetCsv` / `importXlsx` 等 xlsx / csv 导入导出从 `infinitable/sheet/io` 导入（引擎 0.4.0 起 `infinitable/sheet` 不再导出 IO 函数）。
+> - 本包不 re-export 引擎的任何符号；`Workbook` 等模型符号从 `infinitable/sheet` 导入，`exportWorkbookXlsx` / `exportSheetCsv` 等 IO 从 `infinitable/sheet/io` 导入。
 
 ## 常见问题
 

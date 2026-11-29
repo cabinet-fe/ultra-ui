@@ -10,10 +10,7 @@ const HEADER_HEIGHT = 28
 const DEFAULT_COL_WIDTH = 80
 const DEFAULT_ROW_HEIGHT = 28
 
-/**
- * 底层 ListTable：`getTable()` 对外是协议面 TableEngine，测试要摸的调试面
- * （options / 编辑会话 / interactionState 监听器集合等）在具体类上。
- */
+/** 底层 ListTable：`getTable()` 对外是协议面 TableEngine，测试要摸的调试面在具体类上 */
 export function engineOf(grid: SheetGrid): ListTable {
   return grid.getTable() as ListTable
 }

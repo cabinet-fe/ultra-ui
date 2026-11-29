@@ -1,6 +1,6 @@
 # AGENTS.md — @veltra/sheet
 
-Vue 电子表格编辑器（USheet）。数据模型 / 命令 / 公式 / IO / 渲染内核全部来自 npm 包 `infinitable`（`/sheet` 子路径，xlsx / csv IO 在 `/sheet/io` 子路径），本包只做工具系统与 Vue UI 编排，不 re-export 引擎符号（消费方直导 `infinitable/sheet`）。
+Vue 电子表格编辑器（USheet）。数据模型 / 命令 / 公式 / IO / 渲染内核全部来自 npm 包 `infinitable`（`/sheet` 与 `/sheet/io` 子路径），本包只做工具系统与 Vue UI 编排，不 re-export 引擎符号（消费方直导 `infinitable/sheet`）。
 
 ## 目录结构
 
@@ -30,7 +30,7 @@ src/
 
 ## 引用 infinitable
 
-- 模型 / 命令 / `SheetGrid` / hooks 类型走 `from 'infinitable/sheet'`；区域 / 样式 / 选区类型用 `SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState`（0.4.0 起，旧名 `CellRange` 等不再导出）；xlsx / csv 导入导出（`importXlsx` / `exportWorkbookXlsx` / `exportSheetCsv` / `replaceWorkbookWithSnapshots` 等）走 `from 'infinitable/sheet/io'`；公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` / `formulaError` 等）走主入口 `from 'infinitable'`。本包主入口不 re-export 引擎符号——消费方直导。
+- 模型 / 命令 / `SheetGrid` / hooks 类型走 `from 'infinitable/sheet'`；xlsx / csv 导入导出走 `from 'infinitable/sheet/io'`；公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` / `formulaError` 等）走主入口 `from 'infinitable'`。本包主入口不 re-export 引擎符号——消费方直导。
 - `infinitable` 无深路径导出（exports 仅 `.`、`./sheet`、`./sheet/io`、`./pivot`），不要试图深导入；官方未导出的符号属于内部实现。
 - 类成员方法（`Sheet.setCell` / `setCellStyles` 等）为引擎内部便捷写入口，非公开承诺 API；写操作一律走命令系统。
 
@@ -68,7 +68,7 @@ src/
 - worker 分片构建按 10% 粒度回报进度；sheet 自绘「遮罩+动画+文字」覆盖层
   （`.u-sheet__loading-mask`，动画上文字下同层），不动 desktop Loading 组件
 - IO 实现与保真度约定（快照整表替换、批量合并、表名校验等）在 `infinitable/sheet/io`
-  （hucre 已内联，无外部运行时依赖）
+  （自包含，无 hucre 运行时依赖）
 
 ## 依赖
 

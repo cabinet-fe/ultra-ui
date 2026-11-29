@@ -236,13 +236,12 @@ DevTools 判定：弹层 DOM 已插入、class 前缀在（`u-message` / `u-mess
 
 ## 报错 `TS2307: Cannot find module 'infinitable/xxx'`（引擎深路径导入不存在）
 
-原因：npm 包 `infinitable` 的 `exports` 只有 `.`、`./sheet`、`./sheet/io`、`./pivot` 四个入口，没有 `infinitable/core/*`、`infinitable/sheet/core/*` 等深路径（历史上 `@veltra/sheet-core` 的 `core/*.js` 深导入通道已随该包下线）。修复：模型 / 命令 / `SheetGrid` 及 hook 类型 `from 'infinitable/sheet'`，xlsx / csv 导入导出（`importXlsx` / `exportWorkbookXlsx` 等，引擎 0.4.0 起）`from 'infinitable/sheet/io'`，公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` / `formulaError` 等）走主入口 `from 'infinitable'`：
+原因：npm 包 `infinitable` 的 `exports` 只有 `.`、`./sheet`、`./sheet/io`、`./pivot` 四个入口，没有 `infinitable/core/*`、`infinitable/sheet/core/*` 等深路径（历史上 `@veltra/sheet-core` 的 `core/*.js` 深导入通道已随该包下线）。修复：模型 / 命令 / `SheetGrid` 及 hook 类型 `from 'infinitable/sheet'`，IO `from 'infinitable/sheet/io'`，公式注册表 API（`registerFormulaFunction` / `listFormulaFunctions` / `formulaError` 等）走主入口 `from 'infinitable'`：
 
 ```ts
 import { registerFormulaFunction } from 'infinitable'
 // 错误：import { Sheet } from 'infinitable/sheet/core/sheet'
 import { Sheet, Workbook, SheetGrid } from 'infinitable/sheet'
-import { exportWorkbookXlsx } from 'infinitable/sheet/io'
 ```
 
 ## 控制台警告 `v-focus 指令需要一个 input 元素`

@@ -34,10 +34,7 @@ import { getExtension, toArrayBuffer } from '../helper'
 
 defineOptions({ name: 'UFileViewerSheetPreviewer' })
 
-/**
- * 仅类型查询；运行时通过动态 import 加载（保持 sheet 层按需分包，不打进主产物）。
- * 模型 / 网格在 infinitable/sheet，xlsx / csv 解析在 infinitable/sheet/io
- */
+/** 仅类型查询；运行时通过动态 import 加载（保持 sheet 层按需分包，不打进主产物） */
 type SheetCoreModule = typeof import('infinitable/sheet') & typeof import('infinitable/sheet/io')
 type Sheet = InstanceType<SheetCoreModule['Sheet']>
 type SheetGrid = InstanceType<SheetCoreModule['SheetGrid']>

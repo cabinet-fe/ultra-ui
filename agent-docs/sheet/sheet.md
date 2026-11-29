@@ -557,8 +557,7 @@ function fillReportData(): void {
 
 > [!WARNING]
 >
-> - 模型与命令从 `infinitable/sheet` 导入，本包不 re-export：`Workbook` / `Sheet` / `setCellReadonly` / `setRangeReadonly` 等一律 `from 'infinitable/sheet'`；`ResolveCellStyleHook` 等 hook 类型同入口。`exportWorkbookXlsx` / `importXlsx` 等 xlsx / csv 导入导出从 `infinitable/sheet/io` 导入（引擎 0.4.0 起，`infinitable/sheet` 不再导出）。
-> - 区域 / 样式 / 选区类型从 `infinitable/sheet` 按名称 `SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState` 导入（引擎 0.4.0 起），不是旧名 `CellRange` / `CellStyle` / `CellStylePatch` / `SelectionState`。
+> - 模型与命令从 `infinitable/sheet` 导入，本包不 re-export：`Workbook` / `Sheet` / `setCellReadonly` / `setRangeReadonly` 等一律 `from 'infinitable/sheet'`；`ResolveCellStyleHook` 等 hook 类型同入口。`exportWorkbookXlsx` 等 IO 从 `infinitable/sheet/io` 导入。
 > - 宿主必须给 `.u-sheet` 明确高度（如 `style="height: 480px"`）；本库不是自动撑满父容器。
 > - 填报锁格必须同时 `:show-toolbar="false"` 与 `:show-formula-bar="false"`：公式栏可绕过只读标记写任意格。
 > - 组件 prop `readonly` 是整表只读预览，不是填报锁格；按格控制用 `setCellReadonly` / `setRangeReadonly`，且模型层不设防——直接调用 `sheet.setCellValue` 仍能写入只读格。

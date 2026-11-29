@@ -212,8 +212,7 @@ export function useSheetGrid(options: UseSheetGridOptions) {
       dirty = true
     })
     // 引擎链接 / 浮动图事件透传：与 structure-change 订阅同生命周期，release 时解绑
-    //（LRU 多实例各持各的订阅，淘汰 / 重建不残留）。链接事件不在协议面
-    // TableEngine 上，经底层 ListTable 订阅
+    //（LRU 多实例各持各的订阅，淘汰 / 重建不残留）；链接事件不在协议面上，经 ListTable 订阅
     const table = grid.getTable() as ListTable
     const offEngineEvents = [
       table.onCellLinkHover((event) => options.onCellLinkHover?.(event)),
