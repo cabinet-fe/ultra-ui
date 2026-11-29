@@ -1,30 +1,17 @@
-import type { ComponentProps, ComponentSize } from '@veltra/utils'
+import type {
+  TabsBarBaseProps,
+  TabsBaseEmits,
+  TabsBaseProps
+} from '@veltra/ui-shared/tabs/types.ts'
 
-export type TabItem = {
-  /**
-   * 标题名称
-   * @description 如果不穿则以key为名称
-   */
-  name?: string
-  key: string
-  disabled?: boolean
-  /**
-   * 单个标签是否可关闭
-   * @description 未显式设置时，沿用组件级 `closable` 属性
-   */
-  closable?: boolean
-}
+export type { TabItem, TabsExposed, _TabsExposed } from '@veltra/ui-shared/tabs/types.ts'
 
-export interface TabsHorizontalProps {
-  size?: ComponentSize
-  modelValue?: string
-  items: TabItem[]
-  /**
-   * 是否可关闭
-   * @description 作为所有 TabItem 未显式 `closable` 时的默认值；禁用项不显示关闭按钮
-   * @default false
-   */
-  closable?: boolean
+export interface TabsProps extends TabsBaseProps {}
+
+export interface TabsEmits extends TabsBaseEmits {}
+
+/** desktop 横向标签栏。位置只接受 top / bottom，并带 block。 */
+export interface TabsHorizontalProps extends TabsBarBaseProps {
   /**
    * 是否填充父容器宽度
    * @description 开启时 header 容器占满父容器宽度，背景完整铺开；tab-item 自身宽度保持不变
@@ -32,83 +19,22 @@ export interface TabsHorizontalProps {
    */
   block?: boolean
   /**
-   * @default false
-   */
-  rounded?: boolean
-  /**
    * @default 'top'
    */
   position?: 'top' | 'bottom'
 }
 
-export interface TabsVerticalProps {
-  size?: ComponentSize
-  modelValue?: string
-  items: TabItem[]
-  /**
-   * 是否可关闭
-   * @description 作为所有 TabItem 未显式 `closable` 时的默认值；禁用项不显示关闭按钮
-   * @default false
-   */
-  closable?: boolean
-  /**
-   * @default false
-   */
-  rounded?: boolean
+/** desktop 纵向标签栏。位置只接受 left / right，没有 block。 */
+export interface TabsVerticalProps extends TabsBarBaseProps {
   /**
    * @default 'left'
    */
   position?: 'left' | 'right'
 }
 
-export interface TabsHorizontalEmits {
-  (e: 'update:modelValue', value: string): void
-  (e: 'click', item: TabItem, index: number): void
-  (e: 'close', item: TabItem, index: number): void
-}
+export interface TabsHorizontalEmits extends TabsBaseEmits {}
 
-export interface TabsVerticalEmits {
-  (e: 'update:modelValue', value: string): void
-  (e: 'click', item: TabItem, index: number): void
-  (e: 'close', item: TabItem, index: number): void
-}
-
-export interface TabsProps extends ComponentProps {
-  modelValue?: string
-  items: TabItem[]
-  /**
-   * 是否可关闭
-   * @description 作为所有 TabItem 未显式 `closable` 时的默认值；禁用项不显示关闭按钮
-   * @default false
-   */
-  closable?: boolean
-  /**
-   * 是否填充父容器宽度（仅在 position=top/bottom 时生效）
-   * @description 开启时 header 容器占满父容器宽度，背景完整铺开；tab-item 自身宽度保持不变
-   * @default false
-   */
-  block?: boolean
-  /**
-   * @default false
-   */
-  rounded?: boolean
-  position?: 'left' | 'right' | 'top' | 'bottom'
-  /**
-   * @default false
-   */
-  keepAlive?: boolean
-}
-
-export interface TabsEmits {
-  (e: 'update:modelValue', value: string): void
-  (e: 'click', item: TabItem, index: number): void
-  (e: 'close', item: TabItem, index: number): void
-}
-
-export interface _TabsExposed {}
-
-/** 标签页组件暴露的属性和方法(组件外部使用, 引用的值会被自动解构) */
-export interface TabsExposed {}
+export interface TabsVerticalEmits extends TabsBaseEmits {}
 
 export interface _TabsHorizontalExposed {}
 

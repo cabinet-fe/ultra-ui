@@ -70,6 +70,7 @@
 import './style'
 import { useFallbackProps } from '@veltra/compositions'
 import { ArrowLeft, ArrowRight, Close } from '@veltra/icons/normal'
+import { closeTabItem, isTabItemClosable, selectTabItem } from '@veltra/ui-shared/tabs/actions.ts'
 import { bem } from '@veltra/utils'
 import { computed, shallowRef } from 'vue'
 
@@ -108,19 +109,20 @@ const { showNav, canPrev, canNext, scrollByStep } = useTabsBar({
   model
 })
 
-const isItemClosable = (item: TabItem) => {
-  if (item.disabled) return false
-  return item.closable ?? props.closable
-}
+const isItemClosable = (item: TabItem) => isTabItemClosable(item, props.closable)
 
 const handleClick = (item: TabItem, index: number) => {
-  if (item.disabled) return
-  model.value = item.key
-  emit('click', item, index)
+  selectTabItem(
+    item,
+    index,
+    (key) => {
+      model.value = key
+    },
+    (tab, i) => emit('click', tab, i)
+  )
 }
 
 const handleClose = (item: TabItem, index: number) => {
-  if (item.disabled) return
-  emit('close', item, index)
+  closeTabItem(item, index, (tab, i) => emit('close', tab, i))
 }
 </script>

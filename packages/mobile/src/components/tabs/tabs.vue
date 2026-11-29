@@ -44,6 +44,13 @@
 <script lang="ts" setup>
 import './style'
 import { Close } from '@veltra/icons/normal'
+import {
+  closeTabItem,
+  isHorizontalTabsPosition,
+  isTabItemClosable,
+  resolveTabPanel,
+  selectTabItem
+} from '@veltra/ui-shared/tabs/actions.ts'
 import { computed, createVNode, nextTick, onMounted, shallowRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -68,7 +75,7 @@ const barCls = bem('tabs-bar')
 
 const model = defineModel<string>()
 
-const isHorizontal = computed(() => props.position === 'top' || props.position === 'bottom')
+const isHorizontal = computed(() => isHorizontalTabsPosition(props.position))
 
 const barClassList = computed(() => [
   barCls.b,
@@ -79,26 +86,25 @@ const barClassList = computed(() => [
   bem.is('rounded', props.rounded)
 ])
 
-const isItemClosable = (item: TabItem) => {
-  if (item.disabled) return false
-  return item.closable ?? props.closable
-}
+const isItemClosable = (item: TabItem) => isTabItemClosable(item, props.closable)
 
 const handleClick = (item: TabItem, index: number) => {
-  if (item.disabled) return
-  model.value = item.key
-  emit('click', item, index)
+  selectTabItem(
+    item,
+    index,
+    (key) => {
+      model.value = key
+    },
+    (tab, i) => emit('click', tab, i)
+  )
 }
 
 const handleClose = (item: TabItem, index: number) => {
-  if (item.disabled) return
-  emit('close', item, index)
+  closeTabItem(item, index, (tab, i) => emit('close', tab, i))
 }
 
 const renderContent = () => {
-  const key = model.value
-  if (!key) return null
-  const nodes = slots[key]?.({ key })
+  const nodes = resolveTabPanel(model.value, slots)
   if (!nodes) return null
   return createVNode('div', { class: cls.e('content') }, nodes)
 }

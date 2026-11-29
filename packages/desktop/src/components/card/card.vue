@@ -1,5 +1,5 @@
 <template>
-  <div :class="classList" :style="styles">
+  <div :class="root.classList" :style="root.style">
     <slot />
   </div>
 </template>
@@ -7,7 +7,8 @@
 <script lang="ts" setup>
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
-import { bem, withUnit } from '@veltra/utils'
+import { resolveCardRoot } from '@veltra/ui-shared/card/root.ts'
+import { bem } from '@veltra/utils'
 import { computed, provide } from 'vue'
 
 import type { CardProps } from '../../types'
@@ -21,13 +22,9 @@ const cls = bem('card')
 
 const { size } = useFormFallbackProps([props], { size: 'default' })
 
-const classList = computed(() => {
-  return [cls.b, cls.m(size.value), bem.is('integrate', props.integrate)]
-})
-
-const styles = computed(() => {
-  return { width: withUnit(props.width, 'px') }
-})
+const root = computed(() =>
+  resolveCardRoot(cls, bem.is, { size: size.value, integrate: props.integrate, width: props.width })
+)
 
 provide(CardDIKey, { cls, cardProps: props })
 </script>

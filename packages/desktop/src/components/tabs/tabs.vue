@@ -34,6 +34,7 @@
 <script lang="ts" setup>
 import './style'
 import { useFallbackProps } from '@veltra/compositions'
+import { isHorizontalTabsPosition, resolveTabPanel } from '@veltra/ui-shared/tabs/actions.ts'
 import { bem } from '@veltra/utils'
 import { computed, createVNode } from 'vue'
 
@@ -62,7 +63,7 @@ const cls = bem('tabs')
 
 const model = defineModel<string>()
 
-const isHorizontal = computed(() => props.position === 'top' || props.position === 'bottom')
+const isHorizontal = computed(() => isHorizontalTabsPosition(props.position))
 
 /** 避免模板中使用类型断言：收敛 position 到水平 / 垂直子组件所需的子集。 */
 const horizontalPosition = computed<'top' | 'bottom'>(() =>
@@ -77,9 +78,7 @@ const onClick = (item: TabItem, index: number) => emit('click', item, index)
 const onClose = (item: TabItem, index: number) => emit('close', item, index)
 
 const renderSlots = () => {
-  const key = model.value
-  if (!key) return null
-  const nodes = slots[key]?.({ key })
+  const nodes = resolveTabPanel(model.value, slots)
   if (Array.isArray(nodes)) {
     return createVNode(UScroll, { class: cls.e('content') }, { default: () => nodes })
   }
