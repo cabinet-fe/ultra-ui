@@ -183,3 +183,5 @@ export * from './timeline'
 export * from './carousel'
 
 export * from './ai-button'
+
+export * from './toolbar'

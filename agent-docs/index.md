@@ -103,7 +103,7 @@ createApp(App).mount('#app')
 | UBadge                            | 徽标：元素角标计数与状态点                                                   | `desktop/badge.md`              |
 | UBatchEdit                        | 批量编辑：多字段批量赋值的编辑面板                                           | `desktop/batch-edit.md`         |
 | UBreadcrumb                       | 面包屑：层级路径导航                                                         | `desktop/breadcrumb.md`         |
-| UButton / UButtonGroup            | 按钮：type / size / plain / disabled 等形态与按钮组                          | `desktop/button.md`             |
+| UButton                           | 按钮：type / size / plain / disabled 等形态                                  | `desktop/button.md`             |
 | UCalendar                         | 日历：月视图日期面板与日期选择                                               | `desktop/calendar.md`           |
 | UCard 系列                        | 卡片：UCard / UCardHeader / UCardCover / UCardContent / UCardAction 内容容器 | `desktop/card.md`               |
 | UCarousel / UCarouselItem         | 走马灯：多页横向轮播，自动播放 / 循环 / 箭头与指示器圆点切换                 | `desktop/carousel.md`           |
@@ -182,6 +182,7 @@ createApp(App).mount('#app')
 | UTimePicker                       | 时间选择器：弹层时 / 分 / 秒三列选择                                         | `desktop/time-picker.md`        |
 | UTimeline / UTimelineItem         | 时间线：纵向节点圆点颜色 / #dot 自定义节点、时间戳与内容                     | `desktop/timeline.md`           |
 | UTip                              | 文字提示：悬浮提示气泡                                                       | `desktop/tip.md`                |
+| UToolbar                          | 工具栏：悬浮胶囊容器、横纵排列、分隔线、Tip 提示、Dock 放大与毛玻璃质感      | `desktop/toolbar.md`            |
 | UTree                             | 树形控件：层级节点展开勾选                                                   | `desktop/tree.md`               |
 | UTreeSelect                       | 树选择器：树形下拉选择                                                       | `desktop/tree-select.md`        |
 | UWatermark                        | 水印：页面 / 容器水印                                                        | `desktop/watermark.md`          |
@@ -191,9 +192,9 @@ createApp(App).mount('#app')
 | 分类         | 组件                                                                                                                                                                                                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 布局与容器   | `ULayout` 分栏外壳、`UGrid` / `UGridItem` 栅格、`UScroll` 细滚动条容器、`UCard` 系列 页面区块 / 面板 / 统计卡片容器、`UCollapse` / `UCollapseItem` 折叠、`UTabs` 系列 标签页、`USpace` 间距容器、`UDivider` 分割线                                                                                      |
-| 导航         | `UDualNav` 双栏导航、`UNav` 多级侧边导航、`UGroupNav` 分组导航、`UBreadcrumb` 面包屑、`USteps` 步骤条、`UFloatButton` 浮动按钮、`UBackTop` 回到顶部                                                                                                                                                  |
+| 导航         | `UDualNav` 双栏导航、`UNav` 多级侧边导航、`UGroupNav` 分组导航、`UBreadcrumb` 面包屑、`USteps` 步骤条、`UFloatButton` 浮动按钮、`UBackTop` 回到顶部                                                                                                                                                     |
 | 文本与图标   | `UText` 文本排版（五档字号字重）、`UIcon` 图标、`UKbd` 按键、`UBadge` 徽标、`UTag` 标签、`UAvatar` / `UAvatarGroup` 头像、`UNodeRender` 节点渲染、`UWatermark` 水印                                                                                                                                     |
-| 按钮与操作   | `UButton` / `UButtonGroup` 按钮、`UAiButton` AI 按钮、`UAction` / `UActionGroup` 表格行内操作、`USegment` 分段控制器、`UCheckTag` 可选中标签、`UDropdown` 下拉菜单、`UContextmenu` 右键菜单                                                                                                             |
+| 按钮与操作   | `UButton` 按钮、`UToolbar` 胶囊工具栏、`UAiButton` AI 按钮、`UAction` / `UActionGroup` 表格行内操作、`USegment` 分段控制器、`UCheckTag` 可选中标签、`UDropdown` 下拉菜单、`UContextmenu` 右键菜单                                                                                                       |
 | 表单与输入   | `UForm` 表单容器、`UFormItem` 表单项、`UInput`、`UTextarea`、`UPasswordInput`、`UNumberInput`、`UNumberRangeInput`、`UAutoComplete`、`UGroupInput`、`UGridInput`、`USwitch`、`UCheckbox` / `UCheckboxButton`、`UCheckboxGroup`、`URadio`、`URadioGroup`、`UChip`、`UChipGroup`、`USlider`、`URate` 评分 |
 | 选择器与日期 | `USelect`、`UMultiSelect`、`UTreeSelect`、`UMultiTreeSelect`、`UCascade`、`UTree`、`UDatePicker`、`UTimePicker` 时间选择器、`UDateRangePicker`、`UDatePanel`、`UCalendar`、`UPalette`                                                                                                                   |
 | 数据展示     | `UTable` 数据表格、`UTableEditor` 可编辑表格、`UKanban` 看板、`UPaginator` 分页器（含「共 N 条」文案）、`UNumber` 数字格式化与补间、`UEmpty` 空状态、`UGanttChart` 甘特图、`UCarousel` / `UCarouselItem` 走马灯                                                                                         |
@@ -294,7 +295,7 @@ createApp(App).mount('#app')
 | 模块                        | 用途                                                                                                                                                                                                                | 文档路径                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | UAiChat                     | 完整对话壳层：流式消息列表、工具调用编排、`createQuestionToolMeta` 提问元信息、清除确认、侧边面板与默认输入栏                                                                                                       | `ai/ai-chat.md`               |
-| UAiComposer 等输入组合件    | 独立输入与控件：`UAiComposer` / `UAiContextPicker` / `UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments`                                                                                | `ai/ai-composer.md`           |
+| UAiComposer 等输入组合件    | 独立输入与控件：`UAiComposer` / `UAiContextPicker` / `UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments`                                                                                 | `ai/ai-composer.md`           |
 | UAiMessageList 等展示编排件 | 独立展示与状态组件：`UAiMessageList` / `UAiBubble` / `UAiStepGroup` / `UAiToolCall` / `UAiReasoning` / `UAiQuestionCard` / `UAiSidePanel` / `UAiMessageQueue` / `UAiJobBar` / `UAiApprovalBanner` / `UAiSessionNav` | `ai/ai-display-components.md` |
 | useChat                     | 无头对话状态机与三种传输层（OpenAI Responses 优先 / chat SSE / 自定义 / 服务端会话）                                                                                                                                | `ai/use-chat.md`              |
 

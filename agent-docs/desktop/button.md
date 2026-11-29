@@ -1,11 +1,10 @@
 ---
-title: UButton / UButtonGroup 按钮
-description: '@veltra/desktop 导出的按钮组件。UButton 提供五种语义色（primary/info/success/warning/danger）、三档尺寸、plain/text/circle 形态、loading 与 disabled 状态、图标按钮；UButtonGroup 通过插槽作用域把按钮 props 统一透传给一组按钮。'
-aliases: [UButton, UButtonGroup, Button, ButtonGroup, 按钮, 按钮组]
+title: UButton 按钮
+description: '@veltra/desktop 导出的按钮组件。UButton 提供五种语义色（primary/info/success/warning/danger）、三档尺寸、plain/text/circle 形态、loading 与 disabled 状态、图标按钮。'
+aliases: [UButton, Button, 按钮]
 keywords:
   [
     UButton,
-    UButtonGroup,
     ButtonProps,
     ButtonType,
     ButtonExposed,
@@ -19,15 +18,13 @@ keywords:
     图标按钮,
     加载状态,
     禁用按钮,
-    按钮组,
-    统一透传,
     语义色按钮
   ]
 ---
 
-# UButton / UButtonGroup 按钮
+# UButton 按钮
 
-`@veltra/desktop` 导出 `UButton` 与 `UButtonGroup`。`UButton` 渲染原生 `<button type="button">`，用 `type` 指定五种语义色，`size` 指定三档尺寸，`plain` / `text` / `circle` 切换形态，`loading` / `disabled` 控制状态，`icon` 传图标组件；`UButtonGroup` 是按钮组容器，通过默认插槽作用域把组上声明的 `ButtonProps` 统一透传给每个子按钮。
+`@veltra/desktop` 导出 `UButton`。`UButton` 渲染原生 `<button type="button">`，用 `type` 指定五种语义色，`size` 指定三档尺寸，`plain` / `text` / `circle` 切换形态，`loading` / `disabled` 控制状态，`icon` 传图标组件。需要胶囊工具栏或图标工具组时改用 `UToolbar`。
 
 ## 快速上手
 
@@ -104,20 +101,20 @@ export interface ButtonExposed {
 
 ## 参数说明
 
-| 参数           | 类型                                                        | 默认        | 必填 | 约束                                                         |
-| -------------- | ----------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------ |
-| `type`         | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；不传时渲染无语义色的默认灰底按钮             |
-| `size`         | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 三档尺寸，控制高度、字号、圆角                               |
-| `text`         | `boolean`                                                   | `false`     |  否  | 文本按钮；仍显示水波纹（无 `type` 时为默认色波纹，有 `type` 时为语义色波纹）   |
-| `plain`        | `boolean`                                                   | `false`     |  否  | 朴素描边模式；与 `type` 同用时点击水波纹使用对应语义色       |
-| `circle`       | `boolean`                                                   | `false`     |  否  | 圆形；宽度等于高度，只放图标时使用                           |
-| `loading`      | `boolean`                                                   | `false`     |  否  | 显示加载图标（替换左侧图标）并屏蔽 click                     |
-| `loadingIcon`  | `Component`                                                 | `Loading`   |  否  | 加载图标组件，从 `@veltra/icons` 导入                        |
-| `disabled`     | `boolean`                                                   | `false`     |  否  | 禁用；屏蔽 click 且无水波纹                                  |
-| `icon`         | `Component`                                                 | —           |  否  | 图标组件；`loading` 为 true 时左侧图标被加载图标替换         |
-| `iconSize`     | `number`                                                    | —           |  否  | 图标边长，单位 px                                            |
-| `iconPosition` | `'left' \| 'right'`                                         | `'left'`    |  否  | `right` 时图标在文字之后                                     |
-| `propagate`    | `boolean`                                                   | `true`      |  否  | `false` 时点击调用 `stopPropagation()`，事件不再冒泡到父元素 |
+| 参数           | 类型                                                        | 默认        | 必填 | 约束                                                                         |
+| -------------- | ----------------------------------------------------------- | ----------- | :--: | ---------------------------------------------------------------------------- |
+| `type`         | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；不传时渲染无语义色的默认灰底按钮                             |
+| `size`         | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 三档尺寸，控制高度、字号、圆角                                               |
+| `text`         | `boolean`                                                   | `false`     |  否  | 文本按钮；仍显示水波纹（无 `type` 时为默认色波纹，有 `type` 时为语义色波纹） |
+| `plain`        | `boolean`                                                   | `false`     |  否  | 朴素描边模式；与 `type` 同用时点击水波纹使用对应语义色                       |
+| `circle`       | `boolean`                                                   | `false`     |  否  | 圆形；宽度等于高度，只放图标时使用                                           |
+| `loading`      | `boolean`                                                   | `false`     |  否  | 显示加载图标（替换左侧图标）并屏蔽 click                                     |
+| `loadingIcon`  | `Component`                                                 | `Loading`   |  否  | 加载图标组件，从 `@veltra/icons` 导入                                        |
+| `disabled`     | `boolean`                                                   | `false`     |  否  | 禁用；屏蔽 click 且无水波纹                                                  |
+| `icon`         | `Component`                                                 | —           |  否  | 图标组件；`loading` 为 true 时左侧图标被加载图标替换                         |
+| `iconSize`     | `number`                                                    | —           |  否  | 图标边长，单位 px                                                            |
+| `iconPosition` | `'left' \| 'right'`                                         | `'left'`    |  否  | `right` 时图标在文字之后                                                     |
+| `propagate`    | `boolean`                                                   | `true`      |  否  | `false` 时点击调用 `stopPropagation()`，事件不再冒泡到父元素                 |
 
 ## 方法与事件
 
@@ -156,9 +153,9 @@ import { UButton } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton } from '@veltra/desktop'
 import { Edit, Refresh, Search } from '@veltra/icons/normal'
+import { ref } from 'vue'
 
 const saving = ref(false)
 
@@ -179,35 +176,6 @@ function onSave() {
 </template>
 ```
 
-### UButtonGroup 统一透传 props
-
-组上声明 `size` / `disabled` 等 `ButtonProps`，子按钮用 `v-bind="props"` 接收，再写自己的属性覆盖：
-
-```vue
-<script setup lang="ts">
-import { shallowRef } from 'vue'
-import { UButton, UButtonGroup } from '@veltra/desktop'
-import { bem } from '@veltra/utils'
-
-const buttons = [{ text: '剪切' }, { text: '复制' }, { text: '粘贴' }]
-const active = shallowRef(0)
-</script>
-
-<template>
-  <u-button-group v-slot="{ props }" size="small" type="primary">
-    <u-button
-      v-for="(btn, i) in buttons"
-      :key="i"
-      v-bind="props"
-      :class="bem.is('active', i === active)"
-      @click="active = i"
-    >
-      {{ btn.text }}
-    </u-button>
-  </u-button-group>
-</template>
-```
-
 ## 注意事项
 
 > [!WARNING]
@@ -218,7 +186,7 @@ const active = shallowRef(0)
 > - `type` 的五个枚举值是语义色，没有 `'default'`、`'text'` 这类取值；无色按钮是「不传 `type`」，文本按钮是「传 `text`」。
 > - `disabled` / `loading` 时组件不 emit `click`，父级 `@click` 也不会收到。
 > - 点击默认冒泡到父元素；在弹层、表格行内做按钮时若不希望触发行点击，设 `:propagate="false"`。
-> - `UButtonGroup` 不是选择器组件：它只透传 props，选中态（如 `bem.is('active', ...)` 的 class）由业务自己维护。
+> - `@veltra/desktop` 已不再导出 `UButtonGroup`；需要图标/图文工具栏时改用 `UToolbar`，并列常规按钮直接用 `USpace` 排列 `UButton`。
 > - 暴露的 `el` 是解包后的形态，直接读 `btnRef.value?.el`，禁止再写 `.el.value`。
 
 ## 常见问题

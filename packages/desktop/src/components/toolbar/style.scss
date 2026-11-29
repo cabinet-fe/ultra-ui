@@ -1,0 +1,167 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+
+$root-name: toolbar;
+
+$size-tokens: (
+  small: (
+    4px,
+    2px,
+    28px,
+    0 10px,
+    16px,
+    16px,
+    10px
+  ),
+  default: (
+    6px,
+    4px,
+    36px,
+    0 12px,
+    18px,
+    20px,
+    14px
+  ),
+  large: (
+    8px,
+    6px,
+    44px,
+    0 16px,
+    22px,
+    24px,
+    18px
+  )
+);
+
+@include m.b($root-name) {
+  @include m.flex($display: inline-flex, $align: center);
+  box-sizing: border-box;
+  border-radius: 9999px;
+  border: 1px solid fn.component-var(toolbar, border-color, fn.use-var(border, color));
+  @include m.glass-surface;
+  transition: box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+  @include m.is(shadow) {
+    box-shadow: fn.component-var(toolbar, shadow, fn.use-var(shadow, lg));
+  }
+
+  @include m.size using ($size) {
+    $cfg: map.get($size-tokens, $size);
+
+    --u-toolbar-item-size: #{list.nth($cfg, 3)};
+    --u-toolbar-label-padding: #{list.nth($cfg, 4)};
+    --u-toolbar-icon-size: #{list.nth($cfg, 5)};
+    --u-toolbar-divider-length: #{list.nth($cfg, 6)};
+    --u-toolbar-magnify-gap: #{list.nth($cfg, 7)};
+
+    padding: list.nth($cfg, 1);
+    gap: list.nth($cfg, 2);
+    font-size: fn.use-var(font-size-main, $size);
+  }
+
+  @include m.e(item) {
+    box-sizing: border-box;
+    @include m.flex($display: inline-flex, $justify: center, $align: center);
+    gap: 6px;
+    min-width: var(--u-toolbar-item-size);
+    height: var(--u-toolbar-item-size);
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 9999px;
+    background-color: transparent;
+    color: fn.use-var(text-color, main);
+    font-size: inherit;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease-out),
+      box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    & > svg {
+      width: 1em;
+      height: 1em;
+      font-size: var(--u-toolbar-icon-size);
+      flex-shrink: 0;
+    }
+
+    @include m.is(labeled) {
+      padding: var(--u-toolbar-label-padding);
+    }
+
+    &:hover:not(.is-disabled) {
+      color: fn.use-var(color, primary);
+    }
+
+    &:active:not(.is-disabled) {
+      transform: scale(0.94);
+    }
+
+    @include m.is(disabled) {
+      opacity: 0.45;
+      cursor: not-allowed;
+      color: fn.use-var(text-color, disabled);
+    }
+
+    &:focus-visible:not(.is-disabled) {
+      box-shadow: fn.use-var(focus-ring);
+    }
+  }
+
+  @include m.e(divider) {
+    flex-shrink: 0;
+    background-color: fn.use-var(border, color);
+    width: 1px;
+    height: var(--u-toolbar-divider-length);
+    margin: 0 4px;
+  }
+
+  @include m.m(vertical) {
+    flex-direction: column;
+
+    @include m.bem($root-name, divider) {
+      width: var(--u-toolbar-divider-length);
+      height: 1px;
+      margin: 4px 0;
+    }
+  }
+
+  @include m.is(magnify) {
+    @include m.bem($root-name, item) {
+      transform-origin: center bottom;
+      transform: translateY(calc((var(--u-toolbar-scale, 1) - 1) * -6px))
+        scale(var(--u-toolbar-scale, 1));
+      margin-inline: calc((var(--u-toolbar-scale, 1) - 1) * var(--u-toolbar-magnify-gap));
+      transition:
+        color fn.use-var(transition, fast) fn.use-var(transition, ease),
+        box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease),
+        transform 220ms fn.use-var(transition, ease-out),
+        margin 220ms fn.use-var(transition, ease-out);
+
+      &:active:not(.is-disabled) {
+        transform: translateY(calc((var(--u-toolbar-scale, 1) - 1) * -6px))
+          scale(calc(var(--u-toolbar-scale, 1) * 0.94));
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transform: none !important;
+        margin: 0 !important;
+      }
+    }
+
+    &.is-magnifying {
+      @include m.bem($root-name, item) {
+        transition-duration: 150ms, 150ms, 75ms, 75ms;
+        transition-timing-function: ease, ease, linear, linear;
+      }
+    }
+  }
+}
