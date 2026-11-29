@@ -43,13 +43,12 @@
 import './style'
 import { useFocus, useFormFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { useTextarea } from '@veltra/ui-shared/textarea/use-textarea.ts'
+import { bem, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
+import { computed, ref, shallowRef } from 'vue'
 
 import type { TextareaProps, TextareaEmits, ComponentSize } from '../../types'
 import { UIcon } from '../icon'
-import { calcTextareaHeight } from './utils'
 
 defineOptions({ name: 'UTextarea' })
 
@@ -78,6 +77,13 @@ const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
 const model = defineModel<string>()
 
+const { count, handleInput, handleClear, handleChange } = useTextarea({
+  props,
+  emit,
+  model,
+  textarea: textareaRef
+})
+
 const hovered = shallowRef(false)
 
 const { focus, handleBlur, handleFocus } = useFocus((focused) => {
@@ -85,8 +91,6 @@ const { focus, handleBlur, handleFocus } = useFocus((focused) => {
 })
 
 const canClear = computed(() => props.clearable && !disabled.value && !props.nativeReadonly)
-
-const count = computed(() => model.value?.length ?? 0)
 
 /** 有内容且悬停或聚焦时才露出清空按钮 */
 const showClear = computed(() => !!model.value && (hovered.value || focus.value))
@@ -105,33 +109,4 @@ const textareaClass = computed(() => {
     cls.m('more')
   ]
 })
-
-const handleInput = (e: Event) => {
-  const value = (e.target as HTMLTextAreaElement).value
-  if (value.length > props.maxlength!) {
-    const truncatedValue = value.slice(0, props.maxlength)
-    emit('update:modelValue', truncatedValue)
-  } else {
-    emit('update:modelValue', value)
-  }
-}
-
-const handleClear = () => {
-  model.value = ''
-  emit('clear')
-}
-
-const handleChange = (e: Event) => {
-  emit('change', (e.target as HTMLTextAreaElement).value)
-}
-
-watch(
-  [model, textareaRef],
-  ([model, textareaRef]) => {
-    if (!textareaRef) return
-    if (!props.autosize) return
-    calcTextareaHeight(textareaRef)
-  },
-  { immediate: true }
-)
 </script>

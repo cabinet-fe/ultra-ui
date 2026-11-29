@@ -32,12 +32,11 @@
 
 <script lang="ts" setup>
 import './style'
-import { o } from '@cat-kit/core'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Close, Hide, View } from '@veltra/icons/normal'
-import { bem } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, nextTick, ref, shallowRef } from 'vue'
+import { usePasswordInput } from '@veltra/ui-shared/password-input/use-password-input.ts'
+import { bem, injectFormContext } from '@veltra/utils'
+import { ref } from 'vue'
 
 import type { PasswordInputProps } from '../../types'
 import { UIcon } from '../icon'
@@ -61,10 +60,6 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
   readonly: false
 })
 
-const inputProps = computed(() => {
-  return o(props).pick(['disabled', 'placeholder', 'size'])
-})
-
 const cls = bem('password-input')
 
 const model = defineModel<string>()
@@ -79,55 +74,13 @@ const handleMouseLeave = (): void => {
   hovered.value = false
 }
 
-const showClear = computed(() => {
-  return props.clearable && !disabled.value && !!model.value && hovered.value
-})
-
-const passwordChar = '●'
-
-const handleUpdatePwd = (e: Event): void => {
-  const target = e.target as HTMLInputElement
-  const val = target.value
-  if (!val) {
-    model.value = val
-    return
-  }
-
-  if (!model.value) {
-    model.value = val
-    return
-  }
-
-  const pointIndex = target.selectionStart!
-  let inputChar = pointIndex === 0 ? '' : val[pointIndex - 1]!
-  if (inputChar === passwordChar) inputChar = ''
-
-  const rightLen = val.length - pointIndex
-  const leftLen = inputChar === '' ? pointIndex : pointIndex - 1
-
-  const leftVal = model.value.slice(0, leftLen)
-  const rightVal = rightLen === 0 ? '' : model.value.slice(-rightLen)
-
-  model.value = leftVal + inputChar + rightVal
-
-  nextTick(() => {
-    target.selectionStart = pointIndex
-    target.selectionEnd = pointIndex
-  })
-}
-
-const handleClear = (): void => {
-  model.value = ''
-}
-
-const pwdVisible = shallowRef(false)
-
-const passwordText = computed<string | undefined>(() => {
-  if (pwdVisible.value) return model.value
-  return model.value ? passwordChar.repeat(model.value.length) : ''
-})
-
-const toggleVisible = () => {
-  pwdVisible.value = !pwdVisible.value
-}
+const {
+  inputProps,
+  showClear,
+  passwordText,
+  pwdVisible,
+  handleUpdatePwd,
+  handleClear,
+  toggleVisible
+} = usePasswordInput({ props, model, disabled, clearEngaged: hovered })
 </script>
