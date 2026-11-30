@@ -1,5 +1,75 @@
 # @veltra/desktop
 
+## 2.6.0
+
+### Minor Changes
+
+- 9dda589: 预设主题默认开启轻毛玻璃：`bg.filter` 默认 `blur(12px) saturate(150%)`，`dialog`、`drawer`、`bottom-sheet`、`message-confirm`、`message` 等浮层改用半透明表面 + `backdrop-filter`，`--u-bg-surface-top` / `--u-bg-surface-middle` 随之转为 `rgba()`；关闭毛玻璃时回落为不透明实色。
+  
+  新增全局毛玻璃开关：`loadTheme` 第二参数支持 `boolean` 或 `{ transition?, glass? }`，`glass` 省略时沿用当前状态，并同步 `html[data-glass]`、导出只读响应式状态 `glassEnabled`。开关只改变渲染结果，不修改主题对象的 `bg.filter`。
+  
+  ```ts
+  // 旧：第二参数只能控制过渡动画
+  loadTheme(theme, false)
+  // 新：传对象可同时控制过渡与毛玻璃
+  loadTheme(theme, { transition: false, glass: false })
+  ```
+  
+  `UTheme` 移除毛玻璃开关与 `toggleGlass` 事件（改由 `loadTheme` 的 `glass` 统一控制），毛玻璃分组仅在全局开启时显示模糊强度与饱和度两个滑块。
+  
+  新增 `UToolbar` 胶囊工具栏：`items` 支持 `'|'` 分隔线以及 `icon` / `label` / `tip` / `disabled`，`direction="vertical"` 时隐藏文字改用 Tooltip，`magnify` 开启 Dock 式指针邻近放大。
+  
+  移除 `UButtonGroup`（`@veltra/desktop` 不再导出该组件与 `<u-button-group>` 标签）：
+  
+  ```vue
+  <!-- 旧 -->
+  <u-button-group v-slot="{ props }" size="small">
+    <u-button v-bind="props">剪切</u-button>
+    <u-button v-bind="props">复制</u-button>
+  </u-button-group>
+  
+  <!-- 新：图标 / 图文工具组用 UToolbar，并列常规按钮用 USpace -->
+  <u-toolbar :items="items" size="small" />
+  ```
+  
+  修复默认灰底按钮的悬停样式覆盖语义色按钮（`type="primary"` 等）hover 底色的问题；默认按钮背景改由 `color.default` 派生，`iris` 主题保留纯白并单独覆盖悬停色。
+- b16f066: 升级 `infinitable` peer 依赖至 `^0.4.0` 并适配 0.4 接口：`@veltra/sheet` 与 `@veltra/desktop`（`UFileViewer` 表格预览）同步切换至 `infinitable/sheet/io` 导入导出子路径、`SheetRange` / `SheetCellStyle` / `SheetCellStylePatch` / `SheetSelectionState` 类型名及 `SheetGrid.destroy()`。
+  
+  ```ts
+  // 旧
+  import { importXlsx, type CellRange } from 'infinitable/sheet'
+  
+  // 新
+  import type { SheetRange } from 'infinitable/sheet'
+  import { importXlsx } from 'infinitable/sheet/io'
+  ```
+- b16f066: 精简主题 CSS 变量注入体系：全局 token 收拢至约 93–95 个，核心 15 色改为输出 `--u-*-rgb` 三元组配合 `rgba()` 透明叠层；不再向 `html` 预生成 `-a-*`、`-light-*` / `-dark-*`、`-alpha` 变量及默认组件级变量（改由各组件样式按需 fallback，主题对象显式声明时才覆写）；`@veltra/styles/theme` 移除 `componentCssVarsLight` / `componentCssVarsDark` / `componentCssVarsLightDecls` / `componentCssVarsDarkDecls` 导出。
+  
+  ```css
+  /* 旧：直接引用预生成的 alpha token */
+  background-color: var(--u-color-primary-a-16);
+  /* 新：基于 RGB 三元组组合透明色 */
+  background-color: rgba(var(--u-color-primary-rgb), 0.16);
+  ```
+  
+  ```scss
+  // SCSS 中改用 fn.alpha($token, $opacity) 或 fn.color-a($basename, $alpha, $nodes...)
+  background-color: fn.alpha(color-primary, 0.16);
+  background-color: fn.color-a(color, 16, primary);
+  ```
+  
+  新增语义变量 `--u-color-on-primary`、`--u-color-primary-text`、`--u-bg-color-selected`、`--u-bg-color-option-hover`、`--u-bg-color-option-selected`、`--u-alpha-subtle`；`Theme` 新增可选字段 `color.onPrimary` 与 `bg.color.selected`；`@veltra/styles/theme` 新增 `parseColorToRgb` 与 `colorToRgbString`；SCSS 新增 `fn.alpha($token, $opacity)`。
+
+### Patch Changes
+
+- b16f066: 修复 `UCheckbox` 与 `USwitch` 在只读态被点击后未回拨原生输入框状态，导致解除只读后首次点击无响应的问题。
+  
+  修复 `vLoading` 宿主容器内部 DOM 被外部清空后遮罩无法重新挂载的问题。
+  
+  修复 `UDialog` 与 `UDrawer` 在关闭退场动画未完成时重新打开导致状态卡死或重复触发 `closed` 的问题。
+  
+  修复 `UFloatButton` 指针快速划过时延迟展开悬停菜单的问题，以及移动端 `UFormItem` 在不支持 `:has()` 的浏览器（Chrome 102+）下文本域对齐与禁用态样式失效的问题。
+
 ## 2.5.0
 
 ### Minor Changes

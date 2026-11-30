@@ -53,7 +53,7 @@
     },
     "packages/compositions": {
       "name": "@veltra/compositions",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
         "@formkit/drag-and-drop": "^0.9.0",
@@ -70,7 +70,7 @@
     },
     "packages/desktop": {
       "name": "@veltra/desktop",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "dependencies": {
         "@lexical/history": "^0.53.0",
         "@lexical/html": "^0.53.0",
@@ -118,7 +118,7 @@
     },
     "packages/directives": {
       "name": "@veltra/directives",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "peerDependencies": {
         "@veltra/styles": "^2.0.0",
         "@veltra/utils": "^2.0.0",
@@ -137,7 +137,7 @@
     },
     "packages/mobile": {
       "name": "@veltra/mobile",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "devDependencies": {
         "@veltra/ui-shared": "workspace:*",
       },
@@ -156,7 +156,7 @@
     },
     "packages/sheet": {
       "name": "@veltra/sheet",
-      "version": "4.2.0",
+      "version": "4.3.0",
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
         "@cat-kit/fe": ">=1.2.1",
@@ -170,7 +170,7 @@
     },
     "packages/styles": {
       "name": "@veltra/styles",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
         "@veltra/compositions": "^2.0.0",
@@ -189,7 +189,7 @@
     },
     "packages/utils": {
       "name": "@veltra/utils",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
         "vue": ">=3.5.44",
