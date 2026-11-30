@@ -15,9 +15,9 @@
     height: 100%;
     width: 10px;
     @include m.flex($align: center, $justify: center);
-    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
-    // 常驻把手图标弱化显示，hover / 拖拽时点亮，避免整条把手长期抢视线
+    // 把手自身不着色：通高铺底色会在相邻列的圆角之间留下一道矩形色块，看起来生硬。
+    // 指示只靠居中图标——常态弱化，hover / 拖拽时点亮（拖拽中指针可能已离开把手，故用状态类而非 :hover）。
     @include m.bem(icon) {
       color: fn.use-var(text-color, assist);
       opacity: 0.45;
@@ -27,18 +27,11 @@
     }
 
     &:hover,
-    &:active {
-      background-color: fn.color-a(color, 8, primary);
-
+    &.is-dragging {
       @include m.bem(icon) {
         color: fn.use-var(color, primary);
         opacity: 1;
       }
-    }
-
-    // 拖拽中：整条把手保持高亮指示
-    @include m.is(dragging) {
-      background-color: fn.color-a(color, 16, primary);
     }
 
     @include m.is(horizontal) {
