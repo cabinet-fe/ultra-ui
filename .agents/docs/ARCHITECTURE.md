@@ -32,10 +32,10 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 - 无框架核心：`utils`（无 Vue 组件）、`ofd-core`（零依赖 OFD 解析渲染）
 - Vue 能力：compositions、directives、desktop/ai/sheet 组件
 - 渲染适配：`infinitable/sheet`（npm 统一入口包 `infinitable` 的 ListTable 引擎 + sheet 模型层，自包含不携带 hucre 运行时依赖）；desktop 的 Excel 预览经动态 import 按需分包
-- 构建辅助：`@veltra/vite` 的 `VeltraUIResolver`（扫描 desktop / ai / sheet 的组件目录生成表）
+- 构建辅助：已无组件 resolver 插件。样式随组件模块自身按需加载，仓库根 `bun run style:check` 校验 `<name>/style.ts` 与 `*.vue` 的 `import './style'` 约定。
 - 主题：`@veltra/styles` 的 SCSS token + `@veltra/styles/theme`（运行时依赖 compositions 的 `useConfig`；compositions 不得 re-export theme）
 
-CI：`.github/workflows/release.yml`（发版流水线，流程统一见发版技能 `.agents/skills/release`）。
+CI：`.github/workflows/release.yml`（手动触发或 dev 分支发版：全量构建 → lint/test → normalize manifest → 校验 tarball → changesets publish → GitHub Release）。
 
 ### 技术栈
 

@@ -28,10 +28,13 @@ src/
 | `@veltra/styles/animations`  | 全部动画工具类                        |
 | `@veltra/styles/theme`       | 主题 preset 与 `loadTheme`            |
 | `@veltra/styles/*`           | SCSS partial（sass export）/ 单个样式 |
+| `@veltra/styles/*.css`       | 单个过渡/动画样式（`.css` → dist 产物，`veltra-dev`/`sass` → `.scss` 源） |
 
-动画工具类为全局类，按需引入单个文件（如 `import '@veltra/styles/animations/shine.scss'`）：
+动画工具类为全局类，按需引入单个文件（如 `import '@veltra/styles/animations/shine.css'`，dev 条件自动解析到 `shine.scss` 源）：
 
 - `u-shine`：文字扫光（background-clip: text，`--u-shine-duration` 可覆盖时长，默认 3.2s，含 prefers-reduced-motion 降级）
+
+> 导入过渡/动画一律写 `.css` 后缀：dist 产物保留该说明符，消费方 bundler 直接吃 CSS，无需安装 `sass`；写 `.scss` 会让打包产物要求下游具备 sass 预处理器。
 
 ## Sass 用法
 
@@ -64,7 +67,7 @@ src/
 
 `package.json` 中声明：
 
-- `**/*.css`、`**/*.scss`：样式文件本体（含按需 `import '@veltra/styles/transitions/fade.scss'`）
+- `**/*.css`、`**/*.scss`：样式文件本体（含按需 `import '@veltra/styles/transitions/fade.css'`，其 `veltra-dev`/`sass` 条件指向 `src/transitions/fade.scss`）
 - `src|dist` 下 `animations/index`、`normalize/index`、`transitions/index`：仅副作用的聚合入口（内部 `import` 对应 CSS）
 
 `theme` 子路径为可 tree-shake 的 TS，不列入 sideEffects。

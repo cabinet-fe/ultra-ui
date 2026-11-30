@@ -23,8 +23,8 @@ ultra-ui/
 ├── playground/               # 预览应用 + 参考服务
 │   ├── src/                  # desktop / mobile / icons / ai / sheet 演示页
 │   └── server/               # 填报存取 + DeepSeek 代理 + AI 建模内存库（同端口 7799）
-├── scripts/                  # 发版、样式跟随校验、docs-mcp 推送、git 本地配置
-├── agent-docs/               # 面向 docs-mcp 的检索文档，docs-gen 技能撰写、push-docs.mjs 推送
+├── scripts/                  # 发版、样式跟随校验、变更范围测试、git 本地配置
+├── agent-docs/               # 面向 docs-mcp 的检索文档，docs-gen 技能撰写与其内置脚本推送
 ├── .agents/                  # Agent 文档与工程脚本
 ├── .changeset/               # 版本策略与 changeset 文件
 └── vite.config.ts            # monorepo 级 test / lint / fmt / run / staged
@@ -45,8 +45,8 @@ ultra-ui/
 | icons        | `packages/icons`        | SVG → Vue 图标                                                                                        | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                         |
 | mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                      | `src/index.ts`                                                             |
 | playground   | `playground`            | 预览 SPA（desktop / mobile 演示）+ 填报/AI 参考实现                                                   | `src/main.ts`、`playground/server/dev.ts`                                  |
-| scripts      | `scripts`               | 样式跟随校验、docs 推送、release、setup-git                                                           | `check-component-styles.ts`、`push-docs.mjs`、`release.ts`、`setup-git.ts` |
-| agent-docs   | `agent-docs`            | 面向 docs-mcp 的检索文档，docs-gen 技能撰写、`push-docs.mjs` 推送                                     | `index.md`、各包目录 `*.md`                                                |
+| scripts      | `scripts`               | 样式跟随校验、release、git 本地配置、变更范围测试                                            | `check-component-styles.ts`、`release.ts`、`setup-git.ts`、`test-changed.ts` |
+| agent-docs   | `agent-docs`            | 面向 docs-mcp 的检索文档，docs-gen 技能撰写、按技能内推送脚本上传                                     | `index.md`、各包目录 `*.md`                                                |
 
 ## 依赖
 
@@ -114,5 +114,5 @@ graph TD
 
 1. **宿主按需组件**：显式 `import { U* } from '@veltra/<pkg>'`；组件 SFC 各自 `import './style'`，样式经 `sideEffects` 与组件同粒度 tree-shake（`@veltra/vite` resolver 已废弃）。仓库根 `bun run style:check` 校验约定。
 2. **playground 启动**：`cd playground && bun run dev` 同时拉起前端 7788 与参考服务 7799（填报 + `/ai` + `/ai-db`）。
-3. **发版**：统一走发版技能 `.agents/skills/release`（changeset → `bun run release` → CI publish）。
-4. **检索文档同步**：`agent-docs/` 由 docs-gen 技能按源码现状撰写，用 `node scripts/push-docs.mjs` 全量推送到 docs 服务。
+3. **发版**：`bun run release`（`scripts/release.ts`，dev 分支）→ `.github/workflows/release.yml` publish。
+4. **检索文档同步**：`agent-docs/` 由 docs-gen 技能按源码现状撰写，用该技能内置的 `push-docs.mjs` 全量推送（不在本仓库保留脚本副本）。

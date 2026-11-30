@@ -15,7 +15,6 @@
     "playground/server/**/*.ts",
     "playground/scripts/**/*.ts",
     "scripts/*.ts",
-    "packages/icons/scripts/*.ts",
-    "packages/vite/src/resolver.ts"
+    "packages/icons/scripts/*.ts"
   ]
 }
