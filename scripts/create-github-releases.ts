@@ -301,7 +301,7 @@ async function githubRequest<T>(options: {
   return { status: response.status, data }
 }
 
-async function upsertRelease(
+async function ensureRelease(
   spec: ReleaseSpec,
   repository: { owner: string; repo: string },
   token: string
@@ -312,29 +312,11 @@ async function upsertRelease(
     token
   })
 
-  const payload = {
-    tag_name: spec.tagName,
-    target_commitish: spec.targetCommitish,
-    name: spec.releaseName,
-    body: spec.body,
-    draft: false,
-    prerelease: spec.prerelease
-  }
-
+  // 已存在的 Release 一律跳过：重跑只补建缺的，绝不改写已发布版本的正文。
+  // 之前这里走 PATCH，手动触发（published-packages 为空 → fallback 扫描全部包）
+  // 会把所有历史版本的 Release 正文重写一遍。
   if (releaseByTag.data) {
-    const updated = await githubRequest<ReleaseRecord>({
-      method: 'PATCH',
-      path: `/repos/${repository.owner}/${repository.repo}/releases/${releaseByTag.data.id}`,
-      token,
-      body: {
-        name: payload.name,
-        body: payload.body,
-        draft: payload.draft,
-        prerelease: payload.prerelease
-      }
-    })
-
-    console.log(`updated release: ${spec.tagName} -> ${updated.data?.html_url ?? 'ok'}`)
+    console.log(`release 已存在，跳过: ${spec.tagName} -> ${releaseByTag.data.html_url ?? 'ok'}`)
     return
   }
 
@@ -342,7 +324,14 @@ async function upsertRelease(
     method: 'POST',
     path: `/repos/${repository.owner}/${repository.repo}/releases`,
     token,
-    body: payload
+    body: {
+      tag_name: spec.tagName,
+      target_commitish: spec.targetCommitish,
+      name: spec.releaseName,
+      body: spec.body,
+      draft: false,
+      prerelease: spec.prerelease
+    }
   })
 
   console.log(`created release: ${spec.tagName} -> ${created.data?.html_url ?? 'ok'}`)
@@ -383,7 +372,7 @@ async function main(): Promise<void> {
   const token = getEnv('GITHUB_TOKEN')
   const repository = parseRepository(getEnv('GITHUB_REPOSITORY'))
 
-  await Promise.all(specs.map((spec) => upsertRelease(spec, repository, token)))
+  await Promise.all(specs.map((spec) => ensureRelease(spec, repository, token)))
 }
 
 main().catch((error: unknown) => {
