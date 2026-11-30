@@ -1,5 +1,12 @@
 # @veltra/desktop
 
+## 2.6.1
+
+### Patch Changes
+
+- 66d9366: `UBadge` 新增角标定位：`position` 选择四角（默认 `top-right`），`offset` 以 `[x, y]` 微调位移，`inset` 将角标收进宿主边界内，避免被 `overflow: hidden` 裁剪，`overlap="circular"` 使角标贴合圆形头像或按钮。省略默认插槽时改为行内独立展示。
+- 66d9366: `ULayout` 拖拽手柄不再整条铺底色：常态、hover、拖拽中均保持透明，只靠居中图标变色（弱化 → 主色）做指示，避免 10px 宽的整条矩形色块填满相邻列圆角之间的缺口。
+
 ## 2.6.0
 
 ### Minor Changes
