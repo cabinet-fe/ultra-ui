@@ -87,19 +87,19 @@ const {
   overlayVisible,
   contentVisible: dialogVisible,
   onOverlayEnter,
-  onContentLeave: onAfterDialogLeave
+  onContentLeave: onAfterDialogLeave,
+  onOverlayLeave
 } = useOverlayPresence(visible, {
   onOpen() {
     overlayZIndex.value = zIndex()
     scrollLock.lock()
+  },
+  // 整条关闭链路结束：解锁背景滚动并通知 closed
+  onClosed() {
+    scrollLock.unlock()
+    emit('closed')
   }
 })
-
-/** 遮罩退场完成即整条关闭链路结束：解锁背景滚动并通知 closed */
-function onOverlayLeave() {
-  scrollLock.unlock()
-  emit('closed')
-}
 
 const className = computed(() => {
   return [cls.b, bem.is('fullscreen', props.fullscreen)]

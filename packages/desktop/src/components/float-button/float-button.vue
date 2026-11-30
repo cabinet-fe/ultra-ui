@@ -58,6 +58,7 @@ const handleMouseEnter = () => {
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
+      if (!hovered.value) return
       itemsRef.value?.forEach((item) => {
         item.el!.classList.add(hoveredCls)
       })

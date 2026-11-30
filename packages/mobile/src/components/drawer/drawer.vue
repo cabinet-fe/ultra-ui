@@ -92,20 +92,20 @@ const {
   overlayVisible,
   contentVisible: drawerVisible,
   onOverlayEnter,
-  onContentLeave: onAfterDrawerLeave
+  onContentLeave: onAfterDrawerLeave,
+  onOverlayLeave
 } = useOverlayPresence(visible, {
   onOpen() {
     overlayZIndex.value = zIndex()
     resetDrag()
     scrollLock.lock()
+  },
+  // 整条关闭链路结束：解锁背景滚动并通知 closed
+  onClosed() {
+    scrollLock.unlock()
+    emit('closed')
   }
 })
-
-/** 遮罩退场完成即整条关闭链路结束：解锁背景滚动并通知 closed */
-function onOverlayLeave() {
-  scrollLock.unlock()
-  emit('closed')
-}
 
 /** 关闭抽屉：写回 model（emit update:modelValue），滑出由可见性变化驱动 */
 const close = () => {

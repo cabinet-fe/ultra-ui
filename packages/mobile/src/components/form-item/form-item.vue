@@ -9,7 +9,7 @@
     </label>
 
     <section :class="cls.e('wrapper')">
-      <div :class="cls.e('content')">
+      <div ref="contentRef" :class="cls.e('content')">
         <ContentSlot>
           <slot></slot>
         </ContentSlot>
@@ -40,6 +40,8 @@ import {
   cloneVNode,
   computed,
   onBeforeUnmount,
+  onMounted,
+  onUpdated,
   shallowRef,
   watch
 } from 'vue'
@@ -92,12 +94,45 @@ let latestValidatePromise: Promise<boolean> = Promise.resolve(true)
 /** 移动端默认列表行式：label 在左、控件占右侧；'top' 时纵向堆叠 */
 const labelPosition = computed(() => props.labelPosition ?? formProps?.labelPosition ?? 'left')
 
+const contentRef = shallowRef<HTMLElement>()
+const hasTextarea = shallowRef(false)
+const hasDisabledControl = shallowRef(false)
+
+const DISABLED_CONTROL_SELECTOR =
+  ':is(.um-input,.um-number-input,.um-password-input,.um-select,.um-multi-select,.um-cascade,.um-date-picker,.um-time-picker,.um-textarea,.um-uploader).is-disabled'
+
+function syncControlStates() {
+  const el = contentRef.value
+  if (!el) return
+  hasTextarea.value = Boolean(el.querySelector('.um-textarea'))
+  hasDisabledControl.value = Boolean(el.querySelector(DISABLED_CONTROL_SELECTOR))
+}
+
+let observer: MutationObserver | undefined
+
+onMounted(() => {
+  syncControlStates()
+  if (contentRef.value && typeof MutationObserver !== 'undefined') {
+    observer = new MutationObserver(syncControlStates)
+    observer.observe(contentRef.value, {
+      attributes: true,
+      attributeFilter: ['class'],
+      childList: true,
+      subtree: true
+    })
+  }
+})
+
+onUpdated(syncControlStates)
+
 const className = computed(() => {
   return [
     cls.b,
     cls.m(size.value),
     bem.is('error', !!errorTip.value),
-    bem.is('label-top', labelPosition.value === 'top')
+    bem.is('label-top', labelPosition.value === 'top'),
+    bem.is('has-textarea', hasTextarea.value),
+    bem.is('disabled', Boolean(formProps?.disabled || hasDisabledControl.value))
   ].join(' ')
 })
 
@@ -163,6 +198,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  observer?.disconnect()
   props.field && unregisterField?.(props.field)
 })
 </script>

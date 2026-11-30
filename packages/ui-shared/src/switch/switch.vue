@@ -56,10 +56,15 @@ const switchClass = computed(() => {
 })
 
 const handleInput = (e: Event) => {
-  if (disabled.value || readonly.value) return
+  const target = e.target as HTMLInputElement
+  if (disabled.value || readonly.value) {
+    // 原生 checkbox 没有 readonly：被拦截的点击已把它拨动，而 model 未变、`:checked` 不会重刷；
+    // 不拨回的话解除只读后的第一次点击只是「拨回」，看起来点不动
+    target.checked = !!model.value
+    return
+  }
 
-  const newValue = (e.target as HTMLInputElement).checked
-  model.value = newValue
-  emit('change', newValue)
+  model.value = target.checked
+  emit('change', target.checked)
 }
 </script>

@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <transition name="fade" @after-leave="emit('closed')" @enter="onOverlayEnter">
+    <transition name="fade" @after-leave="onOverlayLeave" @enter="onOverlayEnter">
       <div
         v-if="overlayVisible || opened"
         v-show="overlayVisible"
@@ -140,8 +140,14 @@ const {
   overlayVisible,
   contentVisible: dialogVisible,
   onOverlayEnter,
-  onContentLeave: onAfterDialogLeave
-} = useOverlayPresence(visible, { syncInitial: true, onClose: cancelMaximizeMotion })
+  onContentLeave: onAfterDialogLeave,
+  onOverlayLeave
+} = useOverlayPresence(visible, {
+  syncInitial: true,
+  onClose: cancelMaximizeMotion,
+  // 整条关闭链路（含遮罩退场）结束才通知 closed
+  onClosed: () => emit('closed')
+})
 
 const className = computed(() => {
   return [cls.b, cls.m(size.value)]
