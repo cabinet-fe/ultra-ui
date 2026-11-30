@@ -8,6 +8,8 @@ keywords:
     --u-shine-duration,
     fade,
     fade-scale,
+    fade.css,
+    shine.css,
     slide-down,
     slide-up,
     spring,
@@ -52,7 +54,9 @@ const visible = ref(true)
 </template>
 ```
 
-按体积要求可只引单个文件：`import '@veltra/styles/animations/shine.scss'`、`import '@veltra/styles/transitions/fade.css'`。包 `sideEffects` 已声明这些样式文件，tree-shaking 不会误删。
+按体积要求可只引单个文件：`import '@veltra/styles/animations/shine.css'`、`import '@veltra/styles/transitions/fade.css'`。包 `sideEffects` 已声明这些样式文件，tree-shaking 不会误删。
+
+单个样式一律写 `.css` 后缀：`@veltra/styles` 的 `import` 条件指向 `dist/*.css`，宿主打包器直接处理 CSS，不要求项目安装 `sass`。仓库内部开发时 `sass` / `veltra-dev` 条件把同一个 `.css` 说明符解析回 `src/*.scss` 源。
 
 ## API 签名
 
@@ -60,7 +64,7 @@ const visible = ref(true)
 
 | 类名      | 效果                                                                                                       | 源文件                  |
 | --------- | ---------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `u-shine` | 文字扫光：`linear-gradient(100deg, …)` 渐变以 `background-clip: text` 扫过文字，`linear infinite` 无限循环 | `animations/shine.scss` |
+| `u-shine` | 文字扫光：`linear-gradient(100deg, …)` 渐变以 `background-clip: text` 扫过文字，`linear infinite` 无限循环 | `animations/shine.css` |
 
 `u-shine` 依赖主题 token `--u-text-color-assist`（两端）与 `--u-text-color-title`（高光带）；keyframes 名为 `u-shine`，背景位置从 `200% 0` 扫到 `-200% 0`。声明 `prefers-reduced-motion: reduce` 时动画停止、背景清除、文字恢复 `currentColor`。
 
@@ -70,16 +74,16 @@ const visible = ref(true)
 
 | 过渡名           | 效果                                                               | 时长与曲线                                                                              | 源文件            |
 | ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------- |
-| `fade`           | 淡入淡出（仅 opacity）                                             | 0.25s linear                                                                            | `fade.scss`       |
-| `fade-scale`     | 淡入 + 缩放：enter 从 `scale 0.96`、leave 到 `scale 0.98`          | enter 200ms、leave 160ms，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                        | `fade-scale.scss` |
-| `slide-down`     | 自上而下滑入（enter-from `translateY(-10px)`）                     | enter 0.2s、leave 0.15s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                          | `slide.scss`      |
-| `slide-up`       | 自下而上升入（enter-from `translateY(10px)`）                      | enter 0.2s、leave 0.15s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                          | `slide.scss`      |
-| `spring`         | 弹性缩放：enter 跑 `spring-in` keyframes（0.9 且透明 → 1.1 → 1 → 1.02 → 1），leave 到 `scale 0.96` | enter 0.5s ease-in-out；leave 0.4s `cubic-bezier(0.64, -0.32, 0.66, 1.06)` | `spring.scss` |
-| `zoom-in`        | 中心缩放（`scale 0.9`）                                            | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.scss`    |
-| `zoom-in-left`   | 从左侧锚点横向缩放（`scaleX 0.9`，origin left center）             | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.scss`    |
-| `zoom-in-right`  | 从右侧锚点横向缩放（origin right center）                          | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.scss`    |
-| `zoom-in-top`    | 从顶部锚点纵向缩放（`scaleY 0.9`，origin center top）              | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.scss`    |
-| `zoom-in-bottom` | 从底部锚点纵向缩放（origin center bottom）                         | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.scss`    |
+| `fade`           | 淡入淡出（仅 opacity）                                             | 0.25s linear                                                                            | `fade.css`       |
+| `fade-scale`     | 淡入 + 缩放：enter 从 `scale 0.96`、leave 到 `scale 0.98`          | enter 200ms、leave 160ms，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                        | `fade-scale.css` |
+| `slide-down`     | 自上而下滑入（enter-from `translateY(-10px)`）                     | enter 0.2s、leave 0.15s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                          | `slide.css`      |
+| `slide-up`       | 自下而上升入（enter-from `translateY(10px)`）                      | enter 0.2s、leave 0.15s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                          | `slide.css`      |
+| `spring`         | 弹性缩放：enter 跑 `spring-in` keyframes（0.9 且透明 → 1.1 → 1 → 1.02 → 1），leave 到 `scale 0.96` | enter 0.5s ease-in-out；leave 0.4s `cubic-bezier(0.64, -0.32, 0.66, 1.06)` | `spring.css` |
+| `zoom-in`        | 中心缩放（`scale 0.9`）                                            | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.css`    |
+| `zoom-in-left`   | 从左侧锚点横向缩放（`scaleX 0.9`，origin left center）             | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.css`    |
+| `zoom-in-right`  | 从右侧锚点横向缩放（origin right center）                          | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.css`    |
+| `zoom-in-top`    | 从顶部锚点纵向缩放（`scaleY 0.9`，origin center top）              | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.css`    |
+| `zoom-in-bottom` | 从底部锚点纵向缩放（origin center bottom）                         | enter 0.15s、leave 0.12s，均为 `cubic-bezier(0.33, 1, 0.68, 1)`                         | `zoom-in.css`    |
 
 `UDialog` 的默认过渡就是 `fade-scale`（组件自带引入该文件，业务里再对其他元素使用时需自行引入）。
 
@@ -170,7 +174,7 @@ const open = ref(false)
 > [!WARNING]
 >
 > - `@veltra/styles/animations` 与 `@veltra/styles/transitions` 没有 JS 导出（入口 `index.ts` 仅引入 CSS）；禁止 `import { … } from '@veltra/styles/animations'` 这样的具名导入。
-> - 引入单个过渡 / 动画文件时，README 文档写法是 `.css`（`import '@veltra/styles/transitions/fade.css'`），AGENTS.md 文档写法是 `.scss`（`import '@veltra/styles/animations/shine.scss'`）；两种后缀均有对应产物。
+> - 引入单个过渡 / 动画文件时一律写 `.css` 后缀（`import '@veltra/styles/transitions/fade.css'`、`import '@veltra/styles/animations/shine.css'`），发布产物据此直接引用 `dist/*.css`，宿主不装 `sass` 也能构建。`.scss` 后缀仅供在 Sass 中用 `@use` 引用源码 partial（`@use 'pkg:@veltra/styles/transitions/fade.scss' as *;`），不作为 JS 侧 `import` 的写法。
 > - `u-shine` 的颜色来自主题 token：未调用 `loadTheme` 时 `--u-text-color-*` 为空，扫光退化为不可见渐变。
 > - 过渡名与 CSS 类强绑定（如 `spring-enter-active`），自造名字或改写这些类名都不会有动画；要调时长请在自己的样式里覆盖对应类的 `transition` / `animation`。
 > - `fade-scale` 已被 `UDialog` 默认引入并对弹层使用；在同一页面给其他元素用 `fade-scale` 不冲突，但禁止重复全局引入同一文件后依赖加载顺序。
