@@ -32,8 +32,47 @@ type PackageJson = {
 
 type PackageFile = { path: string; relativePath: string; json: PackageJson }
 
+type CatalogConfig = {
+  defaultCatalog: Record<string, string>
+  namedCatalogs: Record<string, Record<string, string>>
+}
+
+type RootPackageJson = {
+  catalog?: Record<string, string>
+  catalogs?: Record<string, Record<string, string>>
+  workspaces?:
+    | string[]
+    | { catalog?: Record<string, string>; catalogs?: Record<string, Record<string, string>> }
+}
+
 function isInternalPackage(name: string | undefined): name is string {
   return typeof name === 'string' && name.startsWith(INTERNAL_SCOPE)
+}
+
+async function readRootCatalogConfig(): Promise<CatalogConfig> {
+  const raw = await readFile(join(REPO_ROOT, 'package.json'), 'utf8')
+  const root = JSON.parse(raw) as RootPackageJson
+  const workspacesCatalog =
+    root.workspaces && !Array.isArray(root.workspaces) ? root.workspaces : undefined
+
+  return {
+    defaultCatalog: { ...workspacesCatalog?.catalog, ...root.catalog },
+    namedCatalogs: { ...workspacesCatalog?.catalogs, ...root.catalogs }
+  }
+}
+
+function buildPrivatePackageSet(files: readonly PackageFile[]): Set<string> {
+  const privatePackages = new Set<string>()
+
+  for (const file of files) {
+    const { name, private: isPrivate } = file.json
+
+    if (isInternalPackage(name) && isPrivate === true) {
+      privatePackages.add(name)
+    }
+  }
+
+  return privatePackages
 }
 
 async function listPackageFiles(): Promise<PackageFile[]> {
@@ -115,19 +154,57 @@ function stripInternalExportConditions(node: unknown): boolean {
   return changed
 }
 
+function resolveCatalogSpec(
+  packageName: string,
+  field: DependencyField,
+  depName: string,
+  spec: string,
+  catalogConfig: CatalogConfig
+): string {
+  const catalogName = spec.slice('catalog:'.length).trim()
+  const catalog =
+    catalogName === '' || catalogName === 'default'
+      ? catalogConfig.defaultCatalog
+      : catalogConfig.namedCatalogs[catalogName]
+  const resolved = catalog?.[depName]
+
+  if (!resolved) {
+    throw new Error(
+      `${packageName} 的 ${field}.${depName} 使用了 ${spec}，但根 package.json 未定义对应 catalog 项`
+    )
+  }
+
+  return resolved
+}
+
 function rewriteDependencyField(
   packageName: string,
   field: DependencyField,
   deps: Record<string, string> | undefined,
-  versionMap: ReadonlyMap<string, string>
-): string[] {
+  versionMap: ReadonlyMap<string, string>,
+  privatePackageNames: ReadonlySet<string>,
+  catalogConfig: CatalogConfig
+): { changes: string[]; empty: boolean } {
   if (!deps) {
-    return []
+    return { changes: [], empty: false }
   }
 
   const changes: string[] = []
 
   for (const [name, spec] of Object.entries(deps)) {
+    if (field === 'devDependencies' && privatePackageNames.has(name)) {
+      delete deps[name]
+      changes.push(`${name}: removed private devDependency`)
+      continue
+    }
+
+    if (spec.startsWith('catalog:')) {
+      const nextSpec = resolveCatalogSpec(packageName, field, name, spec, catalogConfig)
+      deps[name] = nextSpec
+      changes.push(`${name}: ${spec} -> ${nextSpec}`)
+      continue
+    }
+
     if (!spec.startsWith('workspace:')) {
       continue
     }
@@ -148,28 +225,34 @@ function rewriteDependencyField(
     changes.push(`${name}: ${spec} -> ${nextSpec}`)
   }
 
-  return changes
+  return { changes, empty: Object.keys(deps).length === 0 }
 }
 
-function assertNoWorkspaceRanges(
+function assertNoUnresolvedProtocols(
   packageName: string,
   field: DependencyField,
-  deps: Record<string, string> | undefined
+  deps: Record<string, string> | undefined,
+  privatePackageNames: ReadonlySet<string>
 ): void {
   if (!deps) {
     return
   }
 
   for (const [name, spec] of Object.entries(deps)) {
-    if (spec.startsWith('workspace:')) {
-      throw new Error(`${packageName} 的 ${field}.${name} 仍残留未解析的 workspace 协议`)
+    if (spec.startsWith('workspace:') || spec.startsWith('catalog:')) {
+      throw new Error(`${packageName} 的 ${field}.${name} 仍残留未解析的协议 (${spec})`)
+    }
+
+    if (field === 'devDependencies' && privatePackageNames.has(name)) {
+      throw new Error(`${packageName} 的 devDependencies 仍残留私有内部包 ${name}`)
     }
   }
 }
 
 async function main(): Promise<void> {
-  const files = await listPackageFiles()
+  const [files, catalogConfig] = await Promise.all([listPackageFiles(), readRootCatalogConfig()])
   const versionMap = buildWorkspaceVersionMap(files)
+  const privatePackageNames = buildPrivatePackageSet(files)
   const writes: Array<Promise<void>> = []
   let rewrittenFiles = 0
 
@@ -187,7 +270,18 @@ async function main(): Promise<void> {
     }
 
     for (const field of DEPENDENCY_FIELDS) {
-      const changes = rewriteDependencyField(json.name, field, json[field], versionMap)
+      const { changes, empty } = rewriteDependencyField(
+        json.name,
+        field,
+        json[field],
+        versionMap,
+        privatePackageNames,
+        catalogConfig
+      )
+
+      if (empty) {
+        delete json[field]
+      }
 
       if (changes.length > 0) {
         changesByField.push(`${field}: ${changes.join(', ')}`)
@@ -195,7 +289,7 @@ async function main(): Promise<void> {
     }
 
     for (const field of DEPENDENCY_FIELDS) {
-      assertNoWorkspaceRanges(json.name, field, json[field])
+      assertNoUnresolvedProtocols(json.name, field, json[field], privatePackageNames)
     }
 
     if (changesByField.length === 0) {
