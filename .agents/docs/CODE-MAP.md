@@ -45,7 +45,7 @@ ultra-ui/
 | icons        | `packages/icons`        | SVG → Vue 图标                                                                                        | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                         |
 | mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                      | `src/index.ts`                                                             |
 | playground   | `playground`            | 预览 SPA（desktop / mobile 演示）+ 填报/AI 参考实现                                                   | `src/main.ts`、`playground/server/dev.ts`                                  |
-| scripts      | `scripts`               | 样式跟随校验、release、git 本地配置、变更范围测试                                            | `check-component-styles.ts`、`release.ts`、`setup-git.ts`、`test-changed.ts` |
+| scripts      | `scripts`               | 样式跟随校验、release、发布 tarball 校验、git 本地配置、变更范围测试                                            | `check-component-styles.ts`、`release.ts`、`verify-release-tarballs.ts`、`setup-git.ts`、`test-changed.ts` |
 | agent-docs   | `agent-docs`            | 面向 docs-mcp 的检索文档，docs-gen 技能撰写、按技能内推送脚本上传                                     | `index.md`、各包目录 `*.md`                                                |
 
 ## 依赖

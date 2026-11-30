@@ -41,6 +41,10 @@ bun run build             # icons:gen + icons:build-vue
 - **peer**：`vue`
 - **devDependencies**：`svgo`
 
+## 发布
+
+`package.json` 的 `files: ["dist", "src"]` 必须保留。npm 发布遵从仓库根 `.gitignore` 的 `dist` 规则，缺 `files` 时 `dist` 会被整体排除，`exports` 全部失效（1.5.1 事故）。`scripts/verify-release-tarballs.ts` 会校验该字段。
+
 ## 验证
 
 ```bash
