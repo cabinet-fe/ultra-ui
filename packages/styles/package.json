@@ -47,6 +47,12 @@
       "import": "./dist/theme/index.js",
       "default": "./dist/theme/index.js"
     },
+    "./*.css": {
+      "sass": "./src/*.scss",
+      "veltra-dev": "./src/*.scss",
+      "import": "./dist/*.css",
+      "default": "./dist/*.css"
+    },
     "./*": {
       "sass": "./src/*",
       "veltra-dev": "./src/*",

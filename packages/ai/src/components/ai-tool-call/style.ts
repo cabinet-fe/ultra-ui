@@ -1,5 +1,5 @@
 import '@veltra/desktop/components/button/style'
 import '@veltra/desktop/components/collapse/style'
 import '@veltra/desktop/components/icon/style'
-import '@veltra/styles/animations/shine.scss'
+import '@veltra/styles/animations/shine.css'
 import './style.scss'

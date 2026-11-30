@@ -1,5 +1,5 @@
 import '@veltra/desktop/components/icon/style'
-import '@veltra/styles/animations/shine.scss'
+import '@veltra/styles/animations/shine.css'
 import '../_shared/thinking-icon.scss'
 import '../ai-reasoning/style'
 import '../ai-tool-call/style'

@@ -16,6 +16,8 @@
   ],
   "type": "module",
   "sideEffects": [
+    "src/**/style.ts",
+    "src/**/*.scss",
     "dist/**/style.js",
     "dist/**/*.css"
   ],

@@ -1,6 +1,6 @@
 import '@veltra/desktop/components/icon/style'
 import '@veltra/desktop/components/scroll/style'
-import '@veltra/styles/animations/shine.scss'
+import '@veltra/styles/animations/shine.css'
 import '../ai-orb/orb.scss'
 import '../ai-bubble/style'
 import '../ai-reasoning/style'

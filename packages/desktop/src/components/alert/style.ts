@@ -1,2 +1,2 @@
-import '@veltra/styles/transitions/fade.scss'
+import '@veltra/styles/transitions/fade.css'
 import './style.scss'

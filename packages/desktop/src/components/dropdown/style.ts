@@ -1,2 +1,2 @@
-import '@veltra/styles/transitions/slide.scss'
+import '@veltra/styles/transitions/slide.css'
 import './style.scss'
