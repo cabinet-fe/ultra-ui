@@ -41,7 +41,7 @@ src/
 
 ## 样式约定
 
-- 同 desktop：不硬编码颜色 / 阴影，暗色走 token，组件内不写 `[data-theme]` 分支；焦点指示统一 `:focus-visible` + `focus-ring`。
+- 同 desktop：不硬编码颜色 / 阴影，通用暗色走语义 token，局部明暗 fallback 允许 `@include m.dark` + `fn.component-var(...)`，禁止手写裸 `[data-theme]` 分支；焦点指示统一 `:focus-visible` + `focus-ring`。
 - 触控反馈用 `:active`（移动端无 hover）。
 
 ## 新增组件

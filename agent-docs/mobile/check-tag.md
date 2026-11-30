@@ -88,8 +88,8 @@ export type CheckTagExposed = {}
 
 | 状态   | 文字                  | 描边 / 底色                                   |
 | ------ | --------------------- | --------------------------------------------- |
-| 未选中 | `--u-text-color-main` | `--u-color-primary` 描边 + `light-9` 浅底     |
-| 选中   | 白色                  | `--u-color-primary` 的 `dark-3` 描边 + 同色底 |
+| 未选中 | `--u-text-color-main` | `--u-color-primary` 描边 + 10% 主色浅底     |
+| 选中   | `--u-color-on-primary` | `--u-color-primary` 描边 + 同色底 |
 
 ## 方法与事件
 
@@ -181,7 +181,7 @@ const agreed = ref(true)
 > [!WARNING]
 >
 > - 移动端热区不小于 44×44（`min-height` / `min-width` 均为 44px，`padding: 0 14px`）；桌面端是固定 `height: 24px` 的紧凑形态，没有 44px 下限。
-> - 移动端按压反馈是 `:active`（未选中按到 `light-7` 底、选中按到 `dark-5` 底），没有 `:hover` 悬停态；禁用态无按压反馈；桌面端主反馈是 `:hover`。
+> - 移动端按压反馈是 `:active`（未选中按到 18% 主色底、选中叠加暗色半透明按压层），没有 `:hover` 悬停态；禁用态无按压反馈；桌面端主反馈是 `:hover`。
 > - 组件内部没有选中状态，完全受控：显示值始终读 `modelValue ?? checked`。禁止只传 `checked` 而不监听 `update:modelValue`——点击后 UI 不会变化。
 > - 必须用 `v-model`（或 `:model-value` + `@update:model-value`）驱动选中态；本库没有非受控的内部缓存。
 > - `change` 与 `update:modelValue` 同次发出、payload 相同；只关心切换时机时监听 `change` 即可。

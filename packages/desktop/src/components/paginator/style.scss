@@ -45,7 +45,7 @@ $root-name: paginator;
       background-color: fn.component-var(
         paginator,
         btn-hover-bg,
-        fn.use-var(color, primary, 'light-9')
+        fn.color-a(color, fn.use-var(alpha, subtle), primary)
       );
       color: fn.component-var(paginator, btn-hover-color, fn.use-var(text, color, title));
     }
@@ -54,9 +54,9 @@ $root-name: paginator;
       background-color: fn.component-var(
         paginator,
         btn-active-bg,
-        fn.use-var(color, primary, 'light-9')
+        fn.color-a(color, fn.use-var(alpha, subtle), primary)
       );
-      color: fn.component-var(paginator, btn-active-color, fn.use-var(color, primary));
+      color: fn.component-var(paginator, btn-active-color, fn.use-var(color, primary-text));
     }
 
     @include m.is(disabled) {

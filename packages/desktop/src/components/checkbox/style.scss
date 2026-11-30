@@ -61,9 +61,9 @@ $root-name: checkbox;
   @include m.e(wrap) {
     position: relative;
     border: fn.use-var(border, width) fn.use-var(border, style)
-      #{fn.component-var(checkbox, border, fn.use-var(text-color, assist))};
+      #{fn.component-var(checkbox, border, fn.use-var(border, muted-color))};
     border-radius: fn.use-var(radius, small);
-    color: fn.component-var(checkbox, color, #fff);
+    color: fn.component-var(checkbox, color, fn.use-var(color, on-primary));
     transition:
       background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
       border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
@@ -117,7 +117,7 @@ $root-name: checkbox;
     position: absolute;
     inset: 0;
     margin: auto;
-    background-color: fn.component-var(checkbox, color, #fff);
+    background-color: fn.component-var(checkbox, color, fn.use-var(color, on-primary));
     width: 10px;
     height: 2px;
     transform: scale(0.6);
@@ -170,11 +170,11 @@ $button-name: checkbox-button;
   @each $type in vars.$color-types {
     @include m.is($type) {
       &:hover {
-        background-color: fn.use-var(color, $type, light-9);
+        background-color: fn.color-a(color, 10, $type);
       }
 
       @include m.is(checked) {
-        background-color: fn.use-var(color, $type, light-9);
+        background-color: fn.color-a(color, 10, $type);
         color: fn.use-var(color, $type);
         border-color: fn.use-var(color, $type);
       }

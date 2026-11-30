@@ -84,7 +84,11 @@ $root-name: message;
 
   @each $type, $_ in vars.$color-types {
     @include m.m(color-#{$type}) {
-      background-color: fn.use-var(color, $type, 'light-9');
+      @include m.glass-surface;
+      background-image: linear-gradient(
+        fn.color-a(color, 12, $type),
+        fn.color-a(color, 12, $type)
+      );
       color: fn.use-var(color, $type);
     }
   }

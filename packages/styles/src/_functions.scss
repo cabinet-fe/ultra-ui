@@ -1,9 +1,11 @@
 @use 'sass:list';
+@use 'sass:math';
+@use 'sass:meta';
 @use 'vars' as *;
 
 $namespace: 'u' !default;
 
-// 引用主题注入的 alpha token，如 color-a(color, 8, primary) → var(--u-color-primary-a-8)
+// 基于 RGB 三元组输出透明色（兼容百分比 16、小数 0.16 或 CSS 变量），如 color-a(color, 16, primary) → rgba(var(--u-color-primary-rgb), 0.16)
 @function color-a($basename, $alpha, $nodes...) {
   $suffix: '';
 
@@ -11,7 +13,17 @@ $namespace: 'u' !default;
     $suffix: $suffix + '-' + $node;
   }
 
-  @return var(--#{$namespace}-#{$basename}#{$suffix}-a-#{$alpha});
+  $opacity: $alpha;
+  @if meta.type-of($alpha) == 'number' and $alpha > 1 {
+    $opacity: math.div($alpha, 100);
+  }
+
+  @return rgba(var(--#{$namespace}-#{$basename}#{$suffix}-rgb), #{$opacity});
+}
+
+// 语义化透明色简写，如 alpha(color-primary, 0.16) → rgba(var(--u-color-primary-rgb), 0.16)
+@function alpha($token, $opacity) {
+  @return rgba(var(--#{$namespace}-#{$token}-rgb), #{$opacity});
 }
 
 // 使用单个变量（全局主题 token，`--u-*`）

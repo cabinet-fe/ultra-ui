@@ -143,7 +143,7 @@ $namespace: 'u' !default;
 }
 
 @function breakpoint($point) {
-  @return var(--#{$namespace}-breakpoint-#{$point});
+  @return map.get($breakpoints, $point);
 }
 
 /** 毛玻璃表面：支持降级与减弱透明偏好（--u-* 始终固定前缀，不受 mobile $namespace 影响） */

@@ -8,7 +8,7 @@ $root-name: loading;
   position: absolute;
   width: 100%;
   height: 100%;
-  background-color: fn.use-var(bg-color, top, alpha);
+  background-color: fn.color-a(bg-color, 67, top);
   color: fn.use-var(color, primary);
   @include m.flex($justify: center, $align: center);
 

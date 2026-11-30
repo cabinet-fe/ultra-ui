@@ -96,10 +96,18 @@ $size-padding: (
     @include m.m(color-#{$type}) {
       color: fn.component-var(tag, #{$type}-color, fn.use-var(color, $type));
       border-color: fn.component-var(tag, #{$type}-border, fn.use-var(color, $type));
-      background-color: fn.component-var(tag, #{$type}-bg, fn.use-var(color, $type, light-9));
+      background-color: fn.component-var(
+        tag,
+        #{$type}-bg,
+        fn.color-a(color, fn.use-var(alpha, subtle), $type)
+      );
 
       @include m.is(dark) {
-        color: fn.component-var(tag, #{$type}-dark-color, fn.use-var(text-color, white));
+        $dark-fg: fn.use-var(text-color, white);
+        @if $type == primary {
+          $dark-fg: fn.use-var(color, on-primary);
+        }
+        color: fn.component-var(tag, #{$type}-dark-color, $dark-fg);
         background-color: fn.component-var(tag, #{$type}-dark-bg, fn.use-var(color, $type));
       }
 

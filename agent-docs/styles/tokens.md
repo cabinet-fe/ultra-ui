@@ -1,13 +1,16 @@
 ---
 title: '--u-* 设计令牌 CSS 变量参考'
-description: '@veltra/styles 注入到 html 的全量 --u-* CSS 变量：语义色、色阶、alpha 透明度、背景分层、文字色、边框、阴影、圆角、字号、动效、断点，以及 table、button、tag、nav 等组件级 token 的分组清单与命名规则。'
+description: '@veltra/styles 注入到 html 的精简 --u-* CSS 变量（93–95 个）：基础语义色、背景分层、文字色、边框、阴影、圆角、字号、动效、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观；组件级变量由组件内 fallback 与主题按需覆写承载。'
 aliases: [设计令牌, tokens, CSS 变量, css 变量, var(--u-, 主题变量, 样式变量]
 keywords:
   [
     --u-color-primary,
+    --u-color-primary-rgb,
+    --u-color-on-primary,
+    --u-color-primary-text,
+    --u-bg-color-selected,
     --u-nav-bg-color,
     --u-nav-surface-overlay,
-    --u-nav-surface-active-gradient,
     data-nav-variant,
     data-nav-surface,
     navSurfaceTone,
@@ -21,7 +24,7 @@ keywords:
     component-var,
     cssVar,
     alpha,
-    色阶,
+    RGB三元组,
     圆角,
     阴影,
     暗色模式,
@@ -38,7 +41,7 @@ keywords:
 
 # --u-* 设计令牌 CSS 变量参考
 
-`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把全局 token、与主题系列匹配的组件级 token、nav 侧栏外观一次性写到 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。本文按组列出这些变量；主题对象结构与加载 API 见 `styles/theme.md`。
+`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 93–95 个全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，仅当主题显式声明对应覆写键时才写入 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
 
 ## 快速上手
 
@@ -63,13 +66,15 @@ loadTheme()
   color: fn.use-var(text-color, title); // var(--u-text-color-title)
   background: fn.use-var(bg-color, top); // var(--u-bg-color-top)
   border-bottom: fn.use-var(border); // var(--u-border-color) var(--u-border-width) var(--u-border-style)
+  box-shadow: 0 0 0 1px fn.color-a(color, 16, primary); // rgba(var(--u-color-primary-rgb), 0.16)
 }
 ```
 
-```scss
-/* 普通 CSS 直接写 var() */
+```css
+/* 普通 CSS 直接写 var() 与 rgba(var(--u-*-rgb), opacity) */
 .overlay {
   box-shadow: var(--u-shadow-lg);
+  background: rgba(var(--u-color-primary-rgb), 0.12);
 }
 ```
 
@@ -78,39 +83,51 @@ loadTheme()
 ### 命名与生成规则
 
 - `Theme` 对象路径转 kebab-case、加 `--u-` 前缀，即变量名：`'text-color'.title` → `--u-text-color-title`，`form-component-height.small` → `--u-form-component-height-small`。
-- SCSS 函数参数与路径节点一一对应：`fn.use-var(color, primary, light, 9)` → `var(--u-color-primary-light-9)`；`fn.component-var(button, height, 32px)` → `var(--u-button-height, 32px)`；`fn.color-a(color, 8, primary)` → `var(--u-color-primary-a-8)`。
+- SCSS 函数映射：`fn.use-var(text-color, title)` → `var(--u-text-color-title)`；`fn.component-var(button, height, 32px)` → `var(--u-button-height, 32px)`；`fn.color-a(color, 16, primary)` → `rgba(var(--u-color-primary-rgb), 0.16)`；`fn.alpha(color-primary, 0.16)` → `rgba(var(--u-color-primary-rgb), 0.16)`。
 - 数字（含数字字符串）写入时自动补 `px`；其余字符串原样写入。值为 `''` / `null` / `undefined` 的字段不产出声明，`0` 保留。
-- 色阶只生成 `light` / `dark` × `1 3 5 7 9`；alpha 只生成上表列出的档位，`color-a` / `-a-{n}` 传入其他数字会得到不存在的变量。
-- 派生 token（色阶、alpha、`--u-border`、`--u-shadow`、`--u-bg-filter`、混合 token）由 `loadTheme` 自动计算，业务侧禁止手写这些值。
-- 非 hex 颜色（`rgba()` 等）不生成 alpha / 混合派生 token，需靠主题扩展键显式声明补齐。
+- `breakpoint`、`bg.filter.{blur,saturate}`、`shadow.{x,y,blur,spread}` 不直接逐项平铺为独立 CSS 变量：`bg.filter` 合成为 `--u-bg-filter`，`shadow.{x,y,blur,spread}` 合成为 `--u-shadow`。
+- 透明色不再预生成 `-a-*`、`-light-*` / `-dark-*` 或 `-alpha` 衍生变量，统一基于 15 个 `--u-*-rgb` 三元组与 `rgba()` 组合（Chrome 102+ 兼容，支持任意透明度）。
+- 非可解析颜色值（如 `transparent`、`var(--u-*)`）不生成对应 `-rgb` 三元组，绝不产出 `NaN` 声明；`#RGB` / `#RGBA` / `#RRGGBB` / `#RRGGBBAA` / `rgb()` / `rgba()` 均可解析。
 
 ## 参数说明
 
 以下组名即 `Theme` 配置组（`styles/theme.md` 有完整类型）；`{type}` 指语义色枚举，`{size}` 指 `small` / `default` / `large`。
 
-### 语义色与派生色阶
+### 语义色与派生语义 token
 
-| 变量                                       | 说明                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------ |
-| `--u-color-{type}`                         | 7 个语义色：`primary` `success` `warning` `danger` `info` `disabled` `default` |
-| `--u-color-{type}-light-{n}` / `-dark-{n}` | 与白/黑混合的色阶，`n` 取 `1 3 5 7 9`；如 `--u-color-primary-light-9`          |
-| `--u-color-{type}-a-{n}`                   | 语义色 alpha 透明度，`n` 取 `4 5 8 10 11 16 22 28 35 40 50 52 60 70 86`        |
+| 变量                                               | 说明                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--u-color-{type}`                                 | 7 个语义色：`primary` `success` `warning` `danger` `info` `disabled` `default`                    |
+| `--u-color-on-primary`                             | 主色实底上的前景色；取 `theme.color.onPrimary`，默认 `var(--u-text-color-white)`                  |
+| `--u-color-primary-text`                           | 深色表面上的可读主色文字；`light` 系列为 `var(--u-color-primary)`，`dark` 系列自动与 `#fff` 混亮 30% |
+| `--u-alpha-subtle`                                 | 语义浅底透明叠层比例；`light` 为 `0.1`，`dark` 为 `0.16`                                          |
+| `--u-focus-ring` / `--u-focus-ring-danger`         | 统一焦点光晕（`light` 28% / `dark` 35% 透明叠层：`0 0 0 3px rgba(var(--u-color-*-rgb), ...)`）    |
 
-同规则生成 `--u-text-color-{type}-a-{n}`、`--u-border-color-a-{n}`、`--u-shadow-color-a-{n}`。
+### RGB 三元组（共 15 个）
+
+由 `UITheme` 自动从对应色值解析为 `r, g, b` 三元组，配合 `rgba(var(--u-*-rgb), <opacity>)` 或 `fn.color-a()` / `fn.alpha()` 使用：
+
+| 类别     | 变量名                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------- |
+| 语义色   | `--u-color-primary-rgb` / `-success-rgb` / `-warning-rgb` / `-danger-rgb` / `-info-rgb`      |
+| 文字色   | `--u-text-color-title-rgb` / `-main-rgb` / `-second-rgb` / `-assist-rgb` / `-white-rgb`      |
+| 背景色   | `--u-bg-color-top-rgb` / `-bottom-rgb` / `-black-rgb`                                        |
+| 边框阴影 | `--u-border-color-rgb`、`--u-shadow-color-rgb`                                               |
 
 ### 背景组
 
-| 变量                                                             | 说明                                                                       |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `--u-bg-color-bottom` / `-middle` / `-top` / `-hover` / `-black` | 五层背景：页底、卡面、浮面、悬停、纯黑                                     |
-| `--u-bg-color-{type}-alpha`                                      | 背景 hex 值叠 `aa` 透明度（固定档）                                        |
-| `--u-bg-color-{type}-a-70`                                       | 背景 alpha token，仅 `70` 一档                                             |
-| `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；全局 `glass` 关闭或 `blur` 为 `'none'` 时整体 `'none'` |
-| `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃状态自动派生表面底色：关闭回落 `--u-bg-color-*`（完全不透明），开启转为半透明 `rgba()`   |
+| 变量                                                             | 说明                                                                                      |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `--u-bg-color-bottom` / `-middle` / `-top` / `-hover` / `-black` | 五层背景：页底、卡面、浮面、悬停、纯黑                                                    |
+| `--u-bg-color-selected`                                          | 中性选中底色（如表格勾选行，不随 primary 变动；light `#ebf2fc`，dark `#262f3d`）          |
+| `--u-bg-color-option-hover`                                      | 列表/下拉选项悬停背景（light `--u-bg-color-hover`，dark `rgba(var(--u-text-color-title-rgb), 0.16)`） |
+| `--u-bg-color-option-selected`                                   | 列表/下拉选项选中背景（light `rgba(var(--u-color-primary-rgb), 0.16)`，dark `0.22`）      |
+| `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；全局 `glass` 关闭或 `blur` 为 `'none'` 时为 `'none'` |
+| `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃状态自动派生表面底色：关闭回落 `--u-bg-color-*`，开启转为半透明 `rgba()`            |
 
 ### 文字色组
 
-`--u-text-color-title` / `-main` / `-placeholder` / `-second` / `-assist` / `-disabled` / `-white`，另配 `--u-text-color-{type}-a-{n}`（`n` 取 `4 5 8 10 11 16 22 28 35 40 50 52 60 70 86`）。
+`--u-text-color-title` / `-main` / `-placeholder` / `-second` / `-assist` / `-disabled` / `-white`。
 
 ### 边框组
 
@@ -123,87 +140,64 @@ loadTheme()
 
 ### 阴影组
 
-| 变量                                                   | 说明                                            |
-| ------------------------------------------------------ | ----------------------------------------------- |
-| `--u-shadow-color` / `-x` / `-y` / `-blur` / `-spread` | 阴影五要素                                      |
-| `--u-shadow`                                           | 简写：五要素按序拼接                            |
-| `--u-shadow-sm`                                        | 低层级阴影（卡片等贴面元素），完整 box-shadow   |
-| `--u-shadow-lg`                                        | 高层级阴影（弹窗、下拉等浮层），完整 box-shadow |
-| `--u-shadow-emboss`                                    | 浮雕阴影；非浮雕主题为 `none`                   |
+| 变量                | 说明                                            |
+| ------------------- | ----------------------------------------------- |
+| `--u-shadow-color`  | 阴影色                                          |
+| `--u-shadow`        | 简写：`<x>px <y>px <blur>px <spread>px var(--u-shadow-color)` |
+| `--u-shadow-sm`     | 低层级阴影（卡片等贴面元素），完整 box-shadow   |
+| `--u-shadow-lg`     | 高层级阴影（弹窗、下拉等浮层），完整 box-shadow |
+| `--u-shadow-emboss` | 浮雕阴影；非浮雕主题为 `none`                   |
 
 ### 尺寸组（数字写入时补 px）
 
-| 变量                                                      | 默认（lightTheme）        |
-| --------------------------------------------------------- | ------------------------- |
-| `--u-radius-small` / `-default` / `-large`                | 6 / 8 / 12px              |
-| `--u-form-component-height-small` / `-default` / `-large` | 24 / 32 / 40px            |
-| `--u-gap-small` / `-default` / `-large`                   | 6 / 8 / 12px              |
-| `--u-font-family`                                         | system-ui 字体栈          |
-| `--u-font-size-title-{size}`                              | 14 / 16 / 18px            |
-| `--u-font-size-main-{size}`                               | 12 / 14 / 16px            |
-| `--u-font-size-assist-{size}`                             | 12 / 12 / 14px            |
-| `--u-breakpoint-xs` / `-sm` / `-md` / `-lg`               | 600 / 960 / 1280 / 1920px |
+| 变量                                                      | 默认（lightTheme） |
+| --------------------------------------------------------- | ------------------ |
+| `--u-radius-small` / `-default` / `-large`                | 6 / 8 / 12px       |
+| `--u-form-component-height-small` / `-default` / `-large` | 24 / 32 / 40px     |
+| `--u-gap-small` / `-default` / `-large`                   | 6 / 8 / 12px       |
+| `--u-font-family`                                         | system-ui 字体栈   |
+| `--u-font-size-title-{size}`                              | 14 / 16 / 18px     |
+| `--u-font-size-main-{size}`                               | 12 / 14 / 16px     |
+| `--u-font-size-assist-{size}`                             | 12 / 12 / 14px     |
 
 ### 动效组
 
 `--u-transition-fast` / `-normal` / `-slow` / `-ease` / `-ease-out`（默认 `0.15s` / `0.25s` / `0.35s` / 两条 cubic-bezier）。注意 `Theme.transition.easeOut` 写入后是 `-ease-out`（kebab-case）。
 
-### 组件级 token（随主题系列注入）
+### 组件级覆盖变量（按需注入，不预置默认值到 `html`）
 
-来源 `theme/component-css-vars.ts`，分 light / dark 两套，`loadTheme` 按主题 `series` 选择注入。按组件分组（组内只列代表，其余同模式）：
+各组件通过 `fn.component-var(comp, prop, fallback)` 消费以下变量并内置明暗默认 fallback；主题仅在显式配置 `theme.<comp>.<prop>` 时才将同名变量输出到 `html`：
 
-| 组                | 变量模式                                                                                                                                                                                            |
+| 组                | 可覆盖变量模式                                                                                                                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 焦点              | `--u-focus-ring`（light：`0 0 0 3px var(--u-color-primary-a-28)`；dark：`a-35`）、`--u-focus-ring-danger`（同几何，换 `--u-color-danger-a-28` / `-a-35`；表单与表格编辑器错误态控件的聚焦光晕）     |
 | table             | `--u-table-border-color`、`--u-table-header-bg` / `-color`、`--u-table-stripe-bg` / `-color`、`--u-table-hover-bg` / `-color`、`--u-table-current-bg` / `-color`、`--u-table-checked-bg` / `-color` |
-| button            | `--u-button-default-bg` / `-border` / `-color` / `-hover-bg` / `-hover-border`；`--u-button-{type}-plain-bg` / `-plain-shadow`（`{type}`：primary success warning danger info）                     |
-| tag               | `--u-tag-primary-bg` / `-color` / `-border` × 5 语义色；尺寸 `--u-tag-small` / `-default` / `-large`（20 / 24 / 28px）                                                                              |
+| button            | `--u-button-default-bg` / `-border` / `-color` / `-hover-bg` / `-hover-border`；`--u-button-{type}-plain-bg` / `-text-color` / `-border` / `-hover-bg`（`{type}`：primary success warning danger info） |
+| tag               | `--u-tag-{type}-bg` / `-color` / `-border` / `-dark-bg` / `-dark-color` × 5 语义色；尺寸 `--u-tag-small` / `-default` / `-large`（默认 20 / 24 / 28px）                                             |
 | select            | `--u-select-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                                  |
 | auto-complete     | `--u-auto-complete-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                           |
-| contextmenu       | `--u-contextmenu-item-hover-bg` / `-hover-color`；`--u-contextmenu-item-height-small` / `-default` / `-large`（24 / 28 / 32px）                                                                     |
+| contextmenu       | `--u-contextmenu-item-hover-bg` / `-hover-color`；`--u-contextmenu-item-height-small` / `-default` / `-large`（默认 24 / 28 / 32px）                                                                |
 | tree              | `--u-tree-node-selected-bg` / `-selected-color`                                                                                                                                                     |
 | cascade           | `--u-cascade-node-active-bg` / `-active-color`                                                                                                                                                      |
-| tabs              | `--u-tabs-bar-bg`、`--u-tabs-active-bg`（dark 下 `bar-bg` 用 `bg-color-bottom`）                                                                                                                    |
+| tabs              | `--u-tabs-bar-bg`、`--u-tabs-active-bg`                                                                                                                                                             |
 | paginator         | `--u-paginator-btn-hover-bg` / `-hover-color` / `-active-bg` / `-active-color`                                                                                                                      |
 | expression-editor | `--u-expression-editor-chip-bg` / `-color`                                                                                                                                                          |
-| file-picker       | `--u-file-picker-hover-bg`                                                                                                                                                                          |
-| card              | `--u-card-header-bg`、`--u-card-action-bg`、`--u-card-padding-small` / `-default` / `-large`（8 / 12 / 16px）、`--u-card-radius`                                                                    |
-| switch            | `--u-switch-height-small` / `-default` / `-large`（18 / 20 / 24px）                                                                                                                                 |
-| breadcrumb        | `--u-breadcrumb-small` / `-default` / `-large`（20 / 22 / 24px）                                                                                                                                    |
-| steps             | `--u-steps-finished-color`、`--u-steps-{type}-finished-bg`；仅 dark 注入（已完成圆点实色 + 白色对勾），light 不注入、组件内回落 `--u-color-{type}-light-7` 填充与同色对勾                           |
-| 混合 token        | `--u-batch-edit-form-header-bg`、`--u-kbd-inset-shadow` / `-border-shadow` / `-drop-shadow`（依赖色非 hex 时跳过，组件侧 fallback 接管）                                                            |
+| card              | `--u-card-header-bg`、`--u-card-action-bg`、`--u-card-padding-small` / `-default` / `-large`（默认 8 / 12 / 16px）、`--u-card-radius`                                                              |
+| switch            | `--u-switch-height-small` / `-default` / `-large`（默认 18 / 20 / 24px）                                                                                                                            |
+| breadcrumb        | `--u-breadcrumb-small` / `-default` / `-large`（默认 20 / 22 / 24px）                                                                                                                               |
+| steps             | `--u-steps-finished-color`、`--u-steps-{type}-finished-bg`                                                                                                                                          |
+| radio / checkbox  | `--u-radio-border`、`--u-checkbox-border`、`--u-checkbox-color`                                                                                                                                     |
+| batch-edit / kbd  | `--u-batch-edit-form-header-bg`、`--u-kbd-inset-shadow` / `-border-shadow` / `-drop-shadow`                                                                                                         |
+| drawer            | `--u-drawer-size`（默认 320px）                                                                                                                                                                     |
 
 ### nav 组（nav / dual-nav / group-nav 专用）
 
-分三类。尺寸与资源类固定值，不随 variant 变：
+尺寸与资源类由组件 `fn.component-var` 提供默认值，主题显式配置时可覆盖：`--u-nav-height-small` / `-default` / `-large`（32 / 36 / 40px）、`--u-nav-rail-width` / `--u-nav-rail-labeled-width`（56 / 72px）、`--u-nav-bg-image`（`none`）。
 
-| 变量                                                | 默认           |
-| --------------------------------------------------- | -------------- |
-| `--u-nav-height-small` / `-default` / `-large`      | 32 / 36 / 40px |
-| `--u-nav-rail-width` / `--u-nav-rail-labeled-width` | 56 / 72px      |
-| `--u-nav-bg-image`                                  | `none`         |
+**外观类**随「主题系列 × `nav.variant`」注入 `html`（`variant` 默认 `'dark'`），共 11 个：`--u-nav-bg-color`、`--u-nav-bg-surface`（毛玻璃开启时自动将 `--u-nav-bg-color` 转为半透明 `rgba()`，关闭时回落 `var(--u-nav-bg-color)`）、`--u-nav-color`、`--u-nav-hover-bg`、`--u-nav-hover-color`、`--u-nav-active-bg`、`--u-nav-active-color`、`--u-nav-strong-color`、`--u-nav-second-color`、`--u-nav-sub-border-color`、`--u-nav-rail-bg`。同时在 `html[data-theme="<series>"] [data-nav-variant="dark|light"]` 下注入当前主题系列的 2 组容器级变体。
 
-**外观类**随「主题系列 × `nav.variant`」注入（`variant` 默认 `'dark'`），共 11 个：`--u-nav-bg-color`、`--u-nav-bg-surface`（毛玻璃开启时自动将 `--u-nav-bg-color` 转为半透明 `rgba()`，关闭时回落 `var(--u-nav-bg-color)`）、`--u-nav-color`、`--u-nav-hover-bg`、`--u-nav-hover-color`、`--u-nav-active-bg`、`--u-nav-active-color`、`--u-nav-strong-color`、`--u-nav-second-color`、`--u-nav-sub-border-color`、`--u-nav-rail-bg`。主题 `nav` 顶层键写在同名列之后覆盖内置值；`nav.variants[variant]` 只对该变体生效、优先级最高（`styles/theme.md`）。
+**表面装饰类（应用壳专用，`--u-nav-surface-*`）**：`html` 上精简注入 2 个核心变量（`--u-nav-surface-overlay`、`--u-nav-surface-hairline`）；其余装饰变量（`chip-bg`、`chip-border`、`chip-hover-bg`、`mark-ring`、`active-gradient`、`active-ring`、`accent`、`scrollbar`、`scrollbar-hover`）可通过 `navSurfaceTokens(series, variant)` 在 JS 侧按需获取。
 
-外观类同时有两套注入位置：`html` 上是主题默认变体；`[data-nav-variant='dark'|'light']` 容器上是对应变体 → 任意子树加 `data-nav-variant` 即可切换菜单深浅，不需要重建主题。
-
-**表面装饰类（应用壳专用，`--u-nav-surface-*`）**：随外观一起注入，值按菜单**实际底色色调**（`navSurfaceTone(series, variant)`：深色系列的任何变体都是深底）配套，供应用壳绘制侧栏容器，避免自己写 `[data-theme]` 分支：
-
-| 变量                              | 用途                                   |
-| --------------------------------- | -------------------------------------- |
-| `--u-nav-surface-overlay`         | 侧栏容器叠层渐变（垫在 nav 底色之上）  |
-| `--u-nav-surface-hairline`        | 侧栏与内容列的分隔描边                 |
-| `--u-nav-surface-chip-bg`         | 侧栏内 chip 底色（机构切换、用户卡等） |
-| `--u-nav-surface-chip-border`     | chip 描边                              |
-| `--u-nav-surface-chip-hover-bg`   | chip 悬浮底色                          |
-| `--u-nav-surface-mark-ring`       | 品牌标记的外环                         |
-| `--u-nav-surface-active-gradient` | 菜单选中项渐变底                       |
-| `--u-nav-surface-active-ring`     | 菜单选中项内描边                       |
-| `--u-nav-surface-accent`          | 菜单选中项左侧光条 / 强调色            |
-| `--u-nav-surface-scrollbar`       | 侧栏滚动条                             |
-| `--u-nav-surface-scrollbar-hover` | 侧栏滚动条悬浮                         |
-
-`html[data-nav-surface='dark'|'light']` 同步当前主题默认变体的实际底色色调，可用于容器级样式分支（也可用 `navSurfaceTone(series, variant)` 在 JS 侧判断）。
+`html[data-nav-surface='dark'|'light']` 同步当前主题默认变体的实际底色色调（`navSurfaceTone(series, variant)`：深色系列的任何变体都是深底）。
 
 ## 典型示例
 
@@ -224,7 +218,7 @@ loadTheme()
   }
 
   @include m.is(active) {
-    // 半透明主色必须用 alpha token，不要 color-mix
+    // 半透明主色使用 RGB 三元组叠层，兼容 Chrome 102+ 且不依赖 color-mix()
     background: fn.color-a(color, 8, primary);
   }
 }
@@ -233,10 +227,11 @@ loadTheme()
 ### CSS 与 TS 内联引用
 
 ```css
-/* 业务全局样式直接写 var()，前置是入口已 loadTheme */
+/* 业务全局样式直接写 var() 与 rgba(var(--u-*-rgb), opacity)，前置是入口已 loadTheme */
 .status-bar {
   color: var(--u-text-color-second);
   border-top: var(--u-border);
+  background: rgba(var(--u-color-primary-rgb), 0.1);
 }
 ```
 
@@ -250,15 +245,14 @@ el.style.setProperty('--progress-color', cssVar('color-primary')) // var(--u-col
 ### 应用层覆盖组件级 token
 
 ```ts
-// 方式一：主题扩展键（随主题派生，推荐）
+// 方式一：主题扩展键（按需注入 html，推荐）
 import { darkTheme, loadTheme } from '@veltra/styles/theme'
 
-loadTheme(darkTheme.new({ nav: { 'bg-color': '#101418' } }))
-// => --u-nav-bg-color: #101418，写在内置值之后，必生效
+loadTheme(darkTheme.new({ nav: { 'bg-color': '#101418' }, table: { 'checked-bg': '#334155' } }))
 ```
 
 ```css
-/* 方式二：普通 CSS 在 loadTheme 之后加载的样式里覆盖（利用同 specificity 后者胜） */
+/* 方式二：普通 CSS 在 loadTheme 之后覆盖 */
 :root {
   --u-card-radius: 16px;
 }
@@ -269,10 +263,9 @@ loadTheme(darkTheme.new({ nav: { 'bg-color': '#101418' } }))
 > [!WARNING]
 >
 > - 本库 token 前缀是 `--u-`，不是 Element Plus 的 `--el-`、Ant Design 的 `--ant-`；从其他组件库迁移时禁止直接套用其变量名。
-> - 变量名按主题对象路径生成，**没有** `primary` / `secondary` / `border-radius` 这类后缀写法：文字色是 `--u-text-color-title` / `-main` / `-placeholder` / `-second` / `-assist` / `-disabled` / `-white`，圆角是 `--u-radius-small` / `-default` / `-large`。写 `var(--u-text-color-primary)`、`var(--u-text-color-secondary)`、`var(--u-border-radius)` 全部取不到值——无 fallback 时 `color` 退化为继承、`border-radius` 退化为 0（直角），且不随主题切换。
-> - 页面区块、面板、统计卡片这类容器用 `@veltra/desktop` 的 `UCard`，不要用本页 token 手拼等价卡面；`UCard` 的边框、圆角、阴影已由 `--u-border-muted` / `--u-card-radius` / `--u-shadow-sm` 与 `--u-card-padding-*` 提供。
+> - 变量名按主题对象路径生成，**没有** `primary` / `secondary` / `border-radius` 这类后缀写法：文字色是 `--u-text-color-title` / `-main` / `-placeholder` / `-second` / `-assist` / `-disabled` / `-white`，圆角是 `--u-radius-small` / `-default` / `-large`。
+> - 页面区块、面板、统计卡片这类容器用 `@veltra/desktop` 的 `UCard`，不要用本页 token 手拼等价卡面。
 > - 不调用 `loadTheme` 时 `--u-*` 为空、组件无颜色；任何引用 token 的样式都以入口加载主题为前提。
-> - 暗色不靠 `[data-theme]` 手写分支：换 `series: 'dark'` 的主题即可，组件 token 两套随系列自动切换。业务 SCSS 里 `[data-theme='dark']` 分支仅在 token 覆盖不了时使用（`@include m.dark`）。
-> - `color-a` 与 `-a-{n}` 的档位固定为 `4 5 8 10 11 16 22 28 35 40 50 52 60 70 86`，`light-{n}` / `dark-{n}` 固定为 `1 3 5 7 9`；传其他数字引用不到变量。
-> - 断点 token 是长度值（`px`），写入媒体查询时注意部分环境对 `var()` in `@media` 的支持；组件库自身的断点 mixin 直接使用该变量。
-> - 组件级 token 的具体值随主题 `series` 与 preset 变化，本文只列默认（lightTheme / light 系列）；禁止在业务代码里硬编码 token 的当前值。
+> - 透明叠层统一使用 `fn.color-a(...)`、`fn.alpha(...)` 或 `rgba(var(--u-*-rgb), <opacity>)`；旧的 `-a-*`、`-light-*` / `-dark-*` 与 `-alpha` 变量已移除，禁止在业务代码中继续引用。
+> - 暗色切换通过 `series: 'dark'` 主题完成，单组件局部明暗微调可使用 `@include m.dark` + `fn.component-var(...)`，禁止手写裸 `[data-theme]` 分支。
+> - 断点 mixin（`m.xs` / `m.sm` / `m.md` / `m.lg` / `m.xl`）使用 `_vars.scss` 中的 `$breakpoints` 编译期 map（CSS 变量不能用于 `@media` 条件）。

@@ -34,7 +34,7 @@ $root-name: radio;
   @include m.e(button) {
     border-radius: 50%;
     border: fn.use-var(border, width) fn.use-var(border, style)
-      #{fn.component-var(radio, border, #ccc)};
+      #{fn.component-var(radio, border, fn.use-var(border, muted-color))};
     overflow: hidden;
     transition:
       border-color fn.use-var(transition, fast) fn.use-var(transition, ease),

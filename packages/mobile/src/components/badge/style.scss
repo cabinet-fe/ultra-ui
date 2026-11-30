@@ -44,7 +44,7 @@ $size-font: (
 
   @each $type, $_ in vars.$color-types {
     @include m.m(color-#{$type}) {
-      background-color: fn.use-var(color, $type, light-7);
+      background-color: fn.color-a(color, 20, $type);
       color: fn.use-var(color, $type);
     }
   }

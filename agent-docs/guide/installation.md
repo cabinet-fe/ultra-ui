@@ -30,17 +30,17 @@ keywords:
 
 # Ultra UI 安装与初始化
 
-Ultra UI 是 npm 作用域 `@veltra/*` 下的 Vue 3 组件与能力库。本指南完成：安装 `@veltra/desktop` 与 peer 依赖、入口初始化（normalize + `loadTheme()`）、选择一种组件注册方式、按需配置 SCSS token 编译，最后用 `UButton` 验证。适用 Vue `>=3.5.43`、Vite 构建、`@veltra/desktop@2.3.0`。
+Ultra UI 是 npm 作用域 `@veltra/*` 下的 Vue 3 组件与能力库。本指南完成：安装 `@veltra/desktop` 与 peer 依赖、入口初始化（normalize + `loadTheme()`）、选择一种组件注册方式、按需配置 SCSS token 编译，最后用 `UButton` 验证。适用 Vue `>=3.5.44`、Vite 构建、`@veltra/desktop@2.6.0`。
 
 组件样式不是独立入口：每个组件 SFC 模块自带样式副作用导入（`sideEffects` 白名单内的 `style.ts`），宿主 `import { UButton } from '@veltra/desktop'` 即同时获得组件 JS 与样式，未用到的组件与样式同粒度被 tree-shake 摇掉。函数式 API（`message` / `messageConfirm` / `notification` / `vLoading` 指令）同样 import 即得样式。`@veltra/vite` 的 `VeltraUIResolver` 已废弃（npm 已标记 deprecate），按需导入一律显式 import。
 
 ## 前置条件
 
 - Node.js：`>=20`（`sass-embedded` 要求）。
-- Vue：`>=3.5.43`（`@veltra/desktop` 的 peerDependencies 约束）。
+- Vue：`>=3.5.44`（`@veltra/desktop` 的 peerDependencies 约束）。
 - 包管理器：本文用 `bun`，`npm` / `pnpm` / `yarn` 命令等价替换。
 - `@veltra/desktop` 的 peer 依赖必须由宿主安装（清单核自 `packages/desktop/package.json` 的 `peerDependencies`）：
-  - `vue` `>=3.5.43`
+  - `vue` `>=3.5.44`
   - `@cat-kit/core` `>=1.2.1`
   - `@cat-kit/fe` `>=1.2.1`
   - `@veltra/icons`

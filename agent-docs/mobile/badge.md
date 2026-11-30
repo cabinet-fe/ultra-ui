@@ -88,7 +88,7 @@ export type BadgeExposed = {}
 | 参数     | 类型                                                        | 默认        | 必填 | 约束                                                                                                                                  |
 | -------- | ----------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `value`  | `number \| string`                                          | —           |  否  | 数字时参与 `max` 截断；字符串原样显示；`dot` 为 true 时不显示                                                                         |
-| `type`   | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；设置后徽标变为浅底彩字（`--u-color-<type>` 的 `light-7` 底 + 类型色文字）；不传时为默认红底白字（`--u-color-danger`） |
+| `type`   | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；设置后徽标变为浅底彩字（`rgba(var(--u-color-<type>-rgb), 0.2)` 底 + 类型色文字）；不传时为默认红底白字（`--u-color-danger`） |
 | `color`  | `string`                                                    | —           |  否  | 任意 CSS 颜色（如 `#ff6b6b` 或 `var(--u-color-success)`）；以内联 `backgroundColor` 覆盖背景，优先级高于 `type` 的背景                |
 | `hidden` | `boolean`                                                   | `false`     |  否  | `true` 时 `v-if` 移除徽标元素，插槽内容正常显示                                                                                       |
 | `max`    | `number`                                                    | `99`        |  否  | 仅 `value` 为 `number` 时生效；`value > max` 时显示 `` `${max}+` ``                                                                   |

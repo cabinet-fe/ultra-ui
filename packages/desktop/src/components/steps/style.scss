@@ -5,6 +5,12 @@
 $root-name: steps;
 
 @include m.b($root-name) {
+  --_steps-finished-color: var(--steps-accent);
+
+  @include m.dark {
+    --_steps-finished-color: #{fn.use-var(text-color, white)};
+  }
+
   padding: 0;
   margin: 0;
   list-style: none;
@@ -39,11 +45,16 @@ $root-name: steps;
         @include m.is(finished) {
           --steps-accent: #{fn.use-var(color, $type)};
           --steps-accent-soft: #{fn.color-a(color, 16, $type)};
+          --_steps-finished-bg-default: #{fn.color-a(color, 18, $type)};
           --steps-finished-bg: #{fn.component-var(
               steps,
               #{$type}-finished-bg,
-              fn.use-var(color, $type, light-7)
+              var(--_steps-finished-bg-default)
             )};
+
+          @include m.dark {
+            --_steps-finished-bg-default: #{fn.use-var(color, $type)};
+          }
         }
       }
     }
@@ -128,7 +139,7 @@ $root-name: steps;
     // 浅色系列：浅色填充 + 同色对勾；深色系列由主题 token 覆写回实色 + 白色对勾
     @include m.is(finished) {
       @include m.bem($root-name, icon) {
-        color: fn.component-var(steps, finished-color, var(--steps-accent));
+        color: fn.component-var(steps, finished-color, var(--_steps-finished-color));
         background-color: var(--steps-finished-bg);
       }
 

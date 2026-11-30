@@ -32,5 +32,5 @@
 import { UGrid, UGridItem } from '@veltra/desktop'
 
 const cell =
-  'padding: 12px 0; text-align: center; border-radius: var(--u-radius-default); background: var(--u-color-primary-light-9); color: var(--u-text-color-main);'
+  'padding: 12px 0; text-align: center; border-radius: var(--u-radius-default); background: rgba(var(--u-color-primary-rgb), 0.1); color: var(--u-text-color-main);'
 </script>

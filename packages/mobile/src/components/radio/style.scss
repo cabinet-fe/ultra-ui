@@ -55,7 +55,7 @@ $root-name: radio;
   @include m.e(indicator) {
     border-radius: 50%;
     border: fn.use-var(border, width) fn.use-var(border, style)
-      #{fn.component-var(radio, border, fn.use-var(text-color, assist))};
+      #{fn.component-var(radio, border, fn.use-var(border, muted-color))};
     box-sizing: border-box;
     flex-shrink: 0;
     overflow: hidden;
@@ -90,7 +90,7 @@ $root-name: radio;
   // label 不可聚焦，ring 由视觉隐藏的原生 input 驱动；移动端无 hover，按压反馈走 :active（整行底色）
   @include m.is-not(disabled) {
     &:active {
-      background-color: fn.use-var(color, default, light-9);
+      background-color: fn.use-var(bg-color, hover);
 
       @include m.bem($root-name, indicator) {
         border-color: fn.use-var(color, primary);

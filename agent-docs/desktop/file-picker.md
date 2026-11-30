@@ -155,7 +155,7 @@ const files = shallowRef<File[]>([])
 }
 .drop-zone.is-dragover {
   border-color: var(--u-color-primary);
-  background-color: var(--u-file-picker-hover-bg);
+  background-color: rgba(var(--u-color-primary-rgb), 0.1);
 }
 </style>
 ```

@@ -1,5 +1,12 @@
+@use 'sass:map';
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+
+$breadcrumb-heights: (
+  small: 20px,
+  default: 22px,
+  large: 24px
+);
 
 $root-name: breadcrumb;
 
@@ -73,7 +80,7 @@ $root-name: breadcrumb;
   }
 
   @include m.size using ($size) {
-    min-height: var(--u-breadcrumb-#{$size});
+    min-height: fn.component-var(breadcrumb, #{$size}, map.get($breadcrumb-heights, $size));
     font-size: fn.use-var(font-size-main, $size);
 
     @include m.bem($root-name, separator) {

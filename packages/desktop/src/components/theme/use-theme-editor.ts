@@ -1,7 +1,5 @@
 import {
   UITheme,
-  componentCssVarsDarkDecls,
-  componentCssVarsLightDecls,
   currentTheme,
   glassEnabled,
   lightTheme,
@@ -153,10 +151,9 @@ function resolveVarValue(value: string, tokenMap: Map<string, string>): string {
   return resolved
 }
 
-function buildTokenMap(ui: UITheme, series: ThemeSeries): Map<string, string> {
+function buildTokenMap(ui: UITheme): Map<string, string> {
   const raw = toRaw(ui.theme) as Theme
-  const componentDecls = series === 'dark' ? componentCssVarsDarkDecls : componentCssVarsLightDecls
-  const decls = [...componentDecls, ...ui.themeToDeclarationList(raw), ...ui.navSidebarDecls(raw)]
+  const decls = [...ui.themeToDeclarationList(raw), ...ui.navSidebarDecls(raw)]
   const map = new Map<string, string>()
   for (const decl of decls) {
     const idx = decl.indexOf(':')
@@ -212,7 +209,7 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
   const tokenMap = computed(() => {
     void revision.value
     const ui = editorTheme.value ?? lightTheme
-    return buildTokenMap(ui, ui.series)
+    return buildTokenMap(ui)
   })
 
   function getActiveNavVariant(rawTheme: PlainTheme): 'dark' | 'light' {
@@ -288,10 +285,13 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
       return parseFocusRingWidth(rawStr)
     }
 
+    const fallback =
+      ui.series === 'dark' && field.darkFallback !== undefined ? field.darkFallback : field.fallback
+
     if (field.kind === 'number') {
       if (typeof explicit === 'number' && Number.isFinite(explicit)) return explicit
       const fromMap = tokenMap.value.get(field.cssVar)
-      const rawStr = asPrimitiveStr(explicit) ?? fromMap
+      const rawStr = asPrimitiveStr(explicit) ?? fromMap ?? fallback
       if (rawStr) {
         const resolved = resolveVarValue(rawStr, tokenMap.value)
         const parsed = parseFloat(resolved)
@@ -300,8 +300,6 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
       return field.min ?? 0
     }
 
-    const fallback =
-      ui.series === 'dark' && field.darkFallback !== undefined ? field.darkFallback : field.fallback
     const explicitStr = asPrimitiveStr(explicit)
     const rawStr =
       explicitStr !== undefined && explicitStr !== ''
@@ -349,8 +347,12 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
         setByPath(rawTheme, targetPath, 'none')
       } else {
         const token = field.focusToken ?? 'primary'
-        const alpha = ui.series === 'dark' ? '35' : '28'
-        setByPath(rawTheme, targetPath, `0 0 0 ${width}px var(--u-color-${token}-a-${alpha})`)
+        const alpha = ui.series === 'dark' ? '0.35' : '0.28'
+        setByPath(
+          rawTheme,
+          targetPath,
+          `0 0 0 ${width}px rgba(var(--u-color-${token}-rgb), ${alpha})`
+        )
       }
       renderAndNotify()
       return
@@ -381,6 +383,7 @@ export function useThemeEditor(getPropTheme: () => UITheme | undefined) {
         // 全局色被调色盘清空时回退到基线值，避免整站色彩变量失效
         const baseVal = getByPath(baselineTheme.value as PlainTheme, targetPath)
         if (baseVal !== undefined) setByPath(rawTheme, targetPath, baseVal)
+        else deleteByPath(rawTheme, targetPath)
       } else {
         setByPath(rawTheme, targetPath, '')
       }

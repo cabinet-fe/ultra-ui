@@ -9,7 +9,8 @@ export const gildedTheme = darkTheme.new({
     danger: '#EF4444', // 绯红
     info: '#2DD4BF', // 暖青
     disabled: '#28211C',
-    default: '#28211C'
+    default: '#28211C',
+    onPrimary: '#191512'
   },
   bg: {
     color: {
@@ -38,6 +39,5 @@ export const gildedTheme = darkTheme.new({
     emboss: 'inset 0 1px 0 0 rgba(251, 191, 36, 0.14), 0 1px 3px 0 rgba(0, 0, 0, 0.55)',
     sm: '0 1px 3px 0 rgba(0, 0, 0, 0.6)',
     lg: '0 10px 30px 0 rgba(0, 0, 0, 0.68), 0 3px 8px 0 rgba(0, 0, 0, 0.45)'
-  },
-  button: { 'primary-text-color': '#191512' }
+  }
 })

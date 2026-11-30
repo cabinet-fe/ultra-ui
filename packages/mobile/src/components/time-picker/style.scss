@@ -175,7 +175,7 @@ $root-name: time-picker;
     right: 0;
     height: 44px;
     border-radius: t.control-radius(default);
-    background-color: fn.use-var(color, primary, light-9);
+    background-color: fn.color-a(color, 12, primary);
     pointer-events: none;
   }
 

@@ -197,8 +197,8 @@ function onItemClick(item: (typeof items)[number], index: number) {
 > - 没有每步独立的 `status`（`error` / `process` / `wait`）字段：已完成/当前步的配色只能整体通过 `finishedStepType` / `currentStepType` 控制，单个步骤不能单独标红。
 > - 状态色只落在圆点与连线上。已完成文案颜色为 main，当前步为 title，未达步骤为 placeholder。横向步骤项最小宽度为圆点直径的 3 倍（default 档 96px），超出容器后横向滚动，当前步变化时平滑滚入视野。
 > - 字重只有当前步加粗：当前步文案与圆点内序号为 600，已完成与未达步骤均为 400。
-> - 圆点各状态都不画描边，只靠填充着色。未达圆点是灰色填充（`--u-text-color-title-a-8`），序号为 placeholder 色；悬浮时填充加深为 `--u-text-color-title-a-11`、序号变 main 色。
-> - 已完成圆点外观按主题 `series` 区分：浅色系列为无边框浅色填充（`--u-color-{type}-light-7`，`{type}` 即 `finishedStepType`）+ 同色对勾；深色系列为实色 + 白色对勾。当前步圆点在两个系列都是实色，带向外扩 3~6px 的呼吸光环。改已完成外观时覆盖 `--u-steps-{type}-finished-bg`（填充）与 `--u-steps-finished-color`（对勾），两个系列都生效；内置值只在深色系列注入。
+> - 圆点各状态都不画描边，只靠填充着色。未达圆点是灰色填充（`rgba(var(--u-text-color-title-rgb), 0.08)`），序号为 placeholder 色；悬浮时填充加深为 `rgba(var(--u-text-color-title-rgb), 0.11)`、序号变 main 色。
+> - 已完成圆点外观按主题 `series` 区分：浅色系列为无边框浅色填充（`rgba(var(--u-color-{type}-rgb), 0.18)`，`{type}` 即 `finishedStepType`）+ 同色对勾；深色系列为实色 + 白色对勾。当前步圆点在两个系列都是实色，带向外扩 3~6px 的呼吸光环。改已完成外观时覆盖 `--u-steps-{type}-finished-bg`（填充）与 `--u-steps-finished-color`（对勾），两个系列都生效。
 > - 光环绘制在圆点盒外：组件在行首方向自带 `padding-inline-start`（等于档位间距 `--steps-gap`，默认主题 small / default / large 为 6 / 8 / 12px），圆点不与容器内容区左缘对齐；横向溢出滚动时，当前步滚入视野后左侧同样保留这段间距。
 > - 未指定 `currentKey` 时 `current` 必须是数字索引；传业务字符串会被忽略，全部步骤渲染为已完成（这是「不传 `current` = 全部完成」的同一行为）。
 > - `current` 不传时全部步骤显示对勾（视为全部完成），没有「无当前步」的中间态。

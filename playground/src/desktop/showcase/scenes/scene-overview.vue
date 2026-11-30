@@ -514,12 +514,12 @@ const onCopyLink = () => {
 }
 
 .icon-badge.primary {
-  background: var(--u-color-primary-light-9);
+  background: rgba(var(--u-color-primary-rgb), 0.12);
   color: var(--u-color-primary);
 }
 
 .icon-badge.warning {
-  background: var(--u-color-warning-light-9);
+  background: rgba(var(--u-color-warning-rgb), 0.12);
   color: var(--u-color-warning);
 }
 </style>

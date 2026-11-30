@@ -851,7 +851,11 @@ onBeforeUnmount(() => {
 
 .sheet-demo__inspector-refresh:hover {
   border-color: var(--u-color-primary);
-  background: color-mix(in srgb, var(--u-color-primary) 8%, var(--u-bg-color-top));
+  background-color: var(--u-bg-color-top);
+  background-image: linear-gradient(
+    rgba(var(--u-color-primary-rgb), 0.08),
+    rgba(var(--u-color-primary-rgb), 0.08)
+  );
 }
 
 .sheet-demo__inspector-arrow {
@@ -872,19 +876,19 @@ onBeforeUnmount(() => {
   height: 8px;
   border-radius: 50%;
   background: var(--u-color-success);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--u-color-success) 50%, transparent);
+  box-shadow: 0 0 0 0 rgba(var(--u-color-success-rgb), 0.5);
   animation: sheet-demo-dot-pulse 2s infinite;
 }
 
 @keyframes sheet-demo-dot-pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--u-color-success) 45%, transparent);
+    box-shadow: 0 0 0 0 rgba(var(--u-color-success-rgb), 0.45);
   }
   70% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--u-color-success) 0%, transparent);
+    box-shadow: 0 0 0 6px rgba(var(--u-color-success-rgb), 0);
   }
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--u-color-success) 0%, transparent);
+    box-shadow: 0 0 0 0 rgba(var(--u-color-success-rgb), 0);
   }
 }
 
@@ -1029,7 +1033,7 @@ onBeforeUnmount(() => {
   line-height: 1.55;
   font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--u-text-color-second) 30%, transparent) transparent;
+  scrollbar-color: rgba(var(--u-text-color-second-rgb), 0.3) transparent;
 }
 
 .sheet-demo__inspector-truncated {
@@ -1037,7 +1041,7 @@ onBeforeUnmount(() => {
   margin-top: 6px;
   padding: 2px 8px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--u-color-warning) 12%, transparent);
+  background: rgba(var(--u-color-warning-rgb), 0.12);
   color: var(--u-color-warning);
   font-size: 11px;
   font-style: italic;
@@ -1062,7 +1066,7 @@ onBeforeUnmount(() => {
 .sheet-demo__inspector-code-lang {
   padding: 1px 6px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--u-color-primary) 16%, transparent);
+  background: rgba(var(--u-color-primary-rgb), 0.16);
   color: var(--u-color-primary);
   font-size: 11px;
   font-weight: 600;
@@ -1100,8 +1104,8 @@ onBeforeUnmount(() => {
 }
 
 .sheet-demo__inspector-code-copy.is-copied {
-  border-color: color-mix(in srgb, var(--u-color-success) 50%, transparent);
-  background: color-mix(in srgb, var(--u-color-success) 16%, transparent);
+  border-color: rgba(var(--u-color-success-rgb), 0.5);
+  background: rgba(var(--u-color-success-rgb), 0.16);
   color: var(--u-color-success);
 }
 

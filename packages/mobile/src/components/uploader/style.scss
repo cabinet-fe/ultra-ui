@@ -47,7 +47,7 @@ $root-name: uploader;
     height: 100%;
     box-sizing: border-box;
     padding: t.use-var('spacing-xs');
-    background-color: fn.use-var(color, default, light-9);
+    background-color: fn.use-var(bg-color, middle);
     cursor: pointer;
   }
 
@@ -132,7 +132,7 @@ $root-name: uploader;
     padding: 0;
     border: fn.use-var(border, width) dashed fn.use-var(border, muted-color);
     border-radius: t.control-radius(default);
-    background-color: fn.use-var(color, default, light-9);
+    background-color: fn.use-var(bg-color, middle);
     color: fn.use-var(text-color, assist);
     font-size: t.use-var('font-size-title');
     cursor: pointer;

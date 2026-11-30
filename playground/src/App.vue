@@ -26,7 +26,7 @@
         </u-button>
       </div>
 
-      <u-scroll class="content-container">
+      <u-scroll class="content-container" :class="{ 'is-device': isMobileDemo }">
         <router-view v-slot="{ Component }">
           <transition name="page-fade" mode="out-in">
             <div class="router-content" :class="{ 'router-content--device': isMobileDemo }">
@@ -700,8 +700,8 @@ html[data-theme='dark'] .content-backdrop::before {
   opacity: 1;
 }
 
-// mobile 设备外壳页：滚动内容层钉在容器视口高度内，不再随内容增高
-.content-container .u-scroll__content:has(> .router-content--device) {
+// mobile 设备外壳页：滚动内容层钉在容器视口高度内，不再随内容增高（兼容 Chrome 102，不用 :has()）
+.content-container.is-device .u-scroll__content {
   height: 100%;
 }
 </style>

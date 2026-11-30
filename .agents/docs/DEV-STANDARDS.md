@@ -29,7 +29,7 @@
 - 禁止 `@ts-ignore`、`skipLibCheck`、以及 `eslint-disable` 一类跳过检查的注释。
 - TypeScript 6.x，各包 tsconfig 基于 `@cat-kit/tsconfig`。
 - `sideEffects`：组件 `style.ts`、指令样式、`@veltra/styles` 的 `.scss` / 副作用入口、`.css`、`.scss`。
-- Sass 用 `pkg:@veltra/styles/...`，不要硬编码颜色/阴影；暗色走 token，组件内不写 `[data-theme]` 分支。
+- Sass 用 `pkg:@veltra/styles/...`，不要硬编码颜色/阴影；通用暗色走语义 token，单组件局部明暗 fallback 允许使用 `@include m.dark` + `fn.component-var(...)`，仍禁止手写裸 `[data-theme]` 分支。
 - macOS clone 后 `core.ignorecase=false`（`scripts/setup-git.ts` / postinstall）。
 
 ## 测试

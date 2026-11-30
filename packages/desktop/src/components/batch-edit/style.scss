@@ -66,13 +66,23 @@ $root-name: batch-edit;
     gap: 12px;
     padding: 10px 14px;
     border-bottom: 1px solid fn.use-var(border-color);
-    background-color: fn.component-var(batch-edit, form-header-bg);
+    background-color: fn.component-var(
+      batch-edit,
+      form-header-bg,
+      fn.color-a(text-color, 4, title)
+    );
     flex-shrink: 0;
   }
 
   @include m.e(form-icon) {
+    --_tone-bg-alpha: 0.1;
+
+    @include m.dark {
+      --_tone-bg-alpha: 0.16;
+    }
+
     --tone-color: #{fn.use-var(color, primary)};
-    --tone-bg: #{fn.use-var(color, primary, light-9)};
+    --tone-bg: #{fn.color-a(color, var(--_tone-bg-alpha), primary)};
 
     width: 30px;
     height: 30px;
@@ -90,11 +100,11 @@ $root-name: batch-edit;
 
     @include m.is(create) {
       --tone-color: #{fn.use-var(color, success)};
-      --tone-bg: #{fn.use-var(color, success, light-9)};
+      --tone-bg: #{fn.color-a(color, var(--_tone-bg-alpha), success)};
     }
     @include m.is(child) {
       --tone-color: #{fn.use-var(color, warning)};
-      --tone-bg: #{fn.use-var(color, warning, light-9)};
+      --tone-bg: #{fn.color-a(color, var(--_tone-bg-alpha), warning)};
     }
     @include m.is(view) {
       --tone-color: #{fn.use-var(text-color, second)};

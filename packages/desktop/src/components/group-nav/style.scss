@@ -8,7 +8,7 @@
   user-select: none;
   color: var(--u-nav-color);
   @include m.glass-surface($bg: var(--u-nav-bg-surface), $fallback-bg: var(--u-nav-bg-color));
-  background-image: var(--u-nav-bg-image);
+  background-image: fn.component-var(nav, bg-image, none);
   background-size: cover;
   background-repeat: no-repeat;
   border: 1px solid fn.use-var(border, color);
@@ -49,7 +49,7 @@
 
   @include m.e(item) {
     width: 100%;
-    min-height: var(--u-nav-height-default);
+    min-height: fn.component-var(nav, height-default, 36px);
     margin: 0;
     padding: 0 8px;
     gap: 8px;

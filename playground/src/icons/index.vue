@@ -401,8 +401,11 @@ const groupedNormalIcons = computed<GroupedResult[]>(() => {
 
 // 热门分组：主题色描边 + 淡淡的主题色晕染
 .icons-demo__group--hot {
-  border-color: var(--u-color-primary-a-35);
-  background-image: linear-gradient(var(--u-color-primary-a-4), var(--u-color-primary-a-4));
+  border-color: rgba(var(--u-color-primary-rgb), 0.35);
+  background-image: linear-gradient(
+    rgba(var(--u-color-primary-rgb), 0.04),
+    rgba(var(--u-color-primary-rgb), 0.04)
+  );
 }
 
 .icons-demo__group-header {

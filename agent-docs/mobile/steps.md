@@ -218,8 +218,8 @@ const items = Array.from({ length: 6 }, (_, i) => ({ label: `步骤 ${i + 1}` })
 > - 可点步骤项 `:active` 时整项背景为 hover 色。圆点直径取 `--um-control-height-<size>`（32 / 40 / 48），热区不低于 `--um-touch-target`（44px）。圆点内序号字号 `--um-font-size-main`（16px），文案字号 `--um-font-size-secondary`（14px）。
 > - 状态色只落在圆点与连线上。已完成文案颜色为 main，当前步为 title，未达步骤为 placeholder，都不跟随 `finishedStepType` / `currentStepType`。
 > - 字重只有当前步加粗：当前步文案与圆点内序号为 600，已完成与未达步骤均为 400。
-> - 圆点各状态都不画描边，只靠填充着色。未达圆点是灰色填充（`--u-text-color-title-a-8`），序号为 placeholder 色。
-> - 已完成圆点外观按主题 `series` 区分：浅色系列为无边框浅色填充（`--u-color-{type}-light-7`，`{type}` 即 `finishedStepType`）+ 同色对勾；深色系列为实色 + 白色对勾。当前步圆点在两个系列都是实色，带向外扩 3~6px 的呼吸光环。改已完成外观时覆盖 `--u-steps-{type}-finished-bg`（填充）与 `--u-steps-finished-color`（对勾），两个系列都生效；内置值只在深色系列注入。
+> - 圆点各状态都不画描边，只靠填充着色。未达圆点是灰色填充（`rgba(var(--u-text-color-title-rgb), 0.08)`），序号为 placeholder 色。
+> - 已完成圆点外观按主题 `series` 区分：浅色系列为无边框浅色填充（`rgba(var(--u-color-{type}-rgb), 0.18)`，`{type}` 即 `finishedStepType`）+ 同色对勾；深色系列为实色 + 白色对勾。当前步圆点在两个系列都是实色，带向外扩 3~6px 的呼吸光环。改已完成外观时覆盖 `--u-steps-{type}-finished-bg`（填充）与 `--u-steps-finished-color`（对勾），两个系列都生效。
 > - 光环绘制在圆点盒外：组件在行首方向自带 `padding-inline-start`（`--um-spacing-sm`，默认 8px），圆点不与容器内容区左缘对齐。
 > - 本库步骤数据是 `items` prop 数组，不是 Element Plus 的 `<el-step>` 子组件模式。
 > - 没有每步独立的 `status`（`error` / `process` / `wait`）字段：已完成 / 当前步的配色只能整体通过 `finishedStepType` / `currentStepType` 控制，单个步骤不能单独标红。

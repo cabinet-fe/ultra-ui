@@ -141,7 +141,7 @@ async function copyComboCode() {
   height: 40px;
   border-radius: var(--u-radius-small);
   background: var(--u-bg-color-top);
-  box-shadow: inset 0 0 0 1px var(--u-text-color-title-a-8);
+  box-shadow: inset 0 0 0 1px rgba(var(--u-text-color-title-rgb), 0.08);
 }
 
 .icon-combo-cell__plus,
@@ -161,7 +161,7 @@ async function copyComboCode() {
   height: 16px;
   border-radius: 2px;
   background: var(--u-bg-color-top);
-  box-shadow: inset 0 0 0 1px var(--u-text-color-title-a-22);
+  box-shadow: inset 0 0 0 1px rgba(var(--u-text-color-title-rgb), 0.22);
 }
 
 .icon-combo-cell__stack--lg {

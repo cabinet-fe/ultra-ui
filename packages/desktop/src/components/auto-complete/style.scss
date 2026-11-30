@@ -1,5 +1,7 @@
+@use 'sass:map';
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use 'pkg:@veltra/styles/vars';
 
 // 方便拼接
 $root-name: auto-complete;
@@ -39,7 +41,7 @@ $root-name: auto-complete;
       background-color: fn.component-var(
         auto-complete,
         option-hover-bg,
-        fn.use-var(bg-color, hover)
+        fn.use-var(bg-color, option-hover)
       );
       color: fn.component-var(auto-complete, option-hover-color, fn.use-var(text-color, title));
     }
@@ -48,7 +50,7 @@ $root-name: auto-complete;
       background-color: fn.component-var(
         auto-complete,
         option-hover-bg,
-        fn.use-var(bg-color, hover)
+        fn.use-var(bg-color, option-hover)
       );
       color: fn.component-var(auto-complete, option-hover-color, fn.use-var(text-color, title));
     }
@@ -57,16 +59,20 @@ $root-name: auto-complete;
       background-color: fn.component-var(
         auto-complete,
         option-selected-bg,
-        fn.color-a(color, 16, primary)
+        fn.use-var(bg-color, option-selected)
       );
-      color: fn.component-var(auto-complete, option-selected-color, fn.use-var(color, primary));
+      color: fn.component-var(
+        auto-complete,
+        option-selected-color,
+        fn.use-var(color, primary-text)
+      );
       font-weight: 600;
       box-shadow: inset 0 0 0 1px fn.color-a(color, 28, primary);
     }
   }
 
   @include m.e(ripple) {
-    background-color: fn.use-var(color, primary, light-7);
+    background-color: fn.color-a(color, 18, primary);
     opacity: 0.5;
   }
 
@@ -100,11 +106,12 @@ $root-name: auto-complete;
   }
 
   @include m.size using ($size) {
+    $tag-height: fn.component-var(tag, #{$size}, map.get(vars.$tag-heights, $size));
     min-height: fn.use-var(form-component-height, $size);
     border-radius: fn.use-var(radius, $size);
 
     @include m.is(multiple) {
-      padding: calc((fn.use-var(form-component-height, $size) - fn.use-var(tag, $size)) / 2)
+      padding: calc((fn.use-var(form-component-height, $size) - #{$tag-height}) / 2)
         calc(fn.use-var(gap, $size) / 2);
       padding-left: 0;
     }
@@ -115,7 +122,7 @@ $root-name: auto-complete;
     }
 
     @include m.bem($root-name, tags) {
-      gap: calc((fn.use-var(form-component-height, $size) - fn.use-var(tag, $size)) / 2);
+      gap: calc((fn.use-var(form-component-height, $size) - #{$tag-height}) / 2);
       @include m.bem($root-name, tag) {
         &:first-of-type {
           margin-left: calc(fn.use-var(gap, $size) / 2);

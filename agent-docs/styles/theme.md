@@ -1,6 +1,6 @@
 ---
 title: loadTheme 运行时主题
-description: "从 '@veltra/styles/theme' 导入 loadTheme 与 12 个预设主题：向 html 注入全局与组件级 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
+description: "从 '@veltra/styles/theme' 导入 loadTheme 与 12 个预设主题：向 html 注入 93–95 个核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
 aliases: [theme, UITheme, 主题切换, 暗色模式, 主题定制, 皮肤]
 keywords:
   [
@@ -69,7 +69,7 @@ SSR 环境必须在 `onMounted` 中调用；服务端调用不会报错（内部
 ```ts
 import type { ShallowRef } from 'vue'
 
-/** 主题系列：浅色或深色。决定注入哪套组件级 token，并写入 html[data-theme] */
+/** 主题系列：浅色或深色。决定语义衍生 token 与 html[data-theme] */
 export type ThemeSeries = 'light' | 'dark'
 
 /** Theme 的深层 Partial，用于派生主题 */
@@ -89,7 +89,7 @@ export class UITheme {
   series: ThemeSeries
   constructor(theme: Theme, options?: UIThemeOptions)
   /**
-   * 注入主题：全局 token + 与 series 匹配的组件级 token + nav 侧栏外观，并写 html[data-theme]；
+   * 注入主题：基础 / RGB / 语义 token + 主题显式覆写的组件变量 + nav 侧栏外观，写入 html[data-theme]；
    * 同时注入容器级菜单变体规则（[data-nav-variant]）与实际底色色调（html[data-nav-surface]）。同步、无返回值
    */
   render(): void
@@ -111,7 +111,7 @@ export class UITheme {
    * 如 'bg-color' / 'active-color' / 'surface-hairline'），用于主题选择器预览等场景
    */
   navSidebarColors(variant?: 'dark' | 'light'): Record<string, string>
-  /** 主题变量声明列表（--u-* 自定义属性），含色阶、alpha、简写等派生 token */
+  /** 主题变量声明列表（--u-* 自定义属性），含 RGB 三元组、核心语义与简写 token */
   themeToDeclarationList(theme: Theme): string[]
 }
 
@@ -152,11 +152,11 @@ export function loadTheme(theme?: UITheme, options?: boolean | LoadThemeOptions)
 
 ### 主题对象 Theme
 
-`Theme` 包含全量全局 token，也支持按组件键覆盖内置组件级 `--u-*` 变量（未覆盖时由内置表随 `loadTheme` 按系列注入；在 `Theme` 上显式声明的组件键会写在内置表之后并生效）：
+`theme` 对象结构中全局字段注入 `html`（`nav`、`breakpoint`、`bg.filter.{blur,saturate}`、`shadow.{x,y,blur,spread}`、`color.onPrimary`、`bg.color.selected` 由专门渲染器按需合成，不直接平铺），共输出约 90 个核心 `--u-*` 变量（含 15 个 `-rgb` 三元组与 5 个语义派生 token）；在 `Theme` 上显式声明的组件键会按需注入 `html` 以覆写组件默认值。
 
 ```ts
 export type Theme = {
-  /** 主题色（7 个语义色） */
+  /** 主题色（7 个语义色 + 可选主色前景色） */
   color: {
     primary: string
     success: string
@@ -165,10 +165,20 @@ export type Theme = {
     info: string
     disabled: string
     default: string
+    /** 主色实底上的前景色（默认回落 text-color.white） */
+    onPrimary?: string
   }
-  /** 背景：五层底色 + 背景滤镜 */
+  /** 背景：五层底色 + 可选选中底色 + 背景滤镜 */
   bg: {
-    color: { bottom: string; middle: string; top: string; hover: string; black: string }
+    color: {
+      bottom: string
+      middle: string
+      top: string
+      hover: string
+      black: string
+      /** 中性选中底色（如表格勾选行，不随 primary 变动） */
+      selected?: string
+    }
     filter: { blur: string; saturate: string }
   }
   border: {
@@ -270,17 +280,19 @@ import {
 
 ```ts
 import {
+  parseColorToRgb, // (color: string) => RGBColor | null（支持 hex 与 rgb/rgba）
+  colorToRgbString, // (color: string) => string | null（'r, g, b'）
   HEXToRGB, // (color: string) => [number, number, number]
-  mixColor, // (color1: `#${string}`, color2: `#${string}`, ratio: number) => string
-  hexWithAlpha, // (hex: `#${string}`, alphaPercent: number) => string
-  mixColorWithAlpha, // (hex: `#${string}`, ratio: number) => string
+  mixColor, // (color1: string, color2: string, ratio: number) => string
+  hexWithAlpha, // (hex: string, alphaPercent: number) => string
+  mixColorWithAlpha, // (color: string, ratio: number) => string
   hexRgbOnly, // (hex: string) => `#${string}`（剥掉 #RRGGBBAA 的 alpha）
   isHexColor, // (value: string) => value is `#${string}`
   defineBySize, // (<T extends { small: number; default: number; large: number }>(v: T) => T)
   cssVar, // (prop: string) => string；cssVar('text-color-title') === 'var(--u-text-color-title)'
   themeTokenVar, // (basename: string, ...nodes: Array<string | number>) => string
-  navSidebarTokens, // (series, variant) => Record<string, string>，含 --u-nav-* 外观 + 表面装饰
-  navSurfaceTokens, // (series, variant) => Record<string, string>，仅 --u-nav-surface-*
+  navSidebarTokens, // (series, variant) => Record<string, string>，含 --u-nav-* 外观 + 核心表面装饰
+  navSurfaceTokens, // (series, variant) => Record<string, string>，完整 11 项 --u-nav-surface-*
   navSurfaceTone, // (series, variant) => 'dark' | 'light'，侧栏实际底色色调
   resolveNavSidebarDecls // (series, variant) => string[]
 } from '@veltra/styles/theme'
@@ -316,8 +328,8 @@ import {
 
 | 配置组                                                    | 类型                                            | 默认值                                                                                                                                     | 必填 | 约束                                                                                                               |
 | --------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | :--: | ------------------------------------------------------------------------------------------------------------------ |
-| `color.primary`                                           | `string`                                        | `'#2563eb'`                                                                                                                                |  是  | 其余：success `'#16a34a'`、warning `'#d97706'`、danger `'#dc2626'`、info `'#0891b2'`、disabled/default `'#f4f4f5'` |
-| `bg.color.*`                                              | `string`                                        | bottom `'#f4f4f5'`、middle `'#fafafa'`、top `'#ffffff'`、hover `'#f4f4f5'`、black `'#000000'`                                              |  是  | 非十六进制值（rgba 等）不生成 alpha 派生 token                                                                     |
+| `color.primary`                                           | `string`                                        | `'#2563eb'`                                                                                                                                |  是  | 其余：success `'#16a34a'`、warning `'#d97706'`、danger `'#dc2626'`、info `'#0891b2'`、disabled/default `'#f4f4f5'`；可选 `onPrimary` |
+| `bg.color.*`                                              | `string`                                        | bottom `'#f4f4f5'`、middle `'#fafafa'`、top `'#ffffff'`、hover `'#f4f4f5'`、black `'#000000'`                                              |  是  | `top`/`bottom`/`black` 均支持 hex 与 rgb/rgba 推导 `-rgb`；可选 `selected` 默认 `#ebf2fc`（深 `#262f3d`）                             |
 | `bg.filter`                                               | `{ blur: string; saturate: string }`            | `'blur(12px)'` / `'saturate(150%)'`                                                                                                        |  是  | 合成 `--u-bg-filter`；全局 `glass` 关闭或 `blur` 为 `'none'` 时整体 `'none'`                                       |
 | `border`                                                  | `{ color; mutedColor; width; style }`           | `'#e4e4e7'`、`'#d4d4d8'`、`1`、`'solid'`                                                                                                   |  是  | width 数字补 px                                                                                                    |
 | `text-color.*`                                            | `string`                                        | title `'#18181b'`、main `'#3f3f46'`、placeholder `'#a1a1aa'`、second `'#71717a'`、assist `'#d4d4d8'`、disabled `'#a1a1aa'`、white `'#fff'` |  是  | —                                                                                                                  |
@@ -393,7 +405,7 @@ loadTheme(brandDark) // => html[data-theme="dark"]，表格、按钮等按深色
 </aside>
 ```
 
-`loadTheme` 会为四种组合注入规则（`html[data-theme='light'] [data-nav-variant='dark']` 等），所以同一页面里可以并存不同深浅的导航区域；切换变体只改属性，不用重新 `loadTheme`。
+`loadTheme` 会为当前主题系列注入两组容器规则（`html[data-theme='light'] [data-nav-variant='dark'|'light']` 或 `dark` 系列的两组），所以同一页面里可以并存不同深浅的导航区域；切换变体只改属性，不用重新 `loadTheme`。
 
 **方式二：派生主题（整页统一）** —— 用 `withNavVariant` 派生，切换时重新加载：
 
@@ -433,7 +445,7 @@ theme.navSidebarColors('light')['active-color'] // 选中项文字色（已解�
 ```
 
 > [!TIP]
-> 应用壳绘制侧栏容器（叠层渐变、分隔线、chip、品牌标记环、选中态、滚动条）不需要自己算深浅：内置 `--u-nav-surface-*` token 已按实际底色色调（`dark` / `light`）给出配套值；色调也可用 `navSurfaceTone(series, variant)` 或 `html[data-nav-surface]` 获取。token 清单见 [tokens.md](tokens.md) 的 nav 组。
+> 应用壳绘制侧栏容器时，`html` 上默认注入 `--u-nav-surface-overlay` 与 `--u-nav-surface-hairline` 两个核心表面装饰 token；若需要完整的 11 项表面装饰（chip、品牌标记环、选中渐变、滚动条等），可调用 `navSurfaceTokens(series, variant)` 或通过 `navSurfaceTone(series, variant)` / `html[data-nav-surface]` 判断明暗色调。token 清单见 [tokens.md](tokens.md) 的 nav 组。
 
 ## 注意事项
 
@@ -446,7 +458,7 @@ theme.navSidebarColors('light')['active-color'] // 选中项文字色（已解�
 > - **菜单深浅不要只改 `nav['bg-color']`**：只改底色不联动前景会出现浅底白字。要么用容器级 `data-nav-variant`（推荐），要么 `withNavVariant()` 派生；预设定制色写在 `nav.variants[variant]`，避免泄漏到另一个变体。
 > - `html[data-nav-surface]` 是当前主题默认菜单变体的**实际底色色调**，深色系列恒为 `dark`；`data-nav-variant` 的切换不改变它（容器级变体由 `--u-nav-surface-*` token 覆盖）。
 > - 值为 `''`、`null`、`undefined` 的字段在 `new()` 派生时被剔除，`0` 保留；数字 token 写入时自动补 `px`。
-> - 非 hex 颜色（如自定义 `rgba()` 背景）不生成对应 alpha / 混合派生 token，需要时在主题里用扩展键显式声明（如 `kbd` / `batch-edit`）。
+> - 非可解析颜色（如 `transparent`、`var(--u-*)`）不生成对应 `-rgb` 三元组，绝不产出 `NaN`；自定义半透明 `rgba()` 背景在开启毛玻璃时直接回落 `var(--u-bg-color-top)` 保留原透明度。
 
 ## 常见问题
 

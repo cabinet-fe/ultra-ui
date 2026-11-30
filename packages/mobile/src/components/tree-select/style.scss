@@ -199,16 +199,16 @@ $root-name: tree-select;
 
     // 选中态：底色强调 + 对钩
     @include m.is(active) {
-      color: fn.component-var(tree-select, option-selected-color, fn.use-var(color, primary));
+      color: fn.component-var(tree-select, option-selected-color, fn.use-var(color, primary-text));
       font-weight: 600;
       background-color: fn.component-var(
         tree-select,
         option-selected-bg,
-        fn.use-var(color, primary, light-9)
+        fn.use-var(bg-color, option-selected)
       );
 
       &:active {
-        background-color: fn.use-var(color, primary, light-7);
+        background-color: fn.color-a(color, 22, primary);
       }
     }
 

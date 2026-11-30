@@ -110,7 +110,7 @@ $root-name: date-panel;
 
     @include m.is(today) {
       @include m.bem($root-name, cell-value) {
-        border: 1px solid fn.use-var(color, primary, light-3);
+        border: 1px solid fn.color-a(color, 70, primary);
       }
     }
   }

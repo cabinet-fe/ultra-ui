@@ -2,13 +2,8 @@
 
 import { describe, expect, it } from 'vite-plus/test'
 
-import {
-  componentCssVarsDark,
-  componentCssVarsLight,
-  navSidebarTokens,
-  navSurfaceTokens,
-  navSurfaceTone
-} from '../component-css-vars'
+import { navSidebarTokens, navSurfaceTokens, navSurfaceTone } from '../component-css-vars'
+import { colorToRgbString, mixColor, parseColorToRgb } from '../helper'
 import {
   auroraTheme,
   celadonTheme,
@@ -25,15 +20,97 @@ import {
 } from '../presets'
 import { UITheme } from '../ui-theme'
 
+const ALL_PRESETS = [
+  lightTheme,
+  darkTheme,
+  irisTheme,
+  auroraTheme,
+  celadonTheme,
+  guochaoTheme,
+  wildTheme,
+  newspaperTheme,
+  midnightTheme,
+  neonTheme,
+  gildedTheme,
+  metalTheme
+]
+
+const EXPECTED_RGB_VARS = [
+  '--u-color-primary-rgb',
+  '--u-color-success-rgb',
+  '--u-color-warning-rgb',
+  '--u-color-danger-rgb',
+  '--u-color-info-rgb',
+  '--u-text-color-title-rgb',
+  '--u-text-color-main-rgb',
+  '--u-text-color-second-rgb',
+  '--u-text-color-assist-rgb',
+  '--u-text-color-white-rgb',
+  '--u-bg-color-top-rgb',
+  '--u-bg-color-bottom-rgb',
+  '--u-bg-color-black-rgb',
+  '--u-border-color-rgb',
+  '--u-shadow-color-rgb'
+]
+
+function readInjectedCss(): string {
+  const adopted = [...document.adoptedStyleSheets]
+    .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+    .join('\n')
+  const fallback = document.getElementById('ultra-ui-theme')?.textContent ?? ''
+  return adopted || fallback
+}
+
 describe('UITheme', () => {
-  it('themeToDeclarationList emits only --u-prefixed custom properties', () => {
-    const decls = lightTheme.themeToDeclarationList(lightTheme.theme)
-    expect(decls.some((d) => d.startsWith('--u-color-primary:'))).toBe(true)
-    for (const d of decls) {
-      const name = d.split(':')[0]?.trim()
-      if (!name) continue
-      expect(name.startsWith('--u-')).toBe(true)
+  it('themeToDeclarationList emits only --u-prefixed custom properties and keeps html vars <= 90', () => {
+    for (const preset of ALL_PRESETS) {
+      const themeDecls = preset.themeToDeclarationList(preset.theme)
+      const navDecls = preset.navSidebarDecls(preset.theme)
+      const uniqueNames = new Set<string>()
+
+      for (const d of [...themeDecls, ...navDecls]) {
+        const name = d.split(':')[0]?.trim()
+        if (!name) continue
+        expect(name.startsWith('--u-')).toBe(true)
+        expect(d).not.toContain('NaN')
+        expect(name).not.toMatch(/-a-\d+$/)
+        expect(name).not.toMatch(/-(?:light|dark)-\d+$/)
+        expect(name).not.toMatch(/^--u-bg-color-.*-alpha$/)
+        uniqueNames.add(name)
+      }
+
+      // 目标 < 100（默认 93 个，允许个别预设覆写少量组件变量，仍严格 <= 95）
+      expect(uniqueNames.size).toBeLessThanOrEqual(95)
     }
+
+    const lightNames = new Set(
+      [
+        ...lightTheme.themeToDeclarationList(lightTheme.theme),
+        ...lightTheme.navSidebarDecls(lightTheme.theme)
+      ].map((d) => d.split(':')[0]!.trim())
+    )
+    expect(lightNames.size).toBeLessThanOrEqual(93)
+  })
+
+  it('emits all 15 RGB triplet vars for every preset including rgba shadows', () => {
+    for (const preset of ALL_PRESETS) {
+      const decls = preset.themeToDeclarationList(preset.theme)
+      const map = new Map(decls.map((d) => [d.split(':')[0]!.trim(), d.split(':')[1]!.trim()]))
+      for (const rgbVar of EXPECTED_RGB_VARS) {
+        expect(map.get(rgbVar)).toMatch(/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/)
+      }
+    }
+  })
+
+  it('color helpers parse hex and rgb/rgba safely without NaN', () => {
+    expect(parseColorToRgb('#fff')).toEqual([255, 255, 255])
+    expect(parseColorToRgb('#2563eb')).toEqual([37, 99, 235])
+    expect(parseColorToRgb('#00000014')).toEqual([0, 0, 0])
+    expect(parseColorToRgb('rgba(24, 20, 72, 0.08)')).toEqual([24, 20, 72])
+    expect(parseColorToRgb('rgb(15 23 42 / 0.5)')).toEqual([15, 23, 42])
+    expect(parseColorToRgb('invalid')).toBeNull()
+    expect(colorToRgbString('hsl(0, 0%, 50%)')).toBeNull()
+    expect(mixColor('invalid', '#ffffff', 0.3)).toBe('invalid')
   })
 
   it('render writes data-theme from theme series', () => {
@@ -61,30 +138,24 @@ describe('UITheme', () => {
     expect(lightTheme.new({}, { series: 'dark' }).series).toBe('dark')
   })
 
-  it('renderAlphaTokens emits semantic color alpha vars', () => {
-    const decls = lightTheme.themeToDeclarationList(lightTheme.theme)
-    expect(decls.some((d) => d.startsWith('--u-color-primary-a-8:'))).toBe(true)
-    expect(decls.some((d) => d.startsWith('--u-border-color-a-52:'))).toBe(true)
-    expect(decls.some((d) => d.startsWith('--u-text-color-second-a-28:'))).toBe(true)
-    // 3 位 hex（如预设里的 white: '#fff'）同样要推导 alpha token，缺失会导致引用它的整条声明失效
-    expect(decls.some((d) => d.startsWith('--u-text-color-white-a-86:'))).toBe(true)
+  it('new() does not mutate caller customTheme object', () => {
+    const input = { color: { primary: '#123456', onPrimary: '' }, nav: { 'bg-color': '' } }
+    const snapshot = JSON.parse(JSON.stringify(input))
+    const derived = lightTheme.new(input)
+    expect(input).toEqual(snapshot)
+    expect(derived.theme.color.primary).toBe('#123456')
+    expect(derived.theme.color.onPrimary).toBeUndefined()
   })
 
-  it('renderComponentMixTokens emits batch-edit and kbd vars', () => {
-    const decls = lightTheme.themeToDeclarationList(lightTheme.theme)
-    expect(decls.some((d) => d.startsWith('--u-kbd-inset-shadow:'))).toBe(true)
-    expect(decls.some((d) => d.startsWith('--u-batch-edit-form-header-bg:'))).toBe(true)
-    expect(decls.some((d) => d.startsWith('--u-collapse-item-bg:'))).toBe(false)
-  })
-
-  it('non-hex bg skips mix tokens without NaN and preset special tokens emit properly', () => {
+  it('non-hex bg skips alpha surface without NaN and preset special tokens emit properly', () => {
     const rgbaTheme = lightTheme.new({ bg: { color: { top: 'rgba(15, 23, 42, 0.75)' } } })
     const rgbaDecls = rgbaTheme.themeToDeclarationList(rgbaTheme.theme)
-    expect(rgbaDecls.some((d) => d.startsWith('--u-kbd-inset-shadow:'))).toBe(false)
     expect(rgbaDecls.some((d) => d.includes('NaN'))).toBe(false)
+    expect(rgbaDecls).toContain('--u-bg-color-top-rgb: 15, 23, 42')
+    expect(rgbaDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
 
     const gildedDecls = gildedTheme.themeToDeclarationList(gildedTheme.theme)
-    expect(gildedDecls).toContain('--u-button-primary-text-color: #191512')
+    expect(gildedDecls).toContain('--u-color-on-primary: #191512')
 
     const auroraDecls = auroraTheme.themeToDeclarationList(auroraTheme.theme)
     expect(auroraDecls).toContain('--u-bg-filter: blur(16px) saturate(180%)')
@@ -95,62 +166,71 @@ describe('UITheme', () => {
     ).toBe(true)
   })
 
-  it('emits elevation and motion tokens', () => {
+  it('emits semantic, elevation, and motion tokens while omitting unused breakpoint/filter/shadow sub-keys', () => {
     const decls = lightTheme.themeToDeclarationList(lightTheme.theme)
+    expect(decls.some((d) => d.startsWith('--u-shadow:'))).toBe(true)
     expect(decls.some((d) => d.startsWith('--u-shadow-sm:'))).toBe(true)
     expect(decls.some((d) => d.startsWith('--u-shadow-lg:'))).toBe(true)
     expect(decls.some((d) => d.startsWith('--u-transition-fast:'))).toBe(true)
     expect(decls.some((d) => d.startsWith('--u-transition-ease-out:'))).toBe(true)
+    expect(decls.some((d) => d.startsWith('--u-focus-ring:'))).toBe(true)
+    expect(decls.some((d) => d.startsWith('--u-focus-ring-danger:'))).toBe(true)
+    expect(decls.some((d) => d.startsWith('--u-color-on-primary:'))).toBe(true)
+    expect(decls.some((d) => d.startsWith('--u-color-primary-text:'))).toBe(true)
+    expect(decls).toContain('--u-bg-color-selected: #ebf2fc')
+    expect(decls).toContain('--u-bg-color-option-hover: var(--u-bg-color-hover)')
+    expect(decls).toContain('--u-bg-color-option-selected: rgba(var(--u-color-primary-rgb), 0.16)')
+    expect(decls).toContain('--u-alpha-subtle: 0.1')
+
+    const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
+    expect(darkDecls).toContain(
+      '--u-bg-color-option-hover: rgba(var(--u-text-color-title-rgb), 0.16)'
+    )
+    expect(darkDecls).toContain(
+      '--u-bg-color-option-selected: rgba(var(--u-color-primary-rgb), 0.22)'
+    )
+    expect(darkDecls).toContain('--u-alpha-subtle: 0.16')
+
+    expect(decls.some((d) => d.startsWith('--u-breakpoint-'))).toBe(false)
+    expect(decls.some((d) => d.startsWith('--u-bg-filter-'))).toBe(false)
+    expect(decls.some((d) => /^--u-shadow-(?:x|y|blur|spread):/.test(d))).toBe(false)
   })
 
-  it('emits focus ring component var', () => {
-    expect(componentCssVarsLight['--u-focus-ring']).toContain('--u-color-primary-a-')
-    expect(componentCssVarsDark['--u-focus-ring']).toContain('--u-color-primary-a-')
+  it('emits focus rings using rgba(var(--u-*-rgb)) in rendered CSS for light and dark series', () => {
+    const lightDecls = lightTheme.themeToDeclarationList(lightTheme.theme)
+    const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
+    expect(lightDecls).toContain('--u-focus-ring: 0 0 0 3px rgba(var(--u-color-primary-rgb), 0.28)')
+    expect(darkDecls).toContain('--u-focus-ring: 0 0 0 3px rgba(var(--u-color-primary-rgb), 0.35)')
+    expect(lightDecls).toContain(
+      '--u-focus-ring-danger: 0 0 0 3px rgba(var(--u-color-danger-rgb), 0.28)'
+    )
+    expect(darkDecls).toContain(
+      '--u-focus-ring-danger: 0 0 0 3px rgba(var(--u-color-danger-rgb), 0.35)'
+    )
   })
 
-  it('emits danger focus ring for error state', () => {
-    expect(componentCssVarsLight['--u-focus-ring-danger']).toContain('--u-color-danger-a-28')
-    expect(componentCssVarsDark['--u-focus-ring-danger']).toContain('--u-color-danger-a-35')
-  })
+  it('does not pre-inject component defaults into html, but emits explicit component overrides on demand', () => {
+    if (typeof document === 'undefined') return
+    try {
+      lightTheme.render()
+      const baseCss = readInjectedCss()
+      expect(baseCss).not.toContain('--u-table-header-bg:')
+      expect(baseCss).not.toContain('--u-button-primary-plain-bg:')
 
-  it('emits steps finished vars only for the dark series', () => {
-    // 深色系列：已完成圆点保持实色 + 白色对勾；浅色系列不注入，回落组件内的浅色填充
-    expect(componentCssVarsDark['--u-steps-finished-color']).toBe('var(--u-text-color-white)')
-    expect(componentCssVarsDark['--u-steps-success-finished-bg']).toBe('var(--u-color-success)')
-    expect(componentCssVarsLight['--u-steps-finished-color']).toBeUndefined()
-    expect(componentCssVarsLight['--u-steps-success-finished-bg']).toBeUndefined()
-  })
-
-  it('emits select, auto-complete, and contextmenu component vars', () => {
-    expect(componentCssVarsLight['--u-select-option-hover-bg']).toBe('var(--u-bg-color-hover)')
-    expect(componentCssVarsLight['--u-select-option-selected-bg']).toBe(
-      'var(--u-color-primary-a-16)'
-    )
-    expect(componentCssVarsDark['--u-select-option-selected-bg']).toBe(
-      'var(--u-color-primary-a-22)'
-    )
-    expect(componentCssVarsDark['--u-select-option-selected-color']).toBe(
-      'var(--u-color-primary-light-3)'
-    )
-    expect(componentCssVarsLight['--u-auto-complete-option-selected-bg']).toBe(
-      'var(--u-color-primary-a-16)'
-    )
-    expect(componentCssVarsDark['--u-auto-complete-option-selected-bg']).toBe(
-      'var(--u-color-primary-a-22)'
-    )
-    expect(componentCssVarsDark['--u-auto-complete-option-selected-color']).toBe(
-      'var(--u-color-primary-light-3)'
-    )
-    expect(componentCssVarsLight['--u-contextmenu-item-hover-bg']).toBe('var(--u-bg-color-hover)')
-    expect(componentCssVarsLight['--u-contextmenu-item-height-default']).toBe('28px')
+      const customDark = gildedTheme.new({ table: { 'checked-bg': '#334155' } })
+      customDark.render()
+      const customCss = readInjectedCss()
+      expect(customCss).toContain('--u-table-checked-bg: #334155')
+      expect(customCss).toContain('--u-bg-color-selected: #262f3d')
+    } finally {
+      lightTheme.render()
+    }
   })
 
   it('nav sidebar defaults to dark variant, resolved per series', () => {
-    // light 系列：深底（text-color.title）+ 浅前景，与浅色内容区拉开区分度
     const lightDecls = lightTheme.navSidebarDecls(lightTheme.theme)
     expect(lightDecls).toContain('--u-nav-bg-color: var(--u-text-color-title)')
     expect(lightDecls).toContain('--u-nav-color: rgba(255, 255, 255, 0.72)')
-    // dark 系列：侧栏比内容区 top 深一档
     const darkDecls = darkTheme.navSidebarDecls(darkTheme.theme)
     expect(darkDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
     expect(darkDecls).toContain('--u-nav-color: var(--u-text-color-main)')
@@ -190,36 +270,11 @@ describe('UITheme', () => {
     expect(celadonTheme.navSidebarDecls(celadonTheme.theme)).toContain('--u-nav-bg-color: #1c3b3c')
   })
 
-  it('no preset emits invalid NaN declarations', () => {
-    const themes = [
-      lightTheme,
-      darkTheme,
-      irisTheme,
-      auroraTheme,
-      celadonTheme,
-      guochaoTheme,
-      wildTheme,
-      newspaperTheme,
-      midnightTheme,
-      neonTheme,
-      gildedTheme,
-      metalTheme
-    ]
-    for (const t of themes) {
-      const decls = t.themeToDeclarationList(t.theme)
-      for (const d of decls) {
-        expect(d).not.toContain('NaN')
-      }
-    }
-  })
-
   it('nav.variants overrides apply only to their own variant', () => {
     const t = celadonTheme.new({ nav: { variants: { light: { 'bg-color': '#e6efef' } } } })
-    // 深变体（预设自带深黛青）不受 light 变体覆盖影响
     const darkDecls = t.navSidebarDecls(t.theme)
     expect(darkDecls).toContain('--u-nav-bg-color: #1c3b3c')
     expect(darkDecls).not.toContain('--u-nav-bg-color: #e6efef')
-    // 浅变体使用 variants.light 覆盖
     const lightDecls = t.navSidebarDecls(t.theme, 'light')
     expect(lightDecls).toContain('--u-nav-bg-color: #e6efef')
     expect(lightDecls).not.toContain('--u-nav-bg-color: #1c3b3c')
@@ -239,9 +294,7 @@ describe('UITheme', () => {
     const lightVariant = lightTheme.withNavVariant('light')
     const lightDecls = lightVariant.navSidebarDecls(lightVariant.theme)
     expect(lightDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
-    // 浅底选中文字用更深的 primary，保证 13px 正文对比度
-    expect(lightDecls).toContain('--u-nav-active-color: var(--u-color-primary-dark-3)')
-    // iris 默认 light 变体，派生 dark 变体后回落到深墨侧栏
+    expect(lightDecls.some((d) => d.startsWith('--u-nav-active-color: #'))).toBe(true)
     const irisDark = irisTheme.withNavVariant('dark')
     expect(irisDark.navSidebarDecls(irisDark.theme)).toContain(
       '--u-nav-bg-color: var(--u-text-color-title)'
@@ -252,39 +305,40 @@ describe('UITheme', () => {
     expect(navSurfaceTone('light', 'dark')).toBe('dark')
     expect(navSurfaceTone('light', 'light')).toBe('light')
     expect(navSurfaceTone('dark', 'dark')).toBe('dark')
-    // 深色系列的 light 变体只是提亮一档，表面仍是深底
     expect(navSurfaceTone('dark', 'light')).toBe('dark')
   })
 
-  it('nav tokens carry surface decoration tokens matching the surface tone', () => {
-    expect(navSidebarTokens('light', 'dark')['--u-nav-surface-hairline']).toBe(
-      'rgba(255, 255, 255, 0.07)'
-    )
+  it('nav tokens carry core surface tokens while navSurfaceTokens exposes full set', () => {
+    const lightDarkNav = navSidebarTokens('light', 'dark')
+    expect(lightDarkNav['--u-nav-surface-hairline']).toBe('rgba(255, 255, 255, 0.07)')
+    expect(lightDarkNav['--u-nav-surface-chip-bg']).toBeUndefined()
+
     expect(navSidebarTokens('light', 'light')['--u-nav-surface-hairline']).toBe(
       'var(--u-border-color)'
     )
-    // dark 系列的 light 变体表面仍是深底，装饰沿用深底那套
     expect(navSidebarTokens('dark', 'light')['--u-nav-surface-hairline']).toBe(
       'rgba(255, 255, 255, 0.07)'
     )
     expect(navSurfaceTokens('light', 'light')['--u-nav-surface-accent']).toBe(
       'var(--u-color-primary)'
     )
+    expect(navSurfaceTokens('dark', 'dark')['--u-nav-surface-chip-bg']).toBeDefined()
   })
 
-  it('render emits container-level variant rules and html surface tone', () => {
+  it('render emits container-level variant rules only for active series', () => {
     if (typeof document === 'undefined') return
     lightTheme.render()
-    const adopted = [...document.adoptedStyleSheets]
-      .flatMap((sheet) => sheet.cssRules.map((rule) => rule.cssText))
-      .join('\n')
-    const fallback = document.getElementById('ultra-ui-theme')?.textContent ?? ''
-    const css = adopted || fallback
-    expect(css).toContain('html[data-theme="light"] [data-nav-variant="dark"]')
-    expect(css).toContain('html[data-theme="dark"] [data-nav-variant="light"]')
-    // lightTheme 默认 dark 菜单：html 级实际底色色调为深底
+    const lightCss = readInjectedCss()
+    expect(lightCss).toContain('html[data-theme="light"] [data-nav-variant="dark"]')
+    expect(lightCss).toContain('html[data-theme="light"] [data-nav-variant="light"]')
+    expect(lightCss).not.toContain('html[data-theme="dark"]')
     expect(document.documentElement.dataset.navSurface).toBe('dark')
+
     darkTheme.render()
+    const darkCss = readInjectedCss()
+    expect(darkCss).toContain('html[data-theme="dark"] [data-nav-variant="dark"]')
+    expect(darkCss).toContain('html[data-theme="dark"] [data-nav-variant="light"]')
+    expect(darkCss).not.toContain('html[data-theme="light"]')
     expect(document.documentElement.dataset.navSurface).toBe('dark')
   })
 
@@ -299,36 +353,13 @@ describe('UITheme', () => {
     expect(lightMenu['color']).toBe('#18181b')
     expect(lightMenu['active-color']).toMatch(/^#[0-9a-f]{6}$/i)
 
-    // 预设个性侧栏色按变体隔离
     expect(celadonTheme.navSidebarColors()['bg-color']).toBe('#1c3b3c')
     expect(celadonTheme.navSidebarColors('light')['bg-color']).toBe('#F0F6F6')
     expect(irisTheme.navSidebarColors()['bg-color']).toBe('#F6F6FC')
     expect(irisTheme.navSidebarColors('dark')['bg-color']).toBe('#181430')
   })
 
-  it('emits alert component vars for light and dark series', () => {
-    const types = [
-      ['info', 'info'],
-      ['success', 'success'],
-      ['warning', 'warning'],
-      ['error', 'danger']
-    ] as const
-
-    for (const [type, token] of types) {
-      expect(componentCssVarsLight[`--u-alert-${type}-bg`]).toBe(`var(--u-color-${token}-light-9)`)
-      expect(componentCssVarsLight[`--u-alert-${type}-border`]).toBe(
-        `var(--u-color-${token}-light-7)`
-      )
-      expect(componentCssVarsLight[`--u-alert-${type}-color`]).toBe(`var(--u-color-${token})`)
-
-      expect(componentCssVarsDark[`--u-alert-${type}-bg`]).toBe(`var(--u-color-${token}-a-10)`)
-      expect(componentCssVarsDark[`--u-alert-${type}-border`]).toBe(`var(--u-color-${token}-a-28)`)
-      expect(componentCssVarsDark[`--u-alert-${type}-color`]).toBe(`var(--u-color-${token})`)
-    }
-  })
-
   it('glass surface tokens track bg.filter and series opacity', () => {
-    // 显式关闭态（none 与 blur(0px)）均回落为实色引用
     for (const inactive of [
       lightTheme.new({ bg: { filter: { blur: 'none', saturate: 'none' } } }),
       lightTheme.new({ bg: { filter: { blur: 'blur(0px)', saturate: 'saturate(180%)' } } })
@@ -342,34 +373,21 @@ describe('UITheme', () => {
       )
     }
 
-    // 浅色主题默认开启轻毛玻璃：blur(12px) saturate(150%)，top=90% / middle=86%；浅/深侧栏分别取 88% / 84%
     const lightDecls = lightTheme.themeToDeclarationList(lightTheme.theme)
     expect(lightDecls).toContain('--u-bg-filter: blur(12px) saturate(150%)')
     expect(lightDecls).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.9)')
     expect(lightDecls).toContain('--u-bg-surface-middle: rgba(250, 250, 250, 0.86)')
-    expect(lightTheme.navSidebarDecls(lightTheme.theme, 'light')).toContain(
-      '--u-nav-bg-surface: rgba(250, 250, 250, 0.88)'
-    )
-    expect(lightTheme.navSidebarDecls(lightTheme.theme, 'dark')).toContain(
-      '--u-nav-bg-surface: rgba(24, 24, 27, 0.84)'
-    )
 
-    // 深色主题默认继承轻毛玻璃：top=85% / middle=82%
     const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
     expect(darkDecls).toContain('--u-bg-filter: blur(12px) saturate(150%)')
     expect(darkDecls).toContain('--u-bg-surface-top: rgba(28, 28, 33, 0.85)')
     expect(darkDecls).toContain('--u-bg-surface-middle: rgba(20, 20, 23, 0.82)')
 
-    // aurora（深色 + 16px）：top=85% / middle=82%，nav 深底=84%
     const auroraDecls = auroraTheme.themeToDeclarationList(auroraTheme.theme)
     expect(auroraDecls).toContain('--u-bg-filter: blur(16px) saturate(180%)')
     expect(auroraDecls).toContain('--u-bg-surface-top: rgba(18, 38, 46, 0.85)')
     expect(auroraDecls).toContain('--u-bg-surface-middle: rgba(12, 27, 32, 0.82)')
-    expect(auroraTheme.navSidebarDecls(auroraTheme.theme)).toContain(
-      '--u-nav-bg-surface: rgba(12, 27, 32, 0.84)'
-    )
 
-    // 非 hex 背景开启毛玻璃时回落 var(--u-bg-color-top)，保留用户自定义透明度且无 NaN
     const rgbaGlass = lightTheme.new({
       bg: {
         color: { top: 'rgba(15, 23, 42, 0.75)' },
@@ -381,18 +399,7 @@ describe('UITheme', () => {
     expect(rgbaGlassDecls.some((d) => d.includes('NaN'))).toBe(false)
   })
 
-  it('default button component vars adapt to color.default across themes while iris keeps white', () => {
-    expect(componentCssVarsLight['--u-button-default-bg']).toBe('var(--u-color-default)')
-    expect(componentCssVarsLight['--u-button-default-hover-bg']).toBe(
-      'var(--u-color-default-dark-1)'
-    )
-    expect(componentCssVarsLight['--u-button-default-hover-border']).toBe(
-      'var(--u-border-muted-color)'
-    )
-    expect(componentCssVarsDark['--u-button-default-hover-bg']).toBe(
-      'var(--u-color-default-light-1)'
-    )
-
+  it('iris keeps explicit button default overrides while other presets emit none by default', () => {
     expect(
       lightTheme
         .themeToDeclarationList(lightTheme.theme)

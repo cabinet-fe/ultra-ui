@@ -401,13 +401,14 @@
   }
 
   @include m.em(action, primary) {
-    color: fn.use-var(text-color, white);
+    color: fn.use-var(color, on-primary);
     background: fn.use-var(color, primary);
     border-color: fn.use-var(color, primary);
 
     &:not(:disabled):hover {
-      color: fn.use-var(text-color, white);
-      background: fn.use-var(color, primary, light, 1);
+      color: fn.use-var(color, on-primary);
+      background: fn.use-var(color, primary);
+      background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
     }
   }
 

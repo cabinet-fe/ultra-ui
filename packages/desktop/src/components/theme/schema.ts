@@ -276,6 +276,7 @@ export const THEME_SECTIONS: ThemeSection[] = [
         layout: 'color',
         fields: [
           baseColor('主要色', ['color', 'primary']),
+          baseColor('主色前景', ['color', 'onPrimary'], { fallback: 'var(--u-text-color-white)' }),
           baseColor('成功色', ['color', 'success']),
           baseColor('警告色', ['color', 'warning']),
           baseColor('危险色', ['color', 'danger']),
@@ -495,11 +496,19 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '默认按钮',
         layout: 'color',
         fields: [
-          compColor('默认背景', ['button', 'default-bg']),
-          compColor('默认边框', ['button', 'default-border']),
-          compColor('默认文字', ['button', 'default-color']),
-          compColor('悬停背景', ['button', 'default-hover-bg']),
-          compColor('悬停边框', ['button', 'default-hover-border'])
+          compColor('默认背景', ['button', 'default-bg'], { fallback: 'var(--u-color-default)' }),
+          compColor('默认边框', ['button', 'default-border'], {
+            fallback: 'var(--u-border-color)'
+          }),
+          compColor('默认文字', ['button', 'default-color'], {
+            fallback: 'var(--u-text-color-main)'
+          }),
+          compColor('悬停背景', ['button', 'default-hover-bg'], {
+            fallback: 'var(--u-bg-color-hover)'
+          }),
+          compColor('悬停边框', ['button', 'default-hover-border'], {
+            fallback: 'var(--u-border-muted-color)'
+          })
         ]
       },
       {
@@ -508,10 +517,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         layout: 'color',
         fields: [
           compColor('实心文字色', ['button', 'primary-text-color'], {
-            fallback: 'var(--u-text-color-white)'
+            fallback: 'var(--u-color-on-primary)'
           }),
-          compColor('浅色背景', ['button', 'primary-plain-bg']),
-          compColor('浅色阴影', ['button', 'primary-plain-shadow'])
+          compColor('浅色背景', ['button', 'primary-plain-bg'], {
+            fallback: 'rgba(var(--u-color-primary-rgb), var(--u-alpha-subtle))'
+          })
         ]
       },
       {
@@ -519,14 +529,18 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '状态浅色按钮',
         layout: 'color',
         fields: [
-          compColor('成功浅色背景', ['button', 'success-plain-bg']),
-          compColor('成功浅色阴影', ['button', 'success-plain-shadow']),
-          compColor('警告浅色背景', ['button', 'warning-plain-bg']),
-          compColor('警告浅色阴影', ['button', 'warning-plain-shadow']),
-          compColor('危险浅色背景', ['button', 'danger-plain-bg']),
-          compColor('危险浅色阴影', ['button', 'danger-plain-shadow']),
-          compColor('信息浅色背景', ['button', 'info-plain-bg']),
-          compColor('信息浅色阴影', ['button', 'info-plain-shadow'])
+          compColor('成功浅色背景', ['button', 'success-plain-bg'], {
+            fallback: 'rgba(var(--u-color-success-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('警告浅色背景', ['button', 'warning-plain-bg'], {
+            fallback: 'rgba(var(--u-color-warning-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('危险浅色背景', ['button', 'danger-plain-bg'], {
+            fallback: 'rgba(var(--u-color-danger-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('信息浅色背景', ['button', 'info-plain-bg'], {
+            fallback: 'rgba(var(--u-color-info-rgb), var(--u-alpha-subtle))'
+          })
         ]
       }
     ]
@@ -543,7 +557,7 @@ export const THEME_SECTIONS: ThemeSection[] = [
         layout: 'inline',
         fields: [
           compSegment('默认侧栏风格', ['nav', 'variant'], navVariantOptions),
-          compSelect('背景装饰', ['nav', 'bg-image'], navBgImageOptions)
+          compSelect('背景装饰', ['nav', 'bg-image'], navBgImageOptions, { fallback: 'none' })
         ]
       },
       {
@@ -568,11 +582,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '菜单尺寸',
         layout: 'inline',
         fields: [
-          compNum('小号项高', ['nav', 'height-small'], 24, 56),
-          compNum('默认项高', ['nav', 'height-default'], 28, 60),
-          compNum('大号项高', ['nav', 'height-large'], 32, 64),
-          compNum('窄轨宽度', ['nav', 'rail-width'], 44, 96),
-          compNum('带标签轨宽', ['nav', 'rail-labeled-width'], 56, 120)
+          compNum('小号项高', ['nav', 'height-small'], 24, 56, { fallback: '32px' }),
+          compNum('默认项高', ['nav', 'height-default'], 28, 60, { fallback: '36px' }),
+          compNum('大号项高', ['nav', 'height-large'], 32, 64, { fallback: '40px' }),
+          compNum('窄轨宽度', ['nav', 'rail-width'], 44, 96, { fallback: '56px' }),
+          compNum('带标签轨宽', ['nav', 'rail-labeled-width'], 56, 120, { fallback: '72px' })
         ]
       }
     ]
@@ -588,9 +602,12 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '边框与表头',
         layout: 'color',
         fields: [
-          compColor('表格边框色', ['table', 'border-color']),
-          compColor('表头背景', ['table', 'header-bg']),
-          compColor('表头文字', ['table', 'header-color'])
+          compColor('表格边框色', ['table', 'border-color'], { fallback: 'var(--u-border-color)' }),
+          compColor('表头背景', ['table', 'header-bg'], { fallback: 'var(--u-bg-color-hover)' }),
+          compColor('表头文字', ['table', 'header-color'], {
+            fallback: 'var(--u-text-color-title)',
+            darkFallback: 'var(--u-text-color-main)'
+          })
         ]
       },
       {
@@ -598,14 +615,25 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '行交互状态',
         layout: 'color',
         fields: [
-          compColor('斑马纹背景', ['table', 'stripe-bg']),
-          compColor('斑马纹文字', ['table', 'stripe-color']),
-          compColor('悬停行背景', ['table', 'hover-bg']),
-          compColor('悬停行文字', ['table', 'hover-color']),
-          compColor('当前行背景', ['table', 'current-bg']),
-          compColor('当前行文字', ['table', 'current-color']),
-          compColor('勾选行背景', ['table', 'checked-bg']),
-          compColor('勾选行文字', ['table', 'checked-color'])
+          compColor('斑马纹背景', ['table', 'stripe-bg'], { fallback: 'var(--u-bg-color-middle)' }),
+          compColor('斑马纹文字', ['table', 'stripe-color'], {
+            fallback: 'inherit',
+            darkFallback: 'var(--u-text-color-main)'
+          }),
+          compColor('悬停行背景', ['table', 'hover-bg'], {
+            fallback: 'var(--u-bg-color-hover)',
+            darkFallback: 'rgba(var(--u-text-color-title-rgb), 0.05)'
+          }),
+          compColor('悬停行文字', ['table', 'hover-color'], {
+            fallback: 'inherit',
+            darkFallback: 'var(--u-text-color-title)'
+          }),
+          compColor('当前行背景', ['table', 'current-bg'], { fallback: 'var(--u-bg-color-hover)' }),
+          compColor('当前行文字', ['table', 'current-color'], { fallback: 'inherit' }),
+          compColor('勾选行背景', ['table', 'checked-bg'], {
+            fallback: 'var(--u-bg-color-selected)'
+          }),
+          compColor('勾选行文字', ['table', 'checked-color'], { fallback: 'inherit' })
         ]
       }
     ]
@@ -621,8 +649,12 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '表面底色',
         layout: 'color',
         fields: [
-          compColor('头部背景', ['card', 'header-bg']),
-          compColor('操作区背景', ['card', 'action-bg'])
+          compColor('头部背景', ['card', 'header-bg'], {
+            fallback: 'rgba(var(--u-text-color-title-rgb), 0.04)'
+          }),
+          compColor('操作区背景', ['card', 'action-bg'], {
+            fallback: 'rgba(var(--u-text-color-title-rgb), 0.04)'
+          })
         ]
       },
       {
@@ -630,10 +662,10 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '圆角与内边距',
         layout: 'inline',
         fields: [
-          compNum('卡片圆角', ['card', 'radius'], 0, 32),
-          compNum('小号内边距', ['card', 'padding-small'], 0, 32),
-          compNum('默认内边距', ['card', 'padding-default'], 0, 40),
-          compNum('大号内边距', ['card', 'padding-large'], 0, 48)
+          compNum('卡片圆角', ['card', 'radius'], 0, 32, { fallback: 'var(--u-radius-large)' }),
+          compNum('小号内边距', ['card', 'padding-small'], 0, 32, { fallback: '8px' }),
+          compNum('默认内边距', ['card', 'padding-default'], 0, 40, { fallback: '12px' }),
+          compNum('大号内边距', ['card', 'padding-large'], 0, 48, { fallback: '16px' })
         ]
       }
     ]
@@ -649,9 +681,9 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '标签高度',
         layout: 'inline',
         fields: [
-          compNum('小号标签', ['tag', 'small'], 14, 32),
-          compNum('默认标签', ['tag', 'default'], 16, 36),
-          compNum('大号标签', ['tag', 'large'], 20, 44)
+          compNum('小号标签', ['tag', 'small'], 14, 32, { fallback: '20px' }),
+          compNum('默认标签', ['tag', 'default'], 16, 36, { fallback: '24px' }),
+          compNum('大号标签', ['tag', 'large'], 20, 44, { fallback: '28px' })
         ]
       },
       {
@@ -659,9 +691,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '主要标签',
         layout: 'color',
         fields: [
-          compColor('背景色', ['tag', 'primary-bg']),
-          compColor('文字色', ['tag', 'primary-color']),
-          compColor('边框色', ['tag', 'primary-border'])
+          compColor('背景色', ['tag', 'primary-bg'], {
+            fallback: 'rgba(var(--u-color-primary-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('文字色', ['tag', 'primary-color'], { fallback: 'var(--u-color-primary)' }),
+          compColor('边框色', ['tag', 'primary-border'], { fallback: 'var(--u-color-primary)' })
         ]
       },
       {
@@ -669,9 +703,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '成功标签',
         layout: 'color',
         fields: [
-          compColor('背景色', ['tag', 'success-bg']),
-          compColor('文字色', ['tag', 'success-color']),
-          compColor('边框色', ['tag', 'success-border'])
+          compColor('背景色', ['tag', 'success-bg'], {
+            fallback: 'rgba(var(--u-color-success-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('文字色', ['tag', 'success-color'], { fallback: 'var(--u-color-success)' }),
+          compColor('边框色', ['tag', 'success-border'], { fallback: 'var(--u-color-success)' })
         ]
       },
       {
@@ -679,9 +715,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '警告标签',
         layout: 'color',
         fields: [
-          compColor('背景色', ['tag', 'warning-bg']),
-          compColor('文字色', ['tag', 'warning-color']),
-          compColor('边框色', ['tag', 'warning-border'])
+          compColor('背景色', ['tag', 'warning-bg'], {
+            fallback: 'rgba(var(--u-color-warning-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('文字色', ['tag', 'warning-color'], { fallback: 'var(--u-color-warning)' }),
+          compColor('边框色', ['tag', 'warning-border'], { fallback: 'var(--u-color-warning)' })
         ]
       },
       {
@@ -689,9 +727,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '危险标签',
         layout: 'color',
         fields: [
-          compColor('背景色', ['tag', 'danger-bg']),
-          compColor('文字色', ['tag', 'danger-color']),
-          compColor('边框色', ['tag', 'danger-border'])
+          compColor('背景色', ['tag', 'danger-bg'], {
+            fallback: 'rgba(var(--u-color-danger-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('文字色', ['tag', 'danger-color'], { fallback: 'var(--u-color-danger)' }),
+          compColor('边框色', ['tag', 'danger-border'], { fallback: 'var(--u-color-danger)' })
         ]
       },
       {
@@ -699,9 +739,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '信息标签',
         layout: 'color',
         fields: [
-          compColor('背景色', ['tag', 'info-bg']),
-          compColor('文字色', ['tag', 'info-color']),
-          compColor('边框色', ['tag', 'info-border'])
+          compColor('背景色', ['tag', 'info-bg'], {
+            fallback: 'rgba(var(--u-color-info-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('文字色', ['tag', 'info-color'], { fallback: 'var(--u-color-info)' }),
+          compColor('边框色', ['tag', 'info-border'], { fallback: 'var(--u-color-info)' })
         ]
       }
     ]
@@ -717,9 +759,13 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '信息提示',
         layout: 'color',
         fields: [
-          compColor('背景色', ['alert', 'info-bg']),
-          compColor('文字色', ['alert', 'info-color']),
-          compColor('边框色', ['alert', 'info-border'])
+          compColor('背景色', ['alert', 'info-bg'], {
+            fallback: 'rgba(var(--u-color-info-rgb), 0.1)'
+          }),
+          compColor('文字色', ['alert', 'info-color'], { fallback: 'var(--u-color-info)' }),
+          compColor('边框色', ['alert', 'info-border'], {
+            fallback: 'rgba(var(--u-color-info-rgb), 0.28)'
+          })
         ]
       },
       {
@@ -727,9 +773,13 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '成功提示',
         layout: 'color',
         fields: [
-          compColor('背景色', ['alert', 'success-bg']),
-          compColor('文字色', ['alert', 'success-color']),
-          compColor('边框色', ['alert', 'success-border'])
+          compColor('背景色', ['alert', 'success-bg'], {
+            fallback: 'rgba(var(--u-color-success-rgb), 0.1)'
+          }),
+          compColor('文字色', ['alert', 'success-color'], { fallback: 'var(--u-color-success)' }),
+          compColor('边框色', ['alert', 'success-border'], {
+            fallback: 'rgba(var(--u-color-success-rgb), 0.28)'
+          })
         ]
       },
       {
@@ -737,9 +787,13 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '警告提示',
         layout: 'color',
         fields: [
-          compColor('背景色', ['alert', 'warning-bg']),
-          compColor('文字色', ['alert', 'warning-color']),
-          compColor('边框色', ['alert', 'warning-border'])
+          compColor('背景色', ['alert', 'warning-bg'], {
+            fallback: 'rgba(var(--u-color-warning-rgb), 0.1)'
+          }),
+          compColor('文字色', ['alert', 'warning-color'], { fallback: 'var(--u-color-warning)' }),
+          compColor('边框色', ['alert', 'warning-border'], {
+            fallback: 'rgba(var(--u-color-warning-rgb), 0.28)'
+          })
         ]
       },
       {
@@ -747,9 +801,13 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '错误提示',
         layout: 'color',
         fields: [
-          compColor('背景色', ['alert', 'error-bg']),
-          compColor('文字色', ['alert', 'error-color']),
-          compColor('边框色', ['alert', 'error-border'])
+          compColor('背景色', ['alert', 'error-bg'], {
+            fallback: 'rgba(var(--u-color-danger-rgb), 0.1)'
+          }),
+          compColor('文字色', ['alert', 'error-color'], { fallback: 'var(--u-color-danger)' }),
+          compColor('边框色', ['alert', 'error-border'], {
+            fallback: 'rgba(var(--u-color-danger-rgb), 0.28)'
+          })
         ]
       }
     ]
@@ -765,10 +823,18 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '下拉选择',
         layout: 'color',
         fields: [
-          compColor('悬停背景', ['select', 'option-hover-bg']),
-          compColor('悬停文字', ['select', 'option-hover-color']),
-          compColor('选中背景', ['select', 'option-selected-bg']),
-          compColor('选中文字', ['select', 'option-selected-color'])
+          compColor('悬停背景', ['select', 'option-hover-bg'], {
+            fallback: 'var(--u-bg-color-option-hover)'
+          }),
+          compColor('悬停文字', ['select', 'option-hover-color'], {
+            fallback: 'var(--u-text-color-title)'
+          }),
+          compColor('选中背景', ['select', 'option-selected-bg'], {
+            fallback: 'var(--u-bg-color-option-selected)'
+          }),
+          compColor('选中文字', ['select', 'option-selected-color'], {
+            fallback: 'var(--u-color-primary-text)'
+          })
         ]
       },
       {
@@ -776,10 +842,18 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '自动补全',
         layout: 'color',
         fields: [
-          compColor('悬停背景', ['auto-complete', 'option-hover-bg']),
-          compColor('悬停文字', ['auto-complete', 'option-hover-color']),
-          compColor('选中背景', ['auto-complete', 'option-selected-bg']),
-          compColor('选中文字', ['auto-complete', 'option-selected-color'])
+          compColor('悬停背景', ['auto-complete', 'option-hover-bg'], {
+            fallback: 'var(--u-bg-color-option-hover)'
+          }),
+          compColor('悬停文字', ['auto-complete', 'option-hover-color'], {
+            fallback: 'var(--u-text-color-title)'
+          }),
+          compColor('选中背景', ['auto-complete', 'option-selected-bg'], {
+            fallback: 'var(--u-bg-color-option-selected)'
+          }),
+          compColor('选中文字', ['auto-complete', 'option-selected-color'], {
+            fallback: 'var(--u-color-primary-text)'
+          })
         ]
       },
       {
@@ -787,8 +861,12 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '级联选择',
         layout: 'color',
         fields: [
-          compColor('激活项背景', ['cascade', 'node-active-bg']),
-          compColor('激活项文字', ['cascade', 'node-active-color'])
+          compColor('激活项背景', ['cascade', 'node-active-bg'], {
+            fallback: 'var(--u-bg-color-option-selected)'
+          }),
+          compColor('激活项文字', ['cascade', 'node-active-color'], {
+            fallback: 'var(--u-color-primary-text)'
+          })
         ]
       },
       {
@@ -796,8 +874,12 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '右键菜单',
         layout: 'color',
         fields: [
-          compColor('悬停背景', ['contextmenu', 'item-hover-bg']),
-          compColor('悬停文字', ['contextmenu', 'item-hover-color'])
+          compColor('悬停背景', ['contextmenu', 'item-hover-bg'], {
+            fallback: 'var(--u-bg-color-option-hover)'
+          }),
+          compColor('悬停文字', ['contextmenu', 'item-hover-color'], {
+            fallback: 'var(--u-text-color-title)'
+          })
         ]
       },
       {
@@ -805,9 +887,9 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '右键菜单项高度',
         layout: 'inline',
         fields: [
-          compNum('小号高度', ['contextmenu', 'item-height-small'], 18, 40),
-          compNum('默认高度', ['contextmenu', 'item-height-default'], 20, 44),
-          compNum('大号高度', ['contextmenu', 'item-height-large'], 24, 48)
+          compNum('小号高度', ['contextmenu', 'item-height-small'], 18, 40, { fallback: '24px' }),
+          compNum('默认高度', ['contextmenu', 'item-height-default'], 20, 44, { fallback: '28px' }),
+          compNum('大号高度', ['contextmenu', 'item-height-large'], 24, 48, { fallback: '32px' })
         ]
       }
     ]
@@ -823,9 +905,9 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '开关高度',
         layout: 'inline',
         fields: [
-          compNum('小号开关', ['switch', 'height-small'], 14, 28),
-          compNum('默认开关', ['switch', 'height-default'], 16, 32),
-          compNum('大号开关', ['switch', 'height-large'], 18, 36)
+          compNum('小号开关', ['switch', 'height-small'], 14, 28, { fallback: '18px' }),
+          compNum('默认开关', ['switch', 'height-default'], 16, 32, { fallback: '20px' }),
+          compNum('大号开关', ['switch', 'height-large'], 18, 36, { fallback: '24px' })
         ]
       },
       {
@@ -833,15 +915,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '单选与多选',
         layout: 'color',
         fields: [
-          compColor('单选边框', ['radio', 'border'], {
-            fallback: '#cccccc',
-            darkFallback: '#595959'
-          }),
+          compColor('单选边框', ['radio', 'border'], { fallback: 'var(--u-border-muted-color)' }),
           compColor('多选边框', ['checkbox', 'border'], {
-            fallback: 'var(--u-text-color-assist)',
-            darkFallback: '#595959'
+            fallback: 'var(--u-border-muted-color)'
           }),
-          compColor('多选勾选色', ['checkbox', 'color'], { fallback: '#ffffff' })
+          compColor('多选勾选色', ['checkbox', 'color'], { fallback: 'var(--u-color-on-primary)' })
         ]
       },
       {
@@ -850,9 +928,12 @@ export const THEME_SECTIONS: ThemeSection[] = [
         layout: 'color',
         fields: [
           compColor('评分高亮色', ['rate', 'active-color'], { fallback: 'var(--u-color-warning)' }),
-          compColor('文件选择悬停', ['file-picker', 'hover-bg']),
-          compColor('表达式标签背景', ['expression-editor', 'chip-bg']),
-          compColor('表达式标签文字', ['expression-editor', 'chip-color'])
+          compColor('表达式标签背景', ['expression-editor', 'chip-bg'], {
+            fallback: 'rgba(var(--u-color-primary-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('表达式标签文字', ['expression-editor', 'chip-color'], {
+            fallback: 'var(--u-color-primary-text)'
+          })
         ]
       }
     ]
@@ -868,8 +949,11 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '标签页',
         layout: 'color',
         fields: [
-          compColor('标签栏底色', ['tabs', 'bar-bg']),
-          compColor('激活项背景', ['tabs', 'active-bg'])
+          compColor('标签栏底色', ['tabs', 'bar-bg'], {
+            fallback: 'var(--u-bg-color-hover)',
+            darkFallback: 'var(--u-bg-color-bottom)'
+          }),
+          compColor('激活项背景', ['tabs', 'active-bg'], { fallback: 'var(--u-bg-color-top)' })
         ]
       },
       {
@@ -877,8 +961,12 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '树形控件',
         layout: 'color',
         fields: [
-          compColor('选中节点背景', ['tree', 'node-selected-bg']),
-          compColor('选中节点文字', ['tree', 'node-selected-color'])
+          compColor('选中节点背景', ['tree', 'node-selected-bg'], {
+            fallback: 'var(--u-bg-color-option-selected)'
+          }),
+          compColor('选中节点文字', ['tree', 'node-selected-color'], {
+            fallback: 'var(--u-color-primary-text)'
+          })
         ]
       },
       {
@@ -886,10 +974,18 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '分页器',
         layout: 'color',
         fields: [
-          compColor('按钮悬停背景', ['paginator', 'btn-hover-bg']),
-          compColor('按钮悬停文字', ['paginator', 'btn-hover-color']),
-          compColor('当前页背景', ['paginator', 'btn-active-bg']),
-          compColor('当前页文字', ['paginator', 'btn-active-color'])
+          compColor('按钮悬停背景', ['paginator', 'btn-hover-bg'], {
+            fallback: 'rgba(var(--u-color-primary-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('按钮悬停文字', ['paginator', 'btn-hover-color'], {
+            fallback: 'var(--u-text-color-title)'
+          }),
+          compColor('当前页背景', ['paginator', 'btn-active-bg'], {
+            fallback: 'rgba(var(--u-color-primary-rgb), var(--u-alpha-subtle))'
+          }),
+          compColor('当前页文字', ['paginator', 'btn-active-color'], {
+            fallback: 'var(--u-color-primary-text)'
+          })
         ]
       },
       {
@@ -897,9 +993,9 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '面包屑高度',
         layout: 'inline',
         fields: [
-          compNum('小号高度', ['breadcrumb', 'small'], 16, 36),
-          compNum('默认高度', ['breadcrumb', 'default'], 18, 40),
-          compNum('大号高度', ['breadcrumb', 'large'], 20, 44)
+          compNum('小号高度', ['breadcrumb', 'small'], 16, 36, { fallback: '20px' }),
+          compNum('默认高度', ['breadcrumb', 'default'], 18, 40, { fallback: '22px' }),
+          compNum('大号高度', ['breadcrumb', 'large'], 20, 44, { fallback: '24px' })
         ]
       },
       {
@@ -912,23 +1008,23 @@ export const THEME_SECTIONS: ThemeSection[] = [
             darkFallback: 'var(--u-text-color-white)'
           }),
           compColor('主要完成底色', ['steps', 'primary-finished-bg'], {
-            fallback: 'var(--u-color-primary-light-7)',
+            fallback: 'rgba(var(--u-color-primary-rgb), 0.18)',
             darkFallback: 'var(--u-color-primary)'
           }),
           compColor('成功完成底色', ['steps', 'success-finished-bg'], {
-            fallback: 'var(--u-color-success-light-7)',
+            fallback: 'rgba(var(--u-color-success-rgb), 0.18)',
             darkFallback: 'var(--u-color-success)'
           }),
           compColor('警告完成底色', ['steps', 'warning-finished-bg'], {
-            fallback: 'var(--u-color-warning-light-7)',
+            fallback: 'rgba(var(--u-color-warning-rgb), 0.18)',
             darkFallback: 'var(--u-color-warning)'
           }),
           compColor('危险完成底色', ['steps', 'danger-finished-bg'], {
-            fallback: 'var(--u-color-danger-light-7)',
+            fallback: 'rgba(var(--u-color-danger-rgb), 0.18)',
             darkFallback: 'var(--u-color-danger)'
           }),
           compColor('信息完成底色', ['steps', 'info-finished-bg'], {
-            fallback: 'var(--u-color-info-light-7)',
+            fallback: 'rgba(var(--u-color-info-rgb), 0.18)',
             darkFallback: 'var(--u-color-info)'
           })
         ]
@@ -945,7 +1041,9 @@ export const THEME_SECTIONS: ThemeSection[] = [
         key: 'drawer-size',
         title: '抽屉尺寸',
         layout: 'inline',
-        fields: [compNum('默认宽度/高度', ['drawer', 'size'], 200, 960, { step: 10 })]
+        fields: [
+          compNum('默认宽度/高度', ['drawer', 'size'], 200, 960, { step: 10, fallback: '320px' })
+        ]
       },
       {
         key: 'focus-rings',
@@ -962,15 +1060,17 @@ export const THEME_SECTIONS: ThemeSection[] = [
         layout: 'color',
         fields: [
           compColor('批量表单头背景', ['batch-edit', 'form-header-bg'], {
-            fallback: 'var(--u-bg-color-top)'
+            fallback: 'rgba(var(--u-text-color-title-rgb), 0.04)'
           }),
           compColor('按键内阴影色', ['kbd', 'inset-shadow'], {
-            fallback: 'var(--u-bg-color-middle)'
+            fallback: 'rgba(var(--u-bg-color-black-rgb), 0.25)'
           }),
           compColor('按键边框阴影', ['kbd', 'border-shadow'], {
-            fallback: 'var(--u-border-color)'
+            fallback: 'rgba(var(--u-border-color-rgb), 0.5)'
           }),
-          compColor('按键底阴影色', ['kbd', 'drop-shadow'], { fallback: 'rgba(0, 0, 0, 0.6)' })
+          compColor('按键底阴影色', ['kbd', 'drop-shadow'], {
+            fallback: 'rgba(var(--u-shadow-color-rgb), 0.6)'
+          })
         ]
       }
     ]

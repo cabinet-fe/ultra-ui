@@ -18,7 +18,7 @@ $connector-width: 56px;
 
     @include m.m(nested) {
       background-color: fn.use-var(bg-color, middle);
-      border-left: 3px solid fn.use-var(color, primary, light-7);
+      border-left: 3px solid fn.color-a(color, 30, primary);
     }
 
     & + & {
@@ -84,20 +84,20 @@ $connector-width: 56px;
     }
 
     @include m.m(and) {
-      color: fn.use-var(color, primary);
-      background-color: fn.use-var(color, primary, light-9);
+      color: fn.use-var(color, primary-text);
+      background-color: fn.color-a(color, 10, primary);
 
       &:hover {
-        background-color: fn.use-var(color, primary, light-7);
+        background-color: fn.color-a(color, 18, primary);
       }
     }
 
     @include m.m(or) {
-      color: fn.use-var(color, warning, dark-1);
-      background-color: fn.use-var(color, warning, light-9);
+      color: fn.use-var(color, warning);
+      background-color: fn.color-a(color, 10, warning);
 
       &:hover {
-        background-color: fn.use-var(color, warning, light-7);
+        background-color: fn.color-a(color, 18, warning);
       }
     }
 
@@ -150,7 +150,7 @@ $connector-width: 56px;
       transform fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:hover {
-      background-color: fn.use-var(color, primary, light-9);
+      background-color: fn.color-a(color, 10, primary);
     }
 
     &:not(:disabled):active {
@@ -166,7 +166,7 @@ $connector-width: 56px;
       color: fn.use-var(color, danger);
 
       &:hover {
-        background-color: fn.use-var(color, danger, light-9);
+        background-color: fn.color-a(color, 10, danger);
       }
     }
   }
@@ -212,7 +212,7 @@ $connector-width: 56px;
     }
 
     &:hover {
-      border-color: fn.use-var(color, primary, light-5);
+      border-color: fn.color-a(color, 45, primary);
     }
 
     &:focus {
@@ -241,9 +241,9 @@ $connector-width: 56px;
     padding: 0 8px 0 10px;
     height: 24px;
     font-size: 12px;
-    color: fn.use-var(color, primary);
-    background-color: fn.use-var(color, primary, light-9);
-    border: 1px solid fn.use-var(color, primary, light-7);
+    color: fn.use-var(color, primary-text);
+    background-color: fn.color-a(color, 10, primary);
+    border: 1px solid fn.color-a(color, 30, primary);
     border-radius: 999px;
     cursor: pointer;
     user-select: none;
@@ -252,8 +252,8 @@ $connector-width: 56px;
       border-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:hover {
-      background-color: fn.use-var(color, primary, light-7);
-      border-color: fn.use-var(color, primary, light-5);
+      background-color: fn.color-a(color, 18, primary);
+      border-color: fn.color-a(color, 45, primary);
     }
 
     &:focus-visible {
@@ -286,7 +286,7 @@ $connector-width: 56px;
 
     &:hover {
       opacity: 1;
-      background-color: fn.use-var(color, primary, light-7);
+      background-color: fn.color-a(color, 18, primary);
     }
 
     &:active {
@@ -315,7 +315,7 @@ $connector-width: 56px;
 
     &:hover {
       color: fn.use-var(color, danger);
-      background-color: fn.use-var(color, danger, light-9);
+      background-color: fn.color-a(color, 10, danger);
     }
 
     &:not(:disabled):active {

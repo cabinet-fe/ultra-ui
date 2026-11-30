@@ -110,7 +110,7 @@ export interface ButtonExposed {
 | `type`         | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；不传时渲染无语义色的默认灰底按钮                                                                    |
 | `size`         | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 控制字号（small 14px、其余 16px，走 `--um-*` 密度 token）、圆角与档位高度；可点击热区始终不小于 44×44（见注意事项） |
 | `text`         | `boolean`                                                   | `false`     |  否  | 文本按钮：无底色、无边框、无阴影                                                                                    |
-| `plain`        | `boolean`                                                   | `false`     |  否  | 朴素模式：类型色文字 + 类型色 `light-9` 浅底 + 透明描边                                                             |
+| `plain`        | `boolean`                                                   | `false`     |  否  | 朴素模式：类型色文字 + 10%/16% 类型色透明浅底 + 透明描边                                                             |
 | `circle`       | `boolean`                                                   | `false`     |  否  | 圆形；无内边距，热区不小于 44×44，只放图标时使用                                                                    |
 | `loading`      | `boolean`                                                   | `false`     |  否  | 显示加载图标（替换左侧图标）并屏蔽 click                                                                            |
 | `loadingIcon`  | `Component`                                                 | `Loading`   |  否  | 加载图标组件，从 `@veltra/icons` 导入                                                                               |

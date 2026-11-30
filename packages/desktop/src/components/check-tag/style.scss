@@ -13,7 +13,7 @@
   color: fn.use-var(text-color, main);
   border: 1px solid fn.use-var(color-primary);
   border-radius: fn.use-var(radius-default);
-  background: fn.use-var(color-primary-light-9);
+  background: fn.color-a(color, 10, primary);
   transition:
     color fn.use-var(transition, fast) fn.use-var(transition, ease),
     background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
@@ -21,7 +21,7 @@
     transform fn.use-var(transition, fast) fn.use-var(transition, ease-out);
 
   &:hover {
-    background-color: fn.use-var(color-primary-light-7);
+    background-color: fn.color-a(color, 18, primary);
   }
 
   // 根元素可聚焦（tabindex 驱动），ring 直接落在根上
@@ -31,9 +31,9 @@
 
   @include m.is(checked) {
     cursor: pointer;
-    color: #fff;
-    border: 1px solid fn.use-var(color-primary-dark-3);
-    background-color: fn.use-var(color-primary-dark-3);
+    color: fn.use-var(color, on-primary);
+    border: 1px solid fn.use-var(color-primary);
+    background-color: fn.use-var(color-primary);
   }
 
   @include m.is-not(disabled) {

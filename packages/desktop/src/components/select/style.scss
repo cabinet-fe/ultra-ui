@@ -84,7 +84,7 @@ $root-name: select;
     }
 
     &:hover {
-      background-color: fn.component-var(select, option-hover-bg, fn.use-var(bg-color, hover));
+      background-color: fn.component-var(select, option-hover-bg, fn.use-var(bg-color, option-hover));
       color: fn.component-var(select, option-hover-color, fn.use-var(text-color, title));
     }
 
@@ -92,9 +92,9 @@ $root-name: select;
       background-color: fn.component-var(
         select,
         option-selected-bg,
-        fn.color-a(color, 16, primary)
+        fn.use-var(bg-color, option-selected)
       );
-      color: fn.component-var(select, option-selected-color, fn.use-var(color, primary));
+      color: fn.component-var(select, option-selected-color, fn.use-var(color, primary-text));
       font-weight: 600;
       box-shadow: inset 0 0 0 1px fn.color-a(color, 28, primary);
     }

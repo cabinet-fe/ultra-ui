@@ -35,5 +35,5 @@
 import { ULayout } from '@veltra/desktop'
 
 const cell =
-  'display: flex; align-items: center; justify-content: center; border-radius: var(--u-radius-default); background: var(--u-color-primary-light-9); color: var(--u-text-color-main);'
+  'display: flex; align-items: center; justify-content: center; border-radius: var(--u-radius-default); background: rgba(var(--u-color-primary-rgb), 0.1); color: var(--u-text-color-main);'
 </script>

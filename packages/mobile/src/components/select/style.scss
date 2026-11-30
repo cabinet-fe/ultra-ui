@@ -204,16 +204,16 @@ $root-name: select;
 
     // 选中态：网格布局用底色强调（无对钩），列表布局再由对钩指示
     @include m.is(selected) {
-      color: fn.component-var(select, option-selected-color, fn.use-var(color, primary));
+      color: fn.component-var(select, option-selected-color, fn.use-var(color, primary-text));
       font-weight: 600;
       background-color: fn.component-var(
         select,
         option-selected-bg,
-        fn.use-var(color, primary, light-9)
+        fn.use-var(bg-color, option-selected)
       );
 
       &:active {
-        background-color: fn.use-var(color, primary, light-7);
+        background-color: fn.color-a(color, 22, primary);
       }
     }
   }

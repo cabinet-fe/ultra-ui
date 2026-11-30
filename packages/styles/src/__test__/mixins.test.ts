@@ -36,4 +36,20 @@ describe('mixins', () => {
 
     expect(css).toContain('.u-expression-editor:not(.is-disabled):not(.is-readonly):focus-within')
   })
+
+  it('color-a and alpha compile to Chrome 102 compatible rgba(var(--u-*-rgb), opacity)', () => {
+    const css = compileScss(`
+      @use '../functions' as fn;
+
+      .test {
+        background-color: fn.color-a(color, 16, primary);
+        border-color: fn.color-a(border, 52, color);
+        color: fn.alpha(text-color-title, 0.85);
+      }
+    `)
+
+    expect(css).toContain('rgba(var(--u-color-primary-rgb), 0.16)')
+    expect(css).toContain('rgba(var(--u-border-color-rgb), 0.52)')
+    expect(css).toContain('rgba(var(--u-text-color-title-rgb), 0.85)')
+  })
 })

@@ -71,7 +71,7 @@ $stack-positions: (
       transition: transform fn.use-var(transition, fast) fn.use-var(transition, ease-out);
 
       &:hover {
-        color: fn.use-var(color, primary, 'dark-9');
+        color: fn.use-var(text-color, title);
       }
 
       // 点击即关闭，过渡来不及显示——按下瞬间缩到位

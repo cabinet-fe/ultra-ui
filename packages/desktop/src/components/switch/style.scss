@@ -1,9 +1,24 @@
+@use 'sass:map';
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
 @use 'pkg:@veltra/styles/vars';
 
+$switch-heights: (
+  small: 18px,
+  default: 20px,
+  large: 24px
+);
+
 $root-name: switch;
 @include m.b($root-name) {
+  --_switch-checked-hover-overlay: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.1));
+
+  @include m.dark {
+    --_switch-checked-hover-overlay: linear-gradient(
+      rgba(255, 255, 255, 0.12),
+      rgba(255, 255, 255, 0.12)
+    );
+  }
   display: inline-flex;
   align-items: center;
   cursor: pointer;
@@ -14,20 +29,7 @@ $root-name: switch;
   // 状态样式
   @include m.is(disabled) {
     cursor: not-allowed;
-
-    @include m.bem($root-name, button) {
-      background-color: fn.use-var(bg-color, bottom);
-    }
-
-    @include m.bem($root-name, thumb) {
-      background-color: fn.use-var(bg-color, middle);
-    }
-
-    @include m.is(checked) {
-      @include m.bem($root-name, button) {
-        background-color: fn.use-var(color, primary, light-5);
-      }
-    }
+    opacity: 0.5;
   }
 
   @include m.is(readonly) {
@@ -37,13 +39,15 @@ $root-name: switch;
   @include m.is-not(disabled, readonly) {
     &:hover {
       @include m.bem($root-name, button) {
-        background-color: fn.use-var(color, primary, light-7);
-        border-color: fn.use-var(color, primary, light-5);
+        background-color: fn.color-a(color, 10, primary);
+        border-color: fn.use-var(color, primary);
       }
 
       @include m.is(checked) {
         @include m.bem($root-name, button) {
-          background-color: fn.use-var(color, primary, dark-1);
+          background-color: fn.use-var(color, primary);
+          border-color: fn.use-var(color, primary);
+          background-image: var(--_switch-checked-hover-overlay);
         }
       }
     }
@@ -62,14 +66,16 @@ $root-name: switch;
 
   // 尺寸样式
   @include m.size using ($size) {
+    $height: fn.component-var(switch, height-#{$size}, map.get($switch-heights, $size));
+
     @include m.bem($root-name, button) {
-      height: var(--u-switch-height-#{$size});
-      width: calc(var(--u-switch-height-#{$size}) * 2 - 4px);
+      height: $height;
+      width: calc(#{$height} * 2 - 4px);
     }
 
     @include m.bem($root-name, thumb) {
-      width: calc(var(--u-switch-height-#{$size}) - 4px);
-      height: calc(var(--u-switch-height-#{$size}) - 4px);
+      width: calc(#{$height} - 4px);
+      height: calc(#{$height} - 4px);
     }
   }
 
@@ -102,8 +108,14 @@ $root-name: switch;
     background-color: fn.use-var(bg-color, top);
     border-radius: 50%;
     box-shadow: fn.use-var(shadow, sm);
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
     pointer-events: none;
+
+    @include m.dark {
+      background-color: fn.use-var(text-color, main);
+    }
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
@@ -122,10 +134,15 @@ $root-name: switch;
   @include m.is(checked) {
     @include m.bem($root-name, button) {
       background-color: fn.use-var(color-primary);
+      border-color: fn.use-var(color-primary);
     }
 
     @include m.bem($root-name, thumb) {
       transform: translateX(100%);
+
+      @include m.dark {
+        background-color: fn.use-var(text-color, white);
+      }
     }
   }
 }

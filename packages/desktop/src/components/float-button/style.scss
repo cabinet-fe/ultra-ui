@@ -8,6 +8,8 @@ $root-name: 'float-button';
   position: fixed;
   right: 10px;
   bottom: 10px;
+  // 浮在页面内容之上（内容区层级普遍 <=1），低于 message/notification 等弹层（zIndex() 从 1000 起）
+  z-index: 100;
   display: flex;
   justify-items: flex-end;
   flex-direction: column-reverse;

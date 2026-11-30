@@ -4,19 +4,22 @@
 
 $root-name: table;
 
-@mixin hover {
-  &:hover {
-    @include m.bem($root-name, cell) {
-      background-color: var(--u-table-hover-bg);
-      color: var(--u-table-hover-color);
-    }
-  }
-}
-
 @include m.b($root-name) {
+  --_table-header-color: #{fn.use-var(text-color, title)};
+  --_table-stripe-color: inherit;
+  --_table-hover-bg: #{fn.use-var(bg-color, hover)};
+  --_table-hover-color: inherit;
+
+  @include m.dark {
+    --_table-header-color: #{fn.use-var(text-color, main)};
+    --_table-stripe-color: #{fn.use-var(text-color, main)};
+    --_table-hover-bg: #{fn.color-a(text-color, 5, title)};
+    --_table-hover-color: #{fn.use-var(text-color, title)};
+  }
+
   width: 100%;
   position: relative;
-  border: 1px solid var(--u-table-border-color);
+  border: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
   overflow: hidden;
   background-color: fn.use-var(bg-color, top);
 
@@ -48,15 +51,23 @@ $root-name: table;
   }
 
   @include m.e(row) {
-    @include hover;
-
+    // 行态按 stripe < hover < current < checked 等权重层叠，避免斑马纹叠加 :hover 反超选中/当前态
     @include m.is(stripe) {
-      @include m.bem($root-name, cell) {
-        background-color: var(--u-table-stripe-bg);
-        color: var(--u-table-stripe-color);
+      & > {
+        @include m.bem($root-name, cell) {
+          background-color: fn.component-var(table, stripe-bg, fn.use-var(bg-color, middle));
+          color: fn.component-var(table, stripe-color, var(--_table-stripe-color));
+        }
       }
+    }
 
-      @include hover;
+    &:hover {
+      & > {
+        @include m.bem($root-name, cell) {
+          background-color: fn.component-var(table, hover-bg, var(--_table-hover-bg));
+          color: fn.component-var(table, hover-color, var(--_table-hover-color));
+        }
+      }
     }
 
     @include m.is(expanded) {
@@ -70,8 +81,8 @@ $root-name: table;
     @include m.is(current) {
       & > {
         @include m.bem($root-name, cell) {
-          background-color: var(--u-table-current-bg);
-          color: var(--u-table-current-color);
+          background-color: fn.component-var(table, current-bg, fn.use-var(bg-color, hover));
+          color: fn.component-var(table, current-color, inherit);
         }
       }
     }
@@ -79,8 +90,8 @@ $root-name: table;
     @include m.is(checked) {
       & > {
         @include m.bem($root-name, cell) {
-          background-color: var(--u-table-checked-bg);
-          color: var(--u-table-checked-color);
+          background-color: fn.component-var(table, checked-bg, fn.use-var(bg-color, selected));
+          color: fn.component-var(table, checked-color, inherit);
         }
       }
     }
@@ -105,7 +116,7 @@ $root-name: table;
   @include m.is(border) {
     border-right: none;
     @include m.bem($root-name, cell) {
-      border-right: 1px solid var(--u-table-border-color);
+      border-right: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
       margin-right: -1px;
     }
   }
@@ -126,16 +137,16 @@ $root-name: table;
     user-select: none;
 
     @include m.bem($root-name, cell) {
-      background-color: var(--u-table-header-bg);
+      background-color: fn.component-var(table, header-bg, fn.use-var(bg-color, hover));
       font-weight: bold;
-      color: var(--u-table-header-color);
+      color: fn.component-var(table, header-color, var(--_table-header-color));
     }
 
     @include m.is(multistage) {
       @include m.bem($root-name, cell) {
-        border-right: 1px solid var(--u-table-border-color);
+        border-right: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
         margin-right: -1px;
-        border-bottom: 1px solid var(--u-table-border-color);
+        border-bottom: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
         margin-bottom: -1px;
       }
     }
@@ -164,7 +175,7 @@ $root-name: table;
     height: 100%;
     top: 0;
     z-index: 1;
-    background-color: var(--u-table-border-color);
+    background-color: fn.component-var(table, border-color, fn.use-var(border, color));
   }
 
   // 表脚自带 border-top 作为表体/表脚分隔线：其存在时末行单元格不画下边框，
@@ -202,7 +213,7 @@ $root-name: table;
 
     // 表脚与表体之间的分隔线，使用负边距避免叠加
     @include m.bem($root-name, cell) {
-      border-top: 1px solid var(--u-table-border-color);
+      border-top: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
 
       margin-top: -1px;
     }
@@ -211,7 +222,7 @@ $root-name: table;
   @include m.e(cell) {
     background-color: fn.use-var(bg-color, top);
     word-break: break-all;
-    border-bottom: 1px solid var(--u-table-border-color);
+    border-bottom: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
     margin-bottom: -1px;
 
     position: relative;

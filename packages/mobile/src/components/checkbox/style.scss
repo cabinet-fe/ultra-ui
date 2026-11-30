@@ -48,7 +48,7 @@ $root-name: checkbox;
     @include m.bem($root-name, indicator) {
       background-color: fn.use-var(color, primary);
       border-color: fn.use-var(color, primary);
-      color: fn.use-var(text-color, white);
+      color: fn.component-var(checkbox, color, fn.use-var(color, on-primary));
     }
 
     @include m.is(disabled) {
@@ -86,10 +86,10 @@ $root-name: checkbox;
 
   @include m.e(indicator) {
     border: fn.use-var(border, width) fn.use-var(border, style)
-      #{fn.component-var(checkbox, border, fn.use-var(text-color, assist))};
+      #{fn.component-var(checkbox, border, fn.use-var(border, muted-color))};
     // 圆形勾选惯例：与方形桌面形态区分，贴合移动端列表行式选项
     border-radius: 50%;
-    color: fn.use-var(text-color, white);
+    color: fn.component-var(checkbox, color, fn.use-var(color, on-primary));
     box-sizing: border-box;
     flex-shrink: 0;
     transition:
@@ -109,7 +109,7 @@ $root-name: checkbox;
   // label 不可聚焦，ring 由视觉隐藏的原生 input 驱动；移动端无 hover，按压反馈走 :active（整行底色）
   @include m.is-not(disabled, readonly) {
     &:active {
-      background-color: fn.use-var(color, default, light-9);
+      background-color: fn.use-var(bg-color, hover);
 
       @include m.bem($root-name, indicator) {
         border-color: fn.use-var(color, primary);
@@ -127,7 +127,7 @@ $root-name: checkbox;
   }
 
   @include m.m(indeterminate) {
-    background-color: fn.use-var(text-color, white);
+    background-color: fn.component-var(checkbox, color, fn.use-var(color, on-primary));
     width: 10px;
     height: 2px;
     vertical-align: middle;

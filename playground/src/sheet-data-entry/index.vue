@@ -649,9 +649,13 @@ onBeforeUnmount(() => {
 .budget-entry__errors {
   margin-bottom: 12px;
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--u-color-danger, #f04438) 35%, transparent);
+  border: 1px solid rgba(var(--u-color-danger-rgb), 0.35);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--u-color-danger, #f04438) 6%, var(--u-bg-color-top));
+  background-color: var(--u-bg-color-top);
+  background-image: linear-gradient(
+    rgba(var(--u-color-danger-rgb), 0.06),
+    rgba(var(--u-color-danger-rgb), 0.06)
+  );
 }
 
 .budget-entry__errors-title {
@@ -667,7 +671,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin: 3px 8px 3px 0;
   padding: 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--u-color-danger, #f04438) 30%, transparent);
+  border: 1px solid rgba(var(--u-color-danger-rgb), 0.3);
   border-radius: 4px;
   background: var(--u-bg-color-top);
   color: var(--u-text-color-main);

@@ -143,11 +143,11 @@ $root-name: expression-editor;
     height: 22px;
     line-height: 1;
     font-size: 12px;
-    color: fn.component-var(expression-editor, chip-color, fn.use-var(color, primary));
+    color: fn.component-var(expression-editor, chip-color, fn.use-var(color, primary-text));
     background-color: fn.component-var(
       expression-editor,
       chip-bg,
-      fn.use-var(color, primary, light-9)
+      fn.color-a(color, fn.use-var(alpha, subtle), primary)
     );
     border-radius: 999px;
     cursor: pointer;
@@ -158,11 +158,11 @@ $root-name: expression-editor;
       transform fn.use-var(transition, fast) fn.use-var(transition, ease-out);
 
     &:hover {
-      color: fn.component-var(expression-editor, chip-color, fn.use-var(color, primary));
+      color: fn.component-var(expression-editor, chip-color, fn.use-var(color, primary-text));
       background-color: fn.component-var(
         expression-editor,
         chip-bg,
-        fn.use-var(color, primary, light-7)
+        fn.color-a(color, 18, primary)
       );
       box-shadow: 0 1px 4px fn.use-var(shadow, color);
     }
@@ -172,7 +172,7 @@ $root-name: expression-editor;
     }
 
     &.is-focused {
-      box-shadow: 0 0 0 2px fn.use-var(color, primary, light-7);
+      box-shadow: 0 0 0 2px fn.color-a(color, 28, primary);
     }
   }
 

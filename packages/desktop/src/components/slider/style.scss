@@ -28,12 +28,12 @@ $track-size: (
     cursor: not-allowed;
 
     @include m.bem($root-name, bar) {
-      background-color: fn.use-var(color, disabled, dark-1);
+      background-color: fn.use-var(border, muted-color);
     }
 
     @include m.bem($root-name, thumb) {
       cursor: not-allowed;
-      border-color: fn.use-var(color, disabled, dark-1);
+      border-color: fn.use-var(border, muted-color);
       &:hover {
         box-shadow: none;
       }

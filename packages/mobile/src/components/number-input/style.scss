@@ -100,7 +100,7 @@ $root-name: number-input;
       }
 
       &:active {
-        background-color: fn.use-var(color, primary, light-9);
+        background-color: fn.color-a(color, 12, primary);
         color: fn.use-var(color, primary);
       }
 

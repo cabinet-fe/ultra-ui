@@ -45,7 +45,7 @@ $root-name: card;
   }
 
   @include m.e(header) {
-    background-color: fn.component-var(card, header-bg, transparent);
+    background-color: fn.component-var(card, header-bg, fn.color-a(text-color, 4, title));
     color: fn.use-var(text-color, title);
   }
 
@@ -71,7 +71,7 @@ $root-name: card;
   }
 
   @include m.e(action) {
-    background-color: fn.component-var(card, action-bg, transparent);
+    background-color: fn.component-var(card, action-bg, fn.color-a(text-color, 4, title));
 
     #{fn.bem(button)} + #{fn.bem(button)} {
       margin-left: fn.use-var(gap, default);

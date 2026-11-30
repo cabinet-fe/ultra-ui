@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
 @use 'pkg:@veltra/styles/vars';
@@ -31,10 +32,11 @@ $menu-name: $root-name + '-panel-item';
   }
 
   @include m.size using ($size) {
+    $tag-height: fn.component-var(tag, #{$size}, map.get(vars.$tag-heights, $size));
     @include m.is(multiple) {
       min-height: fn.use-var(form-component-height, $size);
       border-radius: fn.use-var(radius, $size);
-      padding: calc((fn.use-var(form-component-height, $size) - fn.use-var(tag, $size)) / 2)
+      padding: calc((fn.use-var(form-component-height, $size) - #{$tag-height}) / 2)
         calc(fn.use-var(gap, $size) / 2);
 
       @include m.bem($root-name, clear) {
@@ -43,7 +45,7 @@ $menu-name: $root-name + '-panel-item';
     }
 
     @include m.bem($root-name, tags) {
-      gap: calc((fn.use-var(form-component-height, $size) - fn.use-var(tag, $size)) / 2);
+      gap: calc((fn.use-var(form-component-height, $size) - #{$tag-height}) / 2);
     }
   }
 
@@ -52,7 +54,7 @@ $menu-name: $root-name + '-panel-item';
   }
 
   // @include m.e(ripple) {
-  //   background-color: fn.use-var(color, primary, light-7);
+  //   background-color: fn.color-a(color, 18, primary);
   //   opacity: 0.5;
   // }
 
@@ -139,9 +141,9 @@ $menu-name: $root-name + '-panel-item';
       background-color: fn.component-var(
         cascade,
         node-active-bg,
-        fn.color-a(color, 16, primary)
+        fn.use-var(bg-color, option-selected)
       );
-      color: fn.component-var(cascade, node-active-color, fn.use-var(color, primary));
+      color: fn.component-var(cascade, node-active-color, fn.use-var(color, primary-text));
       box-shadow: inset 0 0 0 1px fn.color-a(color, 28, primary);
     }
 
@@ -149,9 +151,9 @@ $menu-name: $root-name + '-panel-item';
       background-color: fn.component-var(
         cascade,
         node-active-bg,
-        fn.color-a(color, 16, primary)
+        fn.use-var(bg-color, option-selected)
       );
-      color: fn.component-var(cascade, node-active-color, fn.use-var(color, primary));
+      color: fn.component-var(cascade, node-active-color, fn.use-var(color, primary-text));
       font-weight: 600;
       box-shadow: inset 0 0 0 1px fn.color-a(color, 28, primary);
     }

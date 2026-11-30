@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
 @use 'pkg:@veltra/styles/vars';
@@ -5,6 +6,12 @@
 // 方便拼接
 $root-name: nav;
 $collapsed-nav: collapsed-nav;
+
+$nav-heights: (
+  small: 32px,
+  default: 36px,
+  large: 40px
+);
 
 @include m.b($root-name, $collapsed-nav) {
   user-select: none;
@@ -85,7 +92,7 @@ $collapsed-nav: collapsed-nav;
 
     #{$b}__item,
     #{$b}__sub-content {
-      min-height: var(--u-nav-height-#{$size});
+      min-height: fn.component-var(nav, height-#{$size}, map.get($nav-heights, $size));
       border-radius: calc(fn.use-var(radius, $size) + 4px);
     }
 
@@ -106,7 +113,7 @@ $collapsed-nav: collapsed-nav;
   margin: 0;
   padding: 0;
   @include m.glass-surface($bg: var(--u-nav-bg-surface), $fallback-bg: var(--u-nav-bg-color));
-  background-image: var(--u-nav-bg-image);
+  background-image: fn.component-var(nav, bg-image, none);
   background-size: cover;
   background-repeat: no-repeat;
   border: 1px solid fn.use-var(border, color);

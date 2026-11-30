@@ -1,8 +1,14 @@
+@use 'sass:map';
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
 
 $root-name: contextmenu;
 $arrow-size: 12px;
+$contextmenu-heights: (
+  small: 24px,
+  default: 28px,
+  large: 32px
+);
 
 @mixin panel-surface {
   margin: 0;
@@ -101,7 +107,11 @@ $arrow-size: 12px;
 
     #{$b}__item:not(.is-disabled):not(.is-loading) > & {
       &:hover {
-        background-color: fn.component-var(contextmenu, item-hover-bg, fn.use-var(bg-color, hover));
+        background-color: fn.component-var(
+          contextmenu,
+          item-hover-bg,
+          fn.use-var(bg-color, option-hover)
+        );
         color: fn.component-var(contextmenu, item-hover-color, fn.use-var(text-color, title));
       }
 
@@ -112,7 +122,7 @@ $arrow-size: 12px;
   }
 
   #{$b}__item.is-open:not(.is-disabled) > #{$b}__item-content {
-    background-color: fn.component-var(contextmenu, item-hover-bg, fn.use-var(bg-color, hover));
+    background-color: fn.component-var(contextmenu, item-hover-bg, var(--_ctx-item-hover-bg));
     color: fn.component-var(contextmenu, item-hover-color, fn.use-var(text-color, title));
   }
 
@@ -159,7 +169,7 @@ $arrow-size: 12px;
       min-height: fn.component-var(
         contextmenu,
         item-height-#{$size},
-        calc(fn.use-var(form-component-height, $size) - 4px)
+        map.get($contextmenu-heights, $size)
       );
       border-radius: calc(fn.use-var(radius, $size) + 1px);
     }

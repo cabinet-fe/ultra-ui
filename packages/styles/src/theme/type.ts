@@ -1,6 +1,6 @@
 export type RGBColor = [number, number, number]
 
-/** 仅含全局 token；组件级 `--u-*` 由 `theme/component-css-vars.ts` 随 `loadTheme` 注入 */
+/** 全局主题配置；组件变量通过各组件 SCSS 的 fn.component-var 按需覆写 */
 export type Theme = {
   color: {
     primary: string
@@ -10,9 +10,19 @@ export type Theme = {
     info: string
     disabled: string
     default: string
+    /** 主色实底上的前景色（默认回落 `text-color.white`） */
+    onPrimary?: string
   }
   bg: {
-    color: { bottom: string; middle: string; top: string; hover: string; black: string }
+    color: {
+      bottom: string
+      middle: string
+      top: string
+      hover: string
+      black: string
+      /** 中性选中底色（如表格勾选行，不随 primary 变动） */
+      selected?: string
+    }
 
     filter: { blur: string; saturate: string }
   }

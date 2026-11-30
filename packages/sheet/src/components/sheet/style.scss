@@ -675,7 +675,7 @@
     position: absolute;
     inset: 0;
     z-index: 10;
-    background-color: fn.use-var(bg-color, top, alpha);
+    background-color: fn.color-a(bg-color, 67, top);
     @include m.flex($justify: center, $align: center);
     flex-direction: column;
   }

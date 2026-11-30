@@ -12,6 +12,7 @@ keywords:
     "Can't find stylesheet to import",
     use-var,
     color-a,
+    alpha,
     component-var,
     use-vars,
     css-var,
@@ -94,19 +95,21 @@ exports 映射 `'./*'` 的 `sass` 条件指向 `./src/*`，partial 按下划线�
 .box {
   color: fn.use-var(text-color, main); // var(--u-text-color-main)
   border: fn.use-var(border); // var(--u-border-color) var(--u-border-width) var(--u-border-style)
-  background: fn.color-a(color, 8, primary); // var(--u-color-primary-a-8)
+  background: fn.color-a(color, 8, primary); // rgba(var(--u-color-primary-rgb), 0.08)
+  border-color: fn.alpha(color-primary, 0.25); // rgba(var(--u-color-primary-rgb), 0.25)
   height: fn.component-var(button, height, 32px); // var(--u-button-height, 32px)
   padding: fn.use-vars((gap-small, gap-default)); // var(--u-gap-small) var(--u-gap-default)
 }
 ```
 
-| 函数            | 签名                                       | 返回                                                       |
-| --------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `use-var`       | `($basename, $nodes...)`                   | `var(--u-{$basename}-{$nodes...})`，全局 token             |
-| `use-vars`      | `($vars, $separator: ' ')`                 | 多个 `use-var` 用分隔符拼接                                |
-| `color-a`       | `($basename, $alpha, $nodes...)`           | `var(--u-{$basename}-{$nodes...}-a-{$alpha})`，alpha token |
-| `component-var` | `($component, $property, $fallback: null)` | `var(--u-{$component}-{$property}[, $fallback])`           |
-| `bem`           | `($b, $e: null, $m: null)`                 | 选择器字符串 `.u-b__e--m`（函数版，用于插值）              |
+| 函数            | 签名                                       | 返回                                                             |
+| --------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| `use-var`       | `($basename, $nodes...)`                   | `var(--u-{$basename}-{$nodes...})`，全局 token                   |
+| `use-vars`      | `($vars, $separator: ' ')`                 | 多个 `use-var` 用分隔符拼接                                      |
+| `color-a`       | `($basename, $alpha, $nodes...)`           | `rgba(var(--u-{$basename}-{$nodes...}-rgb), <opacity>)`（兼容百分比或小数） |
+| `alpha`         | `($token, $opacity)`                       | `rgba(var(--u-{$token}-rgb), $opacity)`                          |
+| `component-var` | `($component, $property, $fallback: null)` | `var(--u-{$component}-{$property}[, $fallback])`                 |
+| `bem`           | `($b, $e: null, $m: null)`                 | 选择器字符串 `.u-b__e--m`（函数版，用于插值）                    |
 
 ### 4. 使用 BEM 与工具 mixin（_mixins.scss）
 
@@ -148,7 +151,7 @@ exports 映射 `'./*'` 的 `sass` 条件指向 `./src/*`，partial 按下划线�
 | `size`                           | 无参数，配 `using ($size)`                                              | 生成 `&--small` / `&--default` / `&--large`          |
 | `css-var`                        | `($prefix, $list)`                                                      | map 或 list 展开为一组 `--{$prefix}-key: value` 声明 |
 | `dark`                           | 无参数                                                                  | 包一层 `html[data-theme='dark'] &`                   |
-| `xs` / `sm` / `md` / `lg` / `xl` | 无参数                                                                  | 媒体查询，宽度边界取 `--u-breakpoint-*`              |
+| `xs` / `sm` / `md` / `lg` / `xl` | 无参数                                                                  | 媒体查询，宽度边界取 `$breakpoints` 编译期 map       |
 
 `size` 与 `css-var` 用法：
 
@@ -292,9 +295,9 @@ npx vite build
   color: var(--u-text-color-title);
 }
 .u-pay-card.is-active {
-  background: var(--u-color-primary-a-8);
+  background: rgba(var(--u-color-primary-rgb), 0.08);
 }
-@media screen and (min-width: var(--u-breakpoint-xs)) and (max-width: var(--u-breakpoint-sm)) {
+@media screen and (min-width: 600px) and (max-width: 960px) {
   .u-pay-card {
     flex-direction: column;
   }
