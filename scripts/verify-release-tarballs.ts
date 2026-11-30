@@ -186,6 +186,12 @@ function checkTarball(tarball: Tarball): string[] {
         errors.push(`files 声明的 ${declared} 未打进 tarball（对应的构建产物缺失？）`)
       }
     }
+  } else {
+    // 缺少 files 时，打包结果取决于打包器：bun pm pack 收集 dist，npm pack 遵从
+    // .gitignore 丢弃 dist。CI 若两种打包器混用就会假通过（@veltra/icons@1.5.1
+    // 事故根因：用 bun pm pack 校验，changesets v3 却用 npm publish 发布）。
+    // 强制显式声明 files，消除打包器语义差异。
+    errors.push('缺少 files 字段；必须显式声明发布内容，否则打包器差异会漏掉 dist')
   }
 
   for (const field of DEPENDENCY_FIELDS) {
