@@ -1,13 +1,12 @@
-import { o } from '@cat-kit/core'
-import { indexCascadeNodes } from '@veltra/ui-shared/cascade/logic.js'
+import { Forest, o } from '@cat-kit/core'
 import { fieldKey } from '@veltra/utils'
-import { shallowRef, watchEffect, type ComputedRef, type ShallowRef } from 'vue'
+import { shallowRef, triggerRef, watchEffect, type ComputedRef, type ShallowRef } from 'vue'
 
 import type { CascadeNode, CascadeProps } from '../../types'
 
 interface DataMapOptions {
   props: CascadeProps
-  forest: ComputedRef<{ dfs: (visit: (node: CascadeNode) => void) => void }>
+  forest: ComputedRef<Forest<Record<string, unknown>, any>>
 }
 
 interface UseDataMapReturned {
@@ -20,7 +19,17 @@ export function useDataMap(options: DataMapOptions): UseDataMapReturned {
 
   watchEffect(() => {
     const valueKey = fieldKey(props.valueKey, 'value')
-    dataMap.value = indexCascadeNodes(forest.value, (data) => o(data).get(valueKey))
+
+    dataMap.value.clear()
+
+    forest.value.dfs((node) => {
+      const value = o(node.data).get(valueKey)
+      if (value !== null && value !== undefined) {
+        dataMap.value.set(value, node)
+      }
+    })
+
+    triggerRef(dataMap)
   })
 
   return { dataMap }

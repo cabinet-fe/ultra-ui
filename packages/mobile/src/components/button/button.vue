@@ -18,10 +18,8 @@
 
 <script lang="ts" setup>
 import './style'
-import { useFallbackProps } from '@veltra/compositions'
 import { Loading } from '@veltra/icons'
-import { buttonClassList, handleButtonClick } from '@veltra/ui-shared/button/button-state.ts'
-import { type ComponentSize, withUnit } from '@veltra/utils'
+import { withUnit } from '@veltra/utils'
 import { computed, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -40,16 +38,32 @@ const emit = defineEmits<ButtonEmits>()
 
 const cls = bem('button')
 
-const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
-
-const classList = computed(() => buttonClassList(cls, bem, props, size.value))
+const classList = computed(() => {
+  return [
+    cls.b,
+    cls.m(props.size ?? 'default'),
+    props.type && cls.m('color-' + props.type),
+    bem.is('circle', props.circle),
+    bem.is('disabled', props.disabled),
+    bem.is('loading', props.loading),
+    bem.is('plain', props.plain),
+    bem.is('text', props.text)
+  ]
+})
 
 const iconCls = cls.e('icon')
 
 const iconStyle = computed(() => ({ fontSize: withUnit(props.iconSize, 'px') }))
 
-const handleClick = (event: MouseEvent) => {
-  handleButtonClick(event, props, (click) => emit('click', click))
+const handleClick = (e: MouseEvent) => {
+  if (props.disabled || props.loading) {
+    e.stopPropagation()
+    return
+  }
+
+  !props.propagate && e.stopPropagation()
+
+  emit('click', e)
 }
 
 const buttonRef = shallowRef<HTMLButtonElement>()

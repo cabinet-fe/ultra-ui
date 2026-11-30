@@ -38,7 +38,7 @@ const cls = bem('xxx')
 
 ## 类型约定
 
-公开类型仍从 `src/types/<name>.ts` 导出，不放在组件目录。与 mobile 重叠的组件，公共 Base 在 `@veltra/ui-shared`，本文件 `extends` 或再导出；只在 desktop 存在的交互 Props 留在本文件：
+类型在 `src/types/<name>.ts`，不在组件目录内：
 
 - `<Name>Props`、`<Name>Emits`
 - `_<Name>Exposed`（内部）、`<Name>Exposed`（`DeconstructValue` 导出）

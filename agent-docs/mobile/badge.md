@@ -1,39 +1,46 @@
 ---
 title: UBadge 徽标（@veltra/mobile 移动端）
-description: '@veltra/mobile 导出的移动端徽标组件。包裹任意内容后在内容末端叠加数字、文本或小圆点，支持超过最大值显示 99+、五种语义色、自定义背景色、hidden 控制显隐，用于消息数、未读数等角标场景。'
+description: '@veltra/mobile 导出的移动端徽标组件。支持包裹宿主并在四角叠加角标、inset 内嵌防裁剪、offset 位移微调、overlap 圆形贴合以及省略插槽的行内独立模式，适用于消息数、未读数等场景。'
 aliases: [UBadge, Badge, 徽标, 角标, badge count, 移动端徽标]
 keywords:
   [
     UBadge,
     BadgeProps,
-    BadgeEmits,
+    BadgePosition,
+    BadgeOverlap,
+    BadgeOffset,
     value,
     max,
     dot,
     hidden,
-    ColorType,
-    ComponentSize,
+    position,
+    offset,
+    inset,
+    overlap,
     徽标,
     角标,
-    未读数,
-    消息数,
-    超出显示,
-    小圆点,
-    自定义背景色,
-    移动端角标
+    独立使用,
+    防裁剪,
+    圆形宿主
   ]
 ---
 
 # UBadge 徽标（@veltra/mobile 移动端）
 
-`@veltra/mobile` 导出徽标组件 `UBadge`（`packages/mobile/src/index.ts` 具名导出）。默认插槽是被包裹的内容，徽标以 `<sup class="um-badge__sup">` 叠加在内容末端（向末端偏移半个自身宽高）：`value` 传数字或文本，数字超过 `max`（默认 99）时显示 `99+`，`dot` 只显示小圆点，`hidden` 为 true 时不渲染徽标，`type` 给五种语义色，`color` 自定义背景色。
+`@veltra/mobile` 导出徽标组件 `UBadge`（`packages/mobile/src/index.ts` 具名导出）。默认插槽传宿主内容时，徽标以 `<sup class="um-badge__sup">` 通过纯 CSS 锚定在宿主四角（默认右上角）；省略默认插槽时进入行内独立模式（`is-standalone`），随文档流内联排列。支持 `max`（默认 99）数字截断、`dot` 圆点、`hidden` 显隐、`type` 语义色、`color` 自定义背景色，以及 `position`、`offset`、`inset`、`overlap` 防重叠与防裁剪控制。
 
 ## 快速上手
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UBadge, UButton } from '@veltra/mobile'
+import '@veltra/styles/normalize'
+import { loadTheme } from '@veltra/styles/theme'
+import { ref } from 'vue'
+import '@veltra/mobile/components/badge/style'
+import '@veltra/mobile/components/button/style'
+
+loadTheme()
 
 const count = ref(5)
 </script>
@@ -45,7 +52,7 @@ const count = ref(5)
 </template>
 ```
 
-徽标显示 `5`，叠在按钮右上角。视觉初始化前提：入口需要 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`，否则 `--u-*` token 为空、徽标无颜色。组件样式按需引入 `@veltra/mobile/components/badge/style`，仅导入组件不带入样式。
+徽标显示 `5`，叠在按钮右上角。视觉初始化前提：入口需要 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`，组件样式需按需引入 `@veltra/mobile/components/badge/style`。
 
 ## API 签名
 
@@ -55,6 +62,15 @@ export type ColorType = 'primary' | 'info' | 'success' | 'warning' | 'danger'
 
 /** 组件尺寸 */
 export type ComponentSize = 'small' | 'default' | 'large'
+
+/** 徽标锚定角落 */
+export type BadgePosition = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
+
+/** 宿主形状：circular 用于圆形头像/按钮，锚点收进 14% 贴合圆弧 */
+export type BadgeOverlap = 'rectangular' | 'circular'
+
+/** 徽标位移微调 [x, y]，数字按 px 处理，字符串透传 CSS 长度 */
+export type BadgeOffset = [number | string, number | string]
 
 /** 徽章组件属性（size 继承自 ComponentProps） */
 export interface BadgeProps extends ComponentProps {
@@ -72,6 +88,14 @@ export interface BadgeProps extends ComponentProps {
   max?: number
   /** 是否显示小圆点，默认 false；为 true 时不渲染 value 文案 */
   dot?: boolean
+  /** 徽标锚定角落，默认 'top-right' */
+  position?: BadgePosition
+  /** 徽标位移微调 [x, y]（正 x 向右、正 y 向下） */
+  offset?: BadgeOffset
+  /** 内嵌模式，默认 false；为 true 时收进宿主边角内，不向外探出 */
+  inset?: boolean
+  /** 宿主形状，默认 'rectangular'；圆形头像/按钮传 'circular' */
+  overlap?: BadgeOverlap
 }
 
 /** 徽章组件定义的事件（仅类型声明，当前版本源码不会触发） */
@@ -85,17 +109,21 @@ export type BadgeExposed = {}
 
 ## 参数说明
 
-| 参数     | 类型                                                        | 默认        | 必填 | 约束                                                                                                                                  |
-| -------- | ----------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`  | `number \| string`                                          | —           |  否  | 数字时参与 `max` 截断；字符串原样显示；`dot` 为 true 时不显示                                                                         |
-| `type`   | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；设置后徽标变为浅底彩字（`rgba(var(--u-color-<type>-rgb), 0.2)` 底 + 类型色文字）；不传时为默认红底白字（`--u-color-danger`） |
-| `color`  | `string`                                                    | —           |  否  | 任意 CSS 颜色（如 `#ff6b6b` 或 `var(--u-color-success)`）；以内联 `backgroundColor` 覆盖背景，优先级高于 `type` 的背景                |
-| `hidden` | `boolean`                                                   | `false`     |  否  | `true` 时 `v-if` 移除徽标元素，插槽内容正常显示                                                                                       |
-| `max`    | `number`                                                    | `99`        |  否  | 仅 `value` 为 `number` 时生效；`value > max` 时显示 `` `${max}+` ``                                                                   |
-| `dot`    | `boolean`                                                   | `false`     |  否  | 8×8（`--um-spacing-sm`）圆点；为 true 时徽标内容为空                                                                                  |
-| `size`   | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 控制字号与内边距，走 `--um-*` 密度 token：`small` 12px 字 / 20px 高、`default` 14px 字 / 22px 高、`large` 16px 字 / 24px 高           |
+| 参数       | 类型                                                           | 默认            | 必填 | 约束                                                                                                                                         |
+| ---------- | -------------------------------------------------------------- | --------------- | :--: | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`    | `number \| string`                                             | —               |  否  | 数字时参与 `max` 截断；字符串原样显示；`dot` 为 true 时不显示                                                                                |
+| `type`     | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'`    | —               |  否  | 枚举仅这五个值；设置后徽标变为浅底彩字（`rgba(var(--u-color-<type>-rgb), 0.2)` 底 + 类型色文字）；不传时为默认红底白字（`--u-color-danger`） |
+| `color`    | `string`                                                       | —               |  否  | 任意 CSS 颜色（如 `#ff6b6b` 或 `var(--u-color-success)`）；以内联 `backgroundColor` 覆盖背景，优先级高于 `type` 的背景，支持响应式更新       |
+| `hidden`   | `boolean`                                                      | `false`         |  否  | `true` 时 `v-if` 移除徽标元素，插槽内容正常显示                                                                                              |
+| `max`      | `number`                                                       | `99`            |  否  | 仅 `value` 为 `number` 时生效；`value > max` 时显示 `` `${max}+` ``                                                                          |
+| `dot`      | `boolean`                                                      | `false`         |  否  | 8×8（`--um-spacing-sm`）圆点；为 true 时徽标内容为空                                                                                         |
+| `size`     | `'small' \| 'default' \| 'large'`                              | `'default'`     |  否  | 控制字号与内边距，走 `--um-*` 密度 token：`small` 12px 字 / 20px 高、`default` 14px 字 / 22px 高、`large` 16px 字 / 24px 高                  |
+| `position` | `'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | `'top-right'`   |  否  | 仅包裹默认插槽时生效；切换角标锚定边角及对应 `±50%` 偏移方向                                                                                 |
+| `offset`   | `[number \| string, number \| string]`                         | —               |  否  | 仅通过 CSS 变量 `--um-badge-ox` / `--um-badge-oy` 叠加偏移；数字转 `px`，`0` 与 `'0'` 归一化为 `'0px'`，正 x 向右、正 y 向下                 |
+| `inset`    | `boolean`                                                      | `false`         |  否  | `true` 时移除角标半宽高向外探出（`±50%` 归零为 `0%`），角标完全落在宿主边界内，防止被 `overflow: hidden` 裁剪                                |
+| `overlap`  | `'rectangular' \| 'circular'`                                  | `'rectangular'` |  否  | `'circular'` 时将四个方向的边缘锚点从 `0%` 收进至 `14%`，贴合圆形头像或圆形按钮边缘                                                          |
 
-插槽：默认插槽放被包裹的内容（按钮、图标、文本均可）。
+插槽：默认插槽放被包裹的内容（按钮、图标、文本）；不传默认插槽时，组件自动进入独立行内模式（`position: static`）。
 
 ## 方法与事件
 
@@ -103,12 +131,14 @@ export type BadgeExposed = {}
 
 ## 典型示例
 
-### 数字徽标与最大值截断
+### 数字徽标、语义色与独立行内模式
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UBadge, UButton } from '@veltra/mobile'
+import { ref } from 'vue'
+import '@veltra/mobile/components/badge/style'
+import '@veltra/mobile/components/button/style'
 
 const unread = ref(120) // => 显示 '99+'（默认 max 99）
 const noticed = ref(50)
@@ -118,51 +148,62 @@ const noticed = ref(50)
   <u-badge :value="unread">
     <u-button size="small">评论</u-button>
   </u-badge>
-  <u-badge :value="noticed" :max="49">
+  <u-badge :value="noticed" :max="49" type="primary">
     <u-button size="small">消息</u-button>
   </u-badge>
+  <!-- 省略默认插槽：独立行内徽标 -->
+  <span>未读</span>
+  <u-badge :value="8" type="danger" />
 </template>
 ```
 
-### 语义色、圆点与自定义颜色
+### 防裁剪与圆形宿主贴合（inset / offset / overlap）
 
 ```vue
 <script setup lang="ts">
-import { UBadge, UButton } from '@veltra/mobile'
 import { Bell } from '@veltra/icons/normal'
+import { UBadge, UButton } from '@veltra/mobile'
+import '@veltra/mobile/components/badge/style'
+import '@veltra/mobile/components/button/style'
 </script>
 
 <template>
-  <u-badge :value="10" type="primary">
-    <u-button size="small">通知</u-button>
-  </u-badge>
-  <u-badge :value="9" color="#ff6b6b">
-    <u-button size="small">自定义背景色</u-button>
-  </u-badge>
-  <u-badge dot type="danger">
+  <!-- 处于 overflow: hidden 容器时，inset 将角标收进宿主边角内避免裁剪 -->
+  <div style="overflow: hidden">
+    <u-badge :value="12" position="top-left" inset>
+      <u-button size="small">左上角内嵌</u-button>
+    </u-badge>
+    <u-badge :value="6" position="bottom-right" :offset="[-6, -6]">
+      <u-button size="small">右下角微调</u-button>
+    </u-badge>
+  </div>
+
+  <!-- 圆形按钮传 overlap="circular" 贴合圆弧 -->
+  <u-badge dot type="danger" overlap="circular">
     <u-button size="small" circle :icon="Bell" aria-label="未读消息" />
   </u-badge>
-  <u-badge value="NEW" type="success">
-    <u-button size="small">活动</u-button>
-  </u-badge>
 </template>
 ```
 
-### 按未读数显隐徽标
+### 动态切换 color 与按未读数显隐
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UBadge, UButton } from '@veltra/mobile'
+import { ref } from 'vue'
+import '@veltra/mobile/components/badge/style'
+import '@veltra/mobile/components/button/style'
 
 const count = ref(0)
+const color = ref('#ff6b6b')
 </script>
 
 <template>
-  <u-badge :value="count" :hidden="count === 0">
+  <u-badge :value="count" :hidden="count === 0" :color="color">
     <u-button size="small">待处理</u-button>
   </u-badge>
-  <u-button size="small" @click="count = 3">模拟收到 3 条</u-button>
+  <u-button size="small" @click="count = 3">收到 3 条</u-button>
+  <u-button size="small" @click="color = 'var(--u-color-success)'">换色</u-button>
 </template>
 ```
 
@@ -171,12 +212,12 @@ const count = ref(0)
 > [!WARNING]
 >
 > - 不传 `type` 时徽标是红底白字（默认即 danger 色），不是灰色；要灰色调请用 `color` 自定义。
-> - `type` 与 `color` 的取舍：`type` 改变整套配色（浅底彩字），`color` 只改背景色。需要语义色时用 `type`，需要精确品牌色时用 `color`。
-> - `color` 与角标定位在「挂载时」与「`size` 变化时」写入内联样式：挂载后单独修改 `color` 不会生效；颜色需要动态切换时用 `:key` 强制重建徽标。
-> - 角标偏移量（`translate(-50%, -50%)`）按挂载时的自身宽高计算：`value` 变化导致徽标宽度变化后不重算偏移，角标与内容末端的贴合会有偏差；需要精确贴合时用 `:key` 重建。
+> - `type` 与 `color` 的取舍：`type` 改变整套配色（浅底彩字），`color` 只改背景色且优先级高于 `type`；`color` 已支持响应式更新，无需加 `:key` 重建。
+> - 徽标角标锚定完全由纯 CSS `transform: translate(...)` 驱动，不依赖挂载时测量宽度；动态改变 `value` 或 `size` 后仍准确对齐锚点。
 > - `max` 只对数字 `value` 生效；`value` 为字符串时原样显示，禁止依赖 `max` 截断文本。
-> - `dot` 为 true 时 `value` 不渲染；圆点加数字的组合本库不支持。
-> - 徽标定位依赖根元素 `position: relative`（`width: max-content`）；给 `<u-badge>` 传 class/style 会落在根 div 上，禁止用绝对定位破坏其包裹关系。
+> - `dot` 为 true 时 `value` 不渲染；本组件不支持圆点与数字同时显示。
+> - 根元素为 `display: inline-flex; position: relative`；不传默认插槽时根元素与 `sup` 均附加 `is-standalone` 类，`sup` 转为 `position: static` 行内展示。
+> - 悬浮角标外圈自带 `1px` 镂空描边（`--u-badge-ring-color`，默认 `--u-bg-color-top`）；当宿主背景不是浅顶层背景时，可在宿主或 `<u-badge>` 上覆盖 `--u-badge-ring-color`。
 > - `update:modelValue` 事件当前版本不会触发，禁止在上面挂业务逻辑。
 > - 组件样式按需引入 `@veltra/mobile/components/badge/style`，仅 `import { UBadge } from '@veltra/mobile'` 不带入样式。
 
@@ -189,6 +230,8 @@ const count = ref(0)
 ```vue
 <script setup lang="ts">
 import { UBadge, UButton } from '@veltra/mobile'
+import '@veltra/mobile/components/badge/style'
+import '@veltra/mobile/components/button/style'
 
 const count = 120
 </script>
@@ -200,25 +243,30 @@ const count = 120
 </template>
 ```
 
-### 徽标被父容器裁剪
+### 徽标被父容器 `overflow: hidden` 裁剪或与相邻元素重叠
 
-原因：徽标以负向 transform 叠出内容末端，父容器 `overflow: hidden` 会裁掉超出部分。修复：给父容器留出溢出空间或去掉 `overflow: hidden`。
-
-### 动态修改 color 后徽标颜色没变
-
-原因：`color` 只在挂载与 `size` 变化时写入内联 `backgroundColor`。修复：用 `:key` 携带颜色值强制重建：
+原因：默认情况下角标会向外探出自身宽高的 `50%`。修复方式按场景三选一：使用 `inset` 完全收进宿主内；使用 `offset` 向内收缩；或省略默认插槽改为行内独立模式：
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UBadge, UButton } from '@veltra/mobile'
-
-const color = ref('#ff6b6b')
+import '@veltra/mobile/components/badge/style'
+import '@veltra/mobile/components/button/style'
 </script>
 
 <template>
-  <u-badge :key="color" :value="8" :color="color">
-    <u-button size="small" @click="color = 'var(--u-color-success)'">换色</u-button>
-  </u-badge>
+  <div style="overflow: hidden">
+    <!-- 方案 1：inset 收进宿主边角内部 -->
+    <u-badge :value="9" inset>
+      <u-button size="small">收进边角</u-button>
+    </u-badge>
+    <!-- 方案 2：offset 向左下方收回 -->
+    <u-badge :value="9" :offset="[-6, 6]">
+      <u-button size="small">坐标微调</u-button>
+    </u-badge>
+  </div>
+  <!-- 方案 3：行内独立模式，完全不遮挡兄弟元素 -->
+  <span>通知</span>
+  <u-badge :value="9" />
 </template>
 ```

@@ -71,14 +71,9 @@
 
 <script lang="ts" setup>
 import './style'
-import { date, type Dater } from '@cat-kit/core'
+import { date, Dater } from '@cat-kit/core'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Close, Time } from '@veltra/icons/normal'
-import {
-  formatPickerModelValue,
-  parseTimePickerModelValue,
-  resolveTimePickerFormat
-} from '@veltra/ui-shared/time-picker/index.js'
 import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue'
 
@@ -108,14 +103,22 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
   readonly: false
 })
 
-const formatStr = computed(() => resolveTimePickerFormat(props.format))
+const formatStr = computed(() => props.format ?? 'HH:mm:ss')
 
 const currentTime = shallowRef<Dater>()
 
 const sheetVisible = shallowRef(false)
 
-function parseModelValue(val?: string | number | Date) {
-  return parseTimePickerModelValue(val, props.valueFormat ?? formatStr.value)
+function parseModelValue(val?: string | number | Date): Dater | undefined {
+  if (val == null || val === '') return undefined
+  if (val instanceof Date || typeof val === 'number') {
+    const d = date(val)
+    return isNaN(d.timestamp) ? undefined : d
+  }
+  const parsed = Dater.parse(val, props.valueFormat ?? formatStr.value)
+  if (!isNaN(parsed.timestamp)) return parsed
+  const fallback = date(val)
+  return isNaN(fallback.timestamp) ? undefined : fallback
 }
 
 watch(
@@ -132,7 +135,9 @@ const displayedValue = computed(() => currentTime.value?.format(formatStr.value)
 const showClear = computed(() => props.clearable && !disabled.value && !!displayedValue.value)
 
 function formatModelValue(d: Dater) {
-  return formatPickerModelValue(d, props.dataType, props.valueFormat ?? formatStr.value)
+  if (props.dataType === 'date') return d.raw
+  if (props.dataType === 'timestamp') return d.timestamp
+  return d.format(props.valueFormat ?? formatStr.value)
 }
 
 type TimeUnit = 'hours' | 'minutes' | 'seconds'

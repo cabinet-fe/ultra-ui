@@ -16,7 +16,7 @@
       ref="textareaRef"
     />
     <span v-if="props.maxlength && props.showCount" :class="cls.m('count')">
-      {{ count }}/{{ props.maxlength }}
+      {{ model?.length ?? 0 }}/{{ props.maxlength }}
     </span>
     <button
       v-if="props.clearable && model && !disabled"
@@ -38,13 +38,13 @@
 import './style'
 import { useFocus, useFormFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { useTextarea } from '@veltra/ui-shared/textarea/use-textarea.ts'
 import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
 import type { ComponentSize } from '@veltra/utils'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { TextareaEmits, TextareaProps } from '../../types/textarea'
+import { calcTextareaHeight } from './utils'
 
 defineOptions({ name: 'UTextarea' })
 
@@ -73,13 +73,6 @@ const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
 const model = defineModel<string>()
 
-const { count, handleInput, handleClear, handleChange } = useTextarea({
-  props,
-  emit,
-  model,
-  textarea: textareaRef
-})
-
 const { focus, handleBlur, handleFocus } = useFocus((focused) => {
   focused ? emit('focus') : emit('blur')
 })
@@ -95,4 +88,33 @@ const textareaClass = computed(() => {
     cls.m('more')
   ]
 })
+
+const handleInput = (e: Event) => {
+  const value = (e.target as HTMLTextAreaElement).value
+  if (value.length > props.maxlength!) {
+    const truncatedValue = value.slice(0, props.maxlength)
+    emit('update:modelValue', truncatedValue)
+  } else {
+    emit('update:modelValue', value)
+  }
+}
+
+const handleClear = () => {
+  model.value = ''
+  emit('clear')
+}
+
+const handleChange = (e: Event) => {
+  emit('change', (e.target as HTMLTextAreaElement).value)
+}
+
+watch(
+  [model, textareaRef],
+  ([model, textareaRef]) => {
+    if (!textareaRef) return
+    if (!props.autosize) return
+    calcTextareaHeight(textareaRef)
+  },
+  { immediate: true }
+)
 </script>

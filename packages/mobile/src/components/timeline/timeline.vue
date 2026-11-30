@@ -1,12 +1,17 @@
 <template>
-  <Timeline v-bind="$attrs" bem-prefix="um-">
+  <ul :class="cls.b">
     <slot />
-  </Timeline>
+  </ul>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import Timeline from '@veltra/ui-shared/timeline/timeline.vue'
+import { bem } from '../../shared/bem'
+import type { TimelineProps } from '../../types/timeline'
 
-defineOptions({ name: 'UTimeline', inheritAttrs: false })
+defineOptions({ name: 'UTimeline' })
+
+defineProps<TimelineProps>()
+
+const cls = bem('timeline')
 </script>

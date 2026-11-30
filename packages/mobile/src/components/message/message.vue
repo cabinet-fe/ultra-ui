@@ -23,28 +23,13 @@
 
 <script lang="ts" setup>
 import './style'
-import {
-  CircleCheckFilled,
-  CircleClose,
-  Close,
-  InfoFilled,
-  QuestionFilled,
-  WarningFilled
-} from '@veltra/icons/normal'
-import { createGetTypeIcon, getTypeColor } from '@veltra/ui-shared/message/helper.js'
+import { Close } from '@veltra/icons/normal'
 import { onBeforeUnmount, onMounted } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { MessageProps } from '../../types/message'
 import { UIcon } from '../icon'
-
-const getTypeIcon = createGetTypeIcon({
-  default: InfoFilled,
-  info: QuestionFilled,
-  success: CircleCheckFilled,
-  warn: WarningFilled,
-  error: CircleClose
-})
+import { getTypeColor, getTypeIcon } from './helper'
 
 defineOptions({ name: 'UMessage' })
 

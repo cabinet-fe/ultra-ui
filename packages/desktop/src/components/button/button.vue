@@ -21,7 +21,6 @@ import './style'
 import { useFallbackProps } from '@veltra/compositions'
 import { vRipple } from '@veltra/directives'
 import { Loading } from '@veltra/icons'
-import { buttonClassList, handleButtonClick } from '@veltra/ui-shared/button/button-state.ts'
 import { bem } from '@veltra/utils'
 import { computed, shallowRef } from 'vue'
 
@@ -43,7 +42,18 @@ const emit = defineEmits<ButtonEmits>()
 
 const cls = bem('button')
 
-const classList = computed(() => buttonClassList(cls, bem, props, size.value))
+const classList = computed(() => {
+  return [
+    cls.b,
+    cls.m(size.value),
+    props.type && cls.m('color-' + props.type),
+    bem.is('circle', props.circle),
+    bem.is('disabled', props.disabled),
+    bem.is('loading', props.loading),
+    bem.is('plain', props.plain),
+    bem.is('text', props.text)
+  ]
+})
 
 const ripple = computed(() => {
   if (props.disabled || props.loading) return false
@@ -54,8 +64,15 @@ const ripple = computed(() => {
   return true
 })
 
-const handleClick = (event: MouseEvent) => {
-  handleButtonClick(event, props, (click) => emit('click', click))
+const handleClick = (e: MouseEvent) => {
+  if (props.disabled || props.loading) {
+    e.stopPropagation()
+    return
+  }
+
+  !props.propagate && e.stopPropagation()
+
+  emit('click', e)
 }
 
 const buttonRef = shallowRef<HTMLButtonElement>()

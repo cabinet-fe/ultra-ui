@@ -1,15 +1,16 @@
-import type {
-  PasswordInputBaseEmits,
-  PasswordInputBaseExposed,
-  PasswordInputBaseProps,
-  _PasswordInputBaseExposed
-} from '@veltra/ui-shared/password-input/types.ts'
+import type { DeconstructValue } from '@veltra/utils'
 
-export interface PasswordInputProps extends PasswordInputBaseProps {}
+import type { InputProps } from './input'
 
-export interface PasswordInputEmits extends PasswordInputBaseEmits {}
+export interface PasswordInputProps extends InputProps {
+  modelValue?: string
+}
 
-export interface _PasswordInputExposed extends _PasswordInputBaseExposed {}
+export interface PasswordInputEmits {
+  (e: 'update:modelValue', value: string): void
+}
+
+export interface _PasswordInputExposed {}
 
 /** 密码输入组件暴露的属性和方法(组件外部使用, 引用的值会被自动解构) */
-export type PasswordInputExposed = PasswordInputBaseExposed
+export type PasswordInputExposed = DeconstructValue<_PasswordInputExposed>

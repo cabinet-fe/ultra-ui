@@ -14,7 +14,6 @@
 
 <script lang="ts" setup>
 import './style'
-import { checkTagChecked } from '@veltra/ui-shared/check-tag/checked.ts'
 import { bem } from '@veltra/utils'
 import { computed } from 'vue'
 
@@ -28,7 +27,7 @@ const props = withDefaults(defineProps<CheckTagProps>(), {})
 
 const emits = defineEmits<CheckTagEmits>()
 
-const currentValue = computed(() => checkTagChecked(props.modelValue, props.checked))
+const currentValue = computed(() => props.modelValue ?? props.checked ?? false)
 
 const classList = computed(() => {
   return [cls.b, bem.is('checked', currentValue.value)]

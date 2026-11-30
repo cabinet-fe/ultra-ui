@@ -1,5 +1,13 @@
-import type { SwitchBaseProps } from '@veltra/ui-shared/switch/types.ts'
+import type { FormComponentProps } from '@veltra/utils'
 
-export type { SwitchEmits } from '@veltra/ui-shared/switch/types.ts'
+/** 开关组件属性（与 @veltra/desktop USwitch 同名；轨道/手柄尺寸走 `--um-*` 移动档） */
+export interface SwitchProps extends FormComponentProps {
+  modelValue?: boolean
+  activeText?: string
+  inactiveText?: string
+}
 
-export interface SwitchProps extends SwitchBaseProps {}
+export interface SwitchEmits {
+  (e: 'update:modelValue', value: boolean): void
+  (e: 'change', value: boolean): void
+}

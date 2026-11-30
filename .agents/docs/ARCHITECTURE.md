@@ -30,7 +30,6 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 分层（库内）：
 
 - 无框架核心：`utils`（无 Vue 组件）、`ofd-core`（零依赖 OFD 解析渲染）
-- 私有组件共享：`ui-shared`（`@veltra/ui-shared`，`private` 不发版）。承载组件级类型、Headless 与高同构基础 SFC；desktop 与 mobile 构建期内联该层（`pack.deps.alwaysBundle`），宿主不必安装
 - Vue 能力：compositions、directives、desktop/ai/sheet 组件
 - 渲染适配：`infinitable/sheet`（npm 统一入口包 `infinitable` 的 ListTable 引擎 + sheet 模型层，自包含不携带 hucre 运行时依赖）；desktop 的 Excel 预览经动态 import 按需分包
 - 构建辅助：`@veltra/vite` 的 `VeltraUIResolver`（扫描 desktop / ai / sheet 的组件目录生成表）

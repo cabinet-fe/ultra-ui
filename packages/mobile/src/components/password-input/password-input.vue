@@ -41,10 +41,11 @@
 
 <script lang="ts" setup>
 import './style'
+import { o } from '@cat-kit/core'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Close, Hide, View } from '@veltra/icons/normal'
-import { usePasswordInput } from '@veltra/ui-shared/password-input/use-password-input.ts'
 import { injectFormContext } from '@veltra/utils'
+import { computed, nextTick, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { PasswordInputProps } from '../../types/password-input'
@@ -68,17 +69,65 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
   readonly: false
 })
 
+const inputProps = computed(() => {
+  return o(props as Record<string, any>).pick(['disabled', 'placeholder', 'size'])
+})
+
 const cls = bem('password-input')
 
 const model = defineModel<string>()
 
-const {
-  inputProps,
-  showClear,
-  passwordText,
-  pwdVisible,
-  handleUpdatePwd,
-  handleClear,
-  toggleVisible
-} = usePasswordInput({ props, model, disabled, clearEngaged: true })
+// 移动端无 hover，有值即展示清除按钮
+const showClear = computed(() => {
+  return props.clearable && !disabled.value && !!model.value
+})
+
+const passwordChar = '●'
+
+const handleUpdatePwd = (e: Event): void => {
+  const target = e.target as HTMLInputElement
+  const val = target.value
+  if (!val) {
+    model.value = val
+    return
+  }
+
+  if (!model.value) {
+    model.value = val
+    return
+  }
+
+  const pointIndex = target.selectionStart!
+  let inputChar = pointIndex === 0 ? '' : val[pointIndex - 1]!
+  if (inputChar === passwordChar) inputChar = ''
+
+  const rightLen = val.length - pointIndex
+  // 光标左侧字符数量 （当光标前的字符是刚刚输入的，则为这个字符前的所有的字符，否则为光标前的所有字符）
+  const leftLen = inputChar === '' ? pointIndex : pointIndex - 1
+
+  const leftVal = model.value.slice(0, leftLen)
+  const rightVal = rightLen === 0 ? '' : model.value.slice(-rightLen)
+
+  model.value = leftVal + inputChar + rightVal
+
+  nextTick(() => {
+    target.selectionStart = pointIndex
+    target.selectionEnd = pointIndex
+  })
+}
+
+const handleClear = (): void => {
+  model.value = ''
+}
+
+const pwdVisible = shallowRef(false)
+
+const passwordText = computed<string | undefined>(() => {
+  if (pwdVisible.value) return model.value
+  return model.value ? passwordChar.repeat(model.value.length) : ''
+})
+
+const toggleVisible = () => {
+  pwdVisible.value = !pwdVisible.value
+}
 </script>

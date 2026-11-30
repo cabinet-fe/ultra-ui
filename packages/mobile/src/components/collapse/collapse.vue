@@ -1,12 +1,116 @@
 <template>
-  <Collapse v-bind="$attrs" bem-prefix="um-">
+  <div :class="classList" role="region">
     <slot />
-  </Collapse>
+  </div>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import Collapse from '@veltra/ui-shared/collapse/collapse.vue'
+import { ExpandTransition } from '@veltra/utils'
+import { computed, provide, ref } from 'vue'
 
-defineOptions({ name: 'UCollapse', inheritAttrs: false })
+import { bem } from '../../shared/bem'
+import type {
+  CollapseEmits,
+  CollapseModelValue,
+  CollapseProps,
+  CollapseValue
+} from '../../types/collapse'
+import { CollapseDIKey } from './di'
+
+defineOptions({ name: 'UCollapse' })
+
+const props = withDefaults(defineProps<CollapseProps>(), {
+  accordion: false,
+  defaultCollapseAll: false
+})
+
+const emit = defineEmits<CollapseEmits>()
+
+const cls = bem('collapse')
+
+const expandTransition = new ExpandTransition({
+  transition: 'height 0.24s cubic-bezier(0.4, 0, 0.2, 1)'
+})
+
+const size = computed(() => props.size ?? 'default')
+
+const expandIcon = computed(() => props.expandIcon)
+
+const classList = computed(() => [cls.b, cls.m(size.value)])
+
+const modelValue = defineModel<CollapseModelValue>()
+
+const activeValues = computed<CollapseValue[]>(() => {
+  const v = modelValue.value
+  if (v === undefined || v === null) return []
+  return Array.isArray(v) ? v : [v]
+})
+
+const update = (next: CollapseModelValue) => {
+  modelValue.value = next
+  emit('change', next)
+}
+
+const toggle = (value: CollapseValue) => {
+  if (props.accordion) {
+    update(activeValues.value[0] === value ? [] : value)
+    return
+  }
+
+  const values = activeValues.value.slice()
+  const index = values.indexOf(value)
+  if (index > -1) values.splice(index, 1)
+  else values.push(value)
+  update(values)
+}
+
+const registeredValues = ref<CollapseValue[]>([])
+
+const hasInitialValue =
+  modelValue.value !== undefined &&
+  modelValue.value !== null &&
+  (!Array.isArray(modelValue.value) || modelValue.value.length > 0)
+
+const register = (value: CollapseValue) => {
+  if (!registeredValues.value.includes(value)) {
+    registeredValues.value.push(value)
+
+    // 非默认折叠全部且外部未给初值时，自动展开各子项
+    if (!props.defaultCollapseAll && !hasInitialValue) {
+      if (props.accordion) {
+        if (registeredValues.value.length === 1) {
+          update(value)
+        }
+      } else {
+        const current = Array.isArray(modelValue.value)
+          ? modelValue.value
+          : modelValue.value !== undefined && modelValue.value !== null
+            ? [modelValue.value]
+            : []
+        if (!current.includes(value)) {
+          update([...current, value])
+        }
+      }
+    }
+  }
+}
+
+const unregister = (value: CollapseValue) => {
+  const idx = registeredValues.value.indexOf(value)
+  if (idx > -1) {
+    registeredValues.value.splice(idx, 1)
+  }
+}
+
+provide(CollapseDIKey, {
+  cls,
+  size,
+  expandIcon,
+  activeValues,
+  toggle,
+  expandTransition,
+  register,
+  unregister
+})
 </script>

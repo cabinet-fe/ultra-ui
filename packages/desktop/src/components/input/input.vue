@@ -49,9 +49,9 @@
 import './style'
 import { useFocus, useFormFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { useInput } from '@veltra/ui-shared/input/use-input.ts'
-import { bem, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
-import { ref, shallowRef } from 'vue'
+import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
+import { injectFormContext } from '@veltra/utils'
+import { computed, getCurrentInstance, ref, shallowRef, nextTick } from 'vue'
 
 import type { InputEmits, InputProps, _InputExposed } from '../../types'
 import { UIcon } from '../icon'
@@ -69,6 +69,10 @@ const emit = defineEmits<InputEmits>()
 
 const model = defineModel<string>()
 
+const inst = getCurrentInstance()
+
+const cls = bem('input')
+
 const { formProps } = injectFormContext()
 
 const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
@@ -81,6 +85,56 @@ const { focus, handleBlur, handleFocus } = useFocus((focused) => {
   }
 })
 
+const inputClass = computed(() => {
+  return [
+    cls.b,
+    cls.m(size.value),
+    bem.is('disabled', disabled.value),
+    bem.is('readonly', readonly.value),
+    bem.is('focus', focus.value)
+  ]
+})
+
+const prefixClass = [cls.e('prefix'), bem.is('clickable', !!inst?.vnode.props?.['onPrefix:click'])]
+
+const suffixClass = [cls.e('suffix'), bem.is('clickable', !!inst?.vnode.props?.['onSuffix:click'])]
+
+let isComposing = false
+
+function handleCompositionStart() {
+  isComposing = true
+}
+
+function handleCompositionEnd(e: Event) {
+  isComposing = false
+  handleInput(e)
+}
+
+const handleInput = (e: Event) => {
+  if (isComposing) return
+
+  const inputVal = (e.target as HTMLInputElement).value
+  emit('native:input', e)
+
+  const valid = props.pattern?.test(inputVal) ?? true
+
+  if (!valid) return
+  model.value = inputVal
+}
+
+const handlePrefixClick = () => {
+  emit('prefix:click', model.value)
+}
+
+const handleSuffixClick = () => {
+  emit('suffix:click', model.value)
+}
+
+const clearModelValue = () => {
+  model.value = ''
+  emit('clear')
+}
+
 const hovered = ref(false)
 const handleMouseEnter = () => {
   hovered.value = true
@@ -90,24 +144,39 @@ const handleMouseLeave = () => {
   hovered.value = false
 }
 
-const {
-  cls,
-  inputClass,
-  prefixClass,
-  suffixClass,
-  showClear,
-  hasSuffix,
-  generateModel,
-  handleCompositionStart,
-  handleCompositionEnd,
-  handleInput,
-  handlePrefixClick,
-  handleSuffixClick,
-  clearModelValue,
-  handleChange
-} = useInput({ props, model, emit, bem, size, disabled, readonly, focus, clearEngaged: hovered })
+const showClear = computed(() => {
+  return props.clearable && !disabled.value && !!model.value && hovered.value
+})
+
+const hasSuffixContent = computed(() => {
+  return !!inst?.slots.suffix || !!props.suffix
+})
+
+const hasSuffix = computed(() => {
+  return hasSuffixContent.value || showClear.value
+})
+
+const handleChange = (e: Event) => {
+  const target = e.target as HTMLInputElement
+
+  const valid = props.pattern?.test(target.value) ?? true
+
+  if (valid) {
+    emit('change', target.value)
+  } else {
+    nextTick(() => {
+      target.value = model.value ?? ''
+    })
+  }
+}
 
 const el = shallowRef<HTMLInputElement>()
+
+const generateModel = computed(() => {
+  if (!model.value) return ''
+
+  return `${props.prefix ?? ''}${model.value}${props.suffix ?? ''}`
+})
 
 defineExpose<_InputExposed>({ el })
 </script>

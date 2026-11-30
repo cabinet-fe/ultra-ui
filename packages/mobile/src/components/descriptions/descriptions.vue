@@ -15,8 +15,7 @@
 
 <script lang="ts" setup>
 import './style'
-import { resolveDescriptionsClassList } from '@veltra/ui-shared/descriptions/class-list.ts'
-import { computed, Fragment, isVNode, useSlots, type VNode, type VNodeChild } from 'vue'
+import { computed, useSlots, Fragment, isVNode, type VNode, type VNodeChild } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { DescriptionsProps } from '../../types/descriptions'
@@ -52,5 +51,10 @@ const items = computed<DescriptionItem[]>(() => {
     .map((vnode) => ({ label: vnode.props?.label as string | undefined, vnode }))
 })
 
-const classList = computed(() => resolveDescriptionsClassList(cls, bem.is, props, props.size))
+const classList = computed(() => [
+  cls.b,
+  cls.m(props.layout ?? 'horizontal'),
+  cls.m(props.size ?? 'default'),
+  bem.is('bordered', !!props.border)
+])
 </script>

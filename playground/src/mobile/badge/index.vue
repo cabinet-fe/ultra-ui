@@ -6,17 +6,20 @@
         <UBadge :value="5">
           <UButton size="small">消息</UButton>
         </UBadge>
-        <UBadge dot>
+        <UBadge dot overlap="circular">
           <UButton size="small" circle :icon="Bell" aria-label="通知" />
+        </UBadge>
+        <UBadge :value="6" overlap="circular">
+          <UButton size="small" circle :icon="Bell" aria-label="未读" />
         </UBadge>
       </div>
       <p class="tip">
-        dot 为纯圆点并忽略 value；value 与 dot 都不传仍会渲染一个空角标，需要消失请用 hidden。
+        dot 为纯圆点并忽略 value；圆形头像或按钮使用 overlap="circular" 可让角标贴合圆弧。
       </p>
     </section>
 
     <section>
-      <h3>type / color · 语义色与自定义背景色</h3>
+      <h3>type / color / 独立使用（无插槽）</h3>
       <div class="row">
         <UBadge :value="8" type="primary">
           <UButton size="small">primary</UButton>
@@ -26,6 +29,29 @@
         </UBadge>
         <UBadge :value="8" color="var(--u-color-warning)">
           <UButton size="small">color</UButton>
+        </UBadge>
+        <UBadge :value="5" />
+        <UBadge :value="99" type="primary" />
+        <UBadge dot type="success" />
+      </div>
+    </section>
+
+    <section>
+      <h3>position / inset / offset · 角落定位与防裁剪</h3>
+      <div
+        class="row"
+        style="
+          overflow: hidden;
+          border: 1px dashed var(--u-border-muted-color);
+          border-radius: 6px;
+          width: fit-content;
+        "
+      >
+        <UBadge :value="3" position="top-left" inset>
+          <UButton size="small">top-left + inset</UButton>
+        </UBadge>
+        <UBadge :value="12" position="bottom-right" :offset="[-6, -6]">
+          <UButton size="small">bottom-right + offset</UButton>
         </UBadge>
       </div>
     </section>

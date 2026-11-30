@@ -51,11 +51,11 @@
 <script lang="ts" setup>
 import './style'
 import { Close } from '@veltra/icons/normal'
-import { useOverlayPresence } from '@veltra/ui-shared/overlay/use-overlay-presence.ts'
 import { zIndex } from '@veltra/utils'
 import { computed, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
+import { useOverlayPresence } from '../../shared/use-overlay-presence'
 import { shouldCloseByDrag, useTouchGesture } from '../../shared/use-touch-gesture'
 import type { DrawerEmits, DrawerPlacement, DrawerProps } from '../../types/drawer'
 import { getOverlayContainer, useOverlayScrollLock } from '../_internal/overlay-container'

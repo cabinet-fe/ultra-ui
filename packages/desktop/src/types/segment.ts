@@ -1,9 +1,28 @@
-import type { SegmentBaseProps } from '@veltra/ui-shared/segment/types.ts'
-import type { DeconstructValue } from '@veltra/utils'
+import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
 
-export type { SegmentEmits, SegmentItem } from '@veltra/ui-shared/segment/types.ts'
+export type SegmentItem = Record<string, any>
 
-export interface SegmentProps extends SegmentBaseProps {}
+export interface SegmentProps extends FormComponentProps {
+  modelValue?: any
+  items: SegmentItem[]
+  /**
+   * @default 'value'
+   */
+  valueKey?: string
+  /**
+   * @default 'label'
+   */
+  labelKey?: string
+  /** 是否禁用整组 */
+  disabled?: boolean
+  disabledItem?: (item: SegmentItem) => boolean
+  block?: boolean
+}
+
+export interface SegmentEmits {
+  (e: 'update:modelValue', modelValue: any): void
+  (e: 'change', item: SegmentItem): void
+}
 
 export interface _SegmentExposed {}
 

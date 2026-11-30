@@ -26,7 +26,7 @@ const config = {
       moduleSideEffects: [{ test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true }]
     },
     deps: {
-      alwaysBundle: ['@veltra/ui-shared', /^@veltra\/ui-shared(\/|$)/],
+      alwaysBundle: [],
       onlyBundle: false,
       neverBundle: [
         'vue',
@@ -37,13 +37,7 @@ const config = {
         '@cat-kit/core'
       ]
     },
-    // 子路径带 .ts / .vue 后缀，只有 veltra-dev 指向源码；默认条件会落到不存在的 dist 文件，声明无法内联。
-    inputOptions: {
-      resolve: { conditionNames: ['veltra-dev', 'module', 'import', 'browser', 'default'] }
-    },
-    // eager：ui-shared 源文件不在本包 rootDir 内，按文件惰性 emit 会得到空声明。
-    // resolver tsc：沿 tsconfig customConditions 把类型解析到 ui-shared 源码再打进声明。
-    dts: { eager: true, resolver: 'tsc' },
+    dts: true,
     css: {
       inject: true,
       preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }

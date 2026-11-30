@@ -1,51 +1,74 @@
 <template>
-  <div :class="cls.b">
+  <div :class="[cls.b, bem.is('standalone', !slots.default)]">
     <slot />
-    <sup v-if="!hidden" ref="supRef" :class="classList">{{ badgeValue }}</sup>
+    <sup v-if="!hidden" :class="[supClass, bem.is('standalone', !slots.default)]" :style="supStyle">
+      {{ badgeValue }}
+    </sup>
   </div>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFallbackProps } from '@veltra/compositions'
-import { badgeSupClassList, resolveBadgeValue } from '@veltra/ui-shared/badge/badge-state.ts'
-import { type ComponentSize, setStyles, zIndex } from '@veltra/utils'
-import { computed, nextTick, shallowRef, watch } from 'vue'
+import { computed, useSlots, type CSSProperties } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { BadgeProps } from '../../types/badge'
 
 defineOptions({ name: 'UBadge' })
 
-const cls = bem('badge')
+type BadgeStyle = CSSProperties & { '--um-badge-ox'?: string; '--um-badge-oy'?: string }
 
-const props = withDefaults(defineProps<BadgeProps>(), { max: 99 })
-
-const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
-
-const badgeValue = computed(() => resolveBadgeValue(props))
-
-const classList = computed(() => badgeSupClassList(cls, bem, props, size.value))
-
-const supRef = shallowRef<HTMLElement>()
-
-// 角标向内容末端偏移半个自身，实现悬浮角标形态；color/zIndex 需运行时写入
-const setPosition = () => {
-  if (supRef.value) {
-    const { width, height } = supRef.value.getBoundingClientRect()
-    setStyles(supRef.value, {
-      transform: `translate(-${width / 2}px, -${height / 2}px)`,
-      backgroundColor: props.color,
-      zIndex: zIndex()
-    })
-  }
+const formatOffset = (val: number | string) => {
+  if (val === 0 || val === '0') return '0px'
+  return typeof val === 'number' ? `${val}px` : val
 }
 
-// sup 因 hidden 切换而销毁重建、或 size/dot 改变自身尺寸时，重新写入偏移
-watch([supRef, () => size.value, () => props.dot], ([el]) => {
-  if (!el) return
-  nextTick(() => {
-    setPosition()
-  })
+const cls = bem('badge')
+const slots = useSlots()
+
+const {
+  value,
+  type,
+  color,
+  hidden = false,
+  max = 99,
+  dot = false,
+  size = 'default',
+  position = 'top-right',
+  offset,
+  inset = false,
+  overlap = 'rectangular'
+} = defineProps<BadgeProps>()
+
+const badgeValue = computed(() => {
+  if (dot) return ''
+  if (typeof value === 'number' && typeof max === 'number') {
+    return value > max ? `${max}+` : value
+  }
+  return value
+})
+
+const supClass = computed(() => {
+  return [
+    cls.e('sup'),
+    type && cls.m('color-' + type),
+    cls.m(size),
+    position !== 'top-right' && cls.em('sup', position),
+    bem.is('dot', dot),
+    bem.is('inset', inset),
+    bem.is('circular', overlap === 'circular')
+  ]
+})
+
+const supStyle = computed<BadgeStyle | undefined>(() => {
+  if (!color && !offset) return undefined
+
+  const style: BadgeStyle = {}
+  if (color) style.backgroundColor = color
+  if (offset) {
+    style['--um-badge-ox'] = formatOffset(offset[0])
+    style['--um-badge-oy'] = formatOffset(offset[1])
+  }
+  return style
 })
 </script>

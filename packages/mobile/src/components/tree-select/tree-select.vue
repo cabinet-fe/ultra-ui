@@ -121,13 +121,6 @@
 import './style'
 import { debounce, o } from '@cat-kit/core'
 import { ArrowDown, ArrowRight, Check, Close } from '@veltra/icons/normal'
-import {
-  TREE_SELECT_REMOTE_DEBOUNCE,
-  createRemoteTreeLoader,
-  isTreeSelectLoader,
-  resolveTreeSelectLabelUpdate,
-  treeSelectFilterable
-} from '@veltra/ui-shared/tree-select/logic.ts'
 import { FORM_EMPTY_CONTENT, fieldKey, injectFormContext } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
@@ -167,7 +160,7 @@ const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
 const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
 const childrenKey = computed(() => props.childrenKey || 'children')
 
-const filterable = computed(() => treeSelectFilterable(props.filterable, props.data))
+const filterable = computed(() => props.filterable || typeof props.data === 'function')
 
 /** 树节点（内部实现）：扁平化渲染所需的展示字段与层级 */
 interface TreeItem {
@@ -266,28 +259,20 @@ function setLabel(next?: string) {
 
 /** 按 modelValue 与全量节点同步展示文案（外部回显用，O(n)） */
 function syncSelected(modelValue: string | number | undefined) {
-  const item =
-    modelValue !== undefined && modelValue !== null && modelValue !== ''
-      ? dataMap.value.get(String(modelValue))
-      : undefined
-  const update = resolveTreeSelectLabelUpdate({
-    modelValue,
-    dataEmpty: false,
-    holdWhenDataEmpty: false,
-    matched: item ? { label: item.label } : undefined,
-    fallbackText: props.text
-  })
-  if (update.type === 'hold') return
-  if (update.type === 'fallback') {
-    // 未命中但有 text 兜底：文案以父级为准，不回发
-    label.value = undefined
-    return
+  if (modelValue !== undefined && modelValue !== null && modelValue !== '') {
+    const item = dataMap.value.get(String(modelValue))
+    if (item) {
+      setLabel(item.label)
+    } else if (props.text) {
+      // 未命中但有 text 兜底：文案以父级为准，不回发
+      label.value = undefined
+    } else {
+      // 未命中且无兜底：如实通知父级当前没有可展示文案
+      setLabel(undefined)
+    }
+  } else {
+    setLabel(undefined)
   }
-  if (update.type === 'set') {
-    setLabel(update.label)
-    return
-  }
-  setLabel(undefined)
 }
 
 watch(
@@ -308,32 +293,31 @@ const loading = shallowRef(false)
 const searching = computed(() => filterable.value && !!qs.value.trim())
 const searchRef = useTemplateRef<HTMLInputElement>('searchRef')
 
-const remoteTree = createRemoteTreeLoader()
+let remoteSeq = 0
 
 const debouncedRemoteSearch = debounce(
   async (
     query: string,
     dataFn: (qs: string) => Promise<Record<string, any>[]> | Record<string, any>[]
   ) => {
-    const id = remoteTree.start()
+    const seq = ++remoteSeq
     loading.value = true
     try {
       const data = await dataFn(query)
-      const accepted = remoteTree.accept(id, query, qs.value, data)
       // 响应到达时查询词可能已变化或已有更新的请求，过期结果直接丢弃
-      if (!accepted) return
-      remoteData.value = accepted
+      if (seq !== remoteSeq || query !== qs.value) return
+      remoteData.value = data ?? []
     } finally {
-      if (remoteTree.isCurrent(id)) loading.value = false
+      if (seq === remoteSeq) loading.value = false
     }
   },
-  TREE_SELECT_REMOTE_DEBOUNCE
+  200
 )
 
 watch(
   [qs, () => props.data],
   ([query, data]) => {
-    if (!isTreeSelectLoader(data)) return
+    if (typeof data !== 'function') return
     debouncedRemoteSearch(query, data)
   },
   { immediate: true }

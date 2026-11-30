@@ -1,8 +1,11 @@
-import type { CardBaseProps } from '@veltra/ui-shared/card/types.ts'
+import type { ComponentProps, DeconstructValue } from '@veltra/utils'
 
-export type { CardEmits, CardExposed, _CardExposed } from '@veltra/ui-shared/card/types.ts'
+export interface CardProps extends ComponentProps {
+  width?: string | number
 
-export interface CardProps extends CardBaseProps {}
+  /** 融合样式，卡片不再有阴影 */
+  integrate?: boolean
+}
 
 export interface CardActionProps {
   alignRight?: boolean
@@ -16,3 +19,9 @@ export interface CardCoverProps {
   src: string
   height?: string | number
 }
+
+export interface CardEmits {}
+
+export interface _CardExposed {}
+
+export type CardExposed = DeconstructValue<_CardExposed>

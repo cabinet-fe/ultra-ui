@@ -6,26 +6,87 @@
 $root-name: badge;
 
 @include m.b($root-name) {
-  width: max-content;
+  display: inline-flex;
   position: relative;
+  vertical-align: middle;
 
   @include m.e('sup') {
+    --u-badge-edge: 0%;
+    --u-badge-tx: 50%;
+    --u-badge-ty: -50%;
+    --u-badge-ox: 0px;
+    --u-badge-oy: 0px;
+
     position: absolute;
+    top: var(--u-badge-edge);
+    right: var(--u-badge-edge);
+    z-index: 1;
     cursor: default;
-    height: 18px;
     display: inline-flex;
     justify-content: center;
     align-items: center;
-    background: fn.use-var(color, danger);
-    border-radius: 18px;
+    box-sizing: border-box;
+    white-space: nowrap;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background-color: fn.use-var(color, danger);
+    border-radius: 999px;
     color: fn.use-var(text-color, white);
-    // 向左上角偏移半个自身（与原 JS 内联 translate(-50%,-50%) 等价），
-    // 常驻 CSS 化后过渡类的 scale 可与位移叠加
-    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 1px fn.component-var(badge, ring-color, fn.use-var(bg-color, top));
+    transform: translate(
+      calc(var(--u-badge-tx) + var(--u-badge-ox)),
+      calc(var(--u-badge-ty) + var(--u-badge-oy))
+    );
+
+    @include m.m('top-left') {
+      top: var(--u-badge-edge);
+      right: auto;
+      left: var(--u-badge-edge);
+      --u-badge-tx: -50%;
+      --u-badge-ty: -50%;
+    }
+
+    @include m.m('bottom-right') {
+      top: auto;
+      bottom: var(--u-badge-edge);
+      right: var(--u-badge-edge);
+      --u-badge-tx: 50%;
+      --u-badge-ty: 50%;
+    }
+
+    @include m.m('bottom-left') {
+      top: auto;
+      bottom: var(--u-badge-edge);
+      right: auto;
+      left: var(--u-badge-edge);
+      --u-badge-tx: -50%;
+      --u-badge-ty: 50%;
+    }
+
+    @include m.is(circular) {
+      --u-badge-edge: 14%;
+    }
+
+    @include m.is(inset) {
+      --u-badge-tx: 0%;
+      --u-badge-ty: 0%;
+    }
+
+    @include m.is(standalone) {
+      --u-badge-tx: 0%;
+      --u-badge-ty: 0%;
+      position: static;
+      top: auto;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      box-shadow: none;
+    }
 
     @include m.is(dot) {
       height: 8px;
       width: 8px;
+      min-width: 0;
       padding: 0;
       border-radius: 50%;
     }
@@ -39,20 +100,29 @@ $root-name: badge;
   }
 
   @include m.size using ($size) {
-    font-size: fn.use-var('font-size', main, $size);
-    padding: 0 fn.use-var(gap, $size);
+    font-size: fn.use-var('font-size', assist, $size);
+
+    @if ($size ==small) {
+      height: 16px;
+      min-width: 16px;
+      padding: 0 4px;
+    }
 
     @if ($size ==default) {
-      height: 22px;
+      height: 18px;
+      min-width: 18px;
+      padding: 0 5px;
     }
 
     @if ($size ==large) {
-      height: 26px;
+      height: 22px;
+      min-width: 22px;
+      padding: 0 6px;
     }
   }
 }
 
-// 徽标出现/消失：从 scale(0.9) + 透明淡入/淡出，位移保持不变
+// 徽标出现/消失：从 scale(0.8) + 透明淡入/淡出，位移通过 CSS 变量自动对齐各角落与内嵌模式
 @include m.b(#{$root-name}-fade) {
   &-enter-active,
   &-leave-active {
@@ -64,6 +134,10 @@ $root-name: badge;
   &-enter-from,
   &-leave-to {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.9);
+    transform: translate(
+        calc(var(--u-badge-tx) + var(--u-badge-ox)),
+        calc(var(--u-badge-ty) + var(--u-badge-oy))
+      )
+      scale(0.8);
   }
 }

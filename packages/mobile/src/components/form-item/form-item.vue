@@ -29,8 +29,6 @@
 import './style'
 import { o } from '@cat-kit/core'
 import { useFallbackProps } from '@veltra/compositions'
-import { defineField } from '@veltra/ui-shared/form-item/helper.ts'
-import { validateField } from '@veltra/ui-shared/form-item/validate.ts'
 import { extractNormalVNodes, injectFormContext, withUnit } from '@veltra/utils'
 import type { ComponentSize } from '@veltra/utils'
 import {
@@ -48,7 +46,8 @@ import {
 
 import { bem } from '../../shared/bem'
 import type { FormItemEmits, FormItemProps } from '../../types/form-item'
-import { formItemCls as cls } from './helper'
+import { formItemCls as cls, defineField } from './helper'
+import { validateField } from './validate'
 
 defineOptions({ name: 'UFormItem' })
 

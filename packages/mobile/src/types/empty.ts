@@ -1,5 +1,15 @@
-import type { EmptyBaseProps } from '@veltra/ui-shared/empty/types.ts'
+import type { DeconstructValue } from '@veltra/utils'
 
-export type { EmptyEmits, EmptyExposed, _EmptyExposed } from '@veltra/ui-shared/empty/types.ts'
+export interface EmptyProps {
+  /** 图标大小, 默认48 */
+  size?: number
 
-export interface EmptyProps extends EmptyBaseProps {}
+  text?: string
+}
+
+export interface EmptyEmits {}
+
+export interface _EmptyExposed {}
+
+/** 组件外部使用, 引用的值会被自动解构 */
+export type EmptyExposed = DeconstructValue<_EmptyExposed>

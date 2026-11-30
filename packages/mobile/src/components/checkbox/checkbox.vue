@@ -24,7 +24,6 @@
 <script lang="ts" setup>
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
-import { isCheckboxChecked, nextCheckboxChecked } from '@veltra/ui-shared/checkbox/checked.ts'
 import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
 
@@ -56,14 +55,19 @@ const className = computed(() => {
     cls.m(size.value),
     bem.is('disabled', disabled.value),
     bem.is('readonly', readonly.value),
-    bem.is('checked', isCheckboxChecked(checked.value, props.indeterminate))
+    bem.is('checked', checked.value || props.indeterminate)
   ]
 })
 
 const handleInput = (e: MouseEvent) => {
-  const next = nextCheckboxChecked(e, readonly.value)
-  if (next === undefined) return
-  checked.value = next
-  emit('change', next, e)
+  const target = e.target as HTMLInputElement
+  if (readonly.value) {
+    // 原生 checkbox 没有 readonly：被拦截的点击已把它拨动，而选中值未变、`:checked` 不会重刷；
+    // 不拨回的话解除只读后的第一次点击只是「拨回」，看起来点不动
+    target.checked = !target.checked
+    return
+  }
+  checked.value = target.checked
+  emit('change', target.checked, e)
 }
 </script>

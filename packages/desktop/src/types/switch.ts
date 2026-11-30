@@ -1,9 +1,15 @@
-import type { SwitchBaseProps } from '@veltra/ui-shared/switch/types.ts'
-import type { DeconstructValue } from '@veltra/utils'
+import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
 
-export type { SwitchEmits } from '@veltra/ui-shared/switch/types.ts'
+export interface SwitchProps extends FormComponentProps {
+  modelValue?: boolean
+  activeText?: string
+  inactiveText?: string
+}
 
-export interface SwitchProps extends SwitchBaseProps {}
+export interface SwitchEmits {
+  (e: 'update:modelValue', value: boolean): void
+  (e: 'change', value: boolean): void
+}
 
 export interface _SwitchExposed {}
 

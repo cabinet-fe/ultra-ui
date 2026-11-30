@@ -1,6 +1,6 @@
 # AGENTS.md — @veltra/utils
 
-跨包单例与纯工具留在本包；组件级类型、Headless 和 SFC 不新增进本包。是整个组件库的底层依赖，不含任何 Vue 组件。共享 SCSS 与主题 TS 在 `@veltra/styles`。
+工具函数、共享类型包。是整个组件库的底层依赖，不含任何 Vue 组件。共享 SCSS 与主题 TS 在 `@veltra/styles`。
 
 ## 目录结构
 

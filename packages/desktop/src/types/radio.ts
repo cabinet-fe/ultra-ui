@@ -1,9 +1,15 @@
-import type { RadioBaseEmits, RadioBaseProps } from '@veltra/ui-shared/radio/types.ts'
-import type { DeconstructValue } from '@veltra/utils'
+import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
 
-export interface RadioProps extends RadioBaseProps {}
+export interface RadioProps extends FormComponentProps {
+  value?: any
+  label?: string
+  disabled?: boolean
+  modelValue?: any
+}
 
-export interface RadioEmits extends RadioBaseEmits {}
+export interface RadioEmits {
+  (e: 'update:modelValue', value: any): void
+}
 
 export interface _RadioExposed {
   change: (isChecked: boolean) => void

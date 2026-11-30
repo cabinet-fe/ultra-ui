@@ -1,5 +1,7 @@
 @use 'sass:map';
-@use 'pkg:@veltra/styles/mixins' as m with ($namespace: um);
+@use 'pkg:@veltra/styles/mixins' as m with (
+  $namespace: um
+);
 @use 'pkg:@veltra/styles/functions' as fn;
 @use 'pkg:@veltra/styles/vars';
 @use '../../styles/tokens' as t;
@@ -13,24 +15,87 @@ $size-font: (
   large: font-size-main
 );
 
-// 修饰符类（u-badge--color-* / u-badge--<size>）由组件挂在 sup 元素上，
+// 修饰符类（um-badge--color-* / um-badge--<size>）由组件挂在 sup 元素上，
 // 因此以下规则直接作用于 sup 本身，与 desktop badge 选择器结构一致
 @include m.b($root-name) {
-  width: max-content;
+  display: inline-flex;
   position: relative;
+  vertical-align: middle;
 
   @include m.e(sup) {
+    --um-badge-edge: 0%;
+    --um-badge-tx: 50%;
+    --um-badge-ty: -50%;
+    --um-badge-ox: 0px;
+    --um-badge-oy: 0px;
+
     position: absolute;
+    top: var(--um-badge-edge);
+    right: var(--um-badge-edge);
+    z-index: 1;
     cursor: default;
     display: inline-flex;
     justify-content: center;
     align-items: center;
     // sup 不在全局 border-box 名单内，需自带，min-width 才能含左右 padding 计入宽度
     box-sizing: border-box;
+    white-space: nowrap;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
     background-color: fn.use-var(color, danger);
     // 胶囊圆角：远大于自身高度，保证两端全圆
     border-radius: 999px;
     color: fn.use-var(text-color, white);
+    box-shadow: 0 0 0 1px fn.component-var(badge, ring-color, fn.use-var(bg-color, top));
+    transform: translate(
+      calc(var(--um-badge-tx) + var(--um-badge-ox)),
+      calc(var(--um-badge-ty) + var(--um-badge-oy))
+    );
+
+    @include m.m('top-left') {
+      top: var(--um-badge-edge);
+      right: auto;
+      left: var(--um-badge-edge);
+      --um-badge-tx: -50%;
+      --um-badge-ty: -50%;
+    }
+
+    @include m.m('bottom-right') {
+      top: auto;
+      bottom: var(--um-badge-edge);
+      right: var(--um-badge-edge);
+      --um-badge-tx: 50%;
+      --um-badge-ty: 50%;
+    }
+
+    @include m.m('bottom-left') {
+      top: auto;
+      bottom: var(--um-badge-edge);
+      right: auto;
+      left: var(--um-badge-edge);
+      --um-badge-tx: -50%;
+      --um-badge-ty: 50%;
+    }
+
+    @include m.is(circular) {
+      --um-badge-edge: 14%;
+    }
+
+    @include m.is(inset) {
+      --um-badge-tx: 0%;
+      --um-badge-ty: 0%;
+    }
+
+    @include m.is(standalone) {
+      --um-badge-tx: 0%;
+      --um-badge-ty: 0%;
+      position: static;
+      top: auto;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      box-shadow: none;
+    }
 
     @include m.is(dot) {
       height: t.use-var(spacing-sm);

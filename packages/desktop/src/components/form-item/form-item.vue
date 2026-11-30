@@ -37,8 +37,6 @@
 import './style'
 import { o } from '@cat-kit/core'
 import { useConfig, useFallbackProps } from '@veltra/compositions'
-import { defineField } from '@veltra/ui-shared/form-item/helper.ts'
-import { validateField } from '@veltra/ui-shared/form-item/validate.ts'
 import { bem, extractNormalVNodes, withUnit } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import {
@@ -55,7 +53,8 @@ import {
 import type { FormItemEmits, FormItemProps, ComponentSize } from '../../types'
 import { UGridItem } from '../grid'
 import { UTip } from '../tip'
-import { formItemCls as cls } from './helper'
+import { formItemCls as cls, defineField } from './helper'
+import { validateField } from './validate'
 
 defineOptions({ name: 'UFormItem' })
 

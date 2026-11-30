@@ -1,23 +1,39 @@
 <template>
-  <p :class="view.classList" :style="view.style">
+  <p :class="classList" :style="style">
     <UNodeRender :content="getTextVNode()" ref="aa" />
   </p>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { resolveTextView } from '@veltra/ui-shared/text/view.ts'
-import { bem, getHighlightChunks, isTextNode } from '@veltra/utils'
-import { computed, createTextVNode, h, useSlots, type VNode } from 'vue'
+import { bem, withUnit, isTextNode, getHighlightChunks } from '@veltra/utils'
+import { type CSSProperties, type VNode, computed, useSlots, h, createTextVNode } from 'vue'
 
 import type { TextProps } from '../../types'
 import { UNodeRender } from '../node-render'
 
 defineOptions({ name: 'UText' })
 
-const props = defineProps<TextProps>()
+const props = withDefaults(defineProps<TextProps>(), { as: 'content' })
 
-const view = computed(() => resolveTextView(bem('text'), bem.is, props))
+const cls = bem('text')
+
+const classList = computed(() => {
+  return [cls.b, bem.is(props.as), bem.is('bold', props.bold), bem.is('italic', props.italic)]
+})
+
+const style = computed(() => {
+  const style: CSSProperties = { fontSize: withUnit(props.fontSize, 'px') }
+  const { deleted, underline } = props
+  if (deleted) {
+    style.textDecoration = 'line-through'
+  }
+  if (underline) {
+    style.textDecoration = 'underline'
+  }
+
+  return style
+})
 
 const slots = useSlots()
 const getTextVNode = () => {

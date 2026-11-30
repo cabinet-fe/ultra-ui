@@ -28,11 +28,6 @@
 <script lang="ts" setup>
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
-import {
-  checkboxGroupItemLabel,
-  isCheckboxGroupItemChecked,
-  nextCheckboxGroupModel
-} from '@veltra/ui-shared/checkbox-group/selection.ts'
 import { bem, fieldKey, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
@@ -68,16 +63,24 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
 })
 
 const getCheckStatus = (item: Record<string, string | number>): boolean => {
-  return isCheckboxGroupItemChecked(model.value, item[valueKey.value])
+  const value = item[valueKey.value]
+  if (!value || !model.value) return false
+  return model.value.includes(value)
 }
 
 const handleUpdate = (checked: boolean, item: Record<string, string | number>) => {
-  const next = nextCheckboxGroupModel(model.value, item[valueKey.value], checked)
-  if (next === false) return
-  model.value = next
+  const value = item[valueKey.value]
+  if (!value) return
+  if (checked) {
+    model.value = [...(model.value ?? []), value]
+  } else {
+    model.value = model.value?.filter((v) => v !== value)
+  }
 }
 
 const getLabel = (value: string | number) => {
-  return checkboxGroupItemLabel(props.items, value, valueKey.value, labelKey.value)
+  const { items } = props
+  const item = items.find((item) => item[valueKey.value] === value)
+  return item?.[labelKey.value]
 }
 </script>

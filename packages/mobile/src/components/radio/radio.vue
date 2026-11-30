@@ -22,7 +22,6 @@
 <script lang="ts" setup>
 import './style'
 import { useFormFallbackProps } from '@veltra/compositions'
-import { isRadioChecked } from '@veltra/ui-shared/radio/checked.ts'
 import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
 
@@ -46,7 +45,7 @@ const { size, disabled } = useFormFallbackProps([formProps ?? {}, props], {
   disabled: false
 })
 
-const radioChecked = computed(() => isRadioChecked(model.value, props.value))
+const radioChecked = computed(() => model.value === props.value)
 
 const classList = computed(() => {
   return [

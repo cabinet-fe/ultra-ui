@@ -1,10 +1,26 @@
 <template>
-  <Loading v-bind="$attrs" bem-prefix="um-" />
+  <transition name="fade" appear>
+    <div :class="className" :style="{ zIndex: zIndex() }">
+      <div :class="cls.e('loader')"></div>
+    </div>
+  </transition>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import Loading from '@veltra/ui-shared/loading/loading.vue'
+import { zIndex } from '@veltra/utils'
+import { computed } from 'vue'
 
-defineOptions({ name: 'ULoading', inheritAttrs: false })
+import { bem } from '../../shared/bem'
+import type { LoadingProps } from '../../types/loading'
+
+defineOptions({ name: 'ULoading' })
+
+const props = withDefaults(defineProps<LoadingProps>(), { type: 'dual-ring' })
+
+const cls = bem('loading')
+
+const className = computed(() => {
+  return [cls.b, cls.e(props.type)]
+})
 </script>

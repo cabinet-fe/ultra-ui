@@ -99,7 +99,6 @@
         "@codemirror/theme-one-dark": "catalog:",
         "@codemirror/view": "catalog:",
         "@veltra/ofd-core": "workspace:*",
-        "@veltra/ui-shared": "workspace:*",
       },
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
@@ -138,9 +137,6 @@
     "packages/mobile": {
       "name": "@veltra/mobile",
       "version": "1.5.0",
-      "devDependencies": {
-        "@veltra/ui-shared": "workspace:*",
-      },
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
         "@veltra/compositions": "^2.0.0",
@@ -171,16 +167,6 @@
     "packages/styles": {
       "name": "@veltra/styles",
       "version": "2.6.0",
-      "peerDependencies": {
-        "@cat-kit/core": ">=1.2.1",
-        "@veltra/compositions": "^2.0.0",
-        "@veltra/utils": "^2.0.0",
-        "vue": ">=3.5.44",
-      },
-    },
-    "packages/ui-shared": {
-      "name": "@veltra/ui-shared",
-      "version": "0.0.0",
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
         "@veltra/compositions": "^2.0.0",
@@ -716,8 +702,6 @@
     "@veltra/sheet": ["@veltra/sheet@workspace:packages/sheet"],
 
     "@veltra/styles": ["@veltra/styles@workspace:packages/styles"],
-
-    "@veltra/ui-shared": ["@veltra/ui-shared@workspace:packages/ui-shared"],
 
     "@veltra/utils": ["@veltra/utils@workspace:packages/utils"],
 

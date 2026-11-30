@@ -1,9 +1,14 @@
-import type { CheckTagBaseEmits, CheckTagBaseProps } from '@veltra/ui-shared/check-tag/types.ts'
 import type { DeconstructValue } from '@veltra/utils'
 
-export interface CheckTagProps extends CheckTagBaseProps {}
+export interface CheckTagProps {
+  modelValue?: boolean
 
-export interface CheckTagEmits extends CheckTagBaseEmits {}
+  checked?: boolean
+}
+
+export interface CheckTagEmits {
+  (e: 'update:modelValue', value: boolean): void
+}
 
 export interface _CheckTagExposed {}
 

@@ -1,14 +1,25 @@
-import type {
-  RadioGroupBaseEmits,
-  RadioGroupBaseProps
-} from '@veltra/ui-shared/radio-group/types.ts'
-import type { DeconstructValue } from '@veltra/utils'
+import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
 
-export interface RadioGroupProps extends RadioGroupBaseProps {
+export interface RadioGroupProps extends FormComponentProps {
+  modelValue?: any
+  items: Record<string, any>[]
+  /**
+   * @default 'value'
+   */
+  valueKey?: string
+  /**
+   * @default 'label'
+   */
+  labelKey?: string
+  disabled?: boolean
+  disabledItem?: (item: Record<string, any>) => boolean
   block?: boolean
 }
 
-export interface RadioGroupEmits extends RadioGroupBaseEmits {}
+export interface RadioGroupEmits {
+  (e: 'update:modelValue', modelValue: any): void
+  (e: 'change', item: Record<string, any>): void
+}
 
 export interface _RadioGroupExposed {}
 

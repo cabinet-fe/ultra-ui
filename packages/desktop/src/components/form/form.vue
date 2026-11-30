@@ -30,9 +30,6 @@
 <script lang="tsx" setup>
 import './style'
 import { o } from '@cat-kit/core'
-import { isFieldModified } from '@veltra/ui-shared/form/is-field-modified.ts'
-import { useFormFields } from '@veltra/ui-shared/form/use-form-fields.ts'
-import { useNodeInterceptor } from '@veltra/ui-shared/form/use-node-interceptor.ts'
 import { bem } from '@veltra/utils'
 import { provideFormContext } from '@veltra/utils'
 import { nextTick, toRef, useTemplateRef, type VNode } from 'vue'
@@ -40,7 +37,9 @@ import { nextTick, toRef, useTemplateRef, type VNode } from 'vue'
 import type { BreakCols, FormProps, _FormExposed, FormEmits } from '../../types'
 import { UFormItem } from '../form-item'
 import { UGrid } from '../grid'
-import { forkUnmountedVNode } from './fork-unmounted-vnode'
+import { isFieldModified } from './is-field-modified'
+import { useFormFields } from './use-form-fields'
+import { forkUnmountedVNode, useNodeInterceptor } from './use-node-interceptor'
 
 defineOptions({ name: 'UForm' })
 
@@ -91,9 +90,7 @@ provideFormContext({
   handleFieldUpdate
 })
 
-const { getSlotsNodes } = useNodeInterceptor({
-  formItemKeys: ['label', 'rules', 'span', 'tips', 'readonly', 'field']
-})
+const { getSlotsNodes } = useNodeInterceptor()
 
 function handleUpdateValue(field: string, value: any) {
   if (!props.model) return

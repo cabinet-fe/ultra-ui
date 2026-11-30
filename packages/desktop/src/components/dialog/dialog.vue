@@ -76,11 +76,11 @@
 import './style'
 import { useDrag, useFallbackProps } from '@veltra/compositions'
 import { Close, Maximum, Recover } from '@veltra/icons/normal'
-import { useOverlayPresence } from '@veltra/ui-shared/overlay/use-overlay-presence.ts'
 import { bem, extractNormalVNodes, setStyles, zIndex } from '@veltra/utils'
 import { shallowRef, watch, computed, provide, nextTick, useId } from 'vue'
 
 import { useOverlay } from '../../composables/use-overlay'
+import { useOverlayPresence } from '../../composables/use-overlay-presence'
 import type { DialogProps, DialogEmits, DialogExposed, ComponentSize } from '../../types'
 import { UIcon } from '../icon'
 import { UNodeRender } from '../node-render'

@@ -1,7 +1,9 @@
-import type { CheckboxBaseEmits, CheckboxBaseProps } from '@veltra/ui-shared/checkbox/types.ts'
 import type { ColorType, FormComponentProps } from '@veltra/utils'
 
-export interface CheckboxProps extends CheckboxBaseProps {}
+export interface CheckboxProps extends FormComponentProps {
+  indeterminate?: boolean
+  modelValue?: boolean
+}
 
 export interface CheckboxButtonProps extends FormComponentProps {
   modelValue?: boolean
@@ -9,7 +11,10 @@ export interface CheckboxButtonProps extends FormComponentProps {
   type?: ColorType
 }
 
-export interface CheckboxEmits extends CheckboxBaseEmits {}
+export interface CheckboxEmits {
+  (name: 'update:modelValue', checked: boolean): void
+  (name: 'change', checked: boolean, e: MouseEvent): void
+}
 
 export interface CheckboxButtonEmits {
   (name: 'update:modelValue', checked: boolean): void

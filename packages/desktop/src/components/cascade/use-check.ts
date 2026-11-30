@@ -1,8 +1,4 @@
-import {
-  applyCascadeCheck,
-  cascadeVisibleTagLimit,
-  describeCascadeSelection
-} from '@veltra/ui-shared/cascade/logic.js'
+import { dfs, type Forest } from '@cat-kit/core'
 import {
   computed,
   shallowRef,
@@ -21,7 +17,7 @@ interface CheckOptions {
   dataMap: ShallowRef<Map<string, CascadeNode>>
   disabled: Ref<boolean>
   readonly: Ref<boolean>
-  forest: Ref<unknown>
+  forest: Ref<Forest<Record<string, unknown>, any>>
   isUserActive: () => boolean
   getPanelItemList: (data?: CascadeNode[]) => void
 }
@@ -50,11 +46,14 @@ export function useCheck(options: CheckOptions): UseCheckReturned {
 
     if (!multiple || !Array.isArray(modelValue)) return tags
 
-    const visibilityLimit = cascadeVisibleTagLimit(
-      props.visibilityLimit,
-      modelValue.length,
-      disabled.value || readonly.value
-    )
+    let { visibilityLimit } = props
+    if (visibilityLimit! < 0) {
+      visibilityLimit = 0
+    }
+
+    if (disabled.value || readonly.value) {
+      visibilityLimit = props.modelValue?.length ?? 0
+    }
 
     modelValue.slice(0, visibilityLimit).forEach((k) => {
       const option = dataMap.value.get(k)
@@ -65,10 +64,16 @@ export function useCheck(options: CheckOptions): UseCheckReturned {
   })
 
   function updateMultipleValue() {
-    const selected = describeCascadeSelection(Array.from(checkedSet.value))
-    emit('update:modelValue', selected.values)
-    emit('update:label', selected.labels)
-    emit('change', selected.items, selected.labels)
+    const checkedArr = Array.from(checkedSet.value)
+    const targetValues = checkedArr.map((item) => item.value)
+    const targetLabels = checkedArr.map((item) => item.label)
+    const targetItems = checkedArr.map((item) => {
+      const data = item.data as Record<string, any>
+      return data ? Object.assign({}, data, { fullLabel: item.label }) : data
+    })
+    emit('update:modelValue', targetValues)
+    emit('update:label', targetLabels.length ? targetLabels : undefined)
+    emit('change', targetItems, targetLabels.length ? targetLabels : undefined)
   }
 
   const restTag = computed(() => {
@@ -83,8 +88,27 @@ export function useCheck(options: CheckOptions): UseCheckReturned {
   }
 
   function checkItem(item: CascadeNode, checked: boolean) {
-    applyCascadeCheck(checkedSet.value, item, checked, props.childrenKey ?? 'children')
+    const childrenKey = props.childrenKey ?? 'children'
+    if (checked) {
+      dfs(
+        item as unknown as Record<string, unknown>,
+        (node) => {
+          checkedSet.value.add(node as unknown as CascadeNode)
+        },
+        childrenKey
+      )
+    } else {
+      dfs(
+        item as unknown as Record<string, unknown>,
+        (node) => {
+          checkedSet.value.delete(node as unknown as CascadeNode)
+        },
+        childrenKey
+      )
+    }
+
     triggerRef(checkedSet)
+
     updateMultipleValue()
   }
 

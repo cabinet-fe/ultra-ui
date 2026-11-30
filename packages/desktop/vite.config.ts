@@ -29,18 +29,8 @@ const config = {
   plugins: [vue(), vueJsx()],
   css: { preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } } },
   resolve: { conditions: ['veltra-dev', 'module', 'import', 'browser', 'default'] },
-  // Vitest 走 SSR 解析；不写这里时运行时 import 不会带上 veltra-dev，`.ts` 子路径落到不存在的 dist。
-  ssr: { resolve: { conditions: ['veltra-dev', 'module', 'import', 'browser', 'default'] } },
 
-  // eager 声明会把整包源码放进一个 tsc program，默认堆在 desktop 上不够。
-  run: {
-    tasks: {
-      build: {
-        command: 'NODE_OPTIONS=--max-old-space-size=8192 vp pack',
-        cache: { output: ['dist/**'] }
-      }
-    }
-  },
+  run: { tasks: { build: { command: 'vp pack', cache: { output: ['dist/**'] } } } },
 
   // 默认 node；需要 DOM 的测试文件在文件头加 // @vitest-environment happy-dom
   test: { include: ['src/**/*.test.ts'], globals: true, environment: 'node', fsModuleCache: true },
@@ -57,14 +47,7 @@ const config = {
         moduleSideEffects: [{ test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true }]
       },
       deps: {
-        alwaysBundle: [
-          /^@codemirror\//,
-          /^@lezer\//,
-          'style-mod',
-          '@veltra/ofd-core',
-          '@veltra/ui-shared',
-          /^@veltra\/ui-shared(\/|$)/
-        ],
+        alwaysBundle: [/^@codemirror\//, /^@lezer\//, 'style-mod', '@veltra/ofd-core'],
         onlyBundle: false,
         neverBundle: [
           'vue',
@@ -88,13 +71,7 @@ const config = {
           'pdfjs-dist'
         ]
       },
-      // 子路径带 .ts / .vue 后缀，只有 veltra-dev 指向源码；默认条件会落到不存在的 dist 文件，声明无法内联。
-      inputOptions: {
-        resolve: { conditionNames: ['veltra-dev', 'module', 'import', 'browser', 'default'] }
-      },
-      // eager：ui-shared 源文件不在本包 rootDir 内，按文件惰性 emit 会得到空声明。
-      // resolver tsc：沿 tsconfig customConditions 把类型解析到 ui-shared 源码再打进声明。
-      dts: { eager: true, resolver: 'tsc' },
+      dts: true,
       css: {
         inject: true,
         preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }

@@ -1,5 +1,5 @@
 import { o } from '@cat-kit/core'
-import { bem, type BEM, type FormComponentProps } from '@veltra/utils'
+import { bem, type BEM, type FormComponentProps, type FormFieldItem } from '@veltra/utils'
 
 export function getFormItemProps(
   props: FormComponentProps
@@ -11,3 +11,7 @@ export function getFormItemProps(
 }
 
 export const formItemCls: BEM<'form-item'> = bem('form-item')
+
+export function defineField(field: FormFieldItem) {
+  return field
+}

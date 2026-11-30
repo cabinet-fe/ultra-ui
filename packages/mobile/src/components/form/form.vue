@@ -28,15 +28,15 @@
 <script lang="ts" setup>
 import './style'
 import { o } from '@cat-kit/core'
-import { isFieldModified } from '@veltra/ui-shared/form/is-field-modified.ts'
-import { useFormFields } from '@veltra/ui-shared/form/use-form-fields.ts'
-import { useNodeInterceptor } from '@veltra/ui-shared/form/use-node-interceptor.ts'
 import { FORM_EMPTY_CONTENT, provideFormContext } from '@veltra/utils'
 import { nextTick, toRef, useTemplateRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { FormEmits, FormProps, _FormExposed } from '../../types/form'
 import { UFormItem } from '../form-item'
+import { isFieldModified } from './is-field-modified'
+import { useFormFields } from './use-form-fields'
+import { useNodeInterceptor } from './use-node-interceptor'
 
 defineOptions({ name: 'UForm' })
 
@@ -88,19 +88,7 @@ provideFormContext({
   }
 })
 
-const { getSlotsNodes } = useNodeInterceptor({
-  formItemKeys: [
-    'label',
-    'labelPosition',
-    'labelWidth',
-    'rules',
-    'span',
-    'tips',
-    'readonly',
-    'field'
-  ],
-  resolveKebab: true
-})
+const { getSlotsNodes } = useNodeInterceptor()
 
 function handleUpdateValue(field: string, value: any) {
   if (!props.model) return

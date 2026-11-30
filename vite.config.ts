@@ -17,7 +17,6 @@ export default defineConfig({
       'packages/compositions',
       'packages/sheet',
       'packages/ofd-core',
-      'packages/ui-shared',
       'playground'
     ]
   },

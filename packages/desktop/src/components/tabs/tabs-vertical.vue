@@ -37,7 +37,6 @@
 import './style'
 import { useFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { closeTabItem, isTabItemClosable, selectTabItem } from '@veltra/ui-shared/tabs/actions.ts'
 import { bem } from '@veltra/utils'
 
 import type { ComponentSize, TabItem, TabsVerticalEmits, TabsVerticalProps } from '../../types'
@@ -61,20 +60,19 @@ const cls = bem('tabs-bar')
 
 const model = defineModel<string>()
 
-const isItemClosable = (item: TabItem) => isTabItemClosable(item, props.closable)
+const isItemClosable = (item: TabItem) => {
+  if (item.disabled) return false
+  return item.closable ?? props.closable
+}
 
 const handleClick = (item: TabItem, index: number) => {
-  selectTabItem(
-    item,
-    index,
-    (key) => {
-      model.value = key
-    },
-    (tab, i) => emit('click', tab, i)
-  )
+  if (item.disabled) return
+  model.value = item.key
+  emit('click', item, index)
 }
 
 const handleClose = (item: TabItem, index: number) => {
-  closeTabItem(item, index, (tab, i) => emit('close', tab, i))
+  if (item.disabled) return
+  emit('close', item, index)
 }
 </script>

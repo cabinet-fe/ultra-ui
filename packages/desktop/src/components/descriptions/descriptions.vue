@@ -34,7 +34,6 @@
 <script lang="ts" setup>
 import './style'
 import { useFallbackProps } from '@veltra/compositions'
-import { resolveDescriptionsClassList } from '@veltra/ui-shared/descriptions/class-list.ts'
 import { bem } from '@veltra/utils'
 import { computed, useSlots, type VNode } from 'vue'
 
@@ -79,5 +78,10 @@ const rows = computed<DescriptionItem[][]>(() => {
 
 const isVertical = computed(() => props.layout === 'vertical')
 
-const classList = computed(() => resolveDescriptionsClassList(cls, bem.is, props, size.value))
+const classList = computed(() => [
+  cls.b,
+  cls.m(props.layout ?? 'horizontal'),
+  cls.m(size.value),
+  bem.is('bordered', !!props.border)
+])
 </script>
