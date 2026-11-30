@@ -12,15 +12,17 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+# 顶层不给任何权限，发布 job 只拿它真正需要的
+permissions: {}
 
 jobs:
   release:
     name: 构建与发布
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # 推 tag、建 GitHub Release
+      id-token: write # npm trusted publishing 用这个换 npm 的短期凭证
+      pull-requests: write # 仅 workflow_dispatch 且残留 changeset 时开 Version PR 用
     env:
       # vp config（postinstall）在 CI 不装本地 hook dispatcher（官方开关）。
       VP_GIT_HOOKS: 0
@@ -78,8 +80,6 @@ jobs:
           create-github-releases: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: 创建 GitHub Releases
         if: steps.changesets.outputs.published == 'true' || github.event_name == 'workflow_dispatch'
