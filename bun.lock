@@ -183,6 +183,7 @@
       "version": "0.0.0",
       "peerDependencies": {
         "@cat-kit/core": ">=1.2.1",
+        "@veltra/compositions": "^2.0.0",
         "@veltra/utils": "^2.0.0",
         "vue": ">=3.5.44",
       },
