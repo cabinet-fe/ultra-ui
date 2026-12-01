@@ -70,12 +70,12 @@ function onItemClick(item: NavItem) {
 ## API 签名
 
 ```ts
-import type { DefineComponent } from 'vue'
+import type { Component } from 'vue'
 
 /** 导航项 */
 export interface NavItem {
-  /** 图标；字符串按图片 URL 渲染为 <img>，组件渲染进 <u-icon> */
-  icon?: string | DefineComponent
+  /** 图标；字符串按图片 URL 渲染为 <img>（走原生图片，不随主题与选中态变色），组件渲染进 <u-icon> */
+  icon?: string | Component
   /** 导航标题。必填 */
   title: string
   /** 导航路径，同时是选中与展开状态的键，必须在整棵树内唯一。必填 */

@@ -1,8 +1,12 @@
 import type { DeconstructValue } from '@veltra/utils'
-import type { DefineComponent } from 'vue'
+import type { Component } from 'vue'
 
 export interface NavItem {
-  icon?: string | DefineComponent
+  /**
+   * 图标；字符串按图片 URL 渲染为 `<img>`（不跟随主题/选中变色），组件传进 `<u-icon>`
+   * @default undefined
+   */
+  icon?: string | Component
   title: string
   path: string
   /**

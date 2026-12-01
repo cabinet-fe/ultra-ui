@@ -63,6 +63,10 @@ const props = withDefaults(defineProps<GroupInputProps<GroupItem>>(), {
 
 const emit = defineEmits<GroupInputEmits>()
 
+// 默认插槽逐行渲染，作用域给出当前行数据与下标；泛型组件不声明时
+// vue-tsc 会把 slots 推导成 `{}`，宿主写 `#default="{ item }"` 全部报错
+defineSlots<{ default?(scope: { item: GroupItem; index: number }): any }>()
+
 const cls = bem('group-input')
 
 const { formProps } = injectFormContext()

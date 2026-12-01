@@ -1,6 +1,5 @@
 import type { NavItem } from '@veltra/desktop'
 import { AiChat, FormTable, Mobile, Monitor, PictureRounded } from '@veltra/icons/normal'
-import type { DefineComponent } from 'vue'
 
 export type DemoCategory =
   | 'basic'
@@ -256,7 +255,7 @@ export function buildPlaygroundMenus(): NavItem[] {
     {
       title: 'Icons 图标',
       description: '浏览 @veltra/icons 图标库，支持搜索、分组与图标组合预览',
-      icon: PictureRounded as DefineComponent,
+      icon: PictureRounded,
       path: ICONS_ROOT,
       children: [
         { title: '图标库', path: '/icons/index' },
@@ -266,7 +265,7 @@ export function buildPlaygroundMenus(): NavItem[] {
     {
       title: 'Desktop 组件',
       description: '按分类浏览桌面端组件演示，预览交互效果与主题样式',
-      icon: Monitor as DefineComponent,
+      icon: Monitor,
       path: DESKTOP_ROOT,
       children: categories.map((cat) => ({
         title: cat.zh,
@@ -280,14 +279,14 @@ export function buildPlaygroundMenus(): NavItem[] {
     {
       title: 'Mobile 组件',
       description: '按移动端密度与触控热区浏览 @veltra/mobile 组件演示（375px 视口适配）',
-      icon: Mobile as DefineComponent,
+      icon: Mobile,
       path: MOBILE_ROOT,
       children: mobileDemos()
     },
     {
       title: 'AI Chat',
       description: '预览 @veltra/ai 对话壳层、数据库建模与 17 个独立 AI 组件演示',
-      icon: AiChat as DefineComponent,
+      icon: AiChat,
       path: '/ai-chat',
       children: [
         { title: 'AI 对话', path: '/ai-chat/index' },
@@ -298,7 +297,7 @@ export function buildPlaygroundMenus(): NavItem[] {
     {
       title: 'Sheet 电子表格',
       description: '预览 @veltra/sheet 电子表格（引擎渲染，自持有数据模型）',
-      icon: FormTable as DefineComponent,
+      icon: FormTable,
       path: '/sheet',
       children: [
         { title: '基础演示', path: '/sheet/index' },

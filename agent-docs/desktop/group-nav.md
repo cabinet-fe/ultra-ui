@@ -64,12 +64,12 @@ function onItemClick(item: NavItem) {
 ## API 签名
 
 ```ts
-import type { DefineComponent } from 'vue'
+import type { Component } from 'vue'
 
 /** 导航项（与 UNav 共用） */
 export interface NavItem {
-  /** 图标；字符串按图片 URL 渲染为 <img>，组件渲染进 <u-icon> */
-  icon?: string | DefineComponent
+  /** 图标；字符串按图片 URL 渲染为 <img>（走原生图片，不随主题与选中态变色），组件渲染进 <u-icon> */
+  icon?: string | Component
   /** 导航标题。必填 */
   title: string
   /** 导航路径，作为选中键。必填 */
