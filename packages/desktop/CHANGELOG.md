@@ -1,5 +1,12 @@
 # @veltra/desktop
 
+## 2.6.4
+
+### Patch Changes
+
+- 25c73d9: 修复 `UGroupInput` 的默认插槽在类型层面推导为空对象、宿主模板写 `#default="{ item }"` 取不到 `item` / `index` 的问题。组件补充 `defineSlots` 声明，作用域类型为 `{ item: GroupItem; index: number }`；运行时行为不变。
+- 25c73d9: 放宽导航图标类型并补充说明：`NavItem.icon` 的组件分支由 `DefineComponent` 改为 `Component`，与 `UButton` / `UToolbar` / `UContextmenu` 等组件 `icon` 字段一致，宿主传 `@veltra/icons` 图标不再需要 `as DefineComponent` 强转。运行时行为不变，字符串仍按图片 URL 渲染为 `<img>`。
+
 ## 2.6.3
 
 ### Patch Changes
