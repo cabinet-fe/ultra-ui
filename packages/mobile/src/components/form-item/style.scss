@@ -28,7 +28,7 @@ $form-controls: (
   width: 100%;
   min-height: t.use-var('form-row-height');
   padding: 0 t.use-var('spacing-lg');
-  background-color: fn.use-var(bg-color);
+  background-color: fn.use-var(bg-color, top);
 
   // 相邻行细分隔线
   & + & {

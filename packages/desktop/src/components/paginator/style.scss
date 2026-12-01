@@ -10,7 +10,7 @@ $root-name: paginator;
   @include m.flex($justify: flex-end);
 
   @include m.size using ($size) {
-    font-size: fn.use-var(form-component-font-size, $size);
+    font-size: fn.use-var(font-size-main, $size);
     gap: fn.use-var(gap, $size);
     padding: 0 fn.use-var(gap, $size);
 

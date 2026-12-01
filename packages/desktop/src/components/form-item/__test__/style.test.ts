@@ -97,4 +97,15 @@ describe('UFormItem 样式', () => {
       })
     })
   })
+
+  describe('tips 弹出层', () => {
+    it('__tips 只保留不依赖祖先的限宽，字号交给 UTip 的 size 档', () => {
+      // UTip 把内容 teleport 到 #pop-container，已不在 .u-form-item 子树内，
+      // 任何 `.u-form-item--<size> .u-form-item__tips` 后代选择器都是死规则
+      expect(declarations('.u-form-item__tips')).toEqual({ 'max-width': '250px' })
+      for (const size of ['small', 'default', 'large']) {
+        expect(declarations(`.u-form-item--${size} .u-form-item__tips`)).toBeUndefined()
+      }
+    })
+  })
 })

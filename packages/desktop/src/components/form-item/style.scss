@@ -16,10 +16,6 @@ $root-name: form-item;
     @include m.bem($root-name, content) {
       min-height: fn.use-var(form-component-height, $size);
     }
-
-    @include m.bem($root-name, tips) {
-      font-size: fn.use-var(form-component-font-size, $size);
-    }
   }
 
   @include m.e(label) {
@@ -103,6 +99,8 @@ $root-name: form-item;
     display: inline-block;
   }
 
+  // tips 是 UTip 的弹出层，teleport 到 #pop-container 后已脱离 .u-form-item 子树，
+  // 所以这里只放不依赖祖先的规则（限宽）；字号由 UTip 自身的 size 档给出
   @include m.e(tips) {
     max-width: 250px;
   }

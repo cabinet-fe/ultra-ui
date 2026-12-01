@@ -1,4 +1,6 @@
-@use 'pkg:@veltra/styles/mixins' as m with ($namespace: um);
+@use 'pkg:@veltra/styles/mixins' as m with (
+  $namespace: um
+);
 @use 'pkg:@veltra/styles/functions' as fn;
 @use '../../styles/tokens' as t;
 
@@ -8,7 +10,7 @@
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  background-color: fn.use-var(bg-color);
+  background-color: fn.use-var(bg-color, top);
   border-radius: t.use-var('control-radius-large');
   overflow: hidden;
 

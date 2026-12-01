@@ -163,6 +163,14 @@ $root-name: ai-bubble;
       color: fn.use-var(text-color, placeholder);
     }
 
+    // diff 折叠提示行：库用 color-mix(in lab, 前景 65%, 背景) 派生弱化文字色，
+    // 而 color-mix 要到 Chrome 111、lab 也晚于 Chrome 103 才支持，整条 color 声明会失效，
+    // 该行文字退回继承色，与其余 diff 行不一致。这里给主题内的次级文字色作实色回退
+    // （选择器比库多一个 .markstream-vue 前缀，特异性更高，不依赖加载顺序）
+    pre.markstream-pre--diff-preview .markstream-pre__diff-line--collapsed {
+      color: fn.use-var(text-color, second);
+    }
+
     // 头部「字号 / 展开」菜单弹层：底色走 hsl(var(--ms-popover))（亮色锁死）
     .code-more-menu {
       background-color: fn.use-var(bg-color, top);

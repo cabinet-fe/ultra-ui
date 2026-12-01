@@ -112,7 +112,9 @@ export interface FormItemProps {
   tips?: string
   /** 栅格占位；未传为 1 列 */
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 是否禁用；未传时回退 UForm 的 disabled */
   disabled?: boolean
   /** 是否只读；未传时回退 UForm 的 readonly */
@@ -140,7 +142,7 @@ export interface FormItemExposed {}
 | `field`         | `string`                            | —                 | 是（需 label/校验时） | 支持 `a.b` 嵌套路径；缺失时 label、必填星标、校验全部不生效                                |
 | `label`         | `string`                            | —                 |          否           | 与 `#label` 插槽二选一；`labelPosition='left'` 时自动追加冒号                              |
 | `rules`         | `ValidateRule`                      | —                 |          否           | 执行顺序：`required` 先行，其余规则按对象键序，`validator` 最后；需所在 `UForm` 的 `model` |
-| `tips`          | `string`                            | —                 |          否           | 悬浮提示文案；包裹 label，hover 500ms 后显示                                               |
+| `tips`          | `string`                            | —                 |          否           | 悬浮提示文案；包裹 label，hover 500ms 后显示，字号随 `size` 档（同 `UTip`）                |
 | `span`          | `number \| 'full' \| BreakpointMap` | `1`               |          否           | `number` 占 N 列；`'full'` 占满整行；对象按断点取值回落 `default`；`0` 时不渲染            |
 | `size`          | `'small' \| 'default' \| 'large'`   | `'default'`       |          否           | 回退链：自身 → UForm `size` → `'default'`                                                  |
 | `disabled`      | `boolean`                           | UForm `disabled`  |          否           | 回退链：自身 → UForm                                                                       |

@@ -18,7 +18,7 @@ $item-max-width: 200px;
       calc(fn.use-var(gap, large) + #{$indicator-width});
     border-left: $indicator-width solid fn.use-var(border-color);
     color: fn.use-var(text-color, second);
-    font-size: fn.use-var(font-size-main);
+    font-size: fn.use-var(font-size-main, default);
     line-height: 1.5;
     text-decoration: none;
     white-space: nowrap;

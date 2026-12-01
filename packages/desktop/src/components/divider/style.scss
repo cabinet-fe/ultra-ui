@@ -23,7 +23,7 @@ $short-line-width: 5%;
     border-top: none;
     border-left: 1px solid fn.use-var(border-color);
     height: 1em;
-    margin: 0 fn.use-var(gap);
+    margin: 0 fn.use-var(gap, default);
     vertical-align: middle;
 
     @include m.is(dashed) {
@@ -46,11 +46,11 @@ $short-line-width: 5%;
     }
 
     &::before {
-      margin-right: fn.use-var(gap);
+      margin-right: fn.use-var(gap, default);
     }
 
     &::after {
-      margin-left: fn.use-var(gap);
+      margin-left: fn.use-var(gap, default);
     }
 
     // 虚线作用于两侧伪元素线
@@ -84,7 +84,7 @@ $short-line-width: 5%;
 
   @include m.e(text) {
     color: fn.use-var(text-color, main);
-    font-size: fn.use-var(font-size, main);
+    font-size: fn.use-var(font-size-main, default);
     white-space: nowrap;
   }
 }

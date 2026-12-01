@@ -41,6 +41,7 @@ const cls = bem('xxx')
 - 透明度色：`fn.color-a(color, 16, primary)` 或 `fn.alpha(color-primary, 0.16)`，编译为 `rgba(var(--u-*-rgb), <opacity>)`。
 - **焦点指示**：可交互元素统一 `:focus-visible { box-shadow: fn.use-var(focus-ring) }`。checkbox / radio / switch 用「原生 input 视觉隐藏但可聚焦 + 兄弟选择器 ring」；输入形态外壳用 JS 驱动的 `.is-focus`（`border-color: primary` + focus-ring）；不可聚焦的下拉壳（multi-select、multi-tree-select、cascade 多选、date-range-picker）由下拉可见状态驱动 `.is-focus`。
 - **错误态**：form-item / table-editor 的 `.is-error` 作用域内描边与光晕一并转 `color, danger`（光晕用 `--u-focus-ring-danger`），并**显式声明 `:hover` 描边**——控件自身悬浮描边与错误态描边同权重，只靠源序分胜负。
+- **`fn.use-var` 必须带尺寸后缀**：主题只输出 `--u-*-{small,default,large}`，`fn.use-var(gap)` 编译成不存在的 `var(--u-gap)` 且无回退；`styles/tokens.test.ts` 校验全仓。
 
 ## 依赖注入
 
@@ -60,9 +61,8 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
 
 导出子路径：`@veltra/desktop`（组件 + 类型）、`/install`（全局注册）、`/style`（全量样式）、`/types`（Props / Emits / Exposed 聚合）、`/*`（深度）。peer 见 `package.json`。
 
-- **SFC 声明走 vue-tsc 通道**：`pack.dts` 必须是 `{ vue: { vueCompilerOptions: { skipTemplateCodegen: true } } }`，不能退回 `dts: true`。默认 tsc 生成器只认识 `.ts`，`.vue` 一个都不 emit，`dist/index.d.ts` 里 `./components/<name>/<name>.js` 会大面积悬空（本包 220 条相对引用里 107 条），`skipLibCheck: false` 的宿主 `import { UButton } from '@veltra/desktop'` 直接报几十条 `TS7016`。`skipTemplateCodegen` 关掉模板 Volar 代码生成——开着会把 `__VLS_Elements` 这类只存在于 vue-tsc 程序内的全局类型写进 d.ts，宿主解析不了；`defineProps` / `defineEmits` / `defineExpose` / `defineSlots` 的声明不受影响。依赖 `vue-tsc`（根 devDependencies）。
-- **SFC 里引用跨包类型要写模块本身**：`import type { ColorType } from '../../types'`（barrel 经 `export type * from '@veltra/utils'` 转发）会让声明产物落成 `index_d_exports.ColorType`，而该命名空间不含 utils 转发的类型，宿主 `skipLibCheck: false` 报 `TS2694`。直接写 `import { ..., type ColorType } from '@veltra/utils'`。
-- **`exports` 的深路径用「带扩展名的 `./*` + `./*.js`」两条通配**（`types` 指向 `./dist/*.d.ts`、`import` 指向 `./dist/*.js`）；原先无扩展名的 `types: "./dist/*"` 让 `tsc` 报 `TS2882`/`TS2307`、Node ESM 报 `ERR_MODULE_NOT_FOUND`。`./types` 是显式条目（目录/index 型，通配表达不了）。细节同 `packages/mobile/AGENTS.md` 的「打包」节。
+- **SFC 声明走 vue-tsc 通道**：`pack.dts` 必须是 `{ vue: { vueCompilerOptions: { skipTemplateCodegen: true } } }`，不能退回 `dts: true`——默认 tsc 生成器不认识 `.vue`，`dist/index.d.ts` 的相对引用会大面积悬空（宿主 `TS7016`）；`skipTemplateCodegen` 关掉模板代码生成，否则 `__VLS_Elements` 这类只存在于 vue-tsc 程序内的类型会写进 d.ts。
+- **SFC 里引用跨包类型要写模块本身**：`import type { ColorType } from '../../types'`（barrel 转发 utils）会让声明产物落成 `index_d_exports.ColorType`，宿主 `skipLibCheck: false` 报 `TS2694`。直接写 `from '@veltra/utils'`。- **`exports` 的深路径用「带扩展名的 `./*` + `./*.js`」两条通配**（`types` 指向 `./dist/*.d.ts`、`import` 指向 `./dist/*.js`）；原先无扩展名的 `types: "./dist/*"` 让 `tsc` 报 `TS2882`/`TS2307`、Node ESM 报 `ERR_MODULE_NOT_FOUND`。`./types` 是显式条目（目录/index 型，通配表达不了）。细节同 `packages/mobile/AGENTS.md` 的「打包」节。
 
 - **`infinitable` 是可选 peer**：仅 `file-viewer` 的 Excel/CSV 预览用，经动态 `import('infinitable/sheet')` 与 `/sheet/io` 保持分包；未安装时 `sheet-previewer` 降级显示空态。
 - **`pdfjs-dist` 必须写精确版本**（不带 `^`/`~`），仅 `file-viewer` PDF 预览使用：

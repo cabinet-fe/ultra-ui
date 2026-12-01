@@ -52,6 +52,7 @@ import { UButton, UTip } from '@veltra/desktop'
 ## API 签名
 
 ```ts
+import type { ComponentSize } from '@veltra/utils'
 import type { CSSProperties } from 'vue'
 
 /** 弹出方向 */
@@ -65,6 +66,8 @@ export type TipType = 'primary' | 'info' | 'success' | 'warning' | 'danger'
 
 /** tip 提示组件属性 */
 export interface TipProps {
+  /** 字号与内边距档，缺省取全局 config.size */
+  size?: ComponentSize
   /** 受控显隐；传值即进入受控模式，显隐变化时 emit update:visible；不传则组件内部维护 */
   visible?: boolean
   /** 主题配色；不传为默认浅色卡片，传值后气泡为实色背景 + 白色文字，箭头同色 */
@@ -106,6 +109,7 @@ export type TipExposed = {}
 
 | 参数         | 类型                                                        | 默认       | 必填 | 约束                                                                                           |
 | ------------ | ----------------------------------------------------------- | ---------- | :--: | ---------------------------------------------------------------------------------------------- |
+| `size`       | `'small' \| 'default' \| 'large'`                           | 全局配置   |  否  | 字号档 `--u-font-size-main-<size>` 与内边距 `--u-gap-<size>`；缺省回落到 `config.size`         |
 | `visible`    | `boolean`                                                   | —          |  否  | 传任意布尔值（含 `false`）即受控：显隐只由该值驱动，交互时 emit `update:visible`；不传为非受控 |
 | `type`       | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —          |  否  | 实色主题配色：背景取 `--u-color-*`、文字白色、箭头同色；不传为默认浅色卡片                     |
 | `content`    | `string`                                                    | `''`       |  否  | 纯文本内容；复杂内容用 `#content` 插槽                                                         |
@@ -160,7 +164,6 @@ import { UButton, UTip } from '@veltra/desktop'
 ```vue
 <script setup lang="ts">
 import { UButton, UTip } from '@veltra/desktop'
-
 import type { TipType } from '@veltra/desktop'
 
 const types: TipType[] = ['primary', 'info', 'success', 'warning', 'danger']
@@ -181,8 +184,8 @@ const types: TipType[] = ['primary', 'info', 'success', 'warning', 'danger']
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UTip } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>
@@ -202,8 +205,8 @@ const visible = ref(false)
 
 ```vue
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
 import { UTip } from '@veltra/desktop'
+import { useTemplateRef } from 'vue'
 
 // 定位基准是下面的 div，而不是默认插槽里的 span
 const customEl = useTemplateRef<HTMLElement>('customEl')
@@ -254,8 +257,8 @@ import { UButton, UTip } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTip } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>

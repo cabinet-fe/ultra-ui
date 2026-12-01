@@ -1,4 +1,4 @@
-import type { ColorType, DeconstructValue } from '@veltra/utils'
+import type { ColorType, ComponentSize, DeconstructValue } from '@veltra/utils'
 import type { CSSProperties } from 'vue'
 
 export type TipDirection = 'top' | 'bottom' | 'left' | 'right'
@@ -8,6 +8,8 @@ export type TipAlign = 'center' | 'start' | 'end'
 export type TipType = ColorType
 
 export interface TipProps {
+  /** 字号与内边距档，缺省取全局 `config.size` */
+  size?: ComponentSize
   visible?: boolean
   type?: TipType
   content?: string
