@@ -16,7 +16,15 @@ const config = {
   run: { tasks: { build: { command: 'vp pack', cache: { output: ['dist/**'] } } } },
 
   pack: {
-    entry: ['src/index.ts', 'src/components/**/style.ts'],
+    // `_internal/overlay-container` 经 `@veltra/mobile/components/_internal/overlay-container`
+    // 深路径被宿主的设备外壳使用（注册承载元素），包内组件只 import 它的 getter/滚动锁，
+    // 故必须作为独立 entry：unbundle 模式下非 entry 模块只保留被内部引用的导出，
+    // 否则 `setOverlayContainer` 与容器状态会被摇掉、d.ts 也不产出，宿主报 IMPORT_IS_UNDEFINED。
+    entry: [
+      'src/index.ts',
+      'src/components/**/style.ts',
+      'src/components/_internal/overlay-container.ts'
+    ],
     platform: 'browser',
     format: ['esm'],
     unbundle: true,

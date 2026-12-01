@@ -27,6 +27,11 @@
       "veltra-dev": "./src/index.ts",
       "import": "./dist/index.js"
     },
+    "./components/_internal/overlay-container": {
+      "types": "./dist/components/_internal/overlay-container.d.ts",
+      "veltra-dev": "./src/components/_internal/overlay-container.ts",
+      "import": "./dist/components/_internal/overlay-container.js"
+    },
     "./*": {
       "types": "./dist/*",
       "veltra-dev": "./src/*",

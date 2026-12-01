@@ -18,6 +18,11 @@ src/
     └── _internal/        # 不对外导出的内部组件（bottom-sheet 等）
 ```
 
+## 打包
+
+- **消费者可达的 `_internal` 模块必须在 `vite.config.ts` 的 `pack.entry` 显式登记**（现有 `_internal/overlay-container.ts`）：`unbundle` 模式下非 entry 模块只保留被包内组件引用的导出，未被引用的导出（如 `setOverlayContainer`）连同模块状态与 d.ts 会被摇掉，宿主深路径导入拿到 `undefined`，构建报 `IMPORT_IS_UNDEFINED`。参照 desktop 的 `file-viewer/previewers/pdf-worker-wrapper.ts`。
+- **新增消费者可达的深路径 API 时，除登记 entry 外还要在 `package.json` 的 `exports` 加显式子路径**（`types` 必须写带 `.d.ts` 全名的目标，`import` 写带 `.js` 的目标）：`./*` 通配解析出的是无扩展名目标，TS 不会在 exports 目标里补全扩展名（`tsc` 报 `TS2307`），Node ESM 也不补（`ERR_MODULE_NOT_FOUND`），只有打包器兜得住。
+
 ## 长度单位约定（核心）
 
 库输出**纯 CSS px**（设计基准 375 CSS px 视口），不引入 rem / vw / rpx，也不配 postcss 单位转换。宿主需要 viewport 适配时，在自己构建链加 postcss-px-to-viewport / postcss-mobile-forever（`viewportWidth: 375`），或直接覆盖 `--um-*` 变量调整密度。单位与值的取用规则：
