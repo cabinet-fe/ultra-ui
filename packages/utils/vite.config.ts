@@ -7,7 +7,9 @@ export default defineConfig({
   run: { tasks: { build: { command: 'vp pack', cache: { output: ['dist/**'] } } } },
 
   pack: {
-    entry: ['src/index.ts', 'src/types/index.ts'],
+    // `types` 类型聚合入口与 `shared` 常量桶都是对外承诺的子路径，
+    // 作为独立 entry 才有同名 `.js` / `.d.ts`（否则只有被包内引用的零散文件）。
+    entry: ['src/index.ts', 'src/types/index.ts', 'src/shared/index.ts'],
     platform: 'browser',
     unbundle: true,
     sourcemap: true,

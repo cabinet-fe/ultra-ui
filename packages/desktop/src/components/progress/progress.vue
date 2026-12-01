@@ -37,10 +37,10 @@
 <script lang="ts" setup>
 import './style'
 import { n } from '@cat-kit/core'
-import { bem, withUnit } from '@veltra/utils'
+import { bem, withUnit, type ColorType } from '@veltra/utils'
 import { computed } from 'vue'
 
-import type { ProgressProps, ColorType } from '../../types'
+import type { ProgressProps } from '../../types'
 
 defineOptions({ name: 'UProgress' })
 

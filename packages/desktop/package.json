@@ -45,10 +45,19 @@
       "veltra-dev": "./src/style.ts",
       "import": "./dist/style.js"
     },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "veltra-dev": "./src/types/index.ts"
+    },
     "./*": {
-      "types": "./dist/*",
+      "types": "./dist/*.d.ts",
       "veltra-dev": "./src/*",
-      "import": "./dist/*"
+      "import": "./dist/*.js"
+    },
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "veltra-dev": "./src/*.ts",
+      "import": "./dist/*.js"
     }
   },
   "dependencies": {

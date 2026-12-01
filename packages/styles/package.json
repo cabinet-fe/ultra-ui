@@ -48,6 +48,7 @@
       "default": "./dist/theme/index.js"
     },
     "./*.css": {
+      "types": "./dist/css.d.ts",
       "sass": "./src/*.scss",
       "veltra-dev": "./src/*.scss",
       "import": "./dist/*.css",

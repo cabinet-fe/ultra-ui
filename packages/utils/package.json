@@ -24,10 +24,25 @@
       "veltra-dev": "./src/index.ts",
       "import": "./dist/index.js"
     },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "veltra-dev": "./src/types/index.ts",
+      "import": "./dist/types/index.js"
+    },
+    "./shared": {
+      "types": "./dist/shared/index.d.ts",
+      "veltra-dev": "./src/shared/index.ts",
+      "import": "./dist/shared/index.js"
+    },
     "./*": {
-      "types": "./dist/*",
+      "types": "./dist/*.d.ts",
       "veltra-dev": "./src/*",
-      "import": "./dist/*"
+      "import": "./dist/*.js"
+    },
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "veltra-dev": "./src/*.ts",
+      "import": "./dist/*.js"
     }
   },
   "peerDependencies": {

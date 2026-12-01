@@ -70,7 +70,8 @@ const config = {
         '@veltra/utils'
       ]
     },
-    dts: true,
+    // SFC 声明走 vue-tsc 通道（默认 tsc 不 emit `.vue`）；skipTemplateCodegen 见 mobile 包同处注释。
+    dts: { vue: { vueCompilerOptions: { skipTemplateCodegen: true } } },
     css: {
       inject: true,
       preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }

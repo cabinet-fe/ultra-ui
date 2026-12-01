@@ -20,8 +20,10 @@ src/
 
 ## 打包
 
+- **SFC 声明走 vue-tsc 通道**：`pack.dts` 必须是 `{ vue: { vueCompilerOptions: { skipTemplateCodegen: true } } }`，不能退回 `dts: true`。默认 tsc 生成器只认识 `.ts`，`.vue` 一个都不 emit，`dist/index.d.ts` 里 `./components/<name>/<name>.js` 会大面积悬空（本包 92 条相对引用里 43 条），`skipLibCheck: false` 的宿主 `import { UButton } from '@veltra/mobile'` 直接报几十条 `TS7016`。`skipTemplateCodegen` 关掉模板 Volar 代码生成——开着会把 `__VLS_Elements` 这类只存在于 vue-tsc 程序内的全局类型写进 d.ts，宿主解析不了；`defineProps` / `defineEmits` / `defineExpose` / `defineSlots` 的声明不受影响。依赖 `vue-tsc`（根 devDependencies）。
 - **消费者可达的 `_internal` 模块必须在 `vite.config.ts` 的 `pack.entry` 显式登记**（现有 `_internal/overlay-container.ts`）：`unbundle` 模式下非 entry 模块只保留被包内组件引用的导出，未被引用的导出（如 `setOverlayContainer`）连同模块状态与 d.ts 会被摇掉，宿主深路径导入拿到 `undefined`，构建报 `IMPORT_IS_UNDEFINED`。参照 desktop 的 `file-viewer/previewers/pdf-worker-wrapper.ts`。
-- **新增消费者可达的深路径 API 时，除登记 entry 外还要在 `package.json` 的 `exports` 加显式子路径**（`types` 必须写带 `.d.ts` 全名的目标，`import` 写带 `.js` 的目标）：`./*` 通配解析出的是无扩展名目标，TS 不会在 exports 目标里补全扩展名（`tsc` 报 `TS2307`），Node ESM 也不补（`ERR_MODULE_NOT_FOUND`），只有打包器兜得住。
+- **`exports` 的深路径用「带扩展名的 `./*` + `./*.js`」两条通配**：`./*` 的 `types` 写 `./dist/*.d.ts`、`import` 写 `./dist/*.js`。原先 `types: "./dist/*"` 是无扩展名目标，TS 不在 exports 目标里补全，`tsc`（`bundler` 与 `NodeNext`）报 `TS2882` / `TS2307`，Node ESM 报 `ERR_MODULE_NOT_FOUND`，只有打包器兜得住。`./*.js` 那条让已带 `.js` 的旧写法（如 `@veltra/directives/ripple/style.js`）继续命中同一目标。两条通配都只映射「同名文件」——`<dir>/<name>.js` 这类目录下的文件（如 `dist/components/button/button.js`）本来就不该由子路径 `@veltra/mobile/components/button` 承诺，新增这类对外 API 时照旧加显式条目。
+- **新增消费者可达的深路径 API 时，除登记 entry 外还要在 `package.json` 的 `exports` 加显式子路径**（`types` 必须写带 `.d.ts` 全名的目标，`import` 写带 `.js` 的目标）：显式条目优先于通配，能覆盖「目录/index」这类通配表达不了的布局。
 
 ## 长度单位约定（核心）
 

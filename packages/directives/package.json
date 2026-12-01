@@ -28,9 +28,14 @@
       "import": "./dist/index.js"
     },
     "./*": {
-      "types": "./dist/*",
+      "types": "./dist/*.d.ts",
       "veltra-dev": "./src/*",
-      "import": "./dist/*"
+      "import": "./dist/*.js"
+    },
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "veltra-dev": "./src/*.ts",
+      "import": "./dist/*.js"
     }
   },
   "peerDependencies": {

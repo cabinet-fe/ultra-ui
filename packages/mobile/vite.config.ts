@@ -45,7 +45,11 @@ const config = {
         '@cat-kit/core'
       ]
     },
-    dts: true,
+    // SFC 声明必须走 vue-tsc 通道：默认 tsc 只认识 .ts，`.vue` 一个都不 emit，
+    // 根 d.ts 里 `./components/<name>/<name>.js` 于是全部悬空，宿主 skipLibCheck:false 报 TS7016。
+    // skipTemplateCodegen：只产 Props/Emits/Exposed/Slots 声明，跳过模板 Volar 代码生成
+    // （模板推断会往 d.ts 写 `__VLS_Elements` 等只在 vue-tsc 程序内存在的全局类型，宿主解析不了）。
+    dts: { vue: { vueCompilerOptions: { skipTemplateCodegen: true } } },
     css: {
       inject: true,
       preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }

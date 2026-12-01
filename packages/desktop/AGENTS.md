@@ -58,7 +58,11 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
 
 ## 打包与依赖
 
-导出子路径：`@veltra/desktop`（组件 + 类型）、`/install`（全局注册）、`/style`（全量样式）、`/*`（深度）。peer 见 `package.json`。
+导出子路径：`@veltra/desktop`（组件 + 类型）、`/install`（全局注册）、`/style`（全量样式）、`/types`（Props / Emits / Exposed 聚合）、`/*`（深度）。peer 见 `package.json`。
+
+- **SFC 声明走 vue-tsc 通道**：`pack.dts` 必须是 `{ vue: { vueCompilerOptions: { skipTemplateCodegen: true } } }`，不能退回 `dts: true`。默认 tsc 生成器只认识 `.ts`，`.vue` 一个都不 emit，`dist/index.d.ts` 里 `./components/<name>/<name>.js` 会大面积悬空（本包 220 条相对引用里 107 条），`skipLibCheck: false` 的宿主 `import { UButton } from '@veltra/desktop'` 直接报几十条 `TS7016`。`skipTemplateCodegen` 关掉模板 Volar 代码生成——开着会把 `__VLS_Elements` 这类只存在于 vue-tsc 程序内的全局类型写进 d.ts，宿主解析不了；`defineProps` / `defineEmits` / `defineExpose` / `defineSlots` 的声明不受影响。依赖 `vue-tsc`（根 devDependencies）。
+- **SFC 里引用跨包类型要写模块本身**：`import type { ColorType } from '../../types'`（barrel 经 `export type * from '@veltra/utils'` 转发）会让声明产物落成 `index_d_exports.ColorType`，而该命名空间不含 utils 转发的类型，宿主 `skipLibCheck: false` 报 `TS2694`。直接写 `import { ..., type ColorType } from '@veltra/utils'`。
+- **`exports` 的深路径用「带扩展名的 `./*` + `./*.js`」两条通配**（`types` 指向 `./dist/*.d.ts`、`import` 指向 `./dist/*.js`）；原先无扩展名的 `types: "./dist/*"` 让 `tsc` 报 `TS2882`/`TS2307`、Node ESM 报 `ERR_MODULE_NOT_FOUND`。`./types` 是显式条目（目录/index 型，通配表达不了）。细节同 `packages/mobile/AGENTS.md` 的「打包」节。
 
 - **`infinitable` 是可选 peer**：仅 `file-viewer` 的 Excel/CSV 预览用，经动态 `import('infinitable/sheet')` 与 `/sheet/io` 保持分包；未安装时 `sheet-previewer` 降级显示空态。
 - **`pdfjs-dist` 必须写精确版本**（不带 `^`/`~`），仅 `file-viewer` PDF 预览使用：
@@ -67,6 +71,7 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
   - worker 侧 `previewers/pdf-worker-wrapper.ts` 首条 import polyfill，再内联 `pdfjs-dist/build/pdf.worker.mjs`；第二份 pack 配置打成单一产物 `dist/components/file-viewer/previewers/pdf-worker-wrapper.js`，`pdf-previewer.vue` 用 `new Worker(new URL(...))` 相对路径加载，随 dist 分发、**不依赖 CDN**（企业离线环境不可达）。
   - `cmaps/` / `standard_fonts/` / `wasm/` 由 `copy-pdfjs-assets` 插件在构建期拷到产物同级。使用方经 `pdfResourceUrl` 指向该目录（需与 dist 同源）即可启用中文 CMap 与 JPEG2000 解码。
 - **`@veltra/ofd-core` 打包进产物**：仅 OFD 预览用，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装。
+- **`dist/node_modules/.bun/**` 与 `dist/packages/ofd-core/**` 是运行时依赖产物，禁止当垃圾清理**：`alwaysBundle` 命中后 rolldown 会把被 bundle 的源码按相对路径落盘，`dist/components/code-editor/**` 与 `dist/components/file-viewer/previewers/ofd-previewer.js` 直接以 `../../../node_modules/.bun/...` / `../../../packages/ofd-core/dist/...` 引用它们，删掉即 runtime 404。
 - **`@codemirror/*` 打包进产物**：版本统一在根 `catalog`（根与 desktop devDependencies 都写 `catalog:`，desktop 内声明仅为源码类型解析），下游无需安装，避免多实例冲突。
 - **升级 codemirror 必须整族一起升**：各包互相 `^6.x`，只要有一包抬高了对 `@codemirror/state` 等核心包的下限而 catalog 里还是旧版，就会出现两份实例（`catalog` 不改写第三方声明）。此时正确做法是升核心包，**不要用 `overrides` 压制**。
 - **UCodeEditor 语言包按需加载**：`components/code-editor/lang-loaders.ts` 注册 `import()` loader，切 `lang` 时动态加载。

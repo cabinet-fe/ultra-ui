@@ -20,7 +20,8 @@ const config = {
     clean: true,
     treeshake: true,
     deps: { neverBundle: ['vue'] },
-    dts: true,
+    // SFC 声明走 vue-tsc 通道（默认 tsc 不 emit `.vue`）；skipTemplateCodegen 见 mobile 包同处注释。
+    dts: { vue: { vueCompilerOptions: { skipTemplateCodegen: true } } },
     plugins: [unpluginVue({ isProduction: true })]
   }
 }

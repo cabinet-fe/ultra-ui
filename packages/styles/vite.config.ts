@@ -19,7 +19,8 @@ export default defineConfig({
       'src/theme/index.ts',
       'src/normalize/index.ts',
       'src/transitions/index.ts',
-      'src/animations/index.ts'
+      'src/animations/index.ts',
+      'src/css.ts'
     ],
     platform: 'browser',
     format: ['esm'],

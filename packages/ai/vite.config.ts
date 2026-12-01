@@ -42,7 +42,16 @@ const config = {
         '@veltra/styles'
       ]
     },
-    dts: true,
+    // SFC 声明走 vue-tsc 通道（默认 tsc 不 emit `.vue`）；skipTemplateCodegen 见 mobile 包同处注释。
+    dts: { vue: { vueCompilerOptions: { skipTemplateCodegen: true } } },
+    // 第三方纯 CSS 子路径（markstream-vue/index.css）的 ambient 声明不能过 dts 生成器：
+    // 无模块语句的文件会被补 `export {}` 而退化成模块增强，修不了宿主侧的 TS2882。
+    // 原样拷进 dist，由 d.ts 顶部的 `import './css-shims.js'` 引入；同名 .js 也一并拷，
+    // 让该说明符在产物里有落点（它是被 tree-shake 掉的空模块，不进运行时）。
+    copy: [
+      { from: 'src/css-shims.d.ts', to: 'dist' },
+      { from: 'src/css-shims.js', to: 'dist' }
+    ],
     css: {
       inject: true,
       preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }
