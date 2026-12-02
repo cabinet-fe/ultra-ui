@@ -1,5 +1,9 @@
 # @veltra/compositions
 
+## 2.7.0
+
+No changes in this release.
+
 ## 2.6.6
 
 ### Patch Changes

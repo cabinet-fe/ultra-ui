@@ -1,5 +1,16 @@
 # @veltra/mobile
 
+## 1.5.5
+
+### Patch Changes
+
+- 2128e01: 修复毛玻璃在 lightningcss 1.33 压缩后丢失无前缀 `backdrop-filter`。
+  
+  `backdrop-filter` 与 `-webkit-backdrop-filter` 相邻时，lightningcss 会把「无前缀在前、前缀在后」当成重复属性，只保留后一条 `-webkit-`，导致 Chrome / Firefox 的毛玻璃全部失效。现将所有相邻对改为前缀在前、无前缀在后，并在 `bun run style:check` 中新增同规则内前缀声明顺序校验，防止新增组件再写反。
+- 929f8b1: 修复 `UCard` 嵌套时「只有透明、没有毛玻璃」的问题。
+  
+  此前嵌套在卡片或弹层（`u-dialog` / `u-drawer` / `u-dropdown` / `u-tip` / `u-message-confirm` / `um-sheet`）内部时，规则只把 `backdrop-filter` 置为 `none`，背景仍保留 90% 半透明的 `--u-bg-surface-top`，渲染成一块既不透亮也不磨砂的平色块，与文档「毛玻璃关闭时回落 `--u-bg-color-top`」的契约不符。现在嵌套场景整条玻璃链一起回落：背景换成不透明的 `--u-bg-color-top`，`backdrop-filter: none`。
+
 ## 1.5.4
 
 ### Patch Changes
