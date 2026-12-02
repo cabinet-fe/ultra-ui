@@ -35,7 +35,7 @@ export interface KanbanProps {
 
 export interface KanbanEmits {
   (e: 'update:columns', columns: KanbanColumnItem[]): void
-  /** 拖拽结束后触发（含列内排序与跨列转移），返回最新列数据 */
+  /** 一次拖拽真正结束后触发一次（含列内排序与跨列转移），返回最新列数据 */
   (e: 'change', columns: KanbanColumnItem[]): void
 }
 

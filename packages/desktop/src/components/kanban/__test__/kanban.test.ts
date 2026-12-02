@@ -302,6 +302,250 @@ describe('UKanban', () => {
     }
   })
 
+  it('change 在松手后触发一次，dragover 进入目标列时不触发', async () => {
+    const { host, changes, unmount } = mountKanban()
+    await nextTick()
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const dragEvent = (type: string) =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        clientX: 0,
+        clientY: 0,
+        dataTransfer: { dropEffect: 'move', effectAllowed: 'move', setData() {}, setDragImage() {} }
+      })
+
+    try {
+      const columns = queryColumns(host)
+      const sourceCard = columns[0]!.querySelector<HTMLElement>('.u-kanban__card')!
+      sourceCard
+        .querySelector<HTMLElement>('.u-kanban__card-handle')!
+        .dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+      sourceCard.dispatchEvent(dragEvent('dragstart'))
+      await tick()
+
+      columns[1]!
+        .querySelector<HTMLElement>('.u-kanban__card')!
+        .dispatchEvent(dragEvent('dragover'))
+      await nextTick()
+      await tick()
+      // 拖拽尚未结束，此时触发 change 会让消费者在拖拽中途落库回填
+      expect(changes.length).toBe(0)
+
+      columns[1]!.querySelector<HTMLElement>('.u-kanban__track')!.dispatchEvent(dragEvent('drop'))
+      await tick()
+      sourceCard.dispatchEvent(dragEvent('dragend'))
+      await tick()
+
+      expect(changes.length).toBe(1)
+      const [todo, done] = changes[0]!
+      expect(todo!.items.map((card) => card.id)).toEqual([2])
+      expect(done!.items.map((card) => card.id).sort()).toEqual([1, 3])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('列内排序在松手后只发一次 change，结果为排序后的顺序', async () => {
+    const proto = HTMLElement.prototype
+    const rectDesc = Object.getOwnPropertyDescriptor(proto, 'getBoundingClientRect')
+    // 拖拽库按 getBoundingClientRect 判定插入方向，happy-dom 默认全为 0，这里给出上下排布
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const order = [...(this.closest('.u-kanban__track')?.children ?? [])].indexOf(this)
+      const top = order < 0 ? 0 : order * 60
+      return {
+        x: 0,
+        y: top,
+        top,
+        left: 0,
+        right: 200,
+        bottom: top + 50,
+        width: 200,
+        height: 50,
+        toJSON() {}
+      } as DOMRect
+    }
+
+    const { host, changes, unmount } = mountKanban()
+    await nextTick()
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const dragEvent = (type: string, y: number) =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        clientX: 10,
+        clientY: y,
+        dataTransfer: { dropEffect: 'move', effectAllowed: 'move', setData() {}, setDragImage() {} }
+      })
+
+    try {
+      const track = queryColumns(host)[0]!.querySelector<HTMLElement>('.u-kanban__track')!
+      const cards = [...track.querySelectorAll<HTMLElement>('.u-kanban__card')]
+      cards[0]!
+        .querySelector<HTMLElement>('.u-kanban__card-handle')!
+        .dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+      cards[0]!.dispatchEvent(dragEvent('dragstart', 0))
+      await tick()
+
+      cards[1]!.dispatchEvent(dragEvent('dragover', 70))
+      await nextTick()
+      await tick()
+      expect(changes.length).toBe(0)
+
+      track.dispatchEvent(dragEvent('drop', 70))
+      await tick()
+      cards[0]!.dispatchEvent(dragEvent('dragend', 70))
+      await tick()
+
+      expect(changes.length).toBe(1)
+      expect(changes[0]![0]!.items.map((card) => card.id)).toEqual([2, 1])
+    } finally {
+      unmount()
+      if (rectDesc) Object.defineProperty(proto, 'getBoundingClientRect', rectDesc)
+    }
+  })
+
+  it('虚拟滚动下拖拽期间外部替换数据，列不被清空且松手后结果按新对象写回', async () => {
+    const proto = HTMLElement.prototype
+    const heightDesc = Object.getOwnPropertyDescriptor(proto, 'clientHeight')
+
+    Object.defineProperty(proto, 'clientHeight', {
+      configurable: true,
+      get() {
+        if (this.classList?.contains('u-scroll__container')) return 480
+        return heightDesc?.get ? heightDesc.get.call(this) : 0
+      }
+    })
+
+    const columns: KanbanColumnItem[] = [
+      {
+        key: 'todo',
+        title: '待办',
+        items: [
+          { id: 1, title: '任务 1' },
+          { id: 2, title: '任务 2' }
+        ]
+      },
+      { key: 'done', title: '已完成', items: [{ id: 3, title: '任务 3' }] }
+    ]
+    const { host, model, changes, unmount } = mountKanban({}, columns)
+    await nextTick()
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const dragEvent = (type: string) =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        clientX: 0,
+        clientY: 0,
+        dataTransfer: { dropEffect: 'move', effectAllowed: 'move', setData() {}, setDragImage() {} }
+      })
+    const cardsPerColumn = () =>
+      queryColumns(host).map((el) => el.querySelectorAll('.u-kanban__card').length)
+
+    try {
+      await tick()
+      expect(cardsPerColumn()).toEqual([2, 1])
+
+      const sourceCard = queryColumns(host)[0]!.querySelector<HTMLElement>('.u-kanban__card')!
+      sourceCard
+        .querySelector<HTMLElement>('.u-kanban__card-handle')!
+        .dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+      sourceCard.dispatchEvent(dragEvent('dragstart'))
+      await tick()
+
+      // 拖拽途中整体替换为等价的新对象（等同落库回填 / WS 推送）
+      model.value = JSON.parse(JSON.stringify(model.value))
+      await nextTick()
+      await tick()
+      expect(cardsPerColumn()).toEqual([2, 1])
+
+      const track = queryColumns(host)[1]!.querySelector<HTMLElement>('.u-kanban__track')!
+      queryColumns(host)[1]!
+        .querySelector<HTMLElement>('.u-kanban__card')!
+        .dispatchEvent(dragEvent('dragover'))
+      await nextTick()
+      await tick()
+      track.dispatchEvent(dragEvent('drop'))
+      await tick()
+      sourceCard.dispatchEvent(dragEvent('dragend'))
+      await tick()
+
+      // 再推一次更新仍能正常渲染，不会永久卡在失效的冻结窗口上
+      model.value = JSON.parse(JSON.stringify(model.value))
+      await nextTick()
+      await tick()
+      expect(cardsPerColumn()).toEqual([1, 2])
+      expect(changes.length).toBe(1)
+      const after = changes[0]!
+      expect(after[0]!.items.map((card) => card.id)).toEqual([2])
+      expect(after[1]!.items.map((card) => card.id).sort()).toEqual([1, 3])
+    } finally {
+      unmount()
+      if (heightDesc) Object.defineProperty(proto, 'clientHeight', heightDesc)
+    }
+  })
+
+  it('同页两个看板互拖时各自只发一次 change', async () => {
+    const proto = HTMLElement.prototype
+    const rectDesc = Object.getOwnPropertyDescriptor(proto, 'getBoundingClientRect')
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const order = [...(this.closest('.u-kanban__track')?.children ?? [])].indexOf(this)
+      const top = order < 0 ? 0 : order * 60
+      return {
+        x: 0,
+        y: top,
+        top,
+        left: 0,
+        right: 200,
+        bottom: top + 50,
+        width: 200,
+        height: 50,
+        toJSON() {}
+      } as DOMRect
+    }
+
+    const apps = [[{ id: 1, title: '任务 1' }], [{ id: 2, title: '任务 2' }]].map((items) =>
+      mountKanban({}, [{ key: 'list', title: '列表', items }])
+    )
+    await nextTick()
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const dragEvent = (type: string, y = 0) =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        clientX: 10,
+        clientY: y,
+        dataTransfer: { dropEffect: 'move', effectAllowed: 'move', setData() {}, setDragImage() {} }
+      })
+
+    try {
+      const [first, second] = apps
+      const sourceCard = first!.host.querySelector<HTMLElement>('.u-kanban__card')!
+      sourceCard
+        .querySelector<HTMLElement>('.u-kanban__card-handle')!
+        .dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+      sourceCard.dispatchEvent(dragEvent('dragstart'))
+      await tick()
+
+      second!.host
+        .querySelector<HTMLElement>('.u-kanban__card')!
+        .dispatchEvent(dragEvent('dragover', 40))
+      await nextTick()
+      await tick()
+      expect(first!.changes.length).toBe(0)
+      expect(second!.changes.length).toBe(0)
+
+      second!.host
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('drop', 40))
+      await tick()
+      sourceCard.dispatchEvent(dragEvent('dragend', 40))
+      await tick()
+      await nextTick()
+
+      // 拖拽终点的看板也会发 change（各列 onDragend 只在拖拽起点触发，漏掉它那一半变更）
+      expect(first!.changes.length).toBe(1)
+      expect(second!.changes.length).toBe(1)
+      expect(first!.model.value[0]!.items).toHaveLength(0)
+      expect(second!.model.value[0]!.items.map((card) => card.id).sort()).toEqual([1, 2])
+    } finally {
+      apps.forEach((board) => board.unmount())
+      if (rectDesc) Object.defineProperty(proto, 'getBoundingClientRect', rectDesc)
+    }
+  })
+
   it('跨列拖拽未放下时目标列卡片保留占位隐藏，放下后恢复显示', async () => {
     const { host, unmount } = mountKanban()
     await nextTick()

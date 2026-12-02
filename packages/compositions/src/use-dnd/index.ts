@@ -250,6 +250,7 @@ export {
   parentValues,
   setParentValues,
   dragValues,
+  state,
   isDragState,
   isSynthDragState,
   isBrowser,

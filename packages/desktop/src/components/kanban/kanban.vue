@@ -18,8 +18,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { state as dndState } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
-import { provide, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 
 import type { KanbanColumnItem, KanbanEmits, KanbanProps, KanbanSlots } from '../../types'
 import { UScroll } from '../scroll'
@@ -64,17 +65,38 @@ function reorderColumn(columnKey: string, items: Record<string, any>[]) {
   emit('update:columns', snapshot())
 }
 
-// 一次拖拽可能同步触发多个回调（跨列转移在源列与目标列各触发一次 onTransfer），
-// microtask 内合并保证一次操作只 emit 一次 change
+// 列的 onSort / onTransfer 在 dragover 阶段就触发（早于松手）：此时通知消费者落库并回填 columns，
+// 松手后拖拽库仍会把旧对象写进目标列，同一 cardKey 渲染两份。change 的契约是
+// 「一次拖拽结束后触发一次」，因此这两个回调只标记「本看板数据已变」，emit 统一等到结束。
+// 结束信号订阅拖拽库的全局 dragEnded：各列自己的 onDragend 只在拖拽起点所在的看板上触发，
+// 跨看板拖入时目标看板收不到，会漏掉它那一半的变更。
+// 拖拽库的 emitter 没有退订接口，因此实例只往模块级登记表挂/摘回调，全局只订阅一次。
+const changeSubscribers = new Set<() => void>()
+let subscribedDnd = false
+
 let changePending = false
-function notifyChange() {
-  if (changePending) return
-  changePending = true
-  queueMicrotask(() => {
-    changePending = false
-    emit('change', snapshot())
-  })
+
+function flushChange() {
+  if (!changePending) return
+  changePending = false
+  emit('change', snapshot())
 }
+
+function notifyChange() {
+  changePending = true
+}
+
+onMounted(() => {
+  if (!subscribedDnd) {
+    subscribedDnd = true
+    dndState.on('dragEnded', () => {
+      for (const notify of changeSubscribers) notify()
+    })
+  }
+  changeSubscribers.add(flushChange)
+})
+
+onBeforeUnmount(() => changeSubscribers.delete(flushChange))
 
 provide(KanbanDIKey, {
   kanbanProps: props,

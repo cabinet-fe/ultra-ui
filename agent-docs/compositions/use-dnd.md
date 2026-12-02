@@ -100,7 +100,7 @@ export interface UseDnDResult<T> {
 export function useDnD<T>(options?: UseDnDOptions<T>): UseDnDResult<T>
 ```
 
-`VueParentConfig<T>` 即 `Partial<ParentConfig<T>>`，从 `@veltra/compositions` 重导出；其余 `@formkit/drag-and-drop` 常用导出（`animations`、`dropOrSwap`、`insert`、`performSort`、`performTransfer`、`tearDown`、`setParentValues` 等）同样统一从 `@veltra/compositions` 导入。
+`VueParentConfig<T>` 即 `Partial<ParentConfig<T>>`，从 `@veltra/compositions` 重导出；其余 `@formkit/drag-and-drop` 常用导出（`animations`、`dropOrSwap`、`insert`、`performSort`、`performTransfer`、`tearDown`、`setParentValues`、`state`、`isDragState` 等）同样统一从 `@veltra/compositions` 导入。
 
 ## 参数说明
 
@@ -142,7 +142,8 @@ export function useDnD<T>(options?: UseDnDOptions<T>): UseDnDResult<T>
 - 自动行为：
   - 容器元素出现 / 替换 / 移除（`parent` 或 `parentRef` 变化，`flush: 'post'`）：自动初始化 / 销毁重建拖拽实例
   - 组件 `onBeforeUnmount`：自动 `tearDown` 当前容器，无需手动清理
-- 重导出符号：`dragAndDrop`、`useDragAndDrop`、`animations`、`dropOrSwap`、`insert`、`performSort`、`performTransfer`、`remapNodes`、`updateConfig`、`parentValues`、`setParentValues`、`dragValues`、`tearDown`、`isBrowser` 及全部类型从 `@veltra/compositions` 导出。注意重导出的 `updateConfig` 是 FormKit 的独立 API，与返回值里的 `updateConfig` 方法是两个东西。
+- 重导出符号：`dragAndDrop`、`useDragAndDrop`、`animations`、`dropOrSwap`、`insert`、`performSort`、`performTransfer`、`remapNodes`、`updateConfig`、`parentValues`、`setParentValues`、`dragValues`、`state`、`isDragState`、`tearDown`、`isBrowser` 及全部类型从 `@veltra/compositions` 导出。注意重导出的 `updateConfig` 是 FormKit 的独立 API，与返回值里的 `updateConfig` 方法是两个东西。
+- `state` 是拖拽库的全局状态对象，`state.on('dragEnded', cb)` 可在拖拽真正结束时收到回调（各容器自己的 `onDragend` 只在拖拽起点容器触发，跨容器拖入的目标容器收不到）。该 emitter 没有退订接口，订阅方需自行去重，避免重复注册。
 
 ## 典型示例
 

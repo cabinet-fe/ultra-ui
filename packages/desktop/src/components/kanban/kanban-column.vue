@@ -95,6 +95,18 @@ const {
 // count 不变时 Virtualizer 不重读 key，start 仍按旧下标的高度累加。
 // 换一个函数身份才会按每张卡片已测高度重排，否则不等高卡片排序后叠在一起。
 function relayout() {
+  // 拖拽期间外部整体替换 items（WS 推送 / 落库回填）时，冻结窗口里还是旧对象；
+  // 留着会让 inWindow 用旧引用过滤新列表，整列渲染成空，且解冻只挂在 onDragend，
+  // 拖拽状态被其它路径清掉时锁就永久保持。这里按 cardKey 把窗口重新绑到新列表的等价对象上。
+  const frozen = dragFreeze.value
+  if (frozen) {
+    const byKey = new Map(props.column.items.map((card) => [card[cardKey.value], card]))
+    const rebound = frozen.flatMap((card) => {
+      const next = byKey.get(card[cardKey.value])
+      return next ? [next] : []
+    })
+    dragFreeze.value = rebound.length ? rebound : null
+  }
   virtualizer.setOptions({
     getItemKey: (index) => props.column.items[index]?.[cardKey.value] ?? index
   })
@@ -147,7 +159,8 @@ function makeConfig(): VueParentConfig<Record<string, any>> {
     onDragend: () => {
       dragFreeze.value = null
     },
-    // 排序/转移数据已由 onReorder 写回，这里只负责对外发 change 通知
+    // 排序/转移数据已由 onReorder 写回，这里只负责登记「本列数据变了」：
+    // 实际 emit 由主组件等到拖拽真正结束后统一发出
     onSort: () => ctx.notifyChange(),
     onTransfer: () => ctx.notifyChange(),
     plugins: [animations()]
