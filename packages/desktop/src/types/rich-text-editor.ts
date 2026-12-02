@@ -1,9 +1,31 @@
-import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
+import type { FormComponentProps } from '@veltra/utils'
 
 export type RichTextFormat = 'html' | 'json'
 
-/** 图片上传函数：接收文件，返回上传后的服务器地址 */
+/**
+ * 图片上传函数：接收文件，返回 `<img src>` 可直接使用的地址，
+ * 可返回 http(s) 链接、相对路径、data URL 或 blob URL；抛错表示上传失败
+ */
 export type RichTextImageUploader = (file: File) => Promise<string>
+
+/** 图片能力配置；`image` 不传或传 `false` 时不提供任何图片插入入口 */
+export interface RichTextImageConfig {
+  /** 上传函数：文件落到服务器后返回访问地址（链接渲染） */
+  upload?: RichTextImageUploader
+  /** 不经服务端，直接把文件读成 base64 data URL 写入内容；与 upload 同时配置时优先 */
+  base64?: boolean
+  /** 单个文件大小上限（字节），默认 10MB */
+  maxSize?: number
+  /** 插入失败（超限 / 上传报错）回调，缺省只打印到控制台 */
+  onError?: (error: RichTextImageError) => void
+}
+
+/** 单张图片插入失败的信息 */
+export interface RichTextImageError {
+  file: File
+  /** 可直接展示给用户的原因 */
+  reason: string
+}
 
 export type ToolbarItem =
   | 'bold'
@@ -27,22 +49,13 @@ export interface RichTextEditorProps extends FormComponentProps {
   format?: RichTextFormat
   toolbar?: ToolbarItem[]
   placeholder?: string
-  /** 是否允许图片输入（粘贴 / 拖拽 / 工具栏），默认 true */
-  image?: boolean
+  /**
+   * 图片能力。不传或 `false` 时工具栏不渲染图片按钮，粘贴 / 拖拽图片文件也不处理；
+   * 只有配置了 `upload` 或 `base64` 才允许插入图片
+   */
+  image?: false | RichTextImageConfig
 }
 
 export interface RichTextEditorEmits {
   (e: 'update:modelValue', value: string): void
 }
-
-export interface _RichTextEditorExposed {
-  /**
-   * 上传编辑器内所有待上传图片：对每张图片调用 upload 获取服务器地址并替换节点，
-   * 返回替换后的最终内容（格式遵循 format 属性）。
-   * 任一上传失败则整体拒绝，图片保持待上传状态可整体重试；已上传的不会重复上传
-   */
-  uploadImages: (upload: RichTextImageUploader) => Promise<string>
-}
-
-/** 富文本编辑器组件暴露的属性和方法(组件外部使用, 引用的值会被自动解构) */
-export type RichTextEditorExposed = DeconstructValue<_RichTextEditorExposed>

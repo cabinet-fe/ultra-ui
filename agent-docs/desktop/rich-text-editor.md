@@ -1,6 +1,6 @@
 ---
 title: URichTextEditor 富文本编辑器
-description: '基于 Lexical 0.51 封装的富文本编辑器：v-model 绑定 HTML 或 Lexical EditorState JSON 字符串，内置加粗、标题、列表、引用、链接、图片等工具栏，支持图片延迟上传（插入即时本地预览，提交时经 ref.uploadImages 统一上传换取服务器地址）、图片选中与拖拽缩放（尺寸随 HTML width/height 属性持久化）、占位文本、自定义工具栏、禁用只读与表单集成。'
+description: '基于 Lexical 0.53 封装的富文本编辑器：v-model 绑定 HTML 或 EditorState JSON，内置标题、加粗、列表、引用、链接弹层与图片能力（upload 上传取地址 / base64 内联，未配置则不出现图片入口），支持占位文本、自定义工具栏、图片选中拖拽缩放、禁用只读与表单集成。'
 aliases: [RichTextEditor, rich-text-editor, 富文本, RTE, 所见即所得编辑器, Lexical 封装]
 keywords:
   [
@@ -10,44 +10,47 @@ keywords:
     toolbar,
     placeholder,
     image,
+    upload,
+    base64,
+    maxSize,
+    onError,
     ToolbarItem,
     RichTextFormat,
+    RichTextImageConfig,
     RichTextImageUploader,
-    RichTextEditorExposed,
-    uploadImages,
+    RichTextImageError,
     html,
     json,
     工具栏配置,
-    行内代码,
-    无序列表,
-    有序列表,
-    引用块,
     插入链接,
+    链接弹层,
+    编辑链接,
+    移除链接,
     插入图片,
-    图片延迟上传,
+    图片上传,
+    图片地址,
+    图片渲染,
+    base64图片,
+    dataURL,
+    blob,
     粘贴图片,
     拖拽图片,
     图片缩放,
-    调整图片大小,
-    图片选中,
-    图片尺寸,
-    blob URL,
     占位文本,
-    撤销重做,
-    标题下拉
+    撤销重做
   ]
 ---
 
 # URichTextEditor 富文本编辑器
 
-`@veltra/desktop` 导出 `URichTextEditor`（基于 Lexical 0.51 封装）与类型 `RichTextFormat`、`ToolbarItem`、`RichTextImageUploader`。组件用于编辑公告、正文等富文本内容：`v-model` 绑定字符串，`format` 决定序列化格式（默认 `'html'`），`toolbar` 按数组顺序配置工具栏按钮。支持图片输入（粘贴 / 拖拽 / 工具栏按钮，`image` 属性默认开启）：插入时以本地 `blob:` URL 即时预览、不上传，最终提交前调用 ref 上的 `uploadImages(upload)` 统一上传并返回替换为服务器地址后的最终内容。
+`@veltra/desktop` 导出 `URichTextEditor`（基于 Lexical 0.53 封装）与类型 `RichTextFormat`、`ToolbarItem`、`RichTextImageConfig`、`RichTextImageUploader`、`RichTextImageError`。`v-model` 绑定字符串，`format` 决定序列化格式（默认 `'html'`），`toolbar` 按数组顺序配置工具栏按钮。图片能力默认关闭：只有 `image` 配置了 `upload` 或 `base64` 才出现图片按钮，粘贴 / 拖拽图片文件也才生效。
 
 ## 快速上手
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { URichTextEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 // format 默认 'html'，v-model 绑定 HTML 字符串
 const content = shallowRef('<p>Hello</p>')
@@ -65,8 +68,27 @@ const content = shallowRef('<p>Hello</p>')
 /** v-model 数据格式 */
 export type RichTextFormat = 'html' | 'json'
 
-/** 图片上传函数：接收文件，返回上传后的服务器地址 */
+/** 图片上传函数：接收文件，返回 <img src> 可用的地址（http(s) 链接、相对路径、data URL） */
 export type RichTextImageUploader = (file: File) => Promise<string>
+
+/** 单张图片插入失败 */
+export interface RichTextImageError {
+  file: File
+  /** 可直接展示给用户的原因 */
+  reason: string
+}
+
+/** 图片能力配置；image 不传或传 false 时不提供任何图片插入入口 */
+export interface RichTextImageConfig {
+  /** 上传函数：文件落到服务器后返回访问地址 */
+  upload?: RichTextImageUploader
+  /** 不经服务端，直接读成 base64 data URL 写入内容；与 upload 同时配置时 base64 优先 */
+  base64?: boolean
+  /** 单个文件大小上限（字节），默认 10485760（10MB） */
+  maxSize?: number
+  /** 插入失败（超限 / 上传报错）回调，缺省只打印到控制台 */
+  onError?: (error: RichTextImageError) => void
+}
 
 /** 工具栏项；'|' 为分隔符，其余为按钮 */
 export type ToolbarItem =
@@ -93,10 +115,13 @@ export interface RichTextEditorProps {
   format?: RichTextFormat
   /** 工具栏配置，按数组顺序渲染；空数组时不渲染工具栏。默认见下方 DEFAULT_TOOLBAR */
   toolbar?: ToolbarItem[]
-  /** 占位文本，内容为空时显示。默认 '' */
+  /** 占位文本，仅当文档只有唯一一个空段落时显示。默认 '' */
   placeholder?: string
-  /** 是否允许图片输入（粘贴 / 拖拽 / 工具栏按钮）。默认 true；false 时工具栏中的 'image' 项不渲染 */
-  image?: boolean
+  /**
+   * 图片能力。默认 false（关闭）。
+   * 只有配置 upload 或 base64 才允许插入图片，否则 'image' 工具栏项不渲染、粘贴与拖拽图片文件不生效
+   */
+  image?: false | RichTextImageConfig
   /** 组件尺寸 */
   size?: 'small' | 'default' | 'large'
   /** 表单标签文字，仅在 UForm 内生效 */
@@ -124,17 +149,6 @@ export interface RichTextEditorEmits {
   (e: 'update:modelValue', value: string): void
 }
 
-/** ref 上可直接访问的方法形态 */
-export interface RichTextEditorExposed {
-  /**
-   * 上传编辑器内所有待上传图片：对每张图片调用 upload 获取服务器地址并替换节点，
-   * 返回替换后的最终内容（格式遵循 format 属性）。
-   * 任一上传失败则整体拒绝（reject 原错误），图片保持待上传状态可整体重试；
-   * 已上传的不会重复上传。编辑器未挂载时返回当前 model 值
-   */
-  uploadImages: (upload: RichTextImageUploader) => Promise<string>
-}
-
 /** toolbar 未设置时的默认值 */
 export const DEFAULT_TOOLBAR: ToolbarItem[] = [
   'undo',
@@ -156,79 +170,127 @@ export const DEFAULT_TOOLBAR: ToolbarItem[] = [
   '|',
   'image'
 ]
-
-export interface ValidateRule {
-  /** 是否必填 */
-  required?: boolean | string
-  /** 长度单位 */
-  length?: number | [number, string]
-  /** 最小值 */
-  min?: number | [number, string]
-  /** 最大值 */
-  max?: number | [number, string]
-  /** 最小长度 */
-  minLen?: number | [number, string]
-  /** 最大长度 */
-  maxLen?: number | [number, string]
-  /** 匹配 */
-  match?: RegExp | [RegExp, string] | string
-  /** 预设：'email' | 'phone' | 'num' | 'url' | 'idCard' */
-  preset?: 'email' | 'phone' | 'num' | 'url' | 'idCard'
-  /** 自定义校验 */
-  validator?: (value: any, data: Record<string, any>) => Promise<string> | string
-}
 ```
 
 ## 参数说明
 
-| 参数          | 类型                              | 默认              | 必填 | 约束                                                                |
-| ------------- | --------------------------------- | ----------------- | :--: | ------------------------------------------------------------------- |
-| `modelValue`  | `string`                          | `''`（空内容）    |  否  | 格式必须与 `format` 一致；不匹配时按空内容处理，不抛错              |
-| `format`      | `'html' \| 'json'`                | `'html'`          |  否  | 切换 `format` 不会转换已有内容，必须初始就定好                      |
-| `toolbar`     | `ToolbarItem[]`                   | `DEFAULT_TOOLBAR` |  否  | 元素仅限 15 个枚举值；`'                                            | '` 渲染分隔符；空数组不渲染工具栏 |
-| `placeholder` | `string`                          | `''`              |  否  | 内容为空时显示；仅含图片（无文字）时不显示                          |
-| `image`       | `boolean`                         | `true`            |  否  | 关闭后粘贴 / 拖拽图片文件不处理，工具栏 `'image'` 项不渲染          |
-| `size`        | `'small' \| 'default' \| 'large'` | `'default'`       |  否  | 优先级：组件 props > UForm > 全局配置 > `'default'`                 |
-| `label`       | `string`                          | —                 |  否  | 仅 UForm 内生效                                                     |
-| `field`       | `string`                          | —                 |  否  | 仅 UForm 内生效；设置后禁止再写 `v-model`                           |
-| `span`        | `number` / `'full'` / 对象        | —                 |  否  | 仅 UForm 内生效；对象键为 `xs`/`sm`/`md`/`lg`/`xl` 加必填 `default` |
-| `tips`        | `string`                          | —                 |  否  | 仅 UForm 内生效                                                     |
-| `disabled`    | `boolean`                         | `false`           |  否  | 工具栏按钮变为禁用态                                                |
-| `readonly`    | `boolean`                         | `false`           |  否  | 工具栏整体不渲染                                                    |
-| `rules`       | `ValidateRule`                    | —                 |  否  | 仅 UForm 内生效                                                     |
+| 参数          | 类型                              | 默认              | 必填 | 约束                                                                        |
+| ------------- | --------------------------------- | ----------------- | :--: | --------------------------------------------------------------------------- |
+| `modelValue`  | `string`                          | `''`（空内容）    |  否  | 格式必须与 `format` 一致；不匹配时按空内容处理，不抛错                      |
+| `format`      | `'html' \| 'json'`                | `'html'`          |  否  | 切换 `format` 不会转换已有内容，必须初始就定好                              |
+| `toolbar`     | `ToolbarItem[]`                   | `DEFAULT_TOOLBAR` |  否  | 元素仅限 14 个枚举值；`'\|'` 渲染分隔符；空数组不渲染工具栏                 |
+| `placeholder` | `string`                          | `''`              |  否  | 仅当文档是「唯一一个空段落」时显示；插入空列表 / 引用后立即消失             |
+| `image`       | `false \| RichTextImageConfig`    | `false`           |  否  | 必须含 `upload` 或 `base64`，否则视同关闭；关闭时无图片按钮、不处理图片文件 |
+| `size`        | `'small' \| 'default' \| 'large'` | `'default'`       |  否  | 优先级：组件 props > UForm > 全局配置 > `'default'`                         |
+| `label`       | `string`                          | —                 |  否  | 仅 UForm 内生效                                                             |
+| `field`       | `string`                          | —                 |  否  | 仅 UForm 内生效；设置后禁止再写 `v-model`                                   |
+| `span`        | `number` / `'full'` / 对象        | —                 |  否  | 仅 UForm 内生效；对象键为 `xs`/`sm`/`md`/`lg`/`xl` 加必填 `default`         |
+| `tips`        | `string`                          | —                 |  否  | 仅 UForm 内生效                                                             |
+| `disabled`    | `boolean`                         | `false`           |  否  | 工具栏按钮变为禁用态；图片选中与缩放同时禁用                                |
+| `readonly`    | `boolean`                         | `false`           |  否  | 工具栏整体不渲染；链接点击改为新窗口打开                                    |
+| `rules`       | `ValidateRule`                    | —                 |  否  | 仅 UForm 内生效                                                             |
+
+`RichTextImageConfig` 各字段：
+
+| 字段      | 类型                                  | 默认       | 必填 | 约束                                                               |
+| --------- | ------------------------------------- | ---------- | :--: | ------------------------------------------------------------------ |
+| `upload`  | `(file: File) => Promise<string>`     | —          |  否  | 返回值直接写入 `<img src>`；reject 时移除该占位图并回调 `onError`  |
+| `base64`  | `boolean`                             | `false`    |  否  | 为 `true` 时用 `FileReader` 读成 data URL，不上传；优先于 `upload` |
+| `maxSize` | `number`                              | `10485760` |  否  | 单位字节；超过的文件不插入，直接回调 `onError`                     |
+| `onError` | `(error: RichTextImageError) => void` | —          |  否  | 缺省时错误只打印到控制台                                           |
 
 ## 方法与事件
 
-- `update:modelValue(value: string)`：输入、删除或工具栏操作导致内容变化时触发；`value` 按 `format` 序列化（`'html'` 用 Lexical 的 `$generateHtmlFromNodes`，`'json'` 用 `JSON.stringify(editorState.toJSON())`）。IME 组字进行中不触发，组字结束后同步。
-- `uploadImages(upload: (file: File) => Promise<string>): Promise<string>`（ref 方法，异步）：上传编辑器内所有待上传图片。对每张图片调用 `upload`（并发 `Promise.all`），成功后把对应 `<img>` 的 `src` 从本地 `blob:` URL 替换为返回的服务器地址，并返回替换后的最终内容字符串（格式遵循 `format`；`v-model` 同步更新为同一结果）。错误：任一 `upload` 拒绝时整体 reject（透传原错误），已成功的替换不落地、全部图片保持待上传状态，可整体重试；上传进行中重复调用 reject `Error('图片正在上传中')`；组件未挂载时返回当前 `model` 值。幂等：已替换为服务器地址的图片不再上传，重复提交安全。
-- 内置行为：撤销历史上限 300 步；`'heading'` 渲染为「正文 / Heading 1~6」下拉；`'link'` 点击后弹浏览器原生 `prompt` 输入 URL，取消或留空不插入，再点一次已有链接的文本则移除链接；`image` 开启时（默认）粘贴 / 拖拽图片文件与工具栏 `'image'` 按钮（弹出系统文件选择，`accept="image/*"` 多选）均插入图片，仅处理 `image/*` 类型文件，非图片文件走默认行为；`disabled` / `readonly` 状态下不处理图片输入。
-- 图片选中与缩放（v1.9.0 起，`image` 开启且非 `disabled` / `readonly` 时可用）：点击图片选中（描边 + 右下角缩放手柄），拖拽手柄等比调整尺寸（最小 24px，最大不超过编辑区内容宽度），松手后尺寸写入节点并保持选中；`Esc` 取消选中；选中状态按 `Backspace` / `Delete` 删除图片；尺寸随序列化输出——`format="html"` 时导出 `<img>` 的 `width` / `height` 属性（未调整过的图片不输出这两个属性），`format="json"` 时为节点 `width` / `height` 字段；含 `width` / `height` 属性的既有 HTML 灌入组件时尺寸保留。
+- `update:modelValue(value: string)`：输入、删除、工具栏操作或图片上传完成后触发；`value` 按 `format` 序列化（`'html'` 用 `$generateHtmlFromNodes`，`'json'` 用 `JSON.stringify(editorState.toJSON())`）。IME 组字进行中不触发，组字结束后同步；图片上传进行中不触发，全部批次结束后统一同步一次，因此 `v-model` 不会出现 `blob:` 预览地址。
+- 组件不暴露任何 ref 方法，图片在插入时即完成地址替换，宿主无需在提交前做额外处理。
+- 内置行为：
+  - 撤销历史上限 300 步。
+  - `'heading'` 渲染为「正文 / 标题 1~6」下拉。
+  - `'link'` 打开内置弹层（不是浏览器原生 `prompt`）。见「典型示例 · 链接」。
+  - 点击链接一律在新窗口打开，编辑态与只读态行为一致；`contenteditable` 里的 `<a>` 默认会整页导航，组件已拦下。按住鼠标拖选链接文字时不打开窗口（只选中文字）。
+  - `'image'` 按钮弹出系统文件选择（`accept="image/*"` 多选）；粘贴与拖拽图片文件等价。
+  - `'code'` 是行内代码格式；`'code-block'` 只渲染按钮，点击不执行格式化。
+- 链接弹层行为：
+  - 选区在链接内时按钮标题为「编辑链接」，弹层回显原地址与新窗口开关，并提供「移除链接」。
+  - 选区非空时包裹选中文字，此时不显示「显示文字」输入框。
+  - 选区折叠（没有选中文字）时显示「显示文字」输入框，留空则用链接地址本身作为文字。
+  - 地址自动补协议：`example.com` → `https://example.com`，`/path`、`#anchor` 保持原样，含 `@` 补 `mailto:`。
+  - 确认后编辑器重新获得焦点；`Esc`、点击弹层外部、点击「取消」都关闭弹层且不修改内容。
+- 图片行为：
+  - 插入瞬间以本地 `blob:` 预览占位，并盖半透明遮罩与旋转指示（`.u-rte-image-wrap.is-uploading`）；地址替换完成后遮罩与指示自动移除。
+  - `base64: true` 时地址是 `data:` URL，`upload` 时是 `upload` 的返回值。两者都直接写进 `v-model` 的 HTML / JSON。
+  - 单张失败只移除该占位图，不影响同批其它图片。
+  - 图片选中与缩放（`image` 开启且非 `disabled` / `readonly`）：点击图片选中（描边 + 右下角缩放手柄），拖拽手柄等比调整（最小 24px，最大不超过编辑区内容宽度），松手后尺寸写入节点并保持选中；`Esc` 取消选中；选中状态按 `Backspace` / `Delete` 删除图片。尺寸随序列化输出——`format="html"` 导出 `<img>` 的 `width` / `height` 属性（未调整过的不输出），`format="json"` 为节点 `width` / `height` 字段。
 
 ## 典型示例
 
-### 图片延迟上传
+### 配置图片上传
 
-插入（粘贴 / 拖拽 / 工具栏「图片」按钮）时图片以本地 `blob:` URL 即时预览，`File` 保存在组件内部、不进 `v-model` 值；提交时调用 ref 上的 `uploadImages`，由宿主提供的上传函数统一上传并换取服务器地址：
+`upload` 返回什么就写入 `src` 什么：服务器地址、CDN 地址、相对路径都可以。
 
 ```vue
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue'
-import { URichTextEditor } from '@veltra/desktop'
+import { message, URichTextEditor } from '@veltra/desktop'
+import type { RichTextImageConfig } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const content = shallowRef('')
-const rte = useTemplateRef('rte')
 
-async function submit() {
-  // upload 接收 File、返回服务器地址；返回值为替换完成后的最终内容（格式遵循 format）
-  const finalHtml = await rte.value!.uploadImages((file) => uploadImageApi(file))
-  await saveContentApi({ content: finalHtml })
+const image: RichTextImageConfig = {
+  upload: async (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch('/api/upload', { method: 'POST', body: form })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = (await res.json()) as { url: string }
+    return data.url
+  },
+  maxSize: 5 * 1024 * 1024,
+  onError: ({ reason }) => message.error(reason)
 }
 </script>
 
 <template>
-  <u-rich-text-editor ref="rte" v-model="content" />
+  <u-rich-text-editor v-model="content" :image="image" />
+  <!-- => 插入图片后 content.value 形如 '<p><img class="u-rte-image" src="/uploads/a.png" alt="a.png"></p>' -->
+</template>
+```
 
-  <button @click="submit">提交</button>
+### 图片直接用 base64 内联
+
+不需要服务端时把文件读成 data URL 写进内容。适合作头像、签名等小图；大图会显著撑大 `v-model` 字符串，用 `maxSize` 限制。
+
+```vue
+<script setup lang="ts">
+import { URichTextEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
+
+const content = shallowRef('')
+</script>
+
+<template>
+  <u-rich-text-editor v-model="content" :image="{ base64: true, maxSize: 200 * 1024 }" />
+  <!-- => 插入图片后 content.value 含 src="data:image/png;base64,iVBORw0..." -->
+</template>
+```
+
+### 链接
+
+选中文字后点链接按钮即可包裹；没有选中文字时以「显示文字」新建链接。
+
+```vue
+<script setup lang="ts">
+import { URichTextEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
+
+const content = shallowRef('<p>访问 <strong>示例站点</strong> 查看更多</p>')
+</script>
+
+<template>
+  <u-rich-text-editor v-model="content" />
+  <!-- 选中「示例站点」→ 点链接按钮 → 填 https://example.com → 确定
+       => content.value 形如 '<p>访问 <a href="https://example.com" target="_blank"
+          rel="noopener noreferrer" class="u-rte-link"><strong>示例站点</strong></a> 查看更多</p>' -->
 </template>
 ```
 
@@ -236,8 +298,8 @@ async function submit() {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { URichTextEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const content = shallowRef('<p>公告正文</p>')
 </script>
@@ -249,7 +311,6 @@ const content = shallowRef('<p>公告正文</p>')
     :toolbar="['heading', '|', 'bold', 'italic', '|', 'bullet-list', '|', 'link']"
     placeholder="请输入公告内容"
   />
-  <!-- => content.value 形如 '<h1>标题</h1><ul><li>项目</li></ul>' -->
 </template>
 ```
 
@@ -257,18 +318,13 @@ const content = shallowRef('<p>公告正文</p>')
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { URichTextEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 // format="json" 时 v-model 是 Lexical EditorState 的 JSON 字符串
 const state = shallowRef(
   '{"root":{"children":[{"children":[],"direction":null,"format":"","indent":0,"type":"paragraph","version":1}],"direction":null,"format":"","indent":0,"type":"root","version":1}}'
 )
-
-function save() {
-  // 把 state.value 直接存库；回显时原样灌回即可
-  console.log(state.value.length) // => JSON 字符串长度
-}
 </script>
 
 <template>
@@ -280,8 +336,8 @@ function save() {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, URichTextEditor } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ content: '' })
 
@@ -292,7 +348,6 @@ function submit() {
 </script>
 
 <template>
-  <!-- 表单内用 field 绑定 model，禁止再写 v-model -->
   <u-form :model="formData">
     <u-rich-text-editor
       label="正文"
@@ -308,28 +363,51 @@ function submit() {
 
 > [!WARNING]
 >
-> - 本库组件是 `URichTextEditor`，从 `@veltra/desktop` 导入；`lexical` 与 `@lexical/*`（`^0.51.0`）是 `@veltra/desktop` 的 `dependencies`，安装时自动带上，禁止手动安装其他版本的 Lexical；应用直接使用 Lexical API 时版本必须兼容 `^0.51.0`。
+> - 本库组件是 `URichTextEditor`，从 `@veltra/desktop` 导入；`lexical` 与 `@lexical/*`（`^0.53.0`）是 `@veltra/desktop` 的 `dependencies`，安装时自动带上，禁止手动安装其他版本的 Lexical。
 > - 在 UForm 中必须使用 `field` 绑定 model；已有 `field` 时禁止再写 `v-model`。
 > - `format="json"` 的 `v-model` 是 Lexical EditorState 的 JSON 序列化，不是自定义 schema；HTML 字符串与 JSON 字符串禁止互灌，格式不匹配时解析失败按空内容处理（一个空段落），不抛错。
-> - 图片延迟上传：未调用 `uploadImages` 前，含待上传图片的 `v-model` 值里图片 `src` 是 `blob:` URL，仅当前页面会话内有效；持久化（存库）前必须先 `await uploadImages(...)` 并保存其返回值，直接存含 `blob:` 的值会导致回显裂图。
-> - 待上传的 `File` 只存在于当前编辑会话：把含 `blob:` 的值重新灌回组件（如刷新后回显）不会还原待上传状态，仅当普通图片地址显示（会话外 `blob:` 已失效）。
-> - `image` 属性默认 `true`：存量页面粘贴 / 拖拽截图会开始插入图片；不需要图片的表单必须显式 `:image="false"`。
-> - 缩放后的图片导出为带 `width` / `height` 属性的 `<img>`（v1.9.0 起）：宿主页面渲染保存的 HTML 时按属性尺寸显示；宿主若对 `img` 设置了全局 CSS（如 `img { width: 100% }`），CSS 优先级高于属性，会覆盖编辑时设定的尺寸。
-> - 工具栏项 `'code'` 是行内代码格式；`'code-block'` 当前只渲染按钮，点击不执行任何格式化（未实现），需要代码块的页面改用 `UCodeEditor`。
-> - `'link'` 通过浏览器原生 `prompt` 输入 URL，不是自定义弹窗；程序化设置链接需自行使用 Lexical 的 `TOGGLE_LINK_COMMAND`。
-> - `readonly` 时工具栏整体不渲染；`disabled` 时按钮禁用但工具栏仍在。
+> - **图片能力默认关闭（v2.7 起）**：`image` 默认 `false`，只写 `:image="true"` 不生效，必须传 `{ upload }` 或 `{ base64: true }`。存量页面若原先依赖 `image` 默认开启的粘贴插图，需显式配置。
+> - **`image` 的类型从 `boolean` 改为 `false | RichTextImageConfig`（v2.7 起）**：`RichTextEditorExposed` 与 ref 上的 `uploadImages` 已移除，图片在插入时就换成正式地址，`v-model` 里不会再出现待上传的 `blob:` 地址。
+> - 图片延迟上传不再需要：「提交前统一 uploadImages」的用法请改成 `image.upload`，组件在插入时逐张上传，上传中不写 `v-model`。
+> - `placeholder` 只在文档是「唯一一个空段落」时显示。插入空列表、空引用或图片后即消失，不再与块级内容重叠（v2.7 修复）。
+> - `'link'` 走内置弹层，不是浏览器原生 `prompt`（v2.7 起）；程序化设置链接用 Lexical 的 `TOGGLE_LINK_COMMAND`，组件已注册该命令的监听。
+> - 工具栏项 `'code'` 是行内代码格式；`'code-block'` 当前只渲染按钮，点击无效果，需要代码块的页面改用 `UCodeEditor`。
+> - 点击链接在新窗口打开（不区分编辑态 / 只读态）：`contenteditable` 里的 `<a>` 默认会整页导航，组件已统一拦下并改走 `window.open`。拖选链接文字不会触发打开；需要在当前页打开时自行去掉 `<a>` 或改用其他交互。
+> - 缩放后的图片导出为带 `width` / `height` 属性的 `<img>`：宿主页面渲染保存的 HTML 时按属性尺寸显示；宿主若对 `img` 设置了全局 CSS（如 `img { width: 100% }`），CSS 优先级高于属性，会覆盖编辑时设定的尺寸。
 > - 组件颜色依赖 `--u-*` 主题 token：应用入口必须 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`。
 
 ## 常见问题
 
+### 工具栏没有图片按钮
+
+`image` 没配或只写了 `true`（不带 `upload` / `base64`）。修复：
+
+```vue
+<template>
+  <!-- 错误：image: true 不含上传方式，等同于关闭 -->
+  <u-rich-text-editor v-model="content" :image="true" />
+
+  <!-- 正确：给出上传函数或 base64 -->
+  <u-rich-text-editor v-model="content" :image="{ upload: uploadImageApi }" />
+</template>
+```
+
+### 粘贴图片没有反应
+
+同上：图片粘贴只在 `image` 配置了 `upload` 或 `base64` 时处理。另外 `disabled` / `readonly` 状态下也不处理。
+
+### 上传后图片显示裂图
+
+`upload` 返回的地址浏览器取不到。检查两点：返回值是可访问的绝对或相对 URL（不是 `blob:`）；跨域图片需要服务端允许该来源。
+
+### 插入链接没有反应
+
+v2.7 之前的版本只注册了 `LinkNode` 而没注册 `TOGGLE_LINK_COMMAND` 监听，点击链接按钮静默失效。升级到 v2.7 后修复；自定义命令（`editor.dispatchCommand(TOGGLE_LINK_COMMAND, url)`）也需要组件挂载完成后才可用。
+
+### 占位文本与列表 / 引用重叠
+
+v2.7 之前的判空用 `getTextContent().trim()`，空列表的文本内容是若干换行符，trim 后为空，被误判成空文档导致占位文本不消失。升级到 v2.7 后改为按块级结构判空。
+
 ### 保存的 JSON 回显为空
 
 `v-model` 值与 `format` 不匹配（例如把 HTML 字符串灌进 `format="json"`）。修复：确认存库与回显用同一 `format`；存量 HTML 数据需先转换，组件不做格式转换。
-
-### 工具栏点击无反应
-
-检查两点：组件是否处于 `disabled`（按钮禁用）；对应工具栏项是否为 `'code-block'`（当前未实现命令，点击无效果）。修复：`disabled` 置 `false`，或把 `'code-block'` 从 `toolbar` 中移除。
-
-### 存库的图片回显裂图
-
-`v-model` 值里图片 `src` 是 `blob:` URL（存库前没调 `uploadImages`）。修复：提交链路改为先 `const content = await rte.value.uploadImages(uploadImageApi)` 再存 `content`；已存脏数据无法恢复原图，需用户重新插入。

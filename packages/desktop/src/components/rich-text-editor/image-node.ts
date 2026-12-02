@@ -1,6 +1,7 @@
 import {
   $insertNodes,
   DecoratorNode,
+  $getNodeByKey,
   type DOMConversionMap,
   type DOMConversionOutput,
   type DOMExportOutput,
@@ -22,19 +23,30 @@ export interface SerializedImageNode extends Spread<
   SerializedLexicalNode
 > {}
 
+export interface ImageNodeOptions {
+  src: string
+  alt?: string
+  id?: string
+  /** 上传中：显示本地预览并盖一层加载指示，不参与序列化 */
+  uploading?: boolean
+  /** 显示尺寸（px），0 表示自然尺寸（受 max-width 约束） */
+  width?: number
+  height?: number
+}
+
 /**
- * 图片节点：插入时 src 为本地 objectURL、__file 持有原始文件，提交前由宿主调用
- * uploadImages 换成服务器地址。__file 不参与序列化，仅会话内有效。
- * width / height 为显示尺寸（px），0 表示未设置、按图片自然尺寸（受 max-width 约束）。
+ * 图片节点：src 为最终可用的图片地址（http 链接、相对路径、data URL），
+ * 插入时先以本地 objectURL 预览并标记 uploading，上传函数返回地址后由
+ * completeImageUpload 换成正式地址。uploading 不参与序列化，仅会话内有效。
  * 本仓库为手写 Vue 绑定（无 React 适配层），不走 decorate 渲染管道，
- * createDOM 返回 wrapper：`<span><img><span 手柄/></span>`，选中与拖拽缩放
- * 由组件层（use-image-resize）基于 data-rte-image-key 驱动。
+ * createDOM 返回 wrapper：`<span><img><加载指示><缩放柄></span>`，选中与拖拽
+ * 缩放由组件层（use-image-resize）基于 data-rte-image-key 驱动。
  */
 export class ImageNode extends DecoratorNode<void> {
   __src: string
   __alt: string
   __id: string
-  __file: File | null
+  __uploading: boolean
   __width: number
   __height: number
 
@@ -47,7 +59,7 @@ export class ImageNode extends DecoratorNode<void> {
       node.__src,
       node.__alt,
       node.__id,
-      node.__file,
+      node.__uploading,
       node.__width,
       node.__height,
       node.__key
@@ -68,7 +80,7 @@ export class ImageNode extends DecoratorNode<void> {
     src: string,
     alt = '',
     id = nextImageId(),
-    file: File | null = null,
+    uploading = false,
     width = 0,
     height = 0,
     key?: NodeKey
@@ -77,7 +89,7 @@ export class ImageNode extends DecoratorNode<void> {
     this.__src = src
     this.__alt = alt
     this.__id = id
-    this.__file = file
+    this.__uploading = uploading
     this.__width = width
     this.__height = height
   }
@@ -128,6 +140,7 @@ export class ImageNode extends DecoratorNode<void> {
     handle.setAttribute('aria-hidden', 'true')
 
     wrapper.append(img, handle)
+    syncUploadingState(wrapper, this.__uploading)
     return wrapper
   }
 
@@ -144,6 +157,9 @@ export class ImageNode extends DecoratorNode<void> {
       if (this.__height) img.style.height = `${this.__height}px`
       else img.style.removeProperty('height')
     }
+    if (prevNode.__uploading !== this.__uploading) {
+      syncUploadingState(element, this.__uploading)
+    }
     return false
   }
 
@@ -156,15 +172,15 @@ export class ImageNode extends DecoratorNode<void> {
     return this.__src
   }
 
-  getFile(): File | null {
-    return this.__file
+  isUploading(): boolean {
+    return this.__uploading
   }
 
-  /** 替换为服务器地址，同时清除待上传标记（已上传的节点不再重复上传） */
+  /** 写入最终地址并结束上传中状态 */
   setSrc(src: string): void {
     const self = this.getWritable()
     self.__src = src
-    self.__file = null
+    self.__uploading = false
   }
 
   /** 写入显示尺寸（拖拽缩放结束时调用），px，0 表示恢复自然尺寸 */
@@ -172,6 +188,19 @@ export class ImageNode extends DecoratorNode<void> {
     const self = this.getWritable()
     self.__width = width
     self.__height = height
+  }
+}
+
+function syncUploadingState(wrapper: HTMLElement, uploading: boolean): void {
+  wrapper.classList.toggle('is-uploading', uploading)
+  const spinner = wrapper.querySelector('.u-rte-image-spinner')
+  if (uploading && !spinner) {
+    const indicator = document.createElement('span')
+    indicator.className = 'u-rte-image-spinner'
+    indicator.setAttribute('aria-hidden', 'true')
+    wrapper.querySelector('.u-rte-image-resizer')?.before(indicator)
+  } else if (!uploading) {
+    spinner?.remove()
   }
 }
 
@@ -189,19 +218,12 @@ function convertImageElement(domNode: HTMLElement): DOMConversionOutput {
   }
 }
 
-export function $createImageNode(options: {
-  src: string
-  alt?: string
-  id?: string
-  file?: File | null
-  width?: number
-  height?: number
-}): ImageNode {
+export function $createImageNode(options: ImageNodeOptions): ImageNode {
   return new ImageNode(
     options.src,
     options.alt ?? '',
     options.id ?? nextImageId(),
-    options.file ?? null,
+    options.uploading ?? false,
     options.width ?? 0,
     options.height ?? 0
   )
@@ -223,23 +245,43 @@ function getImageObjectUrls(editor: LexicalEditor): Set<string> {
   return urls
 }
 
-/** 插入图片文件：objectURL 即时预览，File 挂在节点上等待提交时上传。返回插入的图片数量 */
-export function insertImageFiles(editor: LexicalEditor, files: File[] | FileList): number {
-  const images = Array.from(files).filter((file) => file.type.startsWith('image/'))
-  if (!images.length) return 0
+/** 待上传图片：先插入 objectURL 预览，上传完成后按 key 换地址 */
+export interface InsertedImage {
+  key: string
+  file: File
+}
 
+export function insertImageFiles(editor: LexicalEditor, files: File[]): InsertedImage[] {
   const urls = getImageObjectUrls(editor)
+  const inserted: InsertedImage[] = []
 
   editor.update(() => {
-    const nodes = images.map((file) => {
-      const url = URL.createObjectURL(file)
-      urls.add(url)
-      return $createImageNode({ src: url, alt: file.name, file })
+    const nodes = files.map((file) => {
+      const src = URL.createObjectURL(file)
+      urls.add(src)
+      return $createImageNode({ src, alt: file.name, uploading: true })
     })
     $insertNodes(nodes)
+    nodes.forEach((node, index) => inserted.push({ key: node.getKey(), file: files[index]! }))
   })
 
-  return images.length
+  return inserted
+}
+
+/** 上传成功：把预览换成正式地址，objectURL 随后由 gcImageObjectUrls 回收 */
+export function completeImageUpload(editor: LexicalEditor, key: string, src: string): void {
+  editor.update(() => {
+    const node = $getNodeByKey(key)
+    if ($isImageNode(node)) node.setSrc(src)
+  })
+}
+
+/** 上传失败：移除占位图片 */
+export function failImageUpload(editor: LexicalEditor, key: string): void {
+  editor.update(() => {
+    const node = $getNodeByKey(key)
+    node?.remove()
+  })
 }
 
 /** 回收已从内容中移除的图片 objectURL，aliveUrls 为当前内容中仍存活的图片地址 */

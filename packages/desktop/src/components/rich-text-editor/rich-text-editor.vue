@@ -5,6 +5,8 @@
       :editor="editor"
       :toolbar="toolbarItems"
       :disabled="isDisabled"
+      :can-insert-image="acceptsImage"
+      :insert-images="insertImages"
     />
     <div :class="cls.e('content')">
       <div
@@ -85,12 +87,11 @@ import { bem } from '@veltra/utils'
 import { injectFormContext } from '@veltra/utils'
 import {
   $createRangeSelection,
-  $getNodeByKey,
   $getRoot,
   $createParagraphNode,
-  $nodesOfType,
   $getSelection,
   $isNodeSelection,
+  $nodesOfType,
   $setSelection,
   COMMAND_PRIORITY_HIGH,
   DROP_COMMAND,
@@ -100,18 +101,16 @@ import {
 } from 'lexical'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
-import type {
-  RichTextEditorProps,
-  RichTextImageUploader,
-  _RichTextEditorExposed
-} from '../../types'
+import type { RichTextEditorProps, ToolbarItem } from '../../types'
+import { $isDocumentEmpty } from './editor-content'
 import {
-  ImageNode,
-  $isImageNode,
-  gcImageObjectUrls,
-  insertImageFiles,
-  revokeImageObjectUrls
-} from './image-node'
+  createImageResolver,
+  imageMaxSize,
+  insertImagesWithResolver,
+  pickImageFiles
+} from './image-insert'
+import { ImageNode, gcImageObjectUrls, revokeImageObjectUrls } from './image-node'
+import { registerLinkBehaviors } from './link'
 import Toolbar from './toolbar.vue'
 import { useImageResize } from './use-image-resize'
 
@@ -121,7 +120,7 @@ const props = withDefaults(defineProps<RichTextEditorProps>(), {
   format: 'html',
   toolbar: () => DEFAULT_TOOLBAR,
   placeholder: '',
-  image: true
+  image: false
 })
 
 const model = defineModel<string>()
@@ -135,29 +134,69 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
 const isDisabled = computed(() => !!disabled.value)
 const isReadonly = computed(() => !!readonly.value)
 
-const className = computed<string[]>(() => {
-  return [
-    cls.b,
-    cls.m(size.value),
-    bem.is('disabled', isDisabled.value),
-    bem.is('readonly', isReadonly.value)
-  ]
-})
+const className = computed<string[]>(() => [
+  cls.b,
+  cls.m(size.value),
+  bem.is('disabled', isDisabled.value),
+  bem.is('readonly', isReadonly.value)
+])
+
+/** 「文件 → 图片地址」解析器；未配置 upload / base64 时为 null，此时不提供任何图片入口 */
+const imageResolver = computed(() => createImageResolver(props.image))
+
+const acceptsImage = computed(() => !!imageResolver.value && !isDisabled.value && !isReadonly.value)
 
 const toolbarItems = computed<ToolbarItem[]>(() => {
   const items = props.toolbar ?? DEFAULT_TOOLBAR
-  return props.image ? items : items.filter((item) => item !== 'image')
+  return acceptsImage.value ? items : items.filter((item) => item !== 'image')
 })
 
 const editorContainer = useTemplateRef('editorContainer')
 const editor = shallowRef<LexicalEditor | null>(null)
 const showPlaceholder = ref(true)
+
 let isComposing = false
+/** 程序化回写 / 上传期间挂起 model 同步，避免把内部状态回吐成一次用户输入 */
+let suppressModelSync = false
+/** 进行中的图片上传批次数：期间不发 model，避免把 blob: 预览地址写进 v-model */
+let uploadingBatches = 0
 let cleanupFns: (() => void)[] = []
 
-const acceptsImage = () => props.image && !isDisabled.value && !isReadonly.value
+useImageResize(editor, () => acceptsImage.value)
 
-useImageResize(editor, acceptsImage)
+function insertImages(files: File[]) {
+  const editorInstance = editor.value
+  const resolve = imageResolver.value
+  if (!editorInstance || !resolve) return
+
+  const config = props.image
+  uploadingBatches++
+  void insertImagesWithResolver(editorInstance, files, resolve, imageMaxSize(config))
+    .then((errors) => {
+      if (!errors.length) return
+      const onError = config ? config.onError : undefined
+      errors.forEach((error) => {
+        if (onError) onError(error)
+        else console.error(`[URichTextEditor] ${error.reason}`)
+      })
+    })
+    .finally(() => {
+      uploadingBatches--
+      // 全部批次结束后再同步一次：此时内容里已是正式地址，不会把 blob: 写入 v-model
+      if (uploadingBatches === 0) syncModel(editorInstance)
+    })
+}
+
+function syncModel(editorInstance: LexicalEditor) {
+  if (isComposing || suppressModelSync) return
+  const value = serializeContent(editorInstance)
+  if (value === model.value) return
+  suppressModelSync = true
+  model.value = value
+  queueMicrotask(() => {
+    suppressModelSync = false
+  })
+}
 
 function initEditor() {
   if (!editorContainer.value) return
@@ -176,27 +215,28 @@ function initEditor() {
 
   cleanupFns.push(registerRichText(editorInstance))
   cleanupFns.push(registerList(editorInstance))
+  cleanupFns.push(registerLinkBehaviors(editorInstance))
   cleanupFns.push(registerHistory(editorInstance, createEmptyHistoryState(), 300))
 
   cleanupFns.push(
     editorInstance.registerCommand(
       PASTE_COMMAND,
       (event) => {
-        if (!acceptsImage()) return false
-        if (insertImageFiles(editorInstance, event.clipboardData?.files ?? []) > 0) {
-          event.preventDefault()
-          return true
-        }
-        return false
+        if (!acceptsImage.value) return false
+        const files = pickImageFiles(event.clipboardData?.files)
+        if (!files.length) return false
+        insertImages(files)
+        event.preventDefault()
+        return true
       },
       COMMAND_PRIORITY_HIGH
     ),
     editorInstance.registerCommand(
       DROP_COMMAND,
       (event) => {
-        if (!acceptsImage()) return false
-        const files = event.dataTransfer?.files
-        if (!files?.length) return false
+        if (!acceptsImage.value) return false
+        const files = pickImageFiles(event.dataTransfer?.files)
+        if (!files.length) return false
         // 先把光标落到落点，再插入
         const range = document.caretRangeFromPoint(event.clientX, event.clientY)
         if (range) {
@@ -206,11 +246,9 @@ function initEditor() {
             $setSelection(selection)
           })
         }
-        if (insertImageFiles(editorInstance, files) > 0) {
-          event.preventDefault()
-          return true
-        }
-        return false
+        insertImages(files)
+        event.preventDefault()
+        return true
       },
       COMMAND_PRIORITY_HIGH
     )
@@ -225,29 +263,16 @@ function initEditor() {
     editorInstance.registerUpdateListener(({ editorState }) => {
       editorState.read(
         () => {
-          const root = $getRoot()
-          const imageNodes = $nodesOfType(ImageNode)
-          showPlaceholder.value =
-            root.getTextContent().trim().length === 0 && imageNodes.length === 0
-
-          gcImageObjectUrls(editorInstance, new Set(imageNodes.map((node) => node.getSrc())))
-
-          if (isComposing) return
-
-          const value = serializeContent(editorInstance)
-
-          // Avoid circular updates: only emit if content really changed
-          if (value !== model.value) {
-            isComposing = true
-            model.value = value
-            // Use microtask to reset after Vue processes the update
-            queueMicrotask(() => {
-              isComposing = false
-            })
-          }
+          showPlaceholder.value = $isDocumentEmpty()
+          // 本地预览地址从内容里移除后立即释放，避免上传大量图片时泄漏
+          const alive = new Set($nodesOfType(ImageNode).map((node) => node.getSrc()))
+          gcImageObjectUrls(editorInstance, alive)
         },
         { editor: editorInstance }
       )
+
+      // 上传未结束时内容里还是 blob: 预览地址，等替换成正式地址后再同步
+      if (uploadingBatches === 0) syncModel(editorInstance)
     })
   )
 
@@ -300,39 +325,6 @@ function serializeContent(editorInstance: LexicalEditor): string {
   )
 }
 
-let isUploadingImages = false
-
-async function uploadImages(upload: RichTextImageUploader): Promise<string> {
-  const editorInstance = editor.value
-  if (!editorInstance) return model.value ?? ''
-  if (isUploadingImages) throw new Error('图片正在上传中')
-
-  const pending = editorInstance.getEditorState().read(() =>
-    $nodesOfType(ImageNode)
-      .filter((node) => node.getFile())
-      .map((node) => ({ key: node.getKey(), file: node.getFile() as File }))
-  )
-
-  if (pending.length) {
-    isUploadingImages = true
-    try {
-      const urls = await Promise.all(pending.map(({ file }) => upload(file)))
-      editorInstance.update(() => {
-        pending.forEach(({ key }, index) => {
-          const node = $getNodeByKey(key)
-          if ($isImageNode(node)) node.setSrc(urls[index])
-        })
-      })
-    } finally {
-      isUploadingImages = false
-    }
-  }
-
-  return serializeContent(editorInstance)
-}
-
-defineExpose<_RichTextEditorExposed>({ uploadImages })
-
 watch(model, (newVal) => {
   if (!editor.value || isComposing) return
 
@@ -342,10 +334,10 @@ watch(model, (newVal) => {
   const currentValue = serializeContent(editorInstance)
 
   if (currentValue !== newVal) {
-    isComposing = true
+    suppressModelSync = true
     setEditorContent(editorInstance, newVal ?? '')
     queueMicrotask(() => {
-      isComposing = false
+      suppressModelSync = false
     })
   }
 })

@@ -163,7 +163,7 @@ createApp(App).mount('#app')
 | URadio                            | 单选框：单个单选项                                                           | `desktop/radio.md`              |
 | URadioGroup                       | 单选框组：单选值绑定                                                         | `desktop/radio-group.md`        |
 | URate                             | 评分：星形打分，半星 / 只读禁用 / 字符与颜色定制                             | `desktop/rate.md`               |
-| URichTextEditor                   | 富文本编辑器：Lexical 封装的富文本编辑                                       | `desktop/rich-text-editor.md`   |
+| URichTextEditor                   | 富文本编辑器：Lexical 封装，含链接弹层与可配置图片上传 / base64              | `desktop/rich-text-editor.md`   |
 | UScroll                           | 滚动容器：自绘 6px 细滚动条，scrollTo / update()                             | `desktop/scroll.md`             |
 | USegment                          | 分段控制器：互斥选项切换                                                     | `desktop/segment.md`            |
 | USelect                           | 单选选择器：单选下拉框                                                       | `desktop/select.md`             |

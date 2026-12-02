@@ -176,6 +176,142 @@ $root-name: rich-text-editor;
   }
 
   // ==================
+  // Link Panel
+  // ==================
+
+  // 弹层 teleport 到 #pop-container，已脱离 .u-rich-text-editor 子树，因此用 BEM 拼全类名
+  @include m.e(link-panel) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 300px;
+    padding: 12px;
+    border: 1px solid fn.use-var(border-color);
+    border-radius: fn.use-var(radius, default);
+    box-shadow: fn.use-var(shadow, lg);
+    @include m.glass-surface;
+  }
+
+  @include m.e(link-field) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  @include m.e(link-label) {
+    font-size: fn.use-var(font-size, main, small);
+    color: fn.use-var(text-color, second);
+  }
+
+  @include m.e(link-input) {
+    width: 100%;
+    height: fn.use-var(form-component-height, small);
+    padding: 0 fn.use-var(gap, small);
+    border: fn.use-var(border-muted);
+    border-radius: fn.use-var(radius, small);
+    background-color: fn.use-var(bg-color, top);
+    color: fn.use-var(text-color, main);
+    font-size: fn.use-var(font-size, main, small);
+    outline: none;
+    transition: border-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    &::placeholder {
+      color: fn.use-var(text-color, placeholder);
+    }
+
+    &:hover {
+      border-color: fn.use-var(color, primary);
+    }
+
+    &:focus {
+      border-color: fn.use-var(color, primary);
+      box-shadow: fn.use-var(focus-ring);
+    }
+
+    &.is-invalid {
+      border-color: fn.use-var(color, danger);
+      box-shadow: var(--u-focus-ring-danger);
+    }
+  }
+
+  @include m.e(link-check) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: fn.use-var(font-size, main, small);
+    color: fn.use-var(text-color, second);
+    cursor: pointer;
+
+    input {
+      accent-color: fn.use-var(color, primary);
+    }
+  }
+
+  @include m.e(link-error) {
+    margin: 0;
+    font-size: fn.use-var(font-size, main, small);
+    color: fn.use-var(color, danger);
+  }
+
+  @include m.e(link-actions) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @include m.e(link-spacer) {
+    flex: 1;
+  }
+
+  @include m.e(link-btn) {
+    height: fn.use-var(form-component-height, small);
+    padding: 0 12px;
+    border: 1px solid fn.use-var(border-color);
+    border-radius: fn.use-var(radius, small);
+    background-color: transparent;
+    color: fn.use-var(text-color, main);
+    font-size: fn.use-var(font-size, main, small);
+    cursor: pointer;
+    transition:
+      border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    &:hover {
+      border-color: fn.use-var(color, primary);
+      color: fn.use-var(color, primary);
+    }
+
+    &:focus-visible {
+      box-shadow: fn.use-var(focus-ring);
+      outline: none;
+    }
+
+    &.is-primary {
+      border-color: fn.use-var(color, primary);
+      background-color: fn.use-var(color, primary);
+      color: fn.use-var(text-color, white);
+
+      &:hover {
+        background-color: fn.color-a(color, 86, primary);
+        color: fn.use-var(text-color, white);
+      }
+    }
+
+    &.is-danger {
+      border-color: transparent;
+      color: fn.use-var(color, danger);
+
+      &:hover {
+        border-color: fn.use-var(color, danger);
+      }
+    }
+  }
+
+  // ==================
   // States
   // ==================
 
@@ -431,5 +567,42 @@ $root-name: rich-text-editor;
 
   .u-rte-image-wrap.is-selected & {
     display: block;
+  }
+}
+
+// 上传中遮罩：图片已用本地预览占据尺寸，盖一层半透明底与旋转指示，
+// 同时隐藏缩放手柄（此时还没有可用的正式地址）
+.u-rte-image-wrap.is-uploading {
+  .u-rte-image {
+    opacity: 0.5;
+  }
+
+  .u-rte-image-resizer {
+    display: none;
+  }
+}
+
+.u-rte-image-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid fn.color-a(color, 30, primary);
+  border-top-color: fn.use-var(color, primary);
+  border-radius: 50%;
+  animation: u-rte-image-spin 0.8s linear infinite;
+}
+
+@keyframes u-rte-image-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-rte-image-spinner {
+    animation-duration: 2.4s;
   }
 }

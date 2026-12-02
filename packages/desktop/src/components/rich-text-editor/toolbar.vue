@@ -8,20 +8,22 @@
           :class="[cls.e('heading-select'), { 'is-disabled': disabled }]"
           :value="activeHeading"
           :disabled="disabled"
+          aria-label="段落格式"
           @change="onHeadingChange"
         >
           <option value="paragraph">正文</option>
-          <option value="h1">Heading 1</option>
-          <option value="h2">Heading 2</option>
-          <option value="h3">Heading 3</option>
-          <option value="h4">Heading 4</option>
-          <option value="h5">Heading 5</option>
-          <option value="h6">Heading 6</option>
+          <option value="h1">标题 1</option>
+          <option value="h2">标题 2</option>
+          <option value="h3">标题 3</option>
+          <option value="h4">标题 4</option>
+          <option value="h5">标题 5</option>
+          <option value="h6">标题 6</option>
         </select>
       </div>
 
       <button
         v-else
+        :ref="(el) => setButtonRef(item, el)"
         type="button"
         :class="[
           cls.e('toolbar-btn'),
@@ -30,49 +32,72 @@
         ]"
         :disabled="disabled"
         :title="getTitle(item)"
-        @click="onToolbarAction(item)"
+        :aria-label="getTitle(item)"
+        :aria-pressed="isActive(item) || undefined"
+        @click="onToolbarAction(item, $event)"
       >
         <span :class="cls.e('toolbar-icon')" v-html="getIcon(item)"></span>
       </button>
     </template>
 
-    <input ref="imageInput" type="file" accept="image/*" multiple hidden @change="onImageChange" />
+    <input
+      v-if="canInsertImage"
+      ref="imageInput"
+      type="file"
+      accept="image/*"
+      multiple
+      hidden
+      @change="onImageChange"
+    />
+
+    <link-panel ref="linkPanel" :editor="editor" />
   </div>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { $isLinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link'
+import { $isLinkNode } from '@lexical/link'
 import { INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND, ListNode } from '@lexical/list'
-import { $createHeadingNode, $isHeadingNode, type HeadingTagType } from '@lexical/rich-text'
-import { $isQuoteNode, $createQuoteNode } from '@lexical/rich-text'
+import {
+  $createHeadingNode,
+  $isHeadingNode,
+  $createQuoteNode,
+  $isQuoteNode
+} from '@lexical/rich-text'
+import type { HeadingTagType } from '@lexical/rich-text'
 import { $setBlocksType } from '@lexical/selection'
 import { $getNearestNodeOfType } from '@lexical/utils'
 import { bem } from '@veltra/utils'
 import {
+  $createParagraphNode,
+  $findMatchingParent,
+  $getRoot,
   $getSelection,
   $isRangeSelection,
   FORMAT_TEXT_COMMAND,
-  UNDO_COMMAND,
   REDO_COMMAND,
+  UNDO_COMMAND,
   type LexicalEditor,
-  $createParagraphNode,
   type RangeSelection
 } from 'lexical'
-import { ref, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 
 import type { ToolbarItem } from '../../types'
-import { insertImageFiles } from './image-node'
+import LinkPanel from './link-panel.vue'
 
 const props = defineProps<{
   editor: LexicalEditor | null
   toolbar: ToolbarItem[]
   disabled: boolean
+  /** 配置了图片上传 / base64 才显示图片按钮，否则完全不出现 */
+  canInsertImage: boolean
+  insertImages: (files: File[]) => void
 }>()
 
 const cls = bem('rich-text-editor')
 
 const imageInput = useTemplateRef('imageInput')
+const linkPanel = useTemplateRef('linkPanel')
 
 const isBold = ref(false)
 const isItalic = ref(false)
@@ -84,20 +109,41 @@ const isOrderedList = ref(false)
 const isBlockquote = ref(false)
 const activeHeading = ref('paragraph')
 
+const buttonRefs = new Map<ToolbarItem, HTMLElement>()
+
 let cleanupListener: (() => void) | null = null
+
+function setButtonRef(item: ToolbarItem, el: unknown) {
+  if (el instanceof HTMLElement) buttonRefs.set(item, el)
+  else buttonRefs.delete(item)
+}
+
+/** 从未进过编辑器（无选区）时，命令会静默 no-op：先补一个落在文末的选区 */
+function ensureSelection(editorInstance: LexicalEditor) {
+  if (editorInstance.getEditorState().read($getSelection)) return
+  editorInstance.update(() => $getRoot().selectEnd())
+}
 
 function setupListener(editorInstance: LexicalEditor) {
   cleanupListener?.()
+  syncToolbarState(editorInstance)
   cleanupListener = editorInstance.registerUpdateListener(({ editorState }) => {
     editorState.read(
       () => {
+        // 选区落在弹层输入框里时编辑器无选区，保留上一次激活态，
+        // 避免打开链接弹层后按钮闪成未激活
         const selection = $getSelection()
-        if (!$isRangeSelection(selection)) return
-
-        updateToolbarState(selection)
+        if ($isRangeSelection(selection)) updateToolbarState(selection)
       },
       { editor: editorInstance }
     )
+  })
+}
+
+function syncToolbarState(editorInstance: LexicalEditor) {
+  editorInstance.getEditorState().read(() => {
+    const selection = $getSelection()
+    if ($isRangeSelection(selection)) updateToolbarState(selection)
   })
 }
 
@@ -108,36 +154,25 @@ function updateToolbarState(selection: RangeSelection) {
   isStrikethrough.value = selection.hasFormat('strikethrough')
 
   const anchorNode = selection.anchor.getNode()
-  let element = anchorNode.getKey() === 'root' ? anchorNode : anchorNode.getTopLevelElementOrThrow()
+  const element =
+    anchorNode.getKey() === 'root' ? anchorNode : anchorNode.getTopLevelElementOrThrow()
 
-  if ($isHeadingNode(element)) {
-    activeHeading.value = (element as any).getTag()
-  } else {
-    activeHeading.value = 'paragraph'
-  }
+  activeHeading.value = $isHeadingNode(element) ? element.getTag() : 'paragraph'
 
   const parentList = $getNearestNodeOfType(anchorNode, ListNode)
-  if (parentList) {
-    const listType = (parentList as any).getListType()
-    isBulletList.value = listType === 'bullet'
-    isOrderedList.value = listType === 'number'
-  } else {
-    isBulletList.value = false
-    isOrderedList.value = false
-  }
+  isBulletList.value = parentList?.getListType() === 'bullet'
+  isOrderedList.value = parentList?.getListType() === 'number'
 
   isBlockquote.value = $isQuoteNode(element)
 
-  const parent = anchorNode.getParent()
-  isLink.value = $isLinkNode(parent)
+  const link = $findMatchingParent(anchorNode, $isLinkNode)
+  isLink.value = !!link && $isLinkNode(link)
 }
 
 watch(
   () => props.editor,
   (editorInstance) => {
-    if (editorInstance) {
-      setupListener(editorInstance)
-    }
+    if (editorInstance) setupListener(editorInstance)
   },
   { immediate: true }
 )
@@ -165,50 +200,45 @@ function isActive(item: ToolbarItem): boolean {
   }
 }
 
-function onToolbarAction(item: ToolbarItem) {
+function onToolbarAction(item: ToolbarItem, event: MouseEvent) {
   const editorInstance = props.editor
   if (!editorInstance || props.disabled) return
 
   switch (item) {
     case 'bold':
-      editorInstance.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold')
-      break
     case 'italic':
-      editorInstance.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic')
-      break
     case 'underline':
-      editorInstance.dispatchCommand(FORMAT_TEXT_COMMAND, 'underline')
-      break
     case 'strikethrough':
-      editorInstance.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough')
-      break
     case 'code':
-      editorInstance.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')
+      ensureSelection(editorInstance)
+      editorInstance.dispatchCommand(FORMAT_TEXT_COMMAND, item)
       break
     case 'bullet-list':
+      ensureSelection(editorInstance)
       editorInstance.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined)
       break
     case 'ordered-list':
+      ensureSelection(editorInstance)
       editorInstance.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined)
       break
     case 'blockquote':
       editorInstance.update(() => {
+        if (!$getSelection()) $getRoot().selectEnd()
         const selection = $getSelection()
-        if ($isRangeSelection(selection)) {
-          if (isBlockquote.value) {
-            $setBlocksType(selection, () => $createParagraphNode())
-          } else {
-            $setBlocksType(selection, () => $createQuoteNode())
-          }
-        }
+        if (!$isRangeSelection(selection)) return
+        $setBlocksType(selection, () =>
+          isBlockquote.value ? $createParagraphNode() : $createQuoteNode()
+        )
       })
       break
     case 'link':
-      toggleLink(editorInstance)
-      break
+      // 点击按钮会让编辑器失焦，先取回焦点再开弹层，弹层内部会冻结当前选区
+      editorInstance.focus()
+      linkPanel.value?.open(event.currentTarget as HTMLElement)
+      return
     case 'image':
       imageInput.value?.click()
-      break
+      return
     case 'undo':
       editorInstance.dispatchCommand(UNDO_COMMAND, undefined)
       break
@@ -222,9 +252,8 @@ function onToolbarAction(item: ToolbarItem) {
 
 function onImageChange(event: Event) {
   const input = event.target as HTMLInputElement
-  if (input.files?.length && props.editor && !props.disabled) {
-    insertImageFiles(props.editor, input.files)
-  }
+  const files = input.files ? Array.from(input.files) : []
+  if (files.length) props.insertImages(files)
   // 允许重复选择同一文件
   input.value = ''
 }
@@ -237,38 +266,13 @@ function onHeadingChange(event: Event) {
 
   editorInstance.update(() => {
     const selection = $getSelection()
-    if ($isRangeSelection(selection)) {
-      if (value === 'paragraph') {
-        $setBlocksType(selection, () => $createParagraphNode())
-      } else {
-        $setBlocksType(selection, () => $createHeadingNode(value as HeadingTagType))
-      }
-    }
+    if (!$isRangeSelection(selection)) return
+    $setBlocksType(selection, () =>
+      value === 'paragraph' ? $createParagraphNode() : $createHeadingNode(value as HeadingTagType)
+    )
   })
 
   editorInstance.focus()
-}
-
-function toggleLink(editorInstance: LexicalEditor) {
-  let shouldRemoveLink = false
-
-  editorInstance.read(() => {
-    const selection = $getSelection()
-    if (!$isRangeSelection(selection)) return
-
-    const parent = selection.anchor.getNode().getParent()
-    shouldRemoveLink = $isLinkNode(parent)
-  })
-
-  if (shouldRemoveLink) {
-    editorInstance.dispatchCommand(TOGGLE_LINK_COMMAND, null)
-    return
-  }
-
-  const url = prompt('请输入链接地址:', 'https://')
-  if (url && url !== 'https://') {
-    editorInstance.dispatchCommand(TOGGLE_LINK_COMMAND, url)
-  }
 }
 
 function getTitle(item: ToolbarItem): string {
@@ -282,8 +286,8 @@ function getTitle(item: ToolbarItem): string {
     'ordered-list': '有序列表',
     blockquote: '引用',
     'code-block': '代码块',
-    link: '链接',
-    image: '图片',
+    link: isLink.value ? '编辑链接' : '插入链接',
+    image: '插入图片',
     undo: '撤销',
     redo: '重做'
   }
@@ -320,5 +324,6 @@ function getIcon(item: ToolbarItem): string {
 onBeforeUnmount(() => {
   cleanupListener?.()
   cleanupListener = null
+  buttonRefs.clear()
 })
 </script>
