@@ -1,11 +1,13 @@
 ---
 title: Ultra UI 总览
-description: Ultra UI（@veltra/*）是面向 Vue 3 的组件与能力库，包含 94 篇桌面组件文档、44 篇移动端组件文档（@veltra/mobile）、AI 对话（UAiChat / 17 个独立 AI 组件 / useChat）、电子表格（USheet / Workbook）、组合式函数、utils 工具、指令、主题系统与按需导入解析器；本篇是全部 180 篇文档的路由表。
+description: Ultra UI（@veltra/*）是面向 Vue 3 的组件与能力库，包含 94 篇桌面组件文档、44 篇移动端组件文档（@veltra/mobile）、AI 对话（UAiChat / 17 个独立 AI 组件 / useChat）、电子表格（USheet / Workbook）、组合式函数、utils 工具、指令、主题系统与跨主题 DESIGN.md 设计规范；本篇是全部 181 篇文档的路由表。
 aliases:
   [
     ultra-ui,
     veltra,
     UltraUI,
+    DESIGN.md,
+    设计规范,
     组件库总览,
     文档索引,
     组件总览,
@@ -42,6 +44,8 @@ keywords:
     组件速查,
     选组件,
     loadTheme,
+    DESIGN.md,
+    design-md,
     VeltraUIResolver,
     '@vitejs/plugin-vue-jsx',
     样式副作用,
@@ -84,10 +88,11 @@ createApp(App).mount('#app')
 
 ### 指南与公共入口
 
-| 模块         | 用途                                                                                                                                                                         | 文档路径                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 安装与初始化 | 安装 peer 依赖、入口 normalize + loadTheme、两种注册方式（样式随组件按需加载）、TSX 的 `@vitejs/plugin-vue-jsx`、SCSS 配置与验证、resolver 迁移                              | `guide/installation.md` |
-| 图标库       | `@veltra/icons/normal` / `@veltra/icons/colorful` 导入、两个集合 217 个导出名（根入口可导入 216 个）的完整清单与检索、PascalCase / kebab 命名、无 props 组件的尺寸与着色规则 | `icons.md`              |
+| 模块              | 用途                                                                                                                                                                         | 文档路径                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 安装与初始化      | 安装 peer 依赖、入口 normalize + loadTheme、两种注册方式（样式随组件按需加载）、TSX 的 `@vitejs/plugin-vue-jsx`、SCSS 配置与验证、resolver 迁移                              | `guide/installation.md` |
+| 跨主题 DESIGN.md  | 面向下游 Agent 的主题无关视觉设计契约：跨 12 套主题的表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色、组件优先原则与 12 套预设选型速查表                            | `design.md`             |
+| 图标库            | `@veltra/icons/normal` / `@veltra/icons/colorful` 导入、两个集合 217 个导出名（根入口可导入 216 个）的完整清单与检索、PascalCase / kebab 命名、无 props 组件的尺寸与着色规则 | `icons.md`              |
 
 ### desktop 组件（@veltra/desktop）
 

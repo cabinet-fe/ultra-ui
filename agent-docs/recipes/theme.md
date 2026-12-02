@@ -20,7 +20,9 @@ keywords:
     品牌色覆盖,
     侧栏外观,
     换肤,
-    样式按需
+    样式按需,
+    DESIGN.md,
+    设计规范
   ]
 ---
 
@@ -31,7 +33,7 @@ Ultra UI（`@veltra/*`）的颜色全部来自 `loadTheme()` 注入的 `--u-*` t
 ## 场景
 
 - 何时用本方案：要更换整套视觉（预设或派生）、运行时切深浅色、改品牌主色、调侧栏外观，或在业务 SCSS 里引用主题 token。
-- 何时不用：只装库跑通安装——改用 `guide/installation.md`；只查某个 `--u-*` token 的名字与默认值——改用 `styles/tokens.md`；SCSS mixin / 函数的完整清单——改用 `guide/scss.md`。
+- 何时不用：只装库跑通安装——改用 `guide/installation.md`；只查某个 `--u-*` token 的名字与默认值——改用 `styles/tokens.md`；SCSS mixin / 函数的完整清单——改用 `guide/scss.md`；查阅跨 12 套预置主题通吃的视觉设计规范（表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色与 Do's and Don'ts）——改用 `design.md`。
 
 ## 完整示例
 
