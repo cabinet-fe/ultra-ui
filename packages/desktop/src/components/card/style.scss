@@ -10,12 +10,15 @@ $root-name: card;
   overflow: hidden;
   @include m.glass-surface;
 
+  // 父级本身是半透明表面，子级再叠一层同色半透明只会越叠越实，也拿不到模糊收益：
+  // 嵌套在卡片 / 弹层内部时整条玻璃链（半透明底 + 滤镜）一起回落成不透明
   .u-card &,
   .u-dialog &,
   .u-drawer &,
   .u-message-confirm__box &,
   .u-dropdown__content &,
   .u-tip__content & {
+    background-color: fn.use-var(bg-color, top);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
