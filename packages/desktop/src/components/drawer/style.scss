@@ -156,8 +156,8 @@ $leave-ease: cubic-bezier(0.16, 1, 0.3, 1);
   .drawer-slide-#{$direction}-leave-active {
     will-change: transform;
     // 模糊滤镜和 transform 在同一层会掉帧，动画期间关掉，结束后回到主题滤镜
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 
     #{fn.bem($root-name, close)} {
       transition: opacity $leave-duration linear;

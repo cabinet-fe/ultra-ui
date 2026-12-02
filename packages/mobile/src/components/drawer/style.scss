@@ -30,8 +30,8 @@ $vertical-max-height: min(70%, 560px);
   // 拖拽跟手期间禁用过渡，松手回弹 / 继续滑出时恢复
   @include m.is(dragging) {
     transition: none;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   // 边缘拖拽把手：热区不小于 44x44，视觉为居中的圆角把手
@@ -212,8 +212,8 @@ $vertical-max-height: min(70%, 560px);
 .drawer-slide-left-leave-active,
 .drawer-slide-top-leave-active,
 .drawer-slide-bottom-leave-active {
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   transition: transform fn.use-var(transition, normal) fn.use-var(transition, ease-out);
 }
 

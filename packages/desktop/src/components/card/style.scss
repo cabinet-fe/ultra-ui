@@ -19,8 +19,8 @@ $root-name: card;
   .u-dropdown__content &,
   .u-tip__content & {
     background-color: fn.use-var(bg-color, top);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   @include m.is(integrate) {

@@ -153,19 +153,19 @@ $namespace: 'u' !default;
   $filter: var(--u-bg-filter)
 ) {
   background-color: $bg;
-  backdrop-filter: $filter;
   -webkit-backdrop-filter: $filter;
+  backdrop-filter: $filter;
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background-color: $fallback-bg;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   @media (prefers-reduced-transparency: reduce) {
     background-color: $fallback-bg;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

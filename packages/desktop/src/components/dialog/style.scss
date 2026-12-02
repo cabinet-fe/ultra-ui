@@ -46,8 +46,8 @@ $root-name: dialog;
   &.fade-scale-leave-active,
   &.spring-enter-active,
   &.spring-leave-active {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   @include m.size using ($size) {

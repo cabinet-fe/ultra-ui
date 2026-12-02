@@ -25,8 +25,8 @@
     z-index: 2000;
     // 近黑半透明遮罩 + 轻模糊，聚焦图片本身
     background: fn.color-a(bg-color, 70, black);
-    backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
   }
 
   @include m.e(stage) {
@@ -77,8 +77,8 @@
     justify-content: center;
     color: fn.use-var(text-color, second);
     background: fn.color-a(bg-color, 70, bottom);
-    backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     font-size: 13px;
     letter-spacing: 0.02em;
     pointer-events: none;
@@ -87,8 +87,8 @@
   &.is-modal &__loading {
     color: fn.use-var(text-color, white);
     background: transparent;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   @include m.e(close) {
@@ -137,8 +137,8 @@
     border-radius: 10px;
     color: fn.use-var(text-color, white);
     background: fn.color-a(text-color, 10, white);
-    backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 
   @include m.e(tool) {

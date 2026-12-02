@@ -109,8 +109,8 @@ $root-name: message-confirm;
   transition-property: opacity;
 
   @include m.bem($root-name, box) {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

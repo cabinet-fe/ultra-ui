@@ -98,8 +98,8 @@ $root-name: sheet;
   transition: opacity fn.use-var(transition, normal) fn.use-var(transition, ease);
 
   @include m.bem($root-name, panel) {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     transition:
       transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
       border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1);

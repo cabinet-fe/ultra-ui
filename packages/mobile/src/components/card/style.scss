@@ -26,8 +26,8 @@ $size-padding: (
   .um-message-confirm__box &,
   .um-sheet & {
     background-color: fn.use-var(bg-color, top);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   @include m.size using ($size) {

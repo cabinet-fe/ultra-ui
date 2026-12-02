@@ -551,8 +551,8 @@
     justify-content: center;
     color: fn.use-var(color, danger);
     background: fn.color-a(bg-color, 70, bottom);
-    backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     font-size: 13px;
     pointer-events: none;
   }
@@ -690,8 +690,8 @@
     justify-content: center;
     color: fn.use-var(text-color, second);
     background: fn.color-a(bg-color, 70, bottom);
-    backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     font-size: 13px;
     letter-spacing: 0.02em;
     pointer-events: none;

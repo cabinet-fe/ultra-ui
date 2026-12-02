@@ -117,8 +117,8 @@ $motion-ease: fn.use-var(transition, ease-out);
   transition-property: opacity;
 
   @include m.bem($root-name, box) {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
