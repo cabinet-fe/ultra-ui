@@ -3,13 +3,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createApp, h } from 'vue'
 
+import UCardAction from '../card-action.vue'
 import UCard from '../card.vue'
 
-function mountCard(props: Record<string, unknown> = {}) {
+function mountCard(props: Record<string, unknown> = {}, children?: () => unknown) {
   const host = document.createElement('div')
   document.body.appendChild(host)
 
-  const app = createApp({ render: () => h(UCard, props, { default: () => '内容' }) })
+  const app = createApp({ render: () => h(UCard, props, { default: children ?? (() => '内容') }) })
   app.mount(host)
 
   return {
@@ -34,5 +35,23 @@ describe('UCard hoverBeam', () => {
     expect(root.classList.contains('is-hover-beam')).toBe(true)
     expect(root.classList.contains('is-integrate')).toBe(true)
     ctx.unmount()
+  })
+})
+
+describe('UCardAction', () => {
+  it('alignRight 输出 is-align-right，默认不带', () => {
+    const right = mountCard({}, () =>
+      h(UCardAction, { alignRight: true }, { default: () => '操作' })
+    )
+    expect(
+      right.root().querySelector('.u-card__action')!.classList.contains('is-align-right')
+    ).toBe(true)
+    right.unmount()
+
+    const left = mountCard({}, () => h(UCardAction, null, { default: () => '操作' }))
+    expect(left.root().querySelector('.u-card__action')!.classList.contains('is-align-right')).toBe(
+      false
+    )
+    left.unmount()
   })
 })

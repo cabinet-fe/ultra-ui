@@ -1,23 +1,16 @@
 <template>
-  <div :class="cls?.e('content')" :style="style">
+  <div :class="cls?.e('content')">
     <slot> </slot>
   </div>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { computed, inject, type CSSProperties } from 'vue'
+import { inject } from 'vue'
 
-import type { CardContentProps } from '../../types'
 import { CardDIKey } from './di'
 
 defineOptions({ name: 'UCardContent' })
-
-const props = defineProps<CardContentProps>()
-
-const style = computed<CSSProperties | undefined>(() => {
-  return props.cover ? { padding: 0, fontSize: 0 } : undefined
-})
 
 const injected = inject(CardDIKey)
 const { cls } = injected || {}

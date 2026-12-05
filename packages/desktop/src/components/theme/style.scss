@@ -186,6 +186,16 @@ $root-name: theme;
     border-radius: fn.use-var(radius, default);
     background: fn.use-var(bg-color, top);
 
+    // 分区自带内边距与分隔线，不吃卡片默认的根内边距与区块间距
+    &.u-card {
+      padding: 0;
+    }
+
+    > .u-card__header,
+    > .u-card__content {
+      margin-top: 0;
+    }
+
     > .u-card__header {
       padding: 8px 14px;
     }

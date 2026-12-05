@@ -17,7 +17,10 @@
           <u-card-content>去掉阴影，用于嵌在已有卡片/面板里</u-card-content>
         </u-card>
       </div>
-      <p class="tip">u-card-* 子组件只能写在 u-card 内，脱离会告警且丢样式。</p>
+      <p class="tip">
+        u-card-* 子组件只能写在 u-card
+        内，脱离会告警且丢样式。区块之间只有间距，不画分隔线、不分底色。
+      </p>
     </section>
 
     <section>
@@ -42,6 +45,9 @@
           <u-button type="primary" :icon="MoreFilled" aria-label="更多" />
         </u-card-action>
       </u-card>
+      <p class="tip">
+        封面通栏：负 margin 抵消根节点内边距；--u-card-padding / --u-card-gap 可覆写。
+      </p>
     </section>
   </div>
 </template>

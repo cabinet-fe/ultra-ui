@@ -181,7 +181,7 @@ loadTheme()
 | tabs              | `--u-tabs-bar-bg`、`--u-tabs-active-bg`                                                                                                                                                             |
 | paginator         | `--u-paginator-btn-hover-bg` / `-hover-color` / `-active-bg` / `-active-color`                                                                                                                      |
 | expression-editor | `--u-expression-editor-chip-bg` / `-color`                                                                                                                                                          |
-| card              | `--u-card-header-bg`、`--u-card-action-bg`、`--u-card-padding-small` / `-default` / `-large`（默认 8 / 12 / 16px）、`--u-card-radius`                                                              |
+| card              | `--u-card-padding-small` / `-default` / `-large`（未声明时回落 `--u-gap-*`：6 / 8 / 12px）、`--u-card-radius`；根节点另暴露 `--u-card-padding`（内边距）与 `--u-card-gap`（区块间距）供覆写 |
 | switch            | `--u-switch-height-small` / `-default` / `-large`（默认 18 / 20 / 24px）                                                                                                                            |
 | breadcrumb        | `--u-breadcrumb-small` / `-default` / `-large`（默认 20 / 22 / 24px）                                                                                                                               |
 | steps             | `--u-steps-finished-color`、`--u-steps-{type}-finished-bg`                                                                                                                                          |

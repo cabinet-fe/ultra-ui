@@ -8,6 +8,9 @@ const css = compileString("@use '../style';", {
   importers: [new NodePackageImporter('.')]
 }).css
 
+/** 折叠空白后的 CSS，用于对整条选择器做字符串断言（:where() 里的逗号会让 declarations() 误拆） */
+const flatCss = css.replace(/\s+/g, ' ')
+
 /** 取包含指定选择器的那条规则的声明表（允许选择器组）；没命中时为 undefined */
 function declarations(selector: string): Record<string, string> | undefined {
   const source = css.replace(/@charset[^;]*;/, '').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -61,26 +64,48 @@ describe('UCard 样式', () => {
     })
   })
 
-  it('标题区与操作区默认与卡面同色，用主题分隔线划分结构', () => {
-    expect(declarations('.u-card__header')).toMatchObject({
-      'background-color': 'var(--u-card-header-bg, transparent)',
-      'border-bottom': 'var(--u-border)',
-      color: 'var(--u-text-color-title)'
-    })
-    expect(declarations('.u-card__action')).toMatchObject({
-      'background-color': 'var(--u-card-action-bg, transparent)',
-      'border-top': 'var(--u-border)'
+  it.each(['small', 'default', 'large'])('size=%s 的内边距与区块间距挂在根节点变量上', (size) => {
+    expect(declarations(`.u-card--${size}`)).toMatchObject({
+      [`--u-card-padding`]: `var(--u-card-padding-${size}, var(--u-gap-${size}))`,
+      [`--u-card-gap`]: `var(--u-gap-${size})`,
+      padding: 'var(--u-card-padding)'
     })
   })
 
-  it('integrate 下移除标题区与操作区分隔线', () => {
-    expect(declarations('.u-card.is-integrate > .u-card__header')).toMatchObject({
-      'padding-bottom': '0',
-      'border-bottom': 'none'
+  it('标题区 / 操作区不画分隔线、不分底色', () => {
+    expect(declarations('.u-card__header')).toEqual({
+      color: 'var(--u-text-color-title)',
+      'font-weight': '600'
     })
-    expect(declarations('.u-card.is-integrate > .u-card__action')).toMatchObject({
-      'border-top': 'none'
+    expect(declarations('.u-card__action')).toEqual({
+      display: 'flex',
+      'align-items': 'center',
+      gap: 'var(--u-gap-default)'
     })
+  })
+
+  it('区块之间只留间距，且权重压到 0 便于业务侧覆写', () => {
+    expect(flatCss).toContain(
+      ':where(.u-card__header, .u-card__content, .u-card__action):not(:first-child) { margin-top: var(--u-card-gap); }'
+    )
+    // Sass 会给 :where() 里的首个选择器补父级前缀，那样权重就变成 (0, 2, 0) 了
+    expect(flatCss).not.toContain('.u-card :where(')
+  })
+
+  it('封面抵消根节点内边距做通栏', () => {
+    expect(declarations('.u-card__cover')).toMatchObject({
+      margin: 'calc(-1 * var(--u-card-padding)) calc(-1 * var(--u-card-padding)) 0'
+    })
+  })
+
+  it('操作区右对齐走 is-align-right，不再靠内联 text-align', () => {
+    expect(declarations('.u-card__action.is-align-right')).toEqual({
+      'justify-content': 'flex-end'
+    })
+  })
+
+  it('integrate 只去掉阴影', () => {
+    expect(declarations('.u-card.is-integrate')).toEqual({ 'box-shadow': 'none' })
   })
 
   it('hoverBeam 静止态只输出一个镂空伪元素，不启动动画', () => {

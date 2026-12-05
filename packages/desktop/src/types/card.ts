@@ -11,11 +11,8 @@ export interface CardProps extends ComponentProps {
 }
 
 export interface CardActionProps {
+  /** 操作区右对齐 */
   alignRight?: boolean
-}
-
-export interface CardContentProps {
-  cover?: boolean
 }
 
 export interface CardCoverProps {

@@ -25,18 +25,6 @@ $root-name: card;
 
   @include m.is(integrate) {
     box-shadow: none;
-    --u-card-header-bg: transparent;
-    --u-card-action-bg: transparent;
-    & > {
-      @include m.bem($root-name, header) {
-        padding-bottom: 0;
-        border-bottom: none;
-      }
-
-      @include m.bem($root-name, action) {
-        border-top: none;
-      }
-    }
   }
 
   @include m.is(hover-beam) {
@@ -48,25 +36,26 @@ $root-name: card;
   }
 
   @include m.size using ($size) {
+    // 内边距统一挂在根节点并暴露成变量：区块只管语义与彼此间距，通栏内容用
+    // calc(-1 * var(--u-card-padding)) 撑出去，不必再给每个区块单独算内边距
+    --u-card-padding: #{fn.component-var(card, padding-#{$size}, fn.use-var(gap, $size))};
+    --u-card-gap: #{fn.use-var(gap, $size)};
+    padding: var(--u-card-padding);
     font-size: fn.use-var(font-size-main, $size);
-
-    @include m.b(card__header, card__content, card__action) {
-      padding: fn.component-var(card, padding-#{$size}, fn.use-var(gap, $size));
-    }
 
     @include m.bem($root-name, header) {
       font-size: fn.use-var(font-size-title, $size);
-      font-weight: bold;
     }
   }
 
   @include m.e(header) {
-    background-color: fn.component-var(card, header-bg, transparent);
-    border-bottom: fn.use-var(border);
     color: fn.use-var(text-color, title);
+    font-weight: 600;
   }
 
   @include m.e(cover) {
+    // 封面通栏：抵消根节点内边距
+    margin: calc(-1 * var(--u-card-padding)) calc(-1 * var(--u-card-padding)) 0;
     position: relative;
     overflow: hidden;
 
@@ -84,15 +73,24 @@ $root-name: card;
     }
   }
 
-  @include m.e(content) {
-  }
-
   @include m.e(action) {
-    background-color: fn.component-var(card, action-bg, transparent);
-    border-top: fn.use-var(border);
+    display: flex;
+    align-items: center;
+    gap: fn.use-var(gap, default);
 
-    #{fn.bem(button)} + #{fn.bem(button)} {
-      margin-left: fn.use-var(gap, default);
+    @include m.is(align-right) {
+      justify-content: flex-end;
     }
   }
+}
+
+// 区块之间只留间距，不画分隔线、不分底色，卡面是一整块。
+// 写在 m.b 之外：Sass 会给 :where() 里的首个选择器补上父级前缀，权重就压不下去了；
+// :where() 本身权重为 0，业务侧改间距不必拼特异性
+:where(
+    #{fn.bem($root-name, header)},
+    #{fn.bem($root-name, content)},
+    #{fn.bem($root-name, action)}
+  ):not(:first-child) {
+  margin-top: var(--u-card-gap);
 }

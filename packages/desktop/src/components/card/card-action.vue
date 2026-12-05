@@ -1,12 +1,13 @@
 <template>
-  <div :class="cls?.e('action')" :style="style">
+  <div :class="classList">
     <slot> </slot>
   </div>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { type CSSProperties, computed, inject } from 'vue'
+import { bem } from '@veltra/utils'
+import { computed, inject } from 'vue'
 
 import type { CardActionProps } from '../../types'
 import { CardDIKey } from './di'
@@ -15,12 +16,17 @@ defineOptions({ name: 'UCardAction' })
 
 const props = defineProps<CardActionProps>()
 
-const style = computed<CSSProperties>(() => {
-  return { textAlign: props.alignRight ? 'right' : undefined }
-})
-
 const injected = inject(CardDIKey)
 const { cls } = injected || {}
+
+const classList = computed(() => {
+  const ret: string[] = []
+  if (cls) {
+    ret.push(cls.e('action'), bem.is('align-right', props.alignRight))
+  }
+
+  return ret
+})
 
 if (!injected) {
   console.warn('CardAction组件仅能在Card组件中使用')
