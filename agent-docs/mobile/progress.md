@@ -34,7 +34,7 @@ import { UProgress } from '@veltra/mobile'
 
 <template>
   <u-progress type="primary" :percentage="60" />
-  <!-- => 蓝色（primary）条形进度条，填充宽度 60%，条内居中显示「60%」 -->
+  <!-- => 蓝色（primary）条形进度条，填充宽度 60%，轨道居中显示「60%」 -->
 </template>
 ```
 
@@ -75,7 +75,7 @@ export interface ProgressEmits {}
 | `circle`     | `boolean`                                          | `false`             |  否  | `false` 渲染条形，`true` 渲染环形                                                                                              |
 | `size`       | `number \| string`                                 | `100`（token 兜底） |  否  | 仅 `circle: true` 时生效；`number` 追加 `px`，字符串原样使用；不传时环形直径取 `--um-progress-circle` 密度 token（默认 100px） |
 
-插槽：默认插槽，作用域 `{ percentage: number; type: ColorType }`。条形模式下插槽内容渲染在填充条内部（文字颜色为白色），环形模式下渲染在圆心；不传插槽时显示 `{{ percentage }}%`。
+插槽：默认插槽，作用域 `{ percentage: number; type: ColorType }`。条形模式下插槽内容固定居中于轨道（不随填充条移动），填充段内显示为白色、轨道段显示为正文色，因此进度很小时文本也不会被填充条裁掉；环形模式下渲染在圆心。不传插槽时显示 `{{ percentage }}%`。条形模式下插槽内容会渲染两份（一份正文色、一份白色叠加层，叠加层带 `aria-hidden`），自定义内容里不要放带 `id` 的元素。
 
 ## 典型示例
 
@@ -149,7 +149,7 @@ onBeforeUnmount(() => clearInterval(timer))
 > [!WARNING]
 >
 > - 移动端 `type` 必传且无默认值（桌面端默认 `'primary'`）；不传时组件拿不到颜色修饰类，进度条无颜色且插槽作用域的 `type` 为 `undefined`。
-> - 本库的百分比参数是 `percentage`，不是 Ant Design Progress 的 `percent`；文字始终渲染在填充条 / 圆心内，无外部文案模式。
+> - 本库的百分比参数是 `percentage`，不是 Ant Design Progress 的 `percent`；文字始终渲染在轨道 / 圆心内，无外部文案模式。条形文本固定居中于轨道：填充段内是白色，轨道段是正文色。
 > - `percentage` 会被夹紧到 0~100：传入 `150` 按 `100` 渲染，传入 `-10` 按 `0` 渲染；`type` 函数收到的同样是夹紧后的值。
 > - 移动端轨道色走主题 token：条形轨道与环形轨道底色均为 `--u-bg-color-hover`，五种语义色的填充 / 环线也由 token 类上色，暗色主题自动切换；桌面端环形轨道是写死的 `#f5f8fa`，不随主题变化——跨端视觉以移动端 token 行为为准。
 > - 条形进度条高度为 `1.4em`（桌面端 `1.3em`），基准字号取 `--um-font-size-secondary` 辅助字号档（14px）；宽度占满父容器（块级元素），`size` 对条形无效。

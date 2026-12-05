@@ -35,7 +35,7 @@ import { UProgress } from '@veltra/desktop'
 
 <template>
   <u-progress :percentage="60" />
-  <!-- => 蓝色（primary）条形进度条，填充宽度 60%，条内居中显示「60%」 -->
+  <!-- => 蓝色（primary）条形进度条，填充宽度 60%，轨道居中显示「60%」 -->
 </template>
 ```
 
@@ -76,7 +76,7 @@ export type ProgressExposed = DeconstructValue<_ProgressExposed>
 | `circle`     | `boolean`                                          | `false`             |  否  | `false` 渲染条形，`true` 渲染环形                                                                   |
 | `size`       | `number \| string`                                 | `100`（CSS 固定值） |  否  | 仅 `circle: true` 时生效；`number` 追加 `px`，字符串原样使用                                        |
 
-插槽：默认插槽，作用域 `{ percentage: number; type: ColorType }`。条形模式下插槽内容渲染在填充条内部（文字颜色为白色），环形模式下渲染在圆心；不传插槽时显示 `{{ percentage }}%`。
+插槽：默认插槽，作用域 `{ percentage: number; type: ColorType }`。条形模式下插槽内容固定居中于轨道（不随填充条移动），填充段内显示为白色、轨道段显示为正文色，因此进度很小时文本也不会被填充条裁掉；环形模式下渲染在圆心。不传插槽时显示 `{{ percentage }}%`。条形模式下插槽内容会渲染两份（一份正文色、一份白色叠加层，叠加层带 `aria-hidden`），自定义内容里不要放带 `id` 的元素。
 
 ## 典型示例
 
@@ -149,7 +149,8 @@ onBeforeUnmount(() => clearInterval(timer))
 
 > [!WARNING]
 >
-> - 本库的百分比参数是 `percentage`，不是 Ant Design Progress 的 `percent`，也不是 Element Plus 的 `textInside` 布局参数——文字始终渲染在填充条/圆心内，无外部文案模式。
+> - 本库的百分比参数是 `percentage`，不是 Ant Design Progress 的 `percent`，也不是 Element Plus 的 `textInside` 布局参数——文字始终渲染在轨道 / 圆心内，无外部文案模式。
+> - 条形文本固定居中于轨道，不随填充条移动：填充段内是白色（`--u-text-color-white`），轨道段是正文色（`--u-text-color-main`）。想要其它配色就覆盖这两个变量的使用处或用默认插槽自带颜色。
 > - `percentage` 会被夹紧到 0~100：传入 `150` 按 `100` 渲染，传入 `-10` 按 `0` 渲染；`type` 函数收到的同样是夹紧后的值。
 > - 环形的轨道颜色是固定值 `#f5f8fa`，不随主题 token 变化；深色背景下必须用默认插槽自定义内容或在业务样式里覆盖。
 > - 视觉依赖 `--u-*` 主题 token。独立页面必须在入口执行 `import '@veltra/styles/normalize'`、`import { loadTheme } from '@veltra/styles/theme'` 并调用 `loadTheme()`，否则填充色为空。

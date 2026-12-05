@@ -1,7 +1,16 @@
 <template>
   <div :class="className">
     <div :class="cls.e('bar-wrap')" v-if="!circle">
-      <div :class="cls.e('bar')" :style="{ width: percentage + '%' }">
+      <div :class="cls.e('bar')" :style="{ width: percentage + '%' }"></div>
+      <!-- 文本固定居中于轨道：底层正文色，填充段再叠一层白色并按进度裁剪，进度很小时也不会被裁掉 -->
+      <div :class="cls.e('text')">
+        <slot v-bind="{ percentage, type }">{{ percentage }}%</slot>
+      </div>
+      <div
+        :class="[cls.e('text'), cls.em('text', 'on-bar')]"
+        :style="{ clipPath: `inset(0 ${100 - percentage}% 0 0)` }"
+        aria-hidden="true"
+      >
         <slot v-bind="{ percentage, type }">{{ percentage }}%</slot>
       </div>
     </div>

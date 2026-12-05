@@ -9,6 +9,7 @@ $root-name: progress;
   $bar-height: 1.3em;
 
   @include m.e(bar-wrap) {
+    position: relative;
     height: $bar-height;
     background-color: fn.use-var(bg-color, hover);
     border-radius: $bar-height;
@@ -16,13 +17,27 @@ $root-name: progress;
   }
 
   @include m.e(bar) {
+    position: absolute;
+    inset: 0 auto 0 0;
     height: 100%;
-    color: fn.use-var(text-color, white);
-    overflow: hidden;
     transition:
       width fn.use-var(transition, normal) fn.use-var(transition, ease),
       background-color fn.use-var(transition, normal) fn.use-var(transition, ease);
+  }
+
+  // 进度文本固定居中于轨道，不随填充条移动：底层用正文色并留在文档流里（撑住收缩容器下的宽度），
+  // 填充段再叠一层白色并按进度裁剪，进度很小时文本不会被填充条裁掉，跨边界处自然分色
+  @include m.e(text) {
+    height: 100%;
+    color: fn.use-var(text-color, main);
     @include m.flex($justify: center);
+  }
+
+  @include m.bem($root-name, text, on-bar) {
+    position: absolute;
+    inset: 0;
+    color: fn.use-var(text-color, white);
+    transition: clip-path fn.use-var(transition, normal) fn.use-var(transition, ease);
   }
 
   // 环形进度条

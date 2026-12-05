@@ -10,6 +10,12 @@
     </section>
 
     <section>
+      <h3>小进度 · 文本固定居中于轨道，跨填充边界分色，不会被裁掉</h3>
+      <u-progress :percentage="3" type="primary" />
+      <p class="tip">填充段内的文字是白色，轨道段是正文色；文本位置不随进度移动。</p>
+    </section>
+
+    <section>
       <h3>环形进度条 · circle，size 控制直径</h3>
       <div class="row">
         <u-progress circle type="primary" :percentage="65" :size="90" />
@@ -28,7 +34,9 @@
       <u-progress :percentage="used" v-slot="{ percentage }" type="primary">
         <span>{{ percentage }}% 已用</span>
       </u-progress>
-      <p class="tip">插槽内容渲染在填充条内部，继承白色文字；环形则渲染在圆环中心。</p>
+      <p class="tip">
+        插槽内容渲染在轨道中间：填充段内为白色，轨道段为正文色；环形则渲染在圆环中心。
+      </p>
     </section>
   </div>
 </template>

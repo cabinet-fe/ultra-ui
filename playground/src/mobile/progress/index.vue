@@ -2,7 +2,9 @@
   <div class="demo">
     <section>
       <h3>基础用法 · percentage 0~100（越界自动钳制）</h3>
-      <UProgress :percentage="40" />
+      <UProgress :percentage="40" style="margin-bottom: 8px" />
+      <UProgress :percentage="3" />
+      <p class="tip">文本固定居中于轨道，跨填充边界分色，进度很小时也不会被裁掉。</p>
     </section>
 
     <section>
