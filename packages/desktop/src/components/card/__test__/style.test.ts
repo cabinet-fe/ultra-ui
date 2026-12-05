@@ -127,23 +127,28 @@ describe('UCard 样式', () => {
     expect(beam.background).toContain('conic-gradient(from var(--u-beam-angle, -90deg)')
     expect(beam.background).toContain('var(--u-color-on-primary')
     expect(beam.background).toContain('rgba(var(--u-card-beam-rgb, var(--u-color-primary-rgb)), 1)')
+    // 彗星色标角度乘以 --u-beam-arc（可整体收拢），下层是静态底环
+    expect(beam.background).toContain('calc(var(--u-beam-arc, 0) * 18deg)')
+    expect(beam.background).toContain(
+      'linear-gradient(rgba(var(--u-card-beam-rgb, var(--u-color-primary-rgb)), 0.32), rgba(var(--u-card-beam-rgb, var(--u-color-primary-rgb)), 0.32))'
+    )
     expect(beam.filter).toBe(
       'drop-shadow(0 0 3px rgba(var(--u-card-beam-rgb, var(--u-color-primary-rgb)), 0.55))'
     )
     expect(beam.animation).toBeUndefined()
   })
 
-  it('hover 时淡入并启动环绕，覆盖变量可调颜色、线宽与转速', () => {
+  it('hover 时淡入并扫一圈后停在静态底环，覆盖变量可调颜色、线宽与时长', () => {
     expect(declarations('.u-card.is-hover-beam:hover::before')).toMatchObject({
       opacity: '1',
-      animation: 'u-border-beam var(--u-card-beam-duration, 2.4s) linear infinite'
+      animation: 'u-border-beam var(--u-card-beam-duration, 1.2s) cubic-bezier(0.33, 1, 0.68, 1) 1'
     })
     expect(declarations('.u-card.is-hover-beam::before')!.transition).toBe(
       'opacity var(--u-transition-normal) var(--u-transition-ease)'
     )
   })
 
-  it('减少动态效果偏好下停止旋转', () => {
+  it('减少动态效果偏好下不扫光，只留静态底环', () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{\s*\.u-card\.is-hover-beam:hover::before \{\s*animation: none;/
     )

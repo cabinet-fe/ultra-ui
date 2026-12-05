@@ -156,7 +156,7 @@ exports 映射 `'./*'` 的 `sass` 条件指向 `./src/*`，partial 按下划线�
 | `ellipsis`                       | 无参数                                                                  | overflow / text-overflow / white-space 三件套                |
 | `size`                           | 无参数，配 `using ($size)`                                              | 生成 `&--small` / `&--default` / `&--large`                  |
 | `css-var`                        | `($prefix, $list)`                                                      | map 或 list 展开为一组 `--{$prefix}-key: value` 声明         |
-| `border-beam`                    | `($rgb: var(--u-color-primary-rgb), $width: 1.5px, $duration: 2.4s)`    | hover 流光的 `::before`；需引入 `animations/border-beam.css` |
+| `border-beam`                    | `($rgb: var(--u-color-primary-rgb), $width: 1.5px, $duration: 1.2s)`    | hover 流光的 `::before`；需引入 `animations/border-beam.css` |
 | `dark`                           | 无参数                                                                  | 包一层 `html[data-theme='dark'] &`                           |
 | `xs` / `sm` / `md` / `lg` / `xl` | 无参数                                                                  | 媒体查询，宽度边界取 `$breakpoints` 编译期 map               |
 
@@ -198,7 +198,7 @@ $heights: (
 
 #### border-beam 边框流光
 
-`border-beam` 输出鼠标悬停时沿元素圆角外缘环绕的彗星流光：单个 `::before` 绘制、`mask-composite: exclude` 镂空中心，不遮挡毛玻璃或半透明表面。它依赖全局 `@property --u-beam-angle` 与 `@keyframes u-border-beam`，使用 mixin 时必须同时在 JS 侧引入：
+`border-beam` 输出鼠标悬停时沿元素圆角外缘扫过一圈的彗星流光，扫完收拢成静态高亮描边（不循环，避免被读成加载中）：单个 `::before` 绘制、`mask-composite: exclude` 镂空中心，不遮挡毛玻璃或半透明表面。它依赖全局 `@property --u-beam-angle` / `--u-beam-arc` 与 `@keyframes u-border-beam`，使用 mixin 时必须同时在 JS 侧引入：
 
 ```ts
 import '@veltra/styles/animations/border-beam.css'
@@ -212,7 +212,7 @@ import '@veltra/styles/animations/border-beam.css'
   @include m.border-beam(
     var(--u-card-beam-rgb, var(--u-color-primary-rgb)),
     var(--u-card-beam-width, 1.5px),
-    var(--u-card-beam-duration, 2.4s)
+    var(--u-card-beam-duration, 1.2s)
   );
 }
 ```
@@ -221,9 +221,9 @@ import '@veltra/styles/animations/border-beam.css'
 | ----------- | ---------------------------- | ------------------------------------------------- |
 | `$rgb`      | `var(--u-color-primary-rgb)` | RGB 三元组，不是 `#hex` 或完整颜色值              |
 | `$width`    | `1.5px`                      | 边框环宽度                                        |
-| `$duration` | `2.4s`                       | 环绕一周时长；淡入淡出使用主题 `--u-transition-*` |
+| `$duration` | `1.2s`                       | 扫过一圈的时长（只播一次）；淡入淡出使用主题 `--u-transition-*` |
 
-mixin 在静止态输出 `opacity: 0` 且不挂 `animation`，只有 `:hover::before` 才淡入并启动旋转；`prefers-reduced-motion: reduce` 时输出 `animation: none`。`UCard` 的 `hoverBeam` 属性已封装相同的 mixin 调用并自动引入全局 CSS。
+mixin 在静止态输出 `opacity: 0` 且不挂 `animation`，只有 `:hover::before` 才淡入并扫一圈；`prefers-reduced-motion: reduce` 时输出 `animation: none`，只剩静态底环。`UCard` 的 `hoverBeam` 属性已封装相同的 mixin 调用并自动引入全局 CSS。
 
 ### 5. 引用变量（_vars.scss）
 

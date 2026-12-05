@@ -6,7 +6,7 @@ export interface CardProps extends ComponentProps {
   /** 融合样式，卡片不再有阴影 */
   integrate?: boolean
 
-  /** 悬停时沿卡片外缘环绕流光 */
+  /** 悬停时沿卡片外缘扫过一圈流光，随后停在静态高亮描边 */
   hoverBeam?: boolean
 }
 

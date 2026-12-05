@@ -24,12 +24,14 @@
     </section>
 
     <section>
-      <h3>hoverBeam · 悬停沿外缘环绕流光，只描边不遮挡卡面</h3>
+      <h3>hoverBeam · 悬停沿外缘扫一圈后停在静态高亮描边，只描边不遮挡卡面</h3>
       <u-card :width="320" hover-beam>
         <u-card-header>悬停查看流光</u-card-header>
-        <u-card-content>移出后淡出并停止动画。</u-card-content>
+        <u-card-content>扫完不再循环，移出后淡出。</u-card-content>
       </u-card>
-      <p class="tip">切换侧栏主题与毛玻璃开关验证贴合；--u-card-beam-* 可调色调、线宽与转速。</p>
+      <p class="tip">
+        切换侧栏主题与毛玻璃开关验证贴合；--u-card-beam-* 可调色调、线宽与扫光时长。
+      </p>
     </section>
 
     <section>

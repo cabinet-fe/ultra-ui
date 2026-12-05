@@ -61,7 +61,7 @@ keywords:
 
 # UCard / UCardHeader / UCardCover / UCardContent / UCardAction 卡片
 
-`@veltra/desktop` 导出卡片组件组：`UCard` 是页面区块的默认容器——自带背景色、圆角、阴影与内边距（无外边框），标题区、正文区、操作区与卡面同色，只靠间距划分结构（不画分隔线、不分底色）；`width` 控制宽度、`size` 控制内边距档位、`integrate` 切换无阴影的融合样式、`hoverBeam` 开启鼠标悬停时沿外缘环绕的流光；`UCardHeader`（标题区）、`UCardCover`（封面图）、`UCardContent`（正文区）、`UCardAction`（操作区）四个子组件按序组合出完整卡片。
+`@veltra/desktop` 导出卡片组件组：`UCard` 是页面区块的默认容器——自带背景色、圆角、阴影与内边距（无外边框），标题区、正文区、操作区与卡面同色，只靠间距划分结构（不画分隔线、不分底色）；`width` 控制宽度、`size` 控制内边距档位、`integrate` 切换无阴影的融合样式、`hoverBeam` 开启鼠标悬停时沿外缘扫过一圈、随后停在静态高亮描边的流光；`UCardHeader`（标题区）、`UCardCover`（封面图）、`UCardContent`（正文区）、`UCardAction`（操作区）四个子组件按序组合出完整卡片。
 
 需要「白底 + 描边 + 圆角 + 内边距」的分区容器（页面区块、面板、统计卡片、登录框）时用 `UCard`，禁止用裸 `div` 加 `var(--u-*)` 手写等价样式；`UCard` 的底色、描边、圆角、阴影全部取自 `--u-card-*` 与主题 token，深浅色主题切换自动跟随。
 
@@ -105,7 +105,7 @@ export interface CardProps extends ComponentProps {
   width?: string | number
   /** 融合样式，卡片不再有阴影 */
   integrate?: boolean
-  /** 悬停时沿卡片外缘环绕流光，默认 false */
+  /** 悬停时沿卡片外缘扫过一圈流光，随后停在静态高亮描边，默认 false */
   hoverBeam?: boolean
 }
 
@@ -134,7 +134,7 @@ export type CardExposed = {}
 | ----------- | --------------------------------- | ----------- | :--: | ---------------------------------------------------------------------------------------------------------------------- |
 | `width`     | `string \| number`                | —           |  否  | `320` / `'320'` 均渲染为 `320px`；`'50%'` 等非纯数字字符串原样生效。未传时宽度由父容器决定，放进栅格或弹性容器时禁止传 |
 | `integrate` | `boolean`                         | `false`     |  否  | 去掉阴影，适合嵌入已有底色的容器                                                                                       |
-| `hoverBeam` | `boolean`                         | `false`     |  否  | 鼠标悬停时沿卡片外缘圆角淡入并持续环绕的流光；静止态不启动动画。可与 `integrate` 同时使用                              |
+| `hoverBeam` | `boolean`                         | `false`     |  否  | 鼠标悬停时沿卡片外缘圆角淡入、扫过一圈后停在静态高亮描边（不循环）；静止态不启动动画。可与 `integrate` 同时使用                              |
 | `size`      | `'small' \| 'default' \| 'large'` | `'default'` |  否  | 回退链：自身 `size` > 全局配置 > `'default'`。同时决定内边距、区块间距与字号，见下表                                   |
 
 卡片根节点暴露两个 CSS 变量（由 `size` 档位写入，可在外层覆盖）：
@@ -150,7 +150,7 @@ export type CardExposed = {}
 | ------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
 | `--u-card-beam-rgb`      | `var(--u-color-primary-rgb)` | 流光颜色的 RGB 三元组，如 `var(--u-color-warning-rgb)` 或 `255, 99, 71`          |
 | `--u-card-beam-width`    | `1.5px`                      | 边框环宽度；随卡片圆角贴合                                                       |
-| `--u-card-beam-duration` | `2.4s`                       | 环绕一周时长；淡入淡出仍使用主题 `--u-transition-normal` / `--u-transition-ease` |
+| `--u-card-beam-duration` | `1.2s`                       | 扫过一圈的时长（只播一次）；淡入淡出仍使用主题 `--u-transition-normal` / `--u-transition-ease` |
 
 `size` 三档的实际取值（预设主题未声明 `--u-card-padding-*`，内边距走 `--u-gap-*` 回落）：
 
@@ -251,13 +251,13 @@ import { UCard, UCardHeader, UCardContent } from '@veltra/desktop'
 </script>
 
 <template>
-  <!-- 默认取当前主题主色，沿卡片圆角外缘环绕 -->
+  <!-- 默认取当前主题主色，沿卡片圆角外缘扫一圈后停在静态高亮描边 -->
   <u-card hover-beam width="360">
     <u-card-header>悬停查看流光</u-card-header>
-    <u-card-content>移出后淡出并停止动画，不遮挡卡面内容。</u-card-content>
+    <u-card-content>移出后淡出，不遮挡卡面内容。</u-card-content>
   </u-card>
 
-  <!-- 在卡片或祖先上覆盖组件变量：色调 / 线宽 / 转速 -->
+  <!-- 在卡片或祖先上覆盖组件变量：色调 / 线宽 / 扫光时长 -->
   <u-card
     hover-beam
     width="360"
@@ -326,5 +326,5 @@ const stats = [
 > - 本库是 `integrate` 表达融合（无阴影）形态，不是 Element Plus 的 `shadow="never"` 属性。
 > - 标题区 / 正文区 / 操作区不带内边距、不画分隔线、不分底色，区块之间只有 `--u-card-gap` 的间距；需要分隔线就在区块里放 `UDivider`，需要浅色标题底就自己加背景。
 > - `hoverBeam` 的流光由单个 `::before` 伪元素 + `mask` 镂空绘制，只有边框细环、没有中心盖板，因此毛玻璃与半透明表面下不会遮住卡面；`pointer-events: none` 不拦截卡片内点击。
-> - `hoverBeam` 静止态 `opacity: 0` 且不挂 `animation`；只有 `:hover::before` 才淡入并启动 `u-border-beam`，移出后动画立即停止。`prefers-reduced-motion: reduce` 下禁用旋转，悬停时保留静态流光环。
+> - `hoverBeam` 静止态 `opacity: 0` 且不挂 `animation`；只有 `:hover::before` 才淡入并扫一圈（`u-border-beam` 只播一次），扫完收拢成静态高亮描边，移出后淡出。`prefers-reduced-motion: reduce` 下不扫光，悬停时只保留静态高亮描边。
 > - `--u-card-beam-rgb` 接收 RGB 三元组而非颜色值；写 `var(--u-color-warning-rgb)` 或 `255, 99, 71`，不要写 `#ff6347`。

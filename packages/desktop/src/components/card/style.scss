@@ -31,7 +31,7 @@ $root-name: card;
     @include m.border-beam(
       var(--u-card-beam-rgb, var(--u-color-primary-rgb)),
       var(--u-card-beam-width, 1.5px),
-      var(--u-card-beam-duration, 2.4s)
+      var(--u-card-beam-duration, 1.2s)
     );
   }
 

@@ -33,7 +33,7 @@ src/
 动画工具类为全局类，按需引入单个文件（如 `import '@veltra/styles/animations/shine.css'`，dev 条件自动解析到 `shine.scss` 源）：
 
 - `u-shine`：文字扫光（background-clip: text，`--u-shine-duration` 可覆盖时长，默认 3.2s，含 prefers-reduced-motion 降级）
-- `border-beam`：无可见类名，只注册 `@property --u-beam-angle` 与 `@keyframes u-border-beam`，配合 `mixins.border-beam` 使用（`UCard` 的 `hoverBeam` 已自动引入）
+- `border-beam`：无可见类名，只注册 `@property --u-beam-angle` / `--u-beam-arc` 与 `@keyframes u-border-beam`（hover 时扫一圈后收拢成静态底环），配合 `mixins.border-beam` 使用（`UCard` 的 `hoverBeam` 已自动引入）
 
 > 导入过渡/动画一律写 `.css` 后缀：dist 产物保留该说明符，消费方 bundler 直接吃 CSS，无需安装 `sass`；写 `.scss` 会让打包产物要求下游具备 sass 预处理器。
 

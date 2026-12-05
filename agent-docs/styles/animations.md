@@ -87,9 +87,10 @@ const visible = ref(true)
 | 名称             | 内容                                                                                        | 源文件                       |
 | ---------------- | ------------------------------------------------------------------------------------------- | ---------------------------- |
 | `--u-beam-angle` | `@property` 注册的角度属性：`syntax: "<angle>"`、`inherits: false`、`initial-value: -90deg` | `animations/border-beam.css` |
-| `u-border-beam`  | 旋转关键帧：`--u-beam-angle` 从 `-90deg` 到 `270deg`                                        | `animations/border-beam.css` |
+| `--u-beam-arc`   | `@property` 注册的拖尾弧长系数：`syntax: "<number>"`、`inherits: false`、`initial-value: 0`（0 为收拢成一点） | `animations/border-beam.css` |
+| `u-border-beam`  | 单次扫光关键帧：`--u-beam-angle` 从 `-90deg` 到 `270deg`，`--u-beam-arc` 前 55% 保持 `1`、末段收拢到 `0` | `animations/border-beam.css` |
 
-使用 `@include m.border-beam(...)` 时必须同时引入该文件（`UCard` 的 `hoverBeam` 已自动引入）。动画只在 `:hover::before` 上启动，静止态不挂 `animation`；`prefers-reduced-motion: reduce` 下 mixin 会输出 `animation: none`。
+使用 `@include m.border-beam(...)` 时必须同时引入该文件（`UCard` 的 `hoverBeam` 已自动引入）。动画只在 `:hover::before` 上启动且只播一次，扫完后由静态底环接管，静止态不挂 `animation`；`prefers-reduced-motion: reduce` 下 mixin 会输出 `animation: none`（只剩静态底环）。
 
 ### Vue 过渡预设（@veltra/styles/transitions）
 
@@ -116,6 +117,7 @@ const visible = ref(true)
 | -------------------- | ------------------------ | -------- | :--: | ------------------------------------------------------------- |
 | `--u-shine-duration` | CSS 自定义属性（时长值） | `2.4s`   |  否  | `u-shine` 的单轮扫光时长；在元素或祖先上覆盖                  |
 | `--u-beam-angle`     | `<angle>`（Houdini）     | `-90deg` |  否  | 边框流光的当前角度；由 `u-border-beam` 动画驱动，业务不要手写 |
+| `--u-beam-arc`       | `<number>`（Houdini）    | `0`      |  否  | 彗星拖尾弧长系数；由 `u-border-beam` 动画驱动，业务不要手写 |
 | `<Transition name>`  | `string`                 | —        |  是  | 只接受上表列出的 10 个过渡名；其他名字无对应 CSS，不产生动画  |
 
 `u-shine`、`border-beam` 与 `spring` 等预设消费的主题 token（`--u-text-color-*`、`--u-transition-*`）来自 `loadTheme()` 注入，前置要求见 `styles/theme.md`。
@@ -167,13 +169,13 @@ import '@veltra/styles/animations/border-beam.css'
   border-radius: fn.use-var(radius, large);
   background: fn.use-var(bg-color, top);
 
-  // 默认主色、1.5px 线宽、2.4s 一圈；可传 var(--u-*) 三元组自定义
+  // 默认主色、1.5px 线宽、1.2s 扫一圈（只播一次）；可传 var(--u-*) 三元组自定义
   @include m.border-beam(var(--u-color-warning-rgb), 2px, 1.6s);
 }
 </style>
 ```
 
-系统开启「减少动态效果」时只保留静态流光环，不旋转。流光使用 `mask-composite: exclude` 镂空中心，半透明背景与 `backdrop-filter` 下只显示边框环；光头由 `--u-color-on-primary` 提亮，尾迹保留极淡底环，并用 `drop-shadow` 形成柔和外发光。
+系统开启「减少动态效果」时只保留静态高亮描边，不扫光。流光使用 `mask-composite: exclude` 镂空中心，半透明背景与 `backdrop-filter` 下只显示边框环；光头由 `--u-color-on-primary` 提亮，尾迹扫完后收拢到光头，由下层静态底环接管，并用 `drop-shadow` 形成柔和外发光。
 
 ### fade-scale 弹窗式出现
 
@@ -232,7 +234,7 @@ const open = ref(false)
 > - `@veltra/styles/animations` 与 `@veltra/styles/transitions` 没有 JS 导出（入口 `index.ts` 仅引入 CSS）；禁止 `import { … } from '@veltra/styles/animations'` 这样的具名导入。
 > - 引入单个过渡 / 动画文件时一律写 `.css` 后缀（`import '@veltra/styles/transitions/fade.css'`、`import '@veltra/styles/animations/shine.css'`），发布产物据此直接引用 `dist/*.css`，宿主不装 `sass` 也能构建。`.scss` 后缀仅供在 Sass 中用 `@use` 引用源码 partial（`@use 'pkg:@veltra/styles/transitions/fade.scss' as *;`），不作为 JS 侧 `import` 的写法。
 > - `u-shine` 的颜色来自主题 token：未调用 `loadTheme` 时 `--u-text-color-*` 为空，扫光退化为不可见渐变。
-> - `border-beam.css` 必须与 `mixins.border-beam` 配套：只 `@include` mixin 而不引入该文件时，`--u-beam-angle` 无法插值，流光会停在初始角度；只引 CSS 不 include mixin 则没有任何可见效果。
+> - `border-beam.css` 必须与 `mixins.border-beam` 配套：只 `@include` mixin 而不引入该文件时，`--u-beam-angle` / `--u-beam-arc` 无法插值，流光会停在初始状态（只剩静态底环）；只引 CSS 不 include mixin 则没有任何可见效果。
 > - `border-beam` mixin 的 `$rgb` 参数是 RGB 三元组（`var(--u-color-primary-rgb)` 或 `255, 99, 71`），不是 `#hex`；`$width` 只影响边框环宽度，中心由 `mask` 镂空，不会遮挡卡面。
 > - 过渡名与 CSS 类强绑定（如 `spring-enter-active`），自造名字或改写这些类名都不会有动画；要调时长请在自己的样式里覆盖对应类的 `transition` / `animation`。
 > - `fade-scale` 已被 `UDialog` 默认引入并对弹层使用；在同一页面给其他元素用 `fade-scale` 不冲突，但禁止重复全局引入同一文件后依赖加载顺序。

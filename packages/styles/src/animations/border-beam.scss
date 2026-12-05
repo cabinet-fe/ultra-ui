@@ -1,4 +1,4 @@
-// 全局流光动画依赖：只为 `mixins.border-beam` 提供可插值的角度属性与旋转关键帧。
+// 全局流光动画依赖：只为 `mixins.border-beam` 提供可插值的自定义属性与关键帧。
 // 组件样式通过 mixin 输出 `::before` 绘制，本文件不产生额外 DOM 或可见类。
 // 使用方在 SCSS 中 @include m.border-beam(...) 时，需同时加载本文件：
 //   import '@veltra/styles/animations/border-beam.css'
@@ -8,12 +8,26 @@
   initial-value: -90deg;
 }
 
+// 彗星拖尾的弧长系数：1 为完整拖尾，0 为收拢成一点（此时只剩静态底环）
+@property --u-beam-arc {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+// 只扫一圈：角度走满 360°，末段把拖尾收拢到光头，结束后回到初始值（等价于收拢后的静止态）
 @keyframes u-border-beam {
   from {
     --u-beam-angle: -90deg;
+    --u-beam-arc: 1;
+  }
+
+  55% {
+    --u-beam-arc: 1;
   }
 
   to {
     --u-beam-angle: 270deg;
+    --u-beam-arc: 0;
   }
 }

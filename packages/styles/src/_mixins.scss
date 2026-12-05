@@ -170,16 +170,16 @@ $namespace: 'u' !default;
 }
 
 /**
- * 边框流光：hover 时沿圆角外缘环绕一圈的彗星式流光。
+ * 边框流光：hover 时沿圆角外缘扫过一圈的彗星式流光，扫完收拢成静态高亮描边。
  * 单个 `::before` 绘制，中心用 mask 镂空，兼容毛玻璃与半透明表面；静止态不启动动画。
- * 依赖全局 `@property --u-beam-angle` 与 `@keyframes u-border-beam`：
+ * 依赖全局 `@property --u-beam-angle` / `--u-beam-arc` 与 `@keyframes u-border-beam`：
  *   import '@veltra/styles/animations/border-beam.css'
  *
  * $rgb      颜色三元组（不含 rgb()），默认主色
  * $width    边框环宽度
- * $duration 环绕一周时长
+ * $duration 扫过一圈的时长（只播一次，不循环）
  */
-@mixin border-beam($rgb: var(--u-color-primary-rgb), $width: 1.5px, $duration: 2.4s) {
+@mixin border-beam($rgb: var(--u-color-primary-rgb), $width: 1.5px, $duration: 1.2s) {
   position: relative;
   isolation: isolate;
 
@@ -192,17 +192,21 @@ $namespace: 'u' !default;
     border-radius: inherit;
     pointer-events: none;
     z-index: 2;
-    background: conic-gradient(
-      from var(--u-beam-angle, -90deg),
-      var(--u-color-on-primary, rgb(#{$rgb})) 0deg,
-      rgba(#{$rgb}, 1) 3deg,
-      rgba(#{$rgb}, 0.82) 18deg,
-      rgba(#{$rgb}, 0.5) 55deg,
-      rgba(#{$rgb}, 0.22) 115deg,
-      rgba(#{$rgb}, 0.08) 185deg,
-      rgba(#{$rgb}, 0.04) 260deg,
-      rgba(#{$rgb}, 0.03) 360deg
-    );
+    // 上层彗星：色标角度乘以 --u-beam-arc，收拢到 0 时整条拖尾缩成一点
+    background:
+      conic-gradient(
+        from var(--u-beam-angle, -90deg),
+        var(--u-color-on-primary, rgb(#{$rgb})) 0deg,
+        rgba(#{$rgb}, 1) calc(var(--u-beam-arc, 0) * 3deg),
+        rgba(#{$rgb}, 0.82) calc(var(--u-beam-arc, 0) * 18deg),
+        rgba(#{$rgb}, 0.5) calc(var(--u-beam-arc, 0) * 55deg),
+        rgba(#{$rgb}, 0.22) calc(var(--u-beam-arc, 0) * 115deg),
+        rgba(#{$rgb}, 0.08) calc(var(--u-beam-arc, 0) * 185deg),
+        rgba(#{$rgb}, 0.04) calc(var(--u-beam-arc, 0) * 260deg),
+        rgba(#{$rgb}, 0.03) calc(var(--u-beam-arc, 0) * 360deg)
+      ),
+      // 下层静态底环：整个悬停期间都亮着，彗星扫完后由它接管
+      linear-gradient(rgba(#{$rgb}, 0.32), rgba(#{$rgb}, 0.32));
     filter: drop-shadow(0 0 3px rgba(#{$rgb}, 0.55));
     -webkit-mask:
       linear-gradient(black 0 0) content-box,
@@ -218,7 +222,8 @@ $namespace: 'u' !default;
 
   &:hover::before {
     opacity: 1;
-    animation: u-border-beam #{$duration} linear infinite;
+    // 只播一次：扫完收拢成静态底环，循环转圈会被读成「加载中」
+    animation: u-border-beam #{$duration} cubic-bezier(0.33, 1, 0.68, 1) 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
