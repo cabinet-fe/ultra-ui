@@ -5,6 +5,9 @@ export interface CardProps extends ComponentProps {
 
   /** 融合样式，卡片不再有阴影 */
   integrate?: boolean
+
+  /** 悬停时沿卡片外缘环绕流光 */
+  hoverBeam?: boolean
 }
 
 export interface CardActionProps {

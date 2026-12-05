@@ -21,6 +21,15 @@
     </section>
 
     <section>
+      <h3>hoverBeam · 悬停沿外缘环绕流光，只描边不遮挡卡面</h3>
+      <u-card :width="320" hover-beam>
+        <u-card-header>悬停查看流光</u-card-header>
+        <u-card-content>移出后淡出并停止动画。</u-card-content>
+      </u-card>
+      <p class="tip">切换侧栏主题与毛玻璃开关验证贴合；--u-card-beam-* 可调色调、线宽与转速。</p>
+    </section>
+
+    <section>
       <h3>cover · 封面图，搭配 content 时可自行控制内边距</h3>
       <u-card :width="320">
         <u-card-cover :src="cover" :height="120" />

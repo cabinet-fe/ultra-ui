@@ -1,0 +1,19 @@
+// 全局流光动画依赖：只为 `mixins.border-beam` 提供可插值的角度属性与旋转关键帧。
+// 组件样式通过 mixin 输出 `::before` 绘制，本文件不产生额外 DOM 或可见类。
+// 使用方在 SCSS 中 @include m.border-beam(...) 时，需同时加载本文件：
+//   import '@veltra/styles/animations/border-beam.css'
+@property --u-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: -90deg;
+}
+
+@keyframes u-border-beam {
+  from {
+    --u-beam-angle: -90deg;
+  }
+
+  to {
+    --u-beam-angle: 270deg;
+  }
+}

@@ -37,6 +37,28 @@ import '@veltra/styles/transitions/fade.css'
 
 本包提供了一些常用的 `scss` 工具，包括常用的 `mixins` 与 常用的 `functions`, 你还可以通过覆盖变量 $namespace 来使用当前库的同一套工具体系，只不过是命名空间不一样。
 
+### 边框流光
+
+`mixins` 提供 `border-beam`，输出鼠标悬停时沿圆角外缘环绕的彗星流光（单个伪元素 + `mask` 镂空中心，兼容毛玻璃与半透明表面）。使用时同时引入全局 `@property` / `@keyframes`：
+
+```ts
+import '@veltra/styles/animations/border-beam.css'
+```
+
+```scss
+@use 'pkg:@veltra/styles/mixins' as m;
+
+.beam-card {
+  @include m.border-beam(
+    var(--u-card-beam-rgb, var(--u-color-primary-rgb)),
+    var(--u-card-beam-width, 1.5px),
+    var(--u-card-beam-duration, 2.4s)
+  );
+}
+```
+
+参数依次为 RGB 三元组、边框环宽度、环绕一周时长；静止态不启动动画，`:hover` 时淡入，`prefers-reduced-motion: reduce` 下禁用旋转。光头使用 `--u-color-on-primary` 提亮，尾迹带极淡底环和柔和外发光。`@veltra/desktop` 的 `UCard` 可直接用 `hover-beam` 属性开启并自动引入该 CSS。
+
 ## 主题加载以及切换
 
 从 `@veltra/styles/theme` 导入预设主题，在入口（SSR 则在 `onMounted`）调用 `loadTheme`：

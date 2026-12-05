@@ -169,6 +169,65 @@ $namespace: 'u' !default;
   }
 }
 
+/**
+ * 边框流光：hover 时沿圆角外缘环绕一圈的彗星式流光。
+ * 单个 `::before` 绘制，中心用 mask 镂空，兼容毛玻璃与半透明表面；静止态不启动动画。
+ * 依赖全局 `@property --u-beam-angle` 与 `@keyframes u-border-beam`：
+ *   import '@veltra/styles/animations/border-beam.css'
+ *
+ * $rgb      颜色三元组（不含 rgb()），默认主色
+ * $width    边框环宽度
+ * $duration 环绕一周时长
+ */
+@mixin border-beam($rgb: var(--u-color-primary-rgb), $width: 1.5px, $duration: 2.4s) {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding: #{$width};
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: conic-gradient(
+      from var(--u-beam-angle, -90deg),
+      var(--u-color-on-primary, rgb(#{$rgb})) 0deg,
+      rgba(#{$rgb}, 1) 3deg,
+      rgba(#{$rgb}, 0.82) 18deg,
+      rgba(#{$rgb}, 0.5) 55deg,
+      rgba(#{$rgb}, 0.22) 115deg,
+      rgba(#{$rgb}, 0.08) 185deg,
+      rgba(#{$rgb}, 0.04) 260deg,
+      rgba(#{$rgb}, 0.03) 360deg
+    );
+    filter: drop-shadow(0 0 3px rgba(#{$rgb}, 0.55));
+    -webkit-mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity var(--u-transition-normal) var(--u-transition-ease);
+  }
+
+  &:hover::before {
+    opacity: 1;
+    animation: u-border-beam #{$duration} linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover::before {
+      animation: none;
+    }
+  }
+}
+
 /** 暗色：`UITheme.render()` 按主题系列写入 html[data-theme] */
 @mixin dark {
   html[data-theme='dark'] & {

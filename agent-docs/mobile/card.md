@@ -171,7 +171,7 @@ import { UCard, UText } from '@veltra/mobile'
 > [!WARNING]
 >
 > - 移动端 `@veltra/mobile` 只导出 `UCard` 容器本身；桌面端的 `UCardHeader` / `UCardCover` / `UCardContent` / `UCardAction` 子组件在移动端不存在，`import { UCardHeader } from '@veltra/mobile'` 会得到 `undefined`。标题、封面、正文、操作区全部直接写在 `UCard` 默认插槽里组合。
-> - 移动端没有独立的标题区 / 操作区背景与内边距：桌面端 `UCardHeader` / `UCardAction` 自带浅色底与独立内边距，移动端卡片是单一内边距的整体容器，分区靠插槽内的 `UDivider`、`UText` 表达。
+> - 移动端没有独立的标题区 / 操作区背景与内边距：桌面端 `UCardHeader` / `UCardAction` 默认与卡面同色，用主题分隔线区分结构并带独立内边距；移动端卡片是单一内边距的整体容器，分区靠插槽内的 `UDivider`、`UText` 表达。
 > - 卡片有 `overflow: hidden`：超出圆角的内容会被裁切，下拉、气泡等浮层不要挂在卡片内部，改挂到 `UCard` 外层。
 > - `width` 传数字或纯数字字符串固定像素宽；移动端整宽卡片不传 `width` 或传 `'100%'`，禁止传固定像素导致小屏横向溢出。
 > - 本库是 `integrate` 布尔属性表达融合（无阴影）形态，不是 Element Plus 的 `shadow="never"` 属性。
@@ -193,9 +193,9 @@ import { UCard } from '@veltra/mobile'
 </template>
 ```
 
-### 想给卡片加标题栏背景（类似桌面端 UCardHeader）
+### 想给卡片加标题栏分隔（类似桌面端 UCardHeader）
 
-原因：移动端 `UCard` 没有标题区子组件。修复：在插槽内自己写带背景与内边距的元素，或改用桌面端 `@veltra/desktop` 的 `UCard` 组件组：
+原因：移动端 `UCard` 没有标题区子组件。修复：在插槽内自己写带内边距与分隔线的元素，或改用桌面端 `@veltra/desktop` 的 `UCard` 组件组：
 
 ```vue
 <script setup lang="ts">
@@ -204,7 +204,7 @@ import { UCard, UText } from '@veltra/mobile'
 
 <template>
   <u-card style="padding: 0">
-    <div style="padding: 12px; background: var(--u-card-header-bg)">
+    <div style="padding: 12px; border-bottom: var(--u-border)">
       <u-text as="title">自绘标题栏</u-text>
     </div>
     <div style="padding: 12px">正文内容。</div>

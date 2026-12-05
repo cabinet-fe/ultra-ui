@@ -22,7 +22,12 @@ const cls = bem('card')
 const { size } = useFormFallbackProps([props], { size: 'default' })
 
 const classList = computed(() => {
-  return [cls.b, cls.m(size.value), bem.is('integrate', props.integrate)]
+  return [
+    cls.b,
+    cls.m(size.value),
+    bem.is('integrate', props.integrate),
+    bem.is('hover-beam', props.hoverBeam)
+  ]
 })
 
 const styles = computed(() => {

@@ -1,6 +1,6 @@
 ---
 title: 'UCard / UCardHeader / UCardCover / UCardContent / UCardAction 卡片'
-description: '@veltra/desktop 导出的卡片组件组，页面区块与统计卡片的默认容器。UCard 是带圆角、阴影与内边距的无边框容器，可设置宽度与融合样式；UCardHeader、UCardCover、UCardContent、UCardAction 分别渲染标题区、封面图、正文与操作区，子组件必须写在 UCard 内。'
+description: '@veltra/desktop 导出的卡片组件组，页面区块与统计卡片的默认容器。UCard 是带圆角、阴影与内边距的无边框容器，可设置宽度、融合样式与悬停流光；UCardHeader、UCardCover、UCardContent、UCardAction 分别渲染标题区、封面图、正文与操作区，子组件必须写在 UCard 内。'
 aliases:
   [
     UCard,
@@ -17,7 +17,9 @@ aliases:
     容器,
     统计卡片,
     stat card,
-    KPI 卡片
+    KPI 卡片,
+    边框流光,
+    border beam
   ]
 keywords:
   [
@@ -27,10 +29,14 @@ keywords:
     CardContentProps,
     width,
     integrate,
+    hoverBeam,
     size,
     src,
     cover,
     alignRight,
+    --u-card-beam-rgb,
+    --u-card-beam-width,
+    --u-card-beam-duration,
     卡片,
     封面图,
     操作区,
@@ -44,13 +50,17 @@ keywords:
     统计卡片,
     数据卡片,
     自适应宽度,
-    栅格卡片
+    栅格卡片,
+    悬停流光,
+    边框流光,
+    毛玻璃,
+    流光动画
   ]
 ---
 
 # UCard / UCardHeader / UCardCover / UCardContent / UCardAction 卡片
 
-`@veltra/desktop` 导出卡片组件组：`UCard` 是页面区块的默认容器——自带背景色、圆角、阴影与内边距（无边框），`width` 控制宽度、`size` 控制内边距档位、`integrate` 切换无阴影的融合样式；`UCardHeader`（标题区）、`UCardCover`（封面图）、`UCardContent`（正文区）、`UCardAction`（操作区）四个子组件按序组合出完整卡片。
+`@veltra/desktop` 导出卡片组件组：`UCard` 是页面区块的默认容器——自带背景色、圆角、阴影与内边距（无外边框），标题区与操作区默认与卡面同色、用主题细分隔线划分结构；`width` 控制宽度、`size` 控制内边距档位、`integrate` 切换无阴影的融合样式、`hoverBeam` 开启鼠标悬停时沿外缘环绕的流光；`UCardHeader`（标题区）、`UCardCover`（封面图）、`UCardContent`（正文区）、`UCardAction`（操作区）四个子组件按序组合出完整卡片。
 
 需要「白底 + 描边 + 圆角 + 内边距」的分区容器（页面区块、面板、统计卡片、登录框）时用 `UCard`，禁止用裸 `div` 加 `var(--u-*)` 手写等价样式；`UCard` 的底色、描边、圆角、阴影全部取自 `--u-card-*` 与主题 token，深浅色主题切换自动跟随。
 
@@ -94,6 +104,8 @@ export interface CardProps extends ComponentProps {
   width?: string | number
   /** 融合样式，卡片不再有阴影 */
   integrate?: boolean
+  /** 悬停时沿卡片外缘环绕流光，默认 false */
+  hoverBeam?: boolean
 }
 
 export interface CardActionProps {
@@ -125,8 +137,17 @@ export type CardExposed = {}
 | 参数        | 类型                              | 默认        | 必填 | 约束                                                                                                                   |
 | ----------- | --------------------------------- | ----------- | :--: | ---------------------------------------------------------------------------------------------------------------------- |
 | `width`     | `string \| number`                | —           |  否  | `320` / `'320'` 均渲染为 `320px`；`'50%'` 等非纯数字字符串原样生效。未传时宽度由父容器决定，放进栅格或弹性容器时禁止传 |
-| `integrate` | `boolean`                         | `false`     |  否  | 去掉阴影，`--u-card-header-bg` / `--u-card-action-bg` 置为 `transparent`，且标题区下内边距归零；适合嵌入已有底色的容器 |
+| `integrate` | `boolean`                         | `false`     |  否  | 去掉阴影、标题区 / 操作区背景与分隔线，且标题区下内边距归零；适合嵌入已有底色的容器                                    |
+| `hoverBeam` | `boolean`                         | `false`     |  否  | 鼠标悬停时沿卡片外缘圆角淡入并持续环绕的流光；静止态不启动动画。可与 `integrate` 同时使用                              |
 | `size`      | `'small' \| 'default' \| 'large'` | `'default'` |  否  | 回退链：自身 `size` > 全局配置 > `'default'`。同时决定内边距与正文字号，见下表                                         |
+
+`hoverBeam` 的可覆盖 CSS 变量（在 `UCard` 或其祖先上设置）：
+
+| 变量                     | 默认                         | 说明                                                                             |
+| ------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
+| `--u-card-beam-rgb`      | `var(--u-color-primary-rgb)` | 流光颜色的 RGB 三元组，如 `var(--u-color-warning-rgb)` 或 `255, 99, 71`          |
+| `--u-card-beam-width`    | `1.5px`                      | 边框环宽度；随卡片圆角贴合                                                       |
+| `--u-card-beam-duration` | `2.4s`                       | 环绕一周时长；淡入淡出仍使用主题 `--u-transition-normal` / `--u-transition-ease` |
 
 `size` 三档的实际取值：
 
@@ -138,7 +159,7 @@ export type CardExposed = {}
 
 内边距与标题字号绑定在同一档位，无法只改其中一个：需要 16px 内边距配 15px 标题时用 `size="large"` 并把标题写在 `UCardContent` 内自定义字号，或覆盖组件 token `--u-card-padding-large`。
 
-卡片外观默认值（亮色主题实测值，随 `loadTheme()` 的主题变化）：背景色 `var(--u-bg-surface-top)`（毛玻璃关闭时回落 `var(--u-bg-color-top)`）、`backdrop-filter: var(--u-bg-filter)`（嵌套在弹层/卡片内部时背景与滤镜一起回落：背景换成不透明的 `var(--u-bg-color-top)`，`backdrop-filter` 为 `none`）、无边框、圆角 `var(--u-card-radius)`（亮色主题 12px）、阴影 `var(--u-shadow-sm)`（`0 1px 2px 0 rgba(0, 0, 0, 0.05)`）、标题区与操作区背景 `var(--u-card-header-bg)` / `var(--u-card-action-bg)`（亮色主题 `rgba(0, 0, 0, 0.015)`）。
+卡片外观默认值（亮色主题实测值，随 `loadTheme()` 的主题变化）：背景色 `var(--u-bg-surface-top)`（毛玻璃关闭时回落 `var(--u-bg-color-top)`）、`backdrop-filter: var(--u-bg-filter)`（嵌套在弹层/卡片内部时背景与滤镜一起回落：背景换成不透明的 `var(--u-bg-color-top)`，`backdrop-filter` 为 `none`）、无外边框、圆角 `var(--u-card-radius)`（亮色主题 12px）、阴影 `var(--u-shadow-sm)`（`0 1px 2px 0 rgba(0, 0, 0, 0.05)`）。标题区与操作区默认与卡面同色（`--u-card-header-bg` / `--u-card-action-bg` 兜底 `transparent`），分别用 `var(--u-border)` 的下边框 / 上边框分隔结构。
 
 ### UCardCover
 
@@ -218,6 +239,36 @@ import { UCard, UCardHeader, UCardContent } from '@veltra/desktop'
 </template>
 ```
 
+### 悬停流光与自定义色调
+
+```vue
+<script setup lang="ts">
+import { UCard, UCardHeader, UCardContent } from '@veltra/desktop'
+</script>
+
+<template>
+  <!-- 默认取当前主题主色，沿卡片圆角外缘环绕 -->
+  <u-card hover-beam width="360">
+    <u-card-header>悬停查看流光</u-card-header>
+    <u-card-content>移出后淡出并停止动画，不遮挡卡面内容。</u-card-content>
+  </u-card>
+
+  <!-- 在卡片或祖先上覆盖组件变量：色调 / 线宽 / 转速 -->
+  <u-card
+    hover-beam
+    width="360"
+    style="
+      --u-card-beam-rgb: var(--u-color-warning-rgb);
+      --u-card-beam-width: 2px;
+      --u-card-beam-duration: 1.6s;
+    "
+  >
+    <u-card-header>自定义流光</u-card-header>
+    <u-card-content>毛玻璃与半透明表面下仍然只描边、不盖住卡面。</u-card-content>
+  </u-card>
+</template>
+```
+
 ### 页面区块与统计卡片（UGrid 自适应）
 
 ```vue
@@ -269,3 +320,7 @@ const stats = [
 > - `UCardCover.src` 必填；它内部渲染 `<img draggable="false" alt="封面">`，图片不可拖拽是组件行为。
 > - 图片通栏要用 `UCardContent` 的 `cover` 属性，而不是自己写负 margin 覆盖内边距。
 > - 本库是 `integrate` 表达融合（无阴影）形态，不是 Element Plus 的 `shadow="never"` 属性。
+> - 标题区 / 操作区默认透明，与卡面同色，靠 `var(--u-border)` 的下边框 / 上边框划分结构；需要传统浅色底时覆盖 `--u-card-header-bg` / `--u-card-action-bg`。
+> - `hoverBeam` 的流光由单个 `::before` 伪元素 + `mask` 镂空绘制，只有边框细环、没有中心盖板，因此毛玻璃与半透明表面下不会遮住卡面；`pointer-events: none` 不拦截卡片内点击。
+> - `hoverBeam` 静止态 `opacity: 0` 且不挂 `animation`；只有 `:hover::before` 才淡入并启动 `u-border-beam`，移出后动画立即停止。`prefers-reduced-motion: reduce` 下禁用旋转，悬停时保留静态流光环。
+> - `--u-card-beam-rgb` 接收 RGB 三元组而非颜色值；写 `var(--u-color-warning-rgb)` 或 `255, 99, 71`，不要写 `#ff6347`。

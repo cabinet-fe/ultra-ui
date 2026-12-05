@@ -60,4 +60,67 @@ describe('UCard 样式', () => {
       '-webkit-backdrop-filter': 'none'
     })
   })
+
+  it('标题区与操作区默认与卡面同色，用主题分隔线划分结构', () => {
+    expect(declarations('.u-card__header')).toMatchObject({
+      'background-color': 'var(--u-card-header-bg, transparent)',
+      'border-bottom': 'var(--u-border)',
+      color: 'var(--u-text-color-title)'
+    })
+    expect(declarations('.u-card__action')).toMatchObject({
+      'background-color': 'var(--u-card-action-bg, transparent)',
+      'border-top': 'var(--u-border)'
+    })
+  })
+
+  it('integrate 下移除标题区与操作区分隔线', () => {
+    expect(declarations('.u-card.is-integrate > .u-card__header')).toMatchObject({
+      'padding-bottom': '0',
+      'border-bottom': 'none'
+    })
+    expect(declarations('.u-card.is-integrate > .u-card__action')).toMatchObject({
+      'border-top': 'none'
+    })
+  })
+
+  it('hoverBeam 静止态只输出一个镂空伪元素，不启动动画', () => {
+    expect(declarations('.u-card.is-hover-beam')).toMatchObject({
+      position: 'relative',
+      isolation: 'isolate'
+    })
+
+    const beam = declarations('.u-card.is-hover-beam::before')!
+    expect(beam).toMatchObject({
+      'border-radius': 'inherit',
+      'pointer-events': 'none',
+      'z-index': '2',
+      padding: 'var(--u-card-beam-width, 1.5px)',
+      opacity: '0',
+      'mask-composite': 'exclude',
+      '-webkit-mask-composite': 'xor'
+    })
+    expect(beam.background).toContain('conic-gradient(from var(--u-beam-angle, -90deg)')
+    expect(beam.background).toContain('var(--u-color-on-primary')
+    expect(beam.background).toContain('rgba(var(--u-card-beam-rgb, var(--u-color-primary-rgb)), 1)')
+    expect(beam.filter).toBe(
+      'drop-shadow(0 0 3px rgba(var(--u-card-beam-rgb, var(--u-color-primary-rgb)), 0.55))'
+    )
+    expect(beam.animation).toBeUndefined()
+  })
+
+  it('hover 时淡入并启动环绕，覆盖变量可调颜色、线宽与转速', () => {
+    expect(declarations('.u-card.is-hover-beam:hover::before')).toMatchObject({
+      opacity: '1',
+      animation: 'u-border-beam var(--u-card-beam-duration, 2.4s) linear infinite'
+    })
+    expect(declarations('.u-card.is-hover-beam::before')!.transition).toBe(
+      'opacity var(--u-transition-normal) var(--u-transition-ease)'
+    )
+  })
+
+  it('减少动态效果偏好下停止旋转', () => {
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.u-card\.is-hover-beam:hover::before \{\s*animation: none;/
+    )
+  })
 })

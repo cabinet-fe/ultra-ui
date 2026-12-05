@@ -9,7 +9,7 @@ src/
 ├── _mixins.scss          # BEM、暗色、布局等 mixins
 ├── _vars.scss            # 命名空间、分隔符等 SCSS 变量
 ├── _functions.scss       # use-var、component-var、color-a 等
-├── animations/           # 全局动画工具类（@veltra/styles/animations，如 u-shine 文字扫光）
+├── animations/           # 全局动画工具类与关键帧（@veltra/styles/animations，如 u-shine 文字扫光、border-beam 流光）
 ├── normalize/            # 规范化样式（@veltra/styles/normalize）
 ├── transitions/          # Vue 过渡预设（fade、slide、zoom-in、spring）
 └── theme/                # 主题 TS（presets、load-theme、ui-theme）
@@ -21,18 +21,19 @@ src/
 
 ## 导出子路径
 
-| 子路径                       | 用途                                  |
-| ---------------------------- | ------------------------------------- |
-| `@veltra/styles/normalize`   | 规范化 CSS                            |
-| `@veltra/styles/transitions` | 全部过渡样式                          |
-| `@veltra/styles/animations`  | 全部动画工具类                        |
-| `@veltra/styles/theme`       | 主题 preset 与 `loadTheme`            |
-| `@veltra/styles/*`           | SCSS partial（sass export）/ 单个样式 |
+| 子路径                       | 用途                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| `@veltra/styles/normalize`   | 规范化 CSS                                                                |
+| `@veltra/styles/transitions` | 全部过渡样式                                                              |
+| `@veltra/styles/animations`  | 全部动画工具类                                                            |
+| `@veltra/styles/theme`       | 主题 preset 与 `loadTheme`                                                |
+| `@veltra/styles/*`           | SCSS partial（sass export）/ 单个样式                                     |
 | `@veltra/styles/*.css`       | 单个过渡/动画样式（`.css` → dist 产物，`veltra-dev`/`sass` → `.scss` 源） |
 
 动画工具类为全局类，按需引入单个文件（如 `import '@veltra/styles/animations/shine.css'`，dev 条件自动解析到 `shine.scss` 源）：
 
 - `u-shine`：文字扫光（background-clip: text，`--u-shine-duration` 可覆盖时长，默认 3.2s，含 prefers-reduced-motion 降级）
+- `border-beam`：无可见类名，只注册 `@property --u-beam-angle` 与 `@keyframes u-border-beam`，配合 `mixins.border-beam` 使用（`UCard` 的 `hoverBeam` 已自动引入）
 
 > 导入过渡/动画一律写 `.css` 后缀：dist 产物保留该说明符，消费方 bundler 直接吃 CSS，无需安装 `sass`；写 `.scss` 会让打包产物要求下游具备 sass 预处理器。
 
@@ -53,6 +54,7 @@ src/
 `@veltra/styles/theme` 运行时依赖 `@veltra/compositions` 的 `useConfig`。**compositions 不得 re-export theme**，避免与 styles 循环依赖。
 
 主题精简注入体系（`html` 注入控制在 93–95 个全局变量）：
+
 - **RGB 三元组 + `rgba()` 透明叠层**：核心 15 色输出 `--u-*-rgb` 三元组（不再预生成 `-a-*`、`-light/-dark-*`、`-alpha` 与 `component-css-vars` 默认值到 `html`）；语义派生补齐 `--u-bg-color-selected`、`--u-bg-color-option-hover`、`--u-bg-color-option-selected`、`--u-alpha-subtle`、`--u-color-on-primary`、`--u-color-primary-text`。SCSS 使用 `fn.color-a($basename, $alpha, $nodes...)`（兼容百分比/小数/CSS 变量）或 `fn.alpha($token, $opacity)` 编译为 `rgba(var(--u-*-rgb), <opacity>)`（Chrome 102+）。
 - **按需组件覆写**：组件默认值由各自 `style.scss` 的 `fn.component-var(comp, prop, fallback)`（配合局部 `@include m.dark`）承担，仅当主题对象显式声明组件键时才由 `renderBase()` 写入 `html`。`component-css-vars.ts` 仅保留 Nav 侧栏外观映射表；`UTheme` 编辑器默认回显维护在 `schema.ts`。
 - **侧栏导航**：外观（`nav.variant`：`dark` / `light`，默认 `dark`）支持顶层键与 `nav.variants[variant]` 局部覆盖；`UITheme.render()` 仅注入当前主题 `series` 对应的 2 组容器级规则 `html[data-theme] [data-nav-variant]`、`html[data-nav-surface]` 以及核心表面变量 `--u-nav-surface-overlay` / `--u-nav-surface-hairline`（完整 11 项表面装饰可通过 `navSurfaceTokens()` 工具获取）。新 API：`withNavVariant()`、`navSidebarColors()`、`navSurfaceTone()`、`navSurfaceTokens()`、`parseColorToRgb()`、`colorToRgbString()`。

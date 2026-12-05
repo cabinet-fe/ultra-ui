@@ -642,19 +642,15 @@ export const THEME_SECTIONS: ThemeSection[] = [
     key: 'comp-card',
     scope: 'components',
     title: '卡片',
-    description: '卡片头尾底色、卡片圆角与三档内容内边距。',
+    description: '卡片头尾背景（默认透明，与卡面同色）、卡片圆角与三档内容内边距。',
     groups: [
       {
         key: 'card-surface',
         title: '表面底色',
         layout: 'color',
         fields: [
-          compColor('头部背景', ['card', 'header-bg'], {
-            fallback: 'rgba(var(--u-text-color-title-rgb), 0.04)'
-          }),
-          compColor('操作区背景', ['card', 'action-bg'], {
-            fallback: 'rgba(var(--u-text-color-title-rgb), 0.04)'
-          })
+          compColor('头部背景', ['card', 'header-bg'], { fallback: 'transparent' }),
+          compColor('操作区背景', ['card', 'action-bg'], { fallback: 'transparent' })
         ]
       },
       {
