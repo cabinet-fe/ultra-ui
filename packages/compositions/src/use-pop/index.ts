@@ -105,8 +105,10 @@ export function usePop(options: Options): PopResult {
       setStyles(arrowRef!.value!, {
         width: size,
         height: size,
-        left: arrowX && `${arrowX - arrowRadius}px`,
-        top: arrowY && `${arrowY - arrowRadius}px`,
+        // floating-ui 返回的已是箭头边缘偏移（内部已扣过箭头尺寸），直接用；
+        // 未出现的一轴写空串，清掉翻转 placement 后遗留的内联值
+        left: arrowX != null ? `${arrowX}px` : '',
+        top: arrowY != null ? `${arrowY}px` : '',
         [arrowPlacement]: `-${arrowRadius}px`
       })
     }
