@@ -1,6 +1,5 @@
 ---
 '@veltra/desktop': patch
-'@veltra/mobile': patch
 ---
 
 修复 `UForm` 只读时，组合控件显式传 `readonly=false` 无法解锁内部子控件。
