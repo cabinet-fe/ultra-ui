@@ -12,6 +12,7 @@
     >
       <div ref="root" v-bind="$attrs" :class="className" :style="rootStyle" @keyup.enter.stop>
         <div v-if="hasToolbar" :class="cls.e('toolbar')">
+          <!-- 语言下拉只跟随 disabled，只读时仍可切换；不越级继承表单只读 -->
           <u-select
             v-if="showLangSelect"
             :class="cls.e('lang-select')"
@@ -20,6 +21,7 @@
             :options="langOptions"
             :clearable="false"
             :disabled="disabled"
+            :readonly="false"
           />
           <span v-else-if="langLabel" :class="cls.e('lang-label')">{{ langLabel }}</span>
 

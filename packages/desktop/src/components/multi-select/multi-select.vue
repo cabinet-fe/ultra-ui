@@ -62,6 +62,7 @@
           :indeterminate="indeterminate"
           @update:model-value="handleCheckAll"
           :disabled="max !== undefined"
+          :readonly="readonly"
         >
           全选
         </u-checkbox>

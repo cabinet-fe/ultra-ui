@@ -377,6 +377,7 @@ function reset() {
 > - `v-model` 是 JSON 对象（根分组），不是字符串；存库用 `JSON.stringify`，回显用 `JSON.parse` 后的对象。
 > - `evaluateConditionExpression` / `createEmptyGroup` / `createEmptyLeaf` 都从 `@veltra/desktop` 导入（内部 `evaluate` 以别名导出）；它们是纯函数，与编辑器 UI 解耦，不传组件实例。
 > - 本组件的 props 不含 `label` / `field` / `span` / `rules` 等表单属性，状态绑定只能用 `v-model`；`size` / `disabled` / `readonly` 未设置时继承所属 `UForm` 的同名属性。
+> - 只读时内部的字段 / 运算符 / 值下拉统一渲染为禁用态控件，不退成纯文本（v2.7.2 起）；在只读的 `UForm` 内需要可编辑时写 `:readonly="false"`，内部下拉照常可操作。
 > - 运算符是小写枚举标识（`'eq'`、`'gt'`），不是符号（`'='`、`'>'`）；切换字段会把 `operator` 重置为该类型组的第一个运算符并把 `value` 重置为空常量，切换运算符同样清空 `value`。
 > - 类型感知比较只在 `fields` 中登记了该字段时生效；`leaf.field` 不在 `fields` 里时按字符串比较，且编辑器内运算符下拉只回显当前值。
 > - 同组内 AND / OR 等优先级、从左到右折叠，与 SQL 的 AND 优先于 OR 不同；需要「A OR (B AND C)」必须用子分组表达。

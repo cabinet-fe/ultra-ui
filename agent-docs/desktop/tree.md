@@ -464,6 +464,7 @@ const data = [
 > - **不支持懒加载**：本库没有 `lazy` / `load` 属性，`TreeNode` 上的 `loading`/`loaded` 字段没有对应的按需加载钩子；节点数据必须通过 `data` 一次性全量传入。
 > - **不支持拖拽**：没有 `draggable` 与拖拽相关事件；需要拖拽调序时自行扩展或换用其他方案。
 > - `v-model:checked` / `v-model:selected` 绑定的是节点的 **value（`valueKey` 字段的值）**，不是节点对象也不是 label；拿原始数据用 `update:checked` 第二个参数或 `getChecked()`。
+> - `UTree` 没有只读态：节点复选框不继承 `UForm` 的 `readonly`，放在只读表单内仍可勾选（v2.7.2 起）；需要纯展示时不要设置 `checkable` / `selectable`。
 > - `filter` 是实例方法，不是 `filter-node-method` 属性；且类型注释原文为「注意：不要再watchEffect中调用！」——`filter` 会写 `visible`/`expanded`，放进 `watchEffect` 会自我触发死循环，用 `watch` 监听输入值后调用。
 > - `checkOnClickNode` 默认 `true`，但 `expandOnClickNode` 同时为 `true` 时点击节点只展开/折叠、不勾选；两者需要共存时勾选只能通过 checkbox。
 > - `data` / `labelKey` / `valueKey` / `childrenKey` / `expandAll` / `disabledNode` 任一变化都会重建整棵树，节点上手工改过的 `expanded` / `checked` / `visible` 全部丢失；`disabledNode` 用内联箭头函数时父组件每次重渲染都会触发重建。

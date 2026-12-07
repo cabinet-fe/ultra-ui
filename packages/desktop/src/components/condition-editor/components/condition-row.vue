@@ -1,4 +1,5 @@
 <template>
+  <!-- 只读态保留禁用的控件形态（与下方原生输入框一致）：内部下拉不越级继承表单只读 -->
   <div :class="cls.e('row')">
     <u-select
       :class="cls.e('field')"
@@ -9,6 +10,7 @@
       placeholder="字段"
       :size="size"
       :disabled="disabled || readonly"
+      :readonly="false"
       :clearable="false"
       filterable
       @update:model-value="onFieldChange"
@@ -23,6 +25,7 @@
       placeholder="运算符"
       :size="size"
       :disabled="disabled || readonly || !currentField"
+      :readonly="false"
       :clearable="false"
       @update:model-value="onOperatorChange"
     />
@@ -41,6 +44,7 @@
           placeholder="选择值"
           :size="size"
           :disabled="disabled || readonly"
+          :readonly="false"
           :clearable="false"
           @update:model-value="onConstantChange"
         />
@@ -55,6 +59,7 @@
           placeholder="选择值"
           :size="size"
           :disabled="disabled || readonly"
+          :readonly="false"
           :clearable="false"
           @update:model-value="onConstantChange"
         />

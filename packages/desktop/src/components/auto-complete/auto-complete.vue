@@ -13,6 +13,7 @@
       <u-input
         :size="size"
         :disabled="disabled"
+        :readonly="readonly"
         :placeholder="placeholder"
         :clearable="clearable"
         v-model="model"

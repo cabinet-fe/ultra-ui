@@ -20,6 +20,7 @@
         ref="inputRef"
         :size="size"
         :disabled="disabled"
+        :readonly="readonly"
         :placeholder="inputPlaceholder"
         :clearable="false"
         :model-value="inputValue"

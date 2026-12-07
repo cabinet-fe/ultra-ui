@@ -2,9 +2,11 @@
   <div :class="cls.e('color-switch')">
     <div :class="cls.e('color-type')">HEX(A)</div>
 
+    <!-- 面板只在可编辑时可打开，不越级继承表单只读 -->
     <u-input
       :class="cls.e('color-hexa')"
       :clearable="false"
+      :readonly="false"
       :model-value="color"
       @change="handleUpdateColor"
       :pattern="pattern"

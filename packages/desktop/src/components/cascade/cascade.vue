@@ -23,6 +23,7 @@
         v-if="!multiple"
         :size="size"
         :disabled="disabled"
+        :readonly="readonly"
         :placeholder="placeholder"
         :clearable="clearable"
         native-readonly
@@ -65,7 +66,13 @@
 
     <template #content>
       <div v-if="filterable" :class="cls.e('panel-filter')">
-        <u-input placeholder="输入关键字进行过滤" v-model="qs" :size="size" clearable>
+        <u-input
+          placeholder="输入关键字进行过滤"
+          v-model="qs"
+          :size="size"
+          :readonly="readonly"
+          clearable
+        >
           <template #suffix>
             <u-icon><Search /></u-icon>
           </template>

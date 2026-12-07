@@ -6,6 +6,7 @@
       :model-value="getCheckStatus(item)"
       @update:model-value="handleUpdate($event, item)"
       :disabled="disabled"
+      :readonly="readonly"
       :size="size"
     >
       {{ item[labelKey] }}

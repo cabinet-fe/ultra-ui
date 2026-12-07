@@ -241,6 +241,7 @@ function submit() {
 > - `v-model` 是正文；`prefix` / `suffix` 是不可编辑外壳，不会出现在 `v-model` 里，提交完整文本必须自行拼接。
 > - `lang` 仅接受 `'js' | 'sql' | 'java' | 'json' | 'markdown' | 'spel' | 'bash' | 'powershell'` 8 个值；`langs` 传空数组时无语法高亮、顶部无语言标签。
 > - 本组件不支持 `size` 属性（类型上已剔除）；`disabled` / `readonly` / `size` 类回退属性继承自 UForm。
+> - `readonly` 只作用于编辑区：工具栏的语言下拉跟随 `disabled` 而不是 `readonly`，只读时仍可切换语言；放在只读的 `UForm` 内同样可用（v2.7.2 起）。
 > - 语言包按需动态加载：首次切换到某语言时异步载入语法扩展，同一语言多次切换不会重复加载。
 > - 编辑器内 Tab 键固定为缩进，不会把焦点移出编辑器。
 > - 组件颜色依赖 `--u-*` 主题 token：应用入口必须 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`。

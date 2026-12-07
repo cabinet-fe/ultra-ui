@@ -26,6 +26,7 @@ keywords:
     core/address,
     'Cannot find module',
     回显失败,
+    只读表单,
     messageConfirm
   ]
 ---
@@ -289,6 +290,37 @@ const grade = ref<number>(1)
 ```
 
 接口返回的字符串 ID 常见此问题：赋值前用 `Number(id)` 转换，或让 `options` 的值字段直接输出字符串。详见 `agent-docs/desktop/select.md`。
+
+## 症状：只读的 UForm 内给控件传 `readonly=false`，下拉仍是纯文本、复选框点不动
+
+原因：`@veltra/desktop` 版本低于 v2.7.2（`@veltra/mobile` 低于 v1.5.7）：组合控件内部的 `UInput` / `UCheckbox` 越级继承了表单的 `readonly`，只读视觉也挂在表单级 `.u-form.is-readonly` 上。修复：升级后写法不变——`UForm` 保持 `readonly`，只给可编辑字段写 `:readonly="false"`：
+
+```vue
+<script setup lang="ts">
+import { UCheckboxGroup, UForm, USelect } from '@veltra/desktop'
+import { reactive } from 'vue'
+
+const formData = reactive({
+  approver: undefined as string | undefined,
+  cc: [] as string[]
+})
+
+const approvers = [
+  { label: '李四', value: 'lisi' },
+  { label: '王五', value: 'wangwu' }
+]
+</script>
+
+<template>
+  <u-form :model="formData" readonly>
+    <!-- 两个字段整项可编辑：下拉可展开，复选框可勾选 -->
+    <u-select label="审批人" field="approver" :options="approvers" :readonly="false" />
+    <u-checkbox-group label="抄送" field="cc" :items="approvers" :readonly="false" />
+  </u-form>
+</template>
+```
+
+整表只读加局部可编辑的完整实现见 `agent-docs/recipes/readonly-form.md`。
 
 ## 症状：从根 `@veltra/icons` 全量导入导致包体积大，或 `FontColor` 导入得到 `undefined`
 

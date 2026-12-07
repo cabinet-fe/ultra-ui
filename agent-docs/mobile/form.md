@@ -279,6 +279,7 @@ function handleReset() {
 > - 本库表单的绑定方式是「单字段控件写 `field`」，**不是** Element Plus / Ant Design 那样为每个字段外层手写 `el-form-item` / `Form.Item` 再给控件 `v-model`。单字段场景不要手写外层表单项（`UForm` 会自动生成）；只有值转换与多控件组合才手写 `UFormItem`。
 > - `field` 与 `v-model`（`modelValue`）互斥：**有 `field` 就禁止再写 `v-model`**。并用时显示值来自 `v-model`，修改还会同时写入 `model`，出现两份状态。
 > - `label` / `rules` / `tips` / `span` 是 FormComponentProps，仅当控件位于 `UForm` 内（或包在 `UFormItem` 中）才生效；移动端 `tips` 不渲染悬浮提示。
+> - 控件自身的 `readonly` 优先于 `UForm`（v1.5.7 起 `UCheckboxGroup` 整项生效）：`UForm` 写了 `readonly` 后，给控件写 `:readonly="false"` 即为编辑态——label 恢复主文字色、保留行内错误提示位，`UCheckboxGroup` 内部的复选框同样可勾选。完整实现见 `recipes/readonly-form.md`。
 > - `reset()` 恢复的是最近一次 `model` **引用**变更时的快照，不是清空；`showModified` 的基准优先取 `initialModel`。两者传入不同对象时，`reset()` 后字段值与「变更前」展示值可以不同。
 > - `model` 未传时，控件的修改不会写回任何对象，`field:update` 也不触发。
 > - 表单根元素是 `<form>` 且已阻止原生提交（`@submit.prevent`），回车不会刷新页面。

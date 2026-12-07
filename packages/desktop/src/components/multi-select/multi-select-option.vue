@@ -7,12 +7,14 @@
     @mouseleave="handleMouseleave"
     :ref="measureRef"
   >
+    <!-- 选项只在可编辑时挂载，不越级继承表单只读 -->
     <u-checkbox
       :class="checkboxClass"
       :model-value="checked"
       @update:model-value="emit('check', $event)"
       @click.stop
       :disabled="disabled"
+      :readonly="false"
     />
 
     <slot />

@@ -12,6 +12,7 @@
     <template #trigger>
       <u-input
         :size="size"
+        :readonly="readonly"
         native-readonly
         :clearable="clearable"
         :placeholder="placeholder"

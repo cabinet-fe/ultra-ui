@@ -24,12 +24,14 @@
           : false
       "
     >
+      <!-- 树没有只读态，复选框不越级继承表单只读 -->
       <u-checkbox
         v-if="treeProps.checkable && node.showCheckbox"
         :class="cls.e('checkbox')"
         :model-value="node.checked"
         :indeterminate="!treeProps.checkStrictly && node.indeterminate"
         :disabled="node.disabled"
+        :readonly="false"
         @change="handleChange"
         @click.stop
       />

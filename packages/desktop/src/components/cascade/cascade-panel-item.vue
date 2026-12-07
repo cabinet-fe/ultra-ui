@@ -17,6 +17,7 @@
         :class="panelCls.e('option-checkbox')"
         :model-value="checkedSet.has(node)"
         @update:model-value="emit('check', node, $event)"
+        :readonly="readonly"
       />
 
       <span :class="panelCls.e('option-label')">
@@ -51,7 +52,7 @@ const emit = defineEmits<{
   (e: 'check', item: CascadeNode, checked: boolean): void
 }>()
 
-const { cls, cascadeProps, checkedSet } = inject(CascadeDIKey)!
+const { cls, cascadeProps, checkedSet, readonly } = inject(CascadeDIKey)!
 
 const panelCls = cls.create('panel-item')
 

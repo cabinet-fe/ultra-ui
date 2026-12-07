@@ -370,6 +370,7 @@ const formData = reactive({
 > - 本库表单的绑定方式是「单字段控件写 `field`」，**不是** Element Plus / Ant Design 那样为每个字段外层手写 `el-form-item` / `Form.Item` 再给控件 `v-model`。单字段场景不要手写外层表单项（`UForm` 会自动生成）；只有值转换与多控件组合才手写 `UFormItem`。
 > - `field` 与 `v-model`（`modelValue`）互斥：**有 `field` 就禁止再写 `v-model`**。并用时显示值来自 `v-model`，修改还会同时写入 `model`，出现两份状态。
 > - 控件值需要转换（如开关把 `undefined`/`true` 归一为布尔值）或多控件组合成一个字段时，用 `UFormItem` 绑 `field`、内部控件自行 `v-model` 或 `:model-value`/`@update:model-value`，**内部控件不要再写 `field`**。
+> - 控件自身的 `readonly` 优先于 `UForm`（v2.7.2 起组合控件整项生效）：`<u-form readonly>` 内给控件写 `:readonly="false"`，该字段即为编辑态——无只读灰条、保留错误提示位，`USelect` / `UDatePicker` / `UCheckboxGroup` / `UMultiSelect` 等组合控件内部的输入框与复选框同样可操作。完整实现见 `recipes/readonly-form.md`。
 > - `label` / `rules` / `tips` / `span` 是 FormComponentProps，仅当控件位于 `UForm` 内（或包在 `UFormItem` 中）才生效；脱离表单写 `label` 无效。
 > - 本库表单控件没有 `activeValue` / `inactiveValue` 一类的自定义开/关值（`USwitch` 只接受布尔值）；需要值转换时按「自定义控件绑定字段」示例自行映射。
 > - `field:change` 已移除。监听 `model` 写入（含用户编辑、编程写入、回显、`reset`、`quick-edit` 回写）用 `field:update`。需要「仅用户操作」语义时监听具体控件的 `change`，不要再写 `@field:change`。
@@ -439,4 +440,29 @@ const formData = reactive({
 <u-form :model="formData">
   <u-input label="姓名" field="name" :rules="{ required: true }" />
 </u-form>
+```
+
+### 只读表单里给控件传了 `readonly=false`，下拉仍是纯文本或复选框点不动
+
+原因：`@veltra/desktop` 版本低于 v2.7.2，组合控件内部的 `UInput` / `UCheckbox` 越级继承了表单的 `readonly`。修复：升级到 v2.7.2 及以上，写法不变——`UForm` 保持 `readonly`，只给可编辑字段写 `:readonly="false"`：
+
+```vue
+<script setup lang="ts">
+import { UForm, USelect } from '@veltra/desktop'
+import { reactive } from 'vue'
+
+const formData = reactive({ approver: undefined as string | undefined })
+
+const approvers = [
+  { label: '李四', value: 'lisi' },
+  { label: '王五', value: 'wangwu' }
+]
+</script>
+
+<template>
+  <u-form :model="formData" readonly>
+    <!-- 整项可编辑：下拉可展开、可选中 -->
+    <u-select label="审批人" field="approver" :options="approvers" :readonly="false" />
+  </u-form>
+</template>
 ```

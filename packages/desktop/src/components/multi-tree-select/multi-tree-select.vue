@@ -55,6 +55,7 @@
           :model-value="allChecked"
           :indeterminate="indeterminate"
           @update:model-value="handleCheckAll"
+          :readonly="readonly"
         >
           全选
         </u-checkbox>
