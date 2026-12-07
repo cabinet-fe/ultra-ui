@@ -60,13 +60,24 @@ describe('UFormItem 样式', () => {
         'padding-top': '2px'
       })
     })
+  })
 
-    it('只读态 label 退为次级色的规则比顶部分支多一个类', () => {
-      // form 的只读规则（.u-form.is-readonly .u-form-item__label）与顶部分支同为三个类，
-      // 两份样式的加载顺序不定，同权重压不住顶部分支的主文字色
-      expect(
-        declarations('.u-form.is-readonly .u-form-item.is-label-top .u-form-item__label')
-      ).toEqual({ color: 'var(--u-text-color-second)' })
+  describe('只读态', () => {
+    const readonlyLabel = '.u-form-item.is-readonly .u-form-item__label'
+
+    it('label 退为次级色，规则排在顶部分支之后', () => {
+      // 两条规则同为三个类，只读的次级色靠源序压过顶部分支的主文字色
+      expect(declarations(readonlyLabel)).toEqual({ color: 'var(--u-text-color-second)' })
+      expect(css.indexOf(readonlyLabel)).toBeGreaterThan(css.indexOf(topLabel))
+    })
+
+    it('值收进浅色圆角条', () => {
+      expect(declarations('.u-form-item.is-readonly .u-form-item__content')).toEqual({
+        padding: '4px 12px',
+        color: 'var(--u-text-color-main)',
+        'background-color': 'var(--u-bg-color-middle)',
+        'border-radius': 'var(--u-radius-default)'
+      })
     })
   })
 

@@ -40,6 +40,33 @@
         校验结果：{{ result }}。reset 回到 model 引用最近一次变更时的快照并清空错误。
       </p>
     </section>
+
+    <section>
+      <h3>只读表单 + 局部可编辑 · 表单 readonly，个别字段显式 :readonly="false"</h3>
+      <!-- 只读值条的底色是 --u-bg-color-middle，与演示区底色同色，垫一层白色表单面板才看得出值条 -->
+      <div
+        style="
+          padding: 16px;
+          background: var(--u-bg-color-top);
+          border: 1px solid var(--u-border-color);
+          border-radius: var(--u-radius-default);
+        "
+      >
+        <u-form :model="approval" readonly label-width="90px">
+          <u-input label="申请人" field="applicant" />
+          <u-select label="部门" field="dept" :options="departments" />
+          <u-date-picker label="申请日期" field="appliedAt" />
+          <u-textarea label="事由" field="reason" span="full" :rows="2" />
+          <u-select label="审批人" field="approver" :options="approvers" :readonly="false" />
+          <u-checkbox-group label="抄送" field="cc" :items="departments" :readonly="false" />
+          <u-input label="审批意见" field="opinion" span="full" :readonly="false" />
+        </u-form>
+      </div>
+      <p class="tip">
+        可编辑字段不带只读灰条与次级 label，内部下拉、复选框照常可操作，并保留错误提示位。只读值条取
+        --u-bg-color-middle，表单落在同色底上时看不出值条。
+      </p>
+    </section>
   </div>
 </template>
 
@@ -48,6 +75,7 @@ import type { FormExposed } from '@veltra/desktop'
 import {
   UButton,
   UCheckbox,
+  UCheckboxGroup,
   UDatePicker,
   UForm,
   UInput,
@@ -82,6 +110,26 @@ const form = reactive<Record<string, any>>({
   agree: false,
   hiredAt: '',
   remark: ''
+})
+
+const departments = [
+  { label: '研发部', value: 'rd' },
+  { label: '市场部', value: 'market' }
+]
+
+const approvers = [
+  { label: '李四', value: 'lisi' },
+  { label: '王五', value: 'wangwu' }
+]
+
+const approval = reactive({
+  applicant: '张三',
+  dept: 'rd',
+  appliedAt: '2026-12-01',
+  reason: '年假三天',
+  approver: undefined as string | undefined,
+  cc: [] as string[],
+  opinion: ''
 })
 
 async function validate() {

@@ -106,7 +106,8 @@ const className = computed(() => {
     cls.b,
     cls.m(size.value),
     bem.is('error', !!errorTip.value),
-    bem.is('label-top', labelPosition.value === 'top')
+    bem.is('label-top', labelPosition.value === 'top'),
+    bem.is('readonly', readonly.value)
   ].join(' ')
 })
 

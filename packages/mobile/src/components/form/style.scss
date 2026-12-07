@@ -22,17 +22,6 @@
     line-height: 1.4;
   }
 
-  // 只读态：label 退为次级文本，值保持正文色（行式呈现）
-  @include m.is(readonly) {
-    @include m.bem(form-item, label) {
-      color: fn.use-var(text-color, second);
-    }
-
-    @include m.bem(form-item, content) {
-      color: fn.use-var(text-color, main);
-    }
-  }
-
   // 变更前：以信息色文本行呈现（移动端密度）
   @include m.e(data-before) {
     display: flex;

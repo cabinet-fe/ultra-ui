@@ -29,12 +29,32 @@
         引用。label 宽度用 label-width，长控件整表 label-position="top"。
       </p>
     </section>
+
+    <section>
+      <h3>只读表单 + 局部可编辑 · 表单 readonly，个别字段显式 :readonly="false"</h3>
+      <UForm :model="approval" readonly title="审批信息">
+        <UInput field="applicant" label="申请人" />
+        <USelect field="dept" label="部门" :options="departments" />
+        <UCheckboxGroup field="cc" label="抄送" :items="departments" :readonly="false" />
+        <UInput field="opinion" label="审批意见" :readonly="false" />
+      </UForm>
+      <p class="tip">可编辑字段恢复主文字 label，复选框照常可勾选。</p>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 import type { FormExposed } from '@veltra/mobile'
-import { UButton, UForm, UInput, UNumberInput, USelect, USwitch, UTextarea } from '@veltra/mobile'
+import {
+  UButton,
+  UCheckboxGroup,
+  UForm,
+  UInput,
+  UNumberInput,
+  USelect,
+  USwitch,
+  UTextarea
+} from '@veltra/mobile'
 import { reactive, shallowRef } from 'vue'
 
 const formRef = shallowRef<FormExposed>()
@@ -53,6 +73,13 @@ const cities = [
   { label: '上海', value: 'shanghai' },
   { label: '深圳', value: 'shenzhen' }
 ]
+
+const departments = [
+  { label: '研发部', value: 'rd' },
+  { label: '市场部', value: 'market' }
+]
+
+const approval = reactive({ applicant: '张三', dept: 'rd', cc: [] as string[], opinion: '' })
 
 async function submit() {
   result.value = (await formRef.value?.validate()) ? '通过' : '未通过'

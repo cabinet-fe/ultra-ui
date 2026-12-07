@@ -244,6 +244,7 @@ const formData = reactive({ agree: false })
 > - 移动端 `span` 不生效（UForm 单列呈现），声明保留。
 > - 本库的组合字段写法是 `field` 写在 `UFormItem`、内部控件用 `v-model`（值需转换时用 `:model-value` / `@update:model-value`），**不是**控件上再写一遍 `field`；控件带 `field` 会被 `UForm` 拦截成独立表单项，导致双重绑定。
 > - 单字段控件只需在控件上写 `field`：`UForm` 自动生成 `UFormItem`，并把控件上的 `label` / `rules` / `span` / `tips` / `readonly` / `field` 透传给该表单项。仅在控件值需转换、多控件组合一个字段、自定义 label 这几种场景才手写 `UFormItem`。
+> - 根节点按解析后的 `readonly` 输出 `is-readonly` 类（v1.5.7 起）：只读的 label 次级色挂在 `.um-form-item.is-readonly` 上，不再挂在 `.um-form.is-readonly` 上。`UFormItem` 的 `readonly` 只决定 label 颜色与错误提示位，不下发给内部控件——`UForm` 只读时要让内部控件可编辑，`UFormItem` 与内部控件都要写 `:readonly="false"`。
 > - `UFormItem` 必须位于 `UForm` 内：校验依赖表单注入的 `model` 与 `validateFields`，脱离表单时 `rules` 静默不校验。
 > - 与 Element Plus / Ant Design 不同，本库不需要为每个字段手写表单项容器；给单个控件套 `UFormItem` 且内部控件再写 `field` 是错误的双包写法。
 > - 内部控件 `change` 冒泡为 Item 的 `change`；编程写入 `model` 只触发 `UForm` 的 `field:update`，监听不到 `change`。

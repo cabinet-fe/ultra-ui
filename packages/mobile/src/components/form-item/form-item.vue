@@ -130,6 +130,7 @@ const className = computed(() => {
     cls.m(size.value),
     bem.is('error', !!errorTip.value),
     bem.is('label-top', labelPosition.value === 'top'),
+    bem.is('readonly', readonly.value),
     bem.is('has-textarea', hasTextarea.value),
     bem.is('disabled', Boolean(formProps?.disabled || hasDisabledControl.value))
   ].join(' ')

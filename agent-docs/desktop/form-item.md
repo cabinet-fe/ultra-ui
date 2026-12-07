@@ -249,6 +249,7 @@ const formData = reactive({ status: undefined as boolean | undefined })
 >
 > - 本库的组合字段写法是 `field` 写在 `UFormItem`、内部控件用 `v-model`（值需转换时用 `:model-value` / `@update:model-value`），**不是**控件上再写一遍 `field`；控件带 `field` 会被 `UForm` 拦截成独立表单项，导致双重绑定。
 > - 单字段控件只需在控件上写 `field`：`UForm` 自动生成 `UFormItem`，并把控件的 `label` / `rules` / `tips` / `span` / `readonly` 透传给该表单项（即控件上的这些属性最终挂在自动生成的 `UFormItem` 上）。仅在控件值需转换、多控件组合一个字段、自定义 label、单项覆盖布局这几种场景才手写 `UFormItem`。
+> - 根节点按解析后的 `readonly` 输出 `is-readonly` 类（v2.7.2 起）：只读的 label 次级色与值的浅色圆角条挂在 `.u-form-item.is-readonly` 上，不再挂在 `.u-form.is-readonly` 上，定制只读表单项样式时写该选择器。`UFormItem` 的 `readonly` 只决定这些视觉与错误提示位，不下发给内部控件——`UForm` 只读时要让内部控件可编辑，`UFormItem` 与内部控件都要写 `:readonly="false"`。
 > - `UFormItem` 必须位于 `UForm` 内：校验依赖表单注入的 `model` 与 `validateFields`，脱离表单时 `rules` 静默不校验。
 > - 与 Element Plus / Ant Design 不同，本库不需要为每个字段手写表单项容器；给单个控件套 `UFormItem` 且内部控件再写 `field` 是错误的双包写法。
 > - 内部控件 `change` 冒泡为 Item 的 `change`；编程写入 `model` 只触发 `UForm` 的 `field:update`，监听不到 `change`。
@@ -263,3 +264,24 @@ const formData = reactive({ status: undefined as boolean | undefined })
 ### 换了 `field` 值后旧字段仍在校验
 
 原因：`field` 动态变更会先注销旧字段再注册新字段，若新旧 Item 同时存在且指向同一 `field` 会相互覆盖注册。修复：保证同一 `field` 同一时刻只有一个 `UFormItem`（或带 `field` 的控件）在渲染，用 `v-if` 切换时配合 `key`。
+
+### 只读表单里可编辑字段仍带只读灰条，或控件仍是纯文本
+
+原因：手写 `UFormItem` 时 `readonly=false` 只写了一处。`UFormItem` 的 `readonly=false` 去掉灰条、恢复错误提示位，内部控件的 `readonly=false` 才让控件可编辑，两者互不下发。修复：两处都写：
+
+```vue
+<script setup lang="ts">
+import { UForm, UFormItem, UInput } from '@veltra/desktop'
+import { reactive } from 'vue'
+
+const formData = reactive({ opinion: '' })
+</script>
+
+<template>
+  <u-form :model="formData" readonly>
+    <u-form-item label="审批意见" field="opinion" :readonly="false">
+      <u-input v-model="formData.opinion" :readonly="false" />
+    </u-form-item>
+  </u-form>
+</template>
+```

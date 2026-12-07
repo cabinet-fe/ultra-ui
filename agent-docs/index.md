@@ -324,13 +324,14 @@ createApp(App).mount('#app')
 
 ### recipes 场景方案
 
-| 模块           | 用途                                                    | 文档路径           |
-| -------------- | ------------------------------------------------------- | ------------------ |
-| 主题定制       | 预设切换、深浅色、品牌色、侧栏外观与 SCSS token 端到端  | `recipes/theme.md` |
-| 表单           | UForm + field 绑定 + 校验 + showModified + reset 端到端 | `recipes/form.md`  |
-| 列表页与详情页 | 布局 + 表格分页 + 确认框 + 抽屉详情端到端               | `recipes/pages.md` |
-| 电子表格接入   | USheet 基础接入 + 填报只读 + 自定义工具端到端           | `recipes/sheet.md` |
-| AI 对话集成    | 服务端代理 + UAiChat + 无头 useChat 端到端              | `recipes/ai.md`    |
+| 模块           | 用途                                                         | 文档路径                   |
+| -------------- | ------------------------------------------------------------ | -------------------------- |
+| 主题定制       | 预设切换、深浅色、品牌色、侧栏外观与 SCSS token 端到端       | `recipes/theme.md`         |
+| 表单           | UForm + field 绑定 + 校验 + showModified + reset 端到端      | `recipes/form.md`          |
+| 只读表单       | 整表只读 + 个别字段 readonly=false 解锁端到端（桌面 / 移动） | `recipes/readonly-form.md` |
+| 列表页与详情页 | 布局 + 表格分页 + 确认框 + 抽屉详情端到端                    | `recipes/pages.md`         |
+| 电子表格接入   | USheet 基础接入 + 填报只读 + 自定义工具端到端                | `recipes/sheet.md`         |
+| AI 对话集成    | 服务端代理 + UAiChat + 无头 useChat 端到端                   | `recipes/ai.md`            |
 
 ### troubleshooting 排障
 

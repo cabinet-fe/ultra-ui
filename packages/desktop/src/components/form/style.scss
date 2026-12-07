@@ -6,20 +6,9 @@
   // gap 走 CSS 而非 u-grid 内联样式，只读态才能覆盖行距
   gap: 0 12px;
 
-  // 只读态：label 退为次级文本，值收进浅色圆角条；行距拉开让各项独立成块，避免粘连
+  // 只读态行距拉开让各项独立成块，避免粘连；label 与值的只读视觉挂在各表单项的 .is-readonly 上
   @include m.is(readonly) {
     gap: 10px 12px;
-
-    @include m.bem(form-item, label) {
-      color: fn.use-var(text-color, second);
-    }
-
-    @include m.bem(form-item, content) {
-      padding: 4px 12px;
-      color: fn.use-var(text-color, main);
-      background-color: fn.use-var(bg-color, middle);
-      border-radius: fn.use-var(radius, default);
-    }
   }
 
   // 变更前：值条内换行的次级说明文字。只读副本控件渲染纯文本，无需剥盒

@@ -120,3 +120,50 @@ describe('UFormItem change', () => {
     host.remove()
   })
 })
+
+describe('UFormItem readonly class', () => {
+  it('follows resolved readonly: inherited from form, opted out by readonly=false', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const formReadonly = ref(true)
+    const model = reactive({ inherit: '', unlock: '', bare: '' })
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { model, readonly: formReadonly.value },
+          {
+            default: () => [
+              h(UFormItem, { field: 'inherit', label: '继承表单' }, { default: () => h(UInput) }),
+              h(
+                UFormItem,
+                { field: 'unlock', label: '局部解锁', readonly: false },
+                { default: () => h(UInput) }
+              ),
+              // 裸控件的 readonly 由 UForm 透传给它自动生成的表单项
+              h(UInput, { field: 'bare', label: '裸控件', readonly: false })
+            ]
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+
+    const isReadonly = (index: number) =>
+      host.querySelectorAll<HTMLElement>('.u-form-item')[index]!.classList.contains('is-readonly')
+
+    expect(isReadonly(0)).toBe(true)
+    expect(isReadonly(1)).toBe(false)
+    expect(isReadonly(2)).toBe(false)
+
+    formReadonly.value = false
+    await nextTick()
+    expect(isReadonly(0)).toBe(false)
+
+    app.unmount()
+    host.remove()
+  })
+})

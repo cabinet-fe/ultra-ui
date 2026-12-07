@@ -146,13 +146,20 @@ $root-name: form-item;
       // 外高减行高余 2px：错误文字下移到占位底部，与控件之间留出间隙
       padding-top: 2px;
     }
+  }
 
-    // 只读态 label 退为次级色。form 的退级规则与本分支的 label 规则同为三个类，
-    // 生效与否取决于两份样式的加载顺序，这里提一级权重显式压住主文字色
-    #{fn.bem(form)}.is-readonly & {
-      @include m.bem($root-name, label) {
-        color: fn.use-var(text-color, second);
-      }
+  // 只读态：label 退为次级文本，值收进浅色圆角条。
+  // 必须排在 label-top 之后：两者同权重，只读的次级 label 色靠源序压过顶部分支的主文字色
+  @include m.is(readonly) {
+    @include m.bem($root-name, label) {
+      color: fn.use-var(text-color, second);
+    }
+
+    @include m.bem($root-name, content) {
+      padding: 4px 12px;
+      color: fn.use-var(text-color, main);
+      background-color: fn.use-var(bg-color, middle);
+      border-radius: fn.use-var(radius, default);
     }
   }
 }

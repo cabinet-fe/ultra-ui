@@ -65,6 +65,17 @@ $form-controls: (
     width: 100%;
   }
 
+  // 只读态：label 退为次级文本，值保持正文色（行式呈现）
+  @include m.is(readonly) {
+    @include m.bem($root-name, label) {
+      color: fn.use-var(text-color, second);
+    }
+
+    @include m.bem($root-name, content) {
+      color: fn.use-var(text-color, main);
+    }
+  }
+
   // 错误提示按移动端惯例展示在行内下方：出现时才占位，长文案允许换行
   @include m.e(error-text) {
     display: block;
