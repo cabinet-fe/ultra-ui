@@ -128,7 +128,7 @@
     },
     "packages/icons": {
       "name": "@veltra/icons",
-      "version": "1.5.3",
+      "version": "1.5.4",
       "devDependencies": {
         "svgo": "^4.1.0",
       },

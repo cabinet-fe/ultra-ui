@@ -1,5 +1,11 @@
 # @veltra/icons
 
+## 1.5.4
+
+### Patch Changes
+
+- abfe2b5: 新增印章图标 `Stamp`（`@veltra/icons/normal`，描边型，图形取自 lucide 的 `stamp`）。
+
 ## 1.5.3
 
 ### Patch Changes
