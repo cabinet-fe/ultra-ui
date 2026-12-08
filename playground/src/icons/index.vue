@@ -222,6 +222,7 @@ const NORMAL_GROUPS_CONFIG = [
       'List',
       'Queue',
       'Printer',
+      'Stamp',
       'Location',
       'Empty',
       'Process',

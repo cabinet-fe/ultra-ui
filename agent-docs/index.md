@@ -92,7 +92,7 @@ createApp(App).mount('#app')
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | 安装与初始化      | 安装 peer 依赖、入口 normalize + loadTheme、两种注册方式（样式随组件按需加载）、TSX 的 `@vitejs/plugin-vue-jsx`、SCSS 配置与验证、resolver 迁移                              | `guide/installation.md` |
 | 跨主题 DESIGN.md  | 面向下游 Agent 的主题无关视觉设计契约：跨 12 套主题的表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色、组件优先原则与 12 套预设选型速查表                            | `design.md`             |
-| 图标库            | `@veltra/icons/normal` / `@veltra/icons/colorful` 导入、两个集合 217 个导出名（根入口可导入 216 个）的完整清单与检索、PascalCase / kebab 命名、无 props 组件的尺寸与着色规则 | `icons.md`              |
+| 图标库            | `@veltra/icons/normal` / `@veltra/icons/colorful` 导入、两个集合 218 个导出名（根入口可导入 217 个）的完整清单与检索、PascalCase / kebab 命名、无 props 组件的尺寸与着色规则 | `icons.md`              |
 
 ### desktop 组件（@veltra/desktop）
 

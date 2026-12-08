@@ -1,6 +1,6 @@
 ---
 title: '@veltra/icons 图标库'
-description: 'Vue 3 SVG 图标库：@veltra/icons/normal 导出 205 个单色图标组件、@veltra/icons/colorful 导出 13 个多色图标组件，从子路径按名称导入后放进 UIcon（@veltra/desktop）默认插槽渲染；图标组件无 props，颜色经 currentColor 继承父级，viewBox 逐图标来自源文件。'
+description: 'Vue 3 SVG 图标库：@veltra/icons/normal 导出 206 个单色图标组件、@veltra/icons/colorful 导出 13 个多色图标组件，从子路径按名称导入后放进 UIcon（@veltra/desktop）默认插槽渲染；图标组件无 props，颜色经 currentColor 继承父级，viewBox 逐图标来自源文件。'
 aliases: ['icons', 'veltra-icons', '@veltra/icons', 'UIcon', 'Icon', '图标库', '图标', 'SVG 图标']
 keywords:
   [
@@ -14,6 +14,7 @@ keywords:
     'PascalCase',
     'USearch',
     'FormSwitch',
+    'Stamp',
     'SwitchButton',
     'Failed to resolve component',
     '无 props',
@@ -28,7 +29,7 @@ keywords:
 
 # @veltra/icons 图标库
 
-`@veltra/icons` 把 SVG 源文件编译成可 tree-shake 的 Vue SFC 图标组件：`@veltra/icons/normal` 导出 205 个单色图标，`@veltra/icons/colorful` 导出 13 个多色图标，每条导出都是一个无 props 的组件，按名称导入后放进 `UIcon`（`@veltra/desktop`）的默认插槽渲染；根入口 `@veltra/icons` 额外导出 `packageName` 常量，并把两个集合重名的 `FontColor` 从 `export *` 中丢弃。
+`@veltra/icons` 把 SVG 源文件编译成可 tree-shake 的 Vue SFC 图标组件：`@veltra/icons/normal` 导出 206 个单色图标，`@veltra/icons/colorful` 导出 13 个多色图标，每条导出都是一个无 props 的组件，按名称导入后放进 `UIcon`（`@veltra/desktop`）的默认插槽渲染；根入口 `@veltra/icons` 额外导出 `packageName` 常量，并把两个集合重名的 `FontColor` 从 `export *` 中丢弃。
 
 ## 快速上手
 
@@ -64,7 +65,7 @@ import { UIcon } from '@veltra/desktop'
 每个图标在集合 barrel 里是一条具名导出（由 `bun run icons:gen` 生成，禁止手改）：
 
 ```ts
-// @veltra/icons/normal（205 条导出，此处节选 2 条）
+// @veltra/icons/normal（206 条导出，此处节选 2 条）
 export { default as Search } from './vue/normal/search.vue'
 export { default as FormSwitch } from './vue/normal/form-switch.vue'
 
@@ -82,10 +83,10 @@ export * from './colorful'
 
 因此单色图标按源 SVG 分为两类，着色属性都归一为 `currentColor`：
 
-- 填充型：不含任何 `stroke` 属性（205 个单色图标中 144 个）。
-- 描边型：含 `stroke="currentColor"`（61 个），根 `<svg>` 常见形态是 `fill="none" stroke="currentColor" stroke-width="2"`。
+- 填充型：不含任何 `stroke` 属性（206 个单色图标中 144 个）。
+- 描边型：含 `stroke="currentColor"`（62 个），根 `<svg>` 常见形态是 `fill="none" stroke="currentColor" stroke-width="2"`。
 
-`viewBox` 不按集合统一，逐图标由源文件决定：`normal` 的 205 个中 166 个是 `0 0 16 16`、36 个是 `0 0 24 24`、3 个是 `0 0 1024 1024`（`AddChild`、`DeepThinking`、`Variable`）；`colorful` 的 13 个全部是 `0 0 16 16`。
+`viewBox` 不按集合统一，逐图标由源文件决定：`normal` 的 206 个中 166 个是 `0 0 16 16`、37 个是 `0 0 24 24`、3 个是 `0 0 1024 1024`（`AddChild`、`DeepThinking`、`Variable`）；`colorful` 的 13 个全部是 `0 0 16 16`。
 
 内部组件名由 `packages/icons/scripts/icon-naming.ts` 的 `resolveDefineOptionsName()` 决定：导出名属于 `{Code, Filter, Image, Link, Search, Time, Title, Video, View}` 时 `defineOptions({ name })` 加 `U` 前缀（`Search` → `USearch`），其余图标内部名与导出名相同（`Plus` → `Plus`）。具名导出名永不变。该规则在两个集合分别生效，例如 `colorful` 的 `Image`、`Title`、`Video` 内部名同样是 `UImage`、`UTitle`、`UVideo`。
 
@@ -106,7 +107,7 @@ export * from './colorful'
 下列名字逐字来自 `packages/icons/src/normal.ts` 与 `packages/icons/src/colorful.ts`（由 `bun run icons:gen` 生成，禁止手改），用于检索与核对名字是否存在。写图标名前先在本节核对。
 
 ```text
-@veltra/icons/normal —— 205 个导出名
+@veltra/icons/normal —— 206 个导出名
 
   AddChild, Agent, AiChat, AlignBottom, AlignCenter, AlignTop, ArrowDown,
   ArrowLeft, ArrowRight, ArrowUp, ArrowUpdown, Attach, Backtop, Bell,
@@ -132,7 +133,7 @@ export * from './colorful'
   RemoveFilled, RemoveRectangle, Right, Role, Rollback, Rollfront,
   RotateLeft, RotateRight, Rotation, Save, Scan, Search, Secured, Send,
   Server, Service, Setting, Share, Skill, Sort, SortDown, SortLeft,
-  SortRight, SortUp, Sparkles, Star, StarFilled, Strikethrough, Sun,
+  SortRight, SortUp, Sparkles, Stamp, Star, StarFilled, Strikethrough, Sun,
   Terminal, Time, Tips, Token, Tools, TriangleAlert, Underline, Unlink,
   Unlock, UnmergeCells, Up, Upload, User, UserAdd, UserCircle, UserClear,
   UserGroup, UserGroupAdd, UserGroupClear, Variable, VerticalAlignCenter,
@@ -147,7 +148,7 @@ export * from './colorful'
   Title, Txt, UnknownFile, Video, Word
 ```
 
-两个集合合计 217 个不同图标名（205 + 13，`FontColor` 在两边都有、只算一个）。根入口 `@veltra/icons` 的 `export *` 丢弃冲突的 `FontColor`，因此从根入口实际可导入其余 216 个图标名与 `packageName` 常量；`FontColor` 必须从子路径导入。
+两个集合合计 218 个不同图标名（206 + 13，`FontColor` 在两边都有、只算一个）。根入口 `@veltra/icons` 的 `export *` 丢弃冲突的 `FontColor`，因此从根入口实际可导入其余 217 个图标名与 `packageName` 常量；`FontColor` 必须从子路径导入。
 
 ## 典型示例
 

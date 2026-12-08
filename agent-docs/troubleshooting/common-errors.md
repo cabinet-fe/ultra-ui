@@ -324,7 +324,7 @@ const approvers = [
 
 ## 症状：从根 `@veltra/icons` 全量导入导致包体积大，或 `FontColor` 导入得到 `undefined`
 
-原因：`@veltra/icons` 两个集合合计 217 个不同图标名（`normal` 205 + `colorful` 13，重名 `FontColor` 只算一个）。根入口 `export *` 对同名冲突是两边都不导出，因此根入口实际可导入其余 216 个图标名与 `packageName` 常量；全量导入时集合内全部图标 SFC 进入产物。修复：按集合子路径按名称导入：
+原因：`@veltra/icons` 两个集合合计 218 个不同图标名（`normal` 206 + `colorful` 13，重名 `FontColor` 只算一个）。根入口 `export *` 对同名冲突是两边都不导出，因此根入口实际可导入其余 217 个图标名与 `packageName` 常量；全量导入时集合内全部图标 SFC 进入产物。修复：按集合子路径按名称导入：
 
 ```ts
 import { Excel } from '@veltra/icons/colorful' // 多色图标
