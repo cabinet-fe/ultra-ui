@@ -35,7 +35,7 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 - 构建辅助：已无组件 resolver 插件。样式随组件模块自身按需加载，仓库根 `bun run style:check` 校验 `<name>/style.ts` 与 `*.vue` 的 `import './style'` 约定。
 - 主题：`@veltra/styles` 的 SCSS token + `@veltra/styles/theme`（运行时依赖 compositions 的 `useConfig`；compositions 不得 re-export theme）
 
-CI：`.github/workflows/release.yml`（手动触发或 dev 分支发版：全量构建 → lint/test → normalize manifest → 校验 tarball → changesets publish → GitHub Release）。
+CI：`.github/workflows/release.yml`（手动触发或 dev 分支发版：解析发布范围（与 `changeset publish` 同源）→ 只构建待发布包及其内部依赖闭包 → 全仓 lint + 待发布包 test → normalize manifest → 校验待发布包 tarball → changesets publish → GitHub Release）。
 
 ### 技术栈
 

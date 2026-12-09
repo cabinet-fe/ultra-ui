@@ -231,6 +231,9 @@ async function verifyPackage(entry: PackageEntry): Promise<PackageResult> {
 }
 
 async function main(): Promise<void> {
+  // 不传参数校验全部可发布包（`ci:verify`）；传入包名只校验这些包
+  // （release workflow 只构建了待发布范围，其余包没有 dist）
+  const only = new Set(process.argv.slice(2))
   const packages = await listPublishablePackages()
 
   if (packages.length === 0) {
@@ -238,8 +241,16 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
+  const unknown = [...only].filter((name) => !packages.some((entry) => entry.name === name))
+
+  if (unknown.length > 0) {
+    console.error(`[verify-release-tarballs] 不存在或不可发布的包: ${unknown.join(', ')}`)
+    process.exit(1)
+  }
+
+  const selected = packages.filter((entry) => only.size === 0 || only.has(entry.name))
   const results = await Promise.all(
-    packages.map(async (entry) => ({ entry, result: await verifyPackage(entry) }))
+    selected.map(async (entry) => ({ entry, result: await verifyPackage(entry) }))
   )
   let failures = 0
 
@@ -256,11 +267,11 @@ async function main(): Promise<void> {
   }
 
   if (failures > 0) {
-    console.error(`[verify-release-tarballs] ${failures}/${packages.length} 个包校验失败`)
+    console.error(`[verify-release-tarballs] ${failures}/${selected.length} 个包校验失败`)
     process.exit(1)
   }
 
-  console.log(`[verify-release-tarballs] ${packages.length} 个包全部通过`)
+  console.log(`[verify-release-tarballs] ${selected.length} 个包全部通过`)
 }
 
 main().catch((error: unknown) => {

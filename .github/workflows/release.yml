@@ -53,24 +53,42 @@ jobs:
           cache: true
           run-install: true
 
-      # exports 已无 veltra-dev 条件，lint/test 的类型与运行时解析都指向
-      # dist，必须先全量构建，再并行执行 lint 与 test。禁止排除任何包：
-      # 被跳过构建的包会以 src-only tarball 发布（mobile 1.1.0 事故根因）
-      - name: 全量构建
-        run: vp run --filter '@veltra/*' build
+      # 发布范围与 `changeset publish` 同源（本地版本不在 registry 上的包），
+      # 之后的构建、测试、tarball 校验都只做这个范围；没有待发布的包则全部跳过
+      - name: 解析发布范围
+        id: scope
+        run: bun run scripts/resolve-release-scope.ts
+
+      # 只构建待发布包及其内部依赖闭包。不手写排除清单：mobile 1.1.0 以 src-only
+      # tarball 发布，就是当年的排除与 publish 范围对不上；现在范围同源，
+      # 待发布包漏构建由下方 tarball 校验兜底
+      - name: 构建待发布包
+        if: steps.scope.outputs.packages != ''
+        env:
+          FILTERS: ${{ steps.scope.outputs.filters }}
+        run: vp run $FILTERS build
 
       # 串行执行 + 限制测试并发：runner 仅 4 vCPU，此前 122 个 test worker
       # 与 lint 并行导致 CPU 超卖 30 倍，测试内 50ms 节流定时器被拖到秒级、
       # fake-timers 用例因真实时钟漂移错乱（mobile 1.3.1 发版 CI 两次失败根因）
+      # lint 的类型解析走 veltra-dev 条件到源码、不依赖 dist，保持全仓；
+      # test 在 node 环境按 dist 解析内部包，只跑待发布包
       - name: 代码校验与测试
-        run: vp lint && vp test --maxWorkers 4
+        if: steps.scope.outputs.packages != ''
+        env:
+          TEST_PATHS: ${{ steps.scope.outputs.testPaths }}
+        run: vp lint && vp test $TEST_PATHS --maxWorkers 4 --passWithNoTests
 
       - name: 规范化待发布 package.json
+        if: steps.scope.outputs.packages != ''
         run: bun run scripts/normalize-release-manifests.ts
 
-      # 在 normalize 之后跑，保证校验的 exports 与最终发布的 manifest 一致
+      # 在 normalize 之后跑，保证校验的 exports 与最终发布的 manifest 一致；只校验待发布包
       - name: 校验发布 tarball
-        run: bun run scripts/verify-release-tarballs.ts
+        if: steps.scope.outputs.packages != ''
+        env:
+          PACKAGES: ${{ steps.scope.outputs.packages }}
+        run: bun run scripts/verify-release-tarballs.ts $PACKAGES
 
       - name: 发布到 npm 并收集发布数据
         id: changesets
