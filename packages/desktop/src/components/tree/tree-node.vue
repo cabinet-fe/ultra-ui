@@ -1,10 +1,9 @@
 <template>
   <div
     :class="[cls.e('node'), bem.is('expanded', node.expanded), bem.is('disabled', node.disabled)]"
+    :style="{ '--u-tree-depth': node.depth }"
     :ref="measureRef"
   >
-    <span v-for="i in node.depth" :key="i" :class="cls.e('indent')" aria-hidden="true"></span>
-
     <u-icon v-if="!node.isLeaf" :class="cls.e('expand-icon')" @click.stop="toggleExpand">
       <ArrowRight />
     </u-icon>

@@ -70,6 +70,9 @@ $indent-width: 20px;
   @include m.e(node) {
     position: relative;
     cursor: pointer;
+    // 层级缩进：节点深度经行内变量 --u-tree-depth 下发，按级数换算为左侧留白，
+    // 不绘制连接线，视觉层级由缩进 + 展开图标 + 选中态共同表达。
+    padding-left: calc(var(--u-tree-depth) * #{$indent-width});
     @include m.flex($align: center);
 
     @include m.is(selected) {
@@ -109,13 +112,6 @@ $indent-width: 20px;
         }
       }
     }
-  }
-
-  // 纯缩进占位：每级 20px 空白，不绘制连接线，
-  // 视觉层级由缩进 + 展开图标 + 选中态共同表达。
-  @include m.e(indent) {
-    flex-shrink: 0;
-    width: $indent-width;
   }
 
   @include m.e(expand-icon) {
