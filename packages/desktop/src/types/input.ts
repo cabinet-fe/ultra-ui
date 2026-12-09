@@ -7,6 +7,10 @@ export interface InputProps extends FormComponentProps {
   prefix?: string
   suffix?: string
   clearable?: boolean
+  /** 原生 type，默认 'text'；'password' 在只读态按掩码输出 */
+  type?: 'text' | 'password'
+  /** 原生 autocomplete，默认 'off'；需要浏览器/密码管理器识别时显式传入，如 'username' */
+  autocomplete?: string
   nativeReadonly?: boolean
   /**
    * 模式

@@ -145,7 +145,7 @@ createApp(App).mount('#app')
 | UGroupNav                         | 分组导航：分组标题 + 一层叶子的扁平导航                                      | `desktop/group-nav.md`          |
 | UIcon                             | 图标：渲染 @veltra/icons 图标组件                                            | `desktop/icon.md`               |
 | UImageCropper                     | 图片裁剪：交互式裁剪区域选择                                                 | `desktop/image-cropper.md`      |
-| UInput                            | 输入框：文本输入，支持前后缀与清空                                           | `desktop/input.md`              |
+| UInput                            | 输入框：文本输入，前后缀、清空、autocomplete                                 | `desktop/input.md`              |
 | UKanban                           | 看板：列内卡片拖拽排序与跨列转移，v-model:columns 写回                       | `desktop/kanban.md`             |
 | UKbd                              | 键盘按键：快捷键按键样式展示                                                 | `desktop/kbd.md`                |
 | ULayout                           | 布局：CSS Grid 分栏容器，cols / rows / resizable 拖拽调宽                    | `desktop/layout.md`             |
@@ -162,7 +162,7 @@ createApp(App).mount('#app')
 | UNumberRangeInput                 | 数字范围输入框：起止数值双输入                                               | `desktop/number-range-input.md` |
 | UPaginator                        | 分页器：v-model:pageNumber / page-size 服务端分页                            | `desktop/paginator.md`          |
 | UPalette                          | 调色板：颜色选择面板                                                         | `desktop/palette.md`            |
-| UPasswordInput                    | 密码输入框：密码输入与可见性切换                                             | `desktop/password-input.md`     |
+| UPasswordInput                    | 密码输入框：原生密码语义，密码管理器可填充，明文切换                         | `desktop/password-input.md`     |
 | UPopConfirm                       | 气泡确认：点击操作的轻量二次确认气泡                                         | `desktop/pop-confirm.md`        |
 | UProgress                         | 进度条：线性 / 环形进度展示                                                  | `desktop/progress.md`           |
 | URadio                            | 单选框：单个单选项                                                           | `desktop/radio.md`              |
@@ -230,13 +230,13 @@ createApp(App).mount('#app')
 | UForm                             | 表单容器：校验、失败滚动首条错误、label 默认在上方              | `mobile/form.md`              |
 | UFormItem                         | 表单项：label / rules / change 拦截转发、错误提示               | `mobile/form-item.md`         |
 | UIcon                             | 图标容器：1em 缩放、加载旋转                                    | `mobile/icon.md`              |
-| UInput                            | 输入框：inputmode / enterkeyhint 透传、清除按钮常显             | `mobile/input.md`             |
+| UInput                            | 输入框：inputmode / enterkeyhint 透传、autocomplete             | `mobile/input.md`             |
 | ULoading / vLoading               | 加载：指令与组件两种用法                                        | `mobile/loading.md`           |
 | message / UMessage                | 轻提示：到时即关（无 hover 挂起）、44px 关闭热区                | `mobile/message.md`           |
 | messageConfirm / UMessageConfirm  | 确认框：Promise 化函数 API、closeAll 兑现取消                   | `mobile/message-confirm.md`   |
 | UMultiSelect                      | 多选：底部面板暂存 + 确定 / 取消、全选与已选计数                | `mobile/multi-select.md`      |
 | UNumberInput                      | 数字输入：外置 ±44px 步进、精度 / 补间 / 多值                   | `mobile/number-input.md`      |
-| UPasswordInput                    | 密码输入：掩码光标、44px 显隐切换                               | `mobile/password-input.md`    |
+| UPasswordInput                    | 密码输入：原生密码语义、44px 显隐切换                           | `mobile/password-input.md`    |
 | UProgress                         | 进度条：线形 / 环形、轨道色走 tokens                            | `mobile/progress.md`          |
 | URadio                            | 单选框：44px 行热区、`:active` 按压反馈                         | `mobile/radio.md`             |
 | URadioGroup                       | 单选框组：readonly 呈现为 UTag                                  | `mobile/radio-group.md`       |

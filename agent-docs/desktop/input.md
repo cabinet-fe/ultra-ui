@@ -1,6 +1,6 @@
 ---
 title: UInput 输入框
-description: '从 `@veltra/desktop` 导出的单行文本输入框，支持前后缀文字与插槽、悬停清空（clearable）、`pattern` 输入过滤；放进 UForm 时用 `field` 绑定 model 并按 `rules` 校验。'
+description: '从 `@veltra/desktop` 导出的单行文本输入框，支持前后缀文字与插槽、悬停清空（clearable）、`pattern` 输入过滤、`autocomplete` 对接浏览器与密码管理器；放进 UForm 时用 `field` 绑定 model 并按 `rules` 校验。'
 aliases: [input, u-input, TextField, ElInput, 单行文本框, 文本输入]
 keywords:
   [
@@ -9,6 +9,8 @@ keywords:
     pattern,
     clearable,
     nativeReadonly,
+    type,
+    autocomplete,
     field,
     rules,
     'prefix:click',
@@ -16,10 +18,9 @@ keywords:
     'native:input',
     输入框,
     清空,
-    前缀,
-    后缀,
-    占位符,
-    防抖,
+    前后缀,
+    自动填充,
+    密码管理器,
     失焦校验,
     拼音输入,
     IME
@@ -116,6 +117,10 @@ export interface InputProps extends FormComponentProps {
   suffix?: string
   /** 是否可清除。默认 true */
   clearable?: boolean
+  /** 原生 type。默认 'text'；'password' 时只读态按掩码输出 */
+  type?: 'text' | 'password'
+  /** 原生 autocomplete。默认 'off'；需要浏览器或密码管理器识别时显式传入，如 'username' */
+  autocomplete?: string
   /** 原生只读：只在内部 <input> 上设置 readonly，不改变组件整体渲染 */
   nativeReadonly?: boolean
   /** 模式（整体匹配的正则）；如果指定请保证有一个符合模式的默认值 */
@@ -150,23 +155,25 @@ export interface InputExposed {
 
 ## 参数说明
 
-| 参数                     | 类型                                           | 默认        | 必填 | 约束                                                                                |
-| ------------------------ | ---------------------------------------------- | ----------- | :--: | ----------------------------------------------------------------------------------- |
-| `v-model` / `modelValue` | `string`                                       | `undefined` |  否  | 双向绑定的值                                                                        |
-| `placeholder`            | `string`                                       | `'请输入'`  |  否  | —                                                                                   |
-| `prefix`                 | `string`                                       | —           |  否  | 前缀文字；也可用 `#prefix` 插槽，两者可同时用                                       |
-| `suffix`                 | `string`                                       | —           |  否  | 后缀文字；也可用 `#suffix` 插槽；清除图标显示时后缀内容被替换                       |
-| `clearable`              | `boolean`                                      | `true`      |  否  | 清除图标显示条件：悬停 + 有值 + 非禁用                                              |
-| `nativeReadonly`         | `boolean`                                      | `false`     |  否  | 仅锁定原生 `<input>`；与 `readonly`（整体渲染为文本）不同                           |
-| `pattern`                | `RegExp`                                       | —           |  否  | 整体匹配：不匹配的键入不提交，失焦时还原显示值；指定后默认值必须匹配                |
-| `field`                  | `string`                                       | —           |  否  | 表单内生效。绑定 `<u-form :model>` 的字段；有 `field` 禁止再写 `v-model`            |
-| `label`                  | `string`                                       | —           |  否  | 表单内生效。表单标签文字                                                            |
-| `rules`                  | `ValidateRule`                                 | —           |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                  |
-| `tips`                   | `string`                                       | —           |  否  | 表单内生效。表单项提示文案                                                          |
-| `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —           |  否  | 表单内生效。`'full'` 占满一行；对象形态必须含 `default` 键                          |
-| `size`                   | `ComponentSize`                                | `'default'` |  否  | 取值 `'small' \| 'default' \| 'large'`；优先级：组件 props > 表单 > 全局配置 > 默认 |
-| `disabled`               | `boolean`                                      | `false`     |  否  | 禁用时输入与清除图标均不可用；优先级同 `size`                                       |
-| `readonly`               | `boolean`                                      | `false`     |  否  | `true` 时整个组件渲染为纯文本 `prefix + 值 + suffix`（不含插槽内容），空值显示 `-`  |
+| 参数                     | 类型                                           | 默认        | 必填 | 约束                                                                                                                       |
+| ------------------------ | ---------------------------------------------- | ----------- | :--: | -------------------------------------------------------------------------------------------------------------------------- |
+| `v-model` / `modelValue` | `string`                                       | `undefined` |  否  | 双向绑定的值                                                                                                               |
+| `placeholder`            | `string`                                       | `'请输入'`  |  否  | —                                                                                                                          |
+| `prefix`                 | `string`                                       | —           |  否  | 前缀文字；也可用 `#prefix` 插槽，两者可同时用                                                                              |
+| `suffix`                 | `string`                                       | —           |  否  | 后缀文字；也可用 `#suffix` 插槽；清除图标显示时后缀内容被替换                                                              |
+| `clearable`              | `boolean`                                      | `true`      |  否  | 清除图标显示条件：悬停 + 有值 + 非禁用                                                                                     |
+| `type`                   | `'text' \| 'password'`                         | `'text'`    |  否  | 透传给原生 `<input>`；`'password'` 时值由浏览器遮蔽，只读态输出 `●` 掩码而非明文                                           |
+| `autocomplete`           | `string`                                       | `'off'`     |  否  | 透传给原生 `<input>`；账号框传 `'username'`，浏览器与密码管理器才会连同密码框一起填充                                      |
+| `nativeReadonly`         | `boolean`                                      | `false`     |  否  | 仅锁定原生 `<input>`；与 `readonly`（整体渲染为文本）不同                                                                  |
+| `pattern`                | `RegExp`                                       | —           |  否  | 整体匹配：不匹配的键入不提交，失焦时还原显示值；指定后默认值必须匹配                                                       |
+| `field`                  | `string`                                       | —           |  否  | 表单内生效。绑定 `<u-form :model>` 的字段；有 `field` 禁止再写 `v-model`                                                   |
+| `label`                  | `string`                                       | —           |  否  | 表单内生效。表单标签文字                                                                                                   |
+| `rules`                  | `ValidateRule`                                 | —           |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                                                         |
+| `tips`                   | `string`                                       | —           |  否  | 表单内生效。表单项提示文案                                                                                                 |
+| `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —           |  否  | 表单内生效。`'full'` 占满一行；对象形态必须含 `default` 键                                                                 |
+| `size`                   | `ComponentSize`                                | `'default'` |  否  | 取值 `'small' \| 'default' \| 'large'`；优先级：组件 props > 表单 > 全局配置 > 默认                                        |
+| `disabled`               | `boolean`                                      | `false`     |  否  | 禁用时输入与清除图标均不可用；优先级同 `size`                                                                              |
+| `readonly`               | `boolean`                                      | `false`     |  否  | `true` 时整个组件渲染为纯文本 `prefix + 值 + suffix`（不含插槽内容），空值显示 `-`；`type='password'` 时值输出为等长的 `●` |
 
 ## 方法与事件
 
@@ -243,10 +250,12 @@ const form = reactive({ username: '' })
 
 <template>
   <!-- 表单内用 field 绑定 model，禁止再写 v-model；label/rules/tips/span 此处才生效 -->
+  <!-- 账号框声明 autocomplete="username"，浏览器与密码管理器才会把它识别为登录账号 -->
   <u-form :model="form">
     <u-input
       label="用户名"
       field="username"
+      autocomplete="username"
       tips="2~20 个字符"
       span="full"
       placeholder="请输入用户名"
@@ -263,6 +272,9 @@ const form = reactive({ username: '' })
 > - 在 `UForm` 内必须用 `field` 绑定值，禁止同时写 `v-model`；独立使用时才用 `v-model`。
 > - `label` / `field` / `rules` / `tips` / `span` 仅在 `UForm`（或 `UFormItem` 包裹）内生效，独立使用时传入无效。
 > - 本库的只读分两级：`readonly` 把整个组件渲染为纯文本，`nativeReadonly` 只给原生 `<input>` 加 `readonly` 属性，两者不是一回事。
+> - 需要密码输入时用 `UPasswordInput`（原生 `type="password"` + 显隐切换）；`UInput` 直接传 `type="password"` 得到的是没有切换按钮的原生密码框，`type` 只接受 `'text'` / `'password'` 两个值。
+> - `autocomplete` 默认 `'off'`。登录页的账号框必须显式传 `autocomplete="username"`，并与 `UPasswordInput` 放在同一个 `UForm`（渲染为原生 `<form>`）里，浏览器与密码管理器才会成对填充。
+> - 浏览器自动填充后输入框的底色与文字色保持与未填充时一致（v2.7.3 起）。禁止再对 `.u-input__native` 写 `:-webkit-autofill { color / background-color: … !important }`：浏览器 UA 样式的 `!important` 优先级高于作者样式，写了不生效。
 > - `update:modelValue` 每次键入都触发，本库无内置防抖；需要防抖时在监听侧自行实现（如定时器合并）。
 > - 本库的输入过滤参数是 `pattern`（`RegExp`，整体匹配），不是开源库里常见的 `formatter` / `mask`；不匹配的键入被静默丢弃，不抛错。
 > - 拼音等 IME 组合输入期间 `modelValue` 不更新，组合结束后才更新一次。

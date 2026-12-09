@@ -1,14 +1,13 @@
 <template>
   <u-input
     :class="cls.b"
-    :model-value="passwordText"
+    v-model="model"
     v-bind="inputProps"
+    :type="pwdVisible && !readonly ? 'text' : 'password'"
     :size="size"
     :readonly="readonly"
     :disabled="disabled"
     :clearable="false"
-    @native:input="handleUpdatePwd"
-    @update:model-value="!$event && handleClear()"
   >
     <template #suffix>
       <span :class="cls.e('suffix')">
@@ -45,7 +44,7 @@ import { o } from '@cat-kit/core'
 import { useFormFallbackProps } from '@veltra/compositions'
 import { Close, Hide, View } from '@veltra/icons/normal'
 import { injectFormContext } from '@veltra/utils'
-import { computed, nextTick, shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { PasswordInputProps } from '../../types/password-input'
@@ -55,6 +54,7 @@ defineOptions({ name: 'UPasswordInput' })
 
 const props = withDefaults(defineProps<PasswordInputProps>(), {
   clearable: false,
+  autocomplete: 'current-password',
   disabled: undefined,
   readonly: undefined
 })
@@ -70,7 +70,7 @@ const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, prop
 })
 
 const inputProps = computed(() => {
-  return o(props as Record<string, any>).pick(['disabled', 'placeholder', 'size'])
+  return o(props as Record<string, any>).pick(['disabled', 'placeholder', 'size', 'autocomplete'])
 })
 
 const cls = bem('password-input')
@@ -82,50 +82,11 @@ const showClear = computed(() => {
   return props.clearable && !disabled.value && !!model.value
 })
 
-const passwordChar = '●'
-
-const handleUpdatePwd = (e: Event): void => {
-  const target = e.target as HTMLInputElement
-  const val = target.value
-  if (!val) {
-    model.value = val
-    return
-  }
-
-  if (!model.value) {
-    model.value = val
-    return
-  }
-
-  const pointIndex = target.selectionStart!
-  let inputChar = pointIndex === 0 ? '' : val[pointIndex - 1]!
-  if (inputChar === passwordChar) inputChar = ''
-
-  const rightLen = val.length - pointIndex
-  // 光标左侧字符数量 （当光标前的字符是刚刚输入的，则为这个字符前的所有的字符，否则为光标前的所有字符）
-  const leftLen = inputChar === '' ? pointIndex : pointIndex - 1
-
-  const leftVal = model.value.slice(0, leftLen)
-  const rightVal = rightLen === 0 ? '' : model.value.slice(-rightLen)
-
-  model.value = leftVal + inputChar + rightVal
-
-  nextTick(() => {
-    target.selectionStart = pointIndex
-    target.selectionEnd = pointIndex
-  })
-}
-
 const handleClear = (): void => {
   model.value = ''
 }
 
 const pwdVisible = shallowRef(false)
-
-const passwordText = computed<string | undefined>(() => {
-  if (pwdVisible.value) return model.value
-  return model.value ? passwordChar.repeat(model.value.length) : ''
-})
 
 const toggleVisible = () => {
   pwdVisible.value = !pwdVisible.value

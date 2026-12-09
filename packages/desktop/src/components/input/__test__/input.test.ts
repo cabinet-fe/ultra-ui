@@ -41,6 +41,46 @@ function hover(host: HTMLElement) {
 }
 
 describe('Input', () => {
+  it('renders a text input with autocomplete off by default', () => {
+    const { host, unmount } = mountInput({ modelValue: 'a' })
+
+    try {
+      const native = host.querySelector('.u-input__native') as HTMLInputElement
+      expect(native.type).toBe('text')
+      expect(native.getAttribute('autocomplete')).toBe('off')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('passes type and autocomplete to the native input', () => {
+    const { host, unmount } = mountInput({
+      modelValue: 'a',
+      type: 'password',
+      autocomplete: 'username'
+    })
+
+    try {
+      const native = host.querySelector('.u-input__native') as HTMLInputElement
+      expect(native.type).toBe('password')
+      expect(native.getAttribute('autocomplete')).toBe('username')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('masks a password value in readonly', () => {
+    const { host, unmount } = mountInput({ modelValue: 'secret', type: 'password', readonly: true })
+
+    try {
+      expect(host.querySelector('input')).toBeNull()
+      expect(host.textContent).toContain('●●●●●●')
+      expect(host.textContent).not.toContain('secret')
+    } finally {
+      unmount()
+    }
+  })
+
   it('renders no suffix before hover when clearable', () => {
     const { host, unmount } = mountInput({ modelValue: 'a' })
 

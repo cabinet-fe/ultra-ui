@@ -1,9 +1,9 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础用法 · 内置明文切换按钮</h3>
+      <h3>基础用法 · 原生密码框，内置明文切换按钮</h3>
       <UPasswordInput v-model="pwd" placeholder="请输入密码" />
-      <p class="tip">输入内容在组件内部掩码为 ●，v-model 里始终是明文。</p>
+      <p class="tip">内部是原生 type="password"，遮蔽交给系统；v-model 里始终是明文。</p>
     </section>
 
     <section>
@@ -25,7 +25,7 @@
         <UPasswordInput v-model="pwd" readonly />
       </div>
       <p class="tip">
-        readonly 落在控件自身：不渲染输入框，直接输出明文（UFormItem 的 readonly 只管错误提示）。
+        readonly 落在控件自身：不渲染输入框，密码按掩码输出（UFormItem 的 readonly 只管错误提示）。
       </p>
     </section>
   </div>

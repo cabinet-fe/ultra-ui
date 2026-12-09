@@ -53,9 +53,18 @@ $root-name: input;
     padding: 0;
     font-family: fn.use-var(font-family);
 
-    &:-webkit-autofill {
-      color: fn.use-var(text-color, white) !important;
-      background-color: transparent;
+    // 浏览器自动填充后，UA 样式以 !important 强制底色与文字色（作者的 !important 也压不过）。
+    // 文字改走 -webkit-text-fill-color，底色裁剪进字形后被文字盖住，视觉与未填充一致
+    &:is(:-webkit-autofill, :autofill) {
+      -webkit-text-fill-color: fn.use-var(text-color, main);
+      caret-color: fn.use-var(text-color, main);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    // Edge 在密码框右侧自带“显示密码”按钮，与本组件的切换图标重复
+    &::-ms-reveal {
+      display: none;
     }
 
     &::placeholder {

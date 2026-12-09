@@ -14,7 +14,7 @@
     <input
       :class="cls.e('native')"
       :placeholder="props.placeholder"
-      type="text"
+      :type="type"
       :value="model"
       @input="handleInput"
       @change="handleChange"
@@ -22,7 +22,7 @@
       @blur="handleBlur"
       @compositionstart="handleCompositionStart"
       @compositionend="handleCompositionEnd"
-      autocomplete="off"
+      :autocomplete="autocomplete"
       ref="el"
       :disabled="disabled"
       :readonly="nativeReadonly"
@@ -61,6 +61,8 @@ defineOptions({ name: 'UInput', inheritAttrs: false })
 const props = withDefaults(defineProps<InputProps>(), {
   placeholder: '请输入',
   clearable: true,
+  type: 'text',
+  autocomplete: 'off',
   disabled: undefined,
   readonly: undefined
 })
@@ -175,7 +177,9 @@ const el = shallowRef<HTMLInputElement>()
 const generateModel = computed(() => {
   if (!model.value) return ''
 
-  return `${props.prefix ?? ''}${model.value}${props.suffix ?? ''}`
+  // 只读态没有显隐切换可点，密码始终遮蔽输出
+  const text = props.type === 'password' ? '●'.repeat(model.value.length) : model.value
+  return `${props.prefix ?? ''}${text}${props.suffix ?? ''}`
 })
 
 defineExpose<_InputExposed>({ el })

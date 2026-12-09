@@ -44,7 +44,11 @@
           <u-number-input label="并发上限" field="concurrency" :min="1" :max="64" :step="1" />
 
           <u-form-item label="部署密钥" field="apiKey" :rules="{ required: true, minLen: 6 }">
-            <u-password-input v-model="form.apiKey" placeholder="请输入至少 6 位密钥" />
+            <u-password-input
+              v-model="form.apiKey"
+              autocomplete="off"
+              placeholder="请输入至少 6 位密钥"
+            />
           </u-form-item>
 
           <u-date-picker label="生效日期" field="effectiveDate" />

@@ -34,6 +34,16 @@ function mountPasswordInput(props: Record<string, unknown>) {
   }
 }
 
+/** 模拟密码管理器填充：把整值写进原生 input 后派发 input 事件 */
+function fillLikePasswordManager(input: HTMLInputElement, value: string) {
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function nativeInput(host: HTMLElement) {
+  return host.querySelector('.u-input__native') as HTMLInputElement
+}
+
 describe('PasswordInput', () => {
   it('keeps visibility toggle while clear control is shown on hover', async () => {
     const { host, unmount } = mountPasswordInput({ modelValue: 'secret', clearable: true })
@@ -51,40 +61,73 @@ describe('PasswordInput', () => {
     }
   })
 
-  it('toggles password visibility when clearable', async () => {
-    const { host, unmount } = mountPasswordInput({ modelValue: 'secret', clearable: true })
+  it('renders a native password input that password managers can recognise', () => {
+    const { host, unmount } = mountPasswordInput({ modelValue: 'secret' })
 
     try {
-      const native = host.querySelector('.u-input__native') as HTMLInputElement
-      expect(native.value).toBe('●●●●●●')
-
-      host
-        .querySelector('.u-password-input__visibility-toggle')
-        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await nextTick()
-
-      expect(native.value).toBe('secret')
+      // 原生 input 里就是真实密码，遮蔽交给浏览器
+      expect(nativeInput(host).type).toBe('password')
+      expect(nativeInput(host).value).toBe('secret')
+      expect(nativeInput(host).getAttribute('autocomplete')).toBe('current-password')
     } finally {
       unmount()
     }
   })
 
-  it('toggles password visibility when clear control is visible on hover', async () => {
-    const { host, unmount } = mountPasswordInput({ modelValue: 'secret', clearable: true })
+  it.each(['new-password', 'off'] as const)(
+    'passes autocomplete %s to the native input',
+    (autocomplete) => {
+      const { host, unmount } = mountPasswordInput({ autocomplete })
+
+      try {
+        expect(nativeInput(host).getAttribute('autocomplete')).toBe(autocomplete)
+      } finally {
+        unmount()
+      }
+    }
+  )
+
+  it('toggles password visibility by switching the native type', async () => {
+    const { host, unmount } = mountPasswordInput({ modelValue: 'secret' })
 
     try {
-      const native = host.querySelector('.u-input__native') as HTMLInputElement
-      host.querySelector('.u-password-input')?.dispatchEvent(new MouseEvent('mouseenter'))
+      const toggle = () =>
+        host
+          .querySelector('.u-password-input__visibility-toggle')
+          ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+      toggle()
+      await nextTick()
+      expect(nativeInput(host).type).toBe('text')
+
+      toggle()
+      await nextTick()
+      expect(nativeInput(host).type).toBe('password')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('takes over the whole value when a password manager fills it', async () => {
+    const { host, model, unmount } = mountPasswordInput({ modelValue: 'typed' })
+
+    try {
+      fillLikePasswordManager(nativeInput(host), 'filled-by-manager')
       await nextTick()
 
-      expect(host.querySelector('.u-password-input__clear')).not.toBeNull()
+      expect(model.value).toBe('filled-by-manager')
+    } finally {
+      unmount()
+    }
+  })
 
-      host
-        .querySelector('.u-password-input__visibility-toggle')
-        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await nextTick()
+  it('masks the value in readonly', () => {
+    const { host, unmount } = mountPasswordInput({ modelValue: 'secret', readonly: true })
 
-      expect(native.value).toBe('secret')
+    try {
+      expect(host.querySelector('input')).toBeNull()
+      expect(host.textContent).toContain('●●●●●●')
+      expect(host.textContent).not.toContain('secret')
     } finally {
       unmount()
     }
