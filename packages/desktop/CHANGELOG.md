@@ -1,5 +1,31 @@
 # @veltra/desktop
 
+## 2.8.0
+
+### Minor Changes
+
+- 48ea403: 主题系统重构：保留 `lightTheme` / `darkTheme` 默认基座，新增 11 套带本地字体的主题，移除旧的非默认预设。
+  
+  - 新增浅色主题：`warmPaperTheme`、`milkySoftTheme`、`dopaminePopTheme`、`inkWashTheme`、`frostedAcrylicTheme`、`editorialBroadsheetTheme`。
+  - 新增深色主题：`cinemaScopeTheme`、`techToyTheme`、`futureSciFiTheme`、`midnightVinylTheme`、`noirAtelierTheme`。
+  - 移除 `irisTheme`、`celadonTheme`、`guochaoTheme`、`wildTheme`、`newspaperTheme`、`auroraTheme`、`midnightTheme`、`neonTheme`、`gildedTheme`、`metalTheme`；迁移时改用上面对应的新主题，或继续使用 `lightTheme` / `darkTheme` 派生。
+  - `Theme` 新增 `font-family-display`、`font-family-label`、`font-weight-title`、`font-weight-body` 可选 token；`UIThemeOptions` 新增 `loadFonts`，`loadTheme` 应用主题时按需动态加载该主题字体，字体文件随 `@veltra/styles` 本地分发，不请求 CDN。
+  - `UButton` 语义色按钮默认文字色改用 `--u-color-on-primary`，深色主题下的亮色 success / warning / danger / info 按钮自动使用深色前景；`UButton` / `UTag` / `USegment` 支持 `button.radius`、`tag.radius`、`segment.radius` 组件级覆盖。
+  - `UCard`、`UDialog`、`UDrawer`、`UMessageConfirm` 标题与 `UText` 标题角色使用 `--u-font-family-display` / `--u-font-weight-title`，未声明时回落到原字体与 600 字重。
+
+### Patch Changes
+
+- 42c08ca: `UPasswordInput` 改为原生密码框，Bitwarden 等密码管理器与浏览器自动填充可以识别并填充。
+  
+  此前内部 `<input>` 固定为 `type="text"` + `autocomplete="off"`，靠往输入框里写入 `●` 字符再反推真实密码来遮蔽：密码管理器认不出密码框，即使被整值写入，反推出的值也是错的。现在内部 `<input>` 是原生 `type="password"`，遮蔽由浏览器完成，明文切换只改 `type`，`modelValue` 始终是真实密码。
+  
+  - 新增 `autocomplete` 属性，默认 `'current-password'`（登录场景）；注册 / 改密页传 `'new-password'`，API 密钥等非登录凭据传 `'off'`。
+  - `UInput` 新增 `type`（`'text' | 'password'`，默认 `'text'`）与 `autocomplete`（默认 `'off'`，与此前写死的行为一致）两个属性。登录页的账号框传 `autocomplete="username"`，并与密码框放进同一个 `UForm`，密码管理器才会成对填充。
+  - 只读态（含 `UForm` 整表只读）下密码仍按 `●` 掩码输出；`UInput` 传 `type="password"` 时只读态同样掩码，不输出明文。
+  - 浏览器自动填充后，输入框的底色与文字色与未填充时保持一致。此前 `UInput` 在 `:-webkit-autofill` 上写的 `color: … !important` 被浏览器 UA 样式的 `!important` 压过，并不生效。
+  
+  迁移：此前依赖「密码框不会被浏览器自动填充」的用法——例如用 `UPasswordInput` 承载 API 密钥——改传 `autocomplete="off"`。`PasswordInputProps` 不再包含 `type`（此前传入也不生效）。
+
 ## 2.7.2
 
 ### Patch Changes
