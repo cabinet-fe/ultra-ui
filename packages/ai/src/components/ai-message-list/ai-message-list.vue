@@ -293,8 +293,8 @@ import ReplyToolCard from './reply-tool.vue'
 
 defineOptions({ name: 'UAiMessageList' })
 
-/** 活体球直径（px） */
-const ORB_SIZE = 48
+/** 粒子球直径（px） */
+const ORB_SIZE = 30
 /** 生成结束 / 失败后工作态短暂停留，播完表情与耗时再恢复欢迎语 */
 const WORKING_LINGER_MS = 2500
 
@@ -676,7 +676,7 @@ const toolErrorFingerprint = computed(() => {
   return `${count}|${lastId}`
 })
 
-// 工具调用失败 → 活体球闭眼摇头（frustrated）；仅指纹变化时进回调，同一失败只 react 一次
+// 工具调用失败 → 粒子球抖动熄暗（frustrated）；仅指纹变化时进回调，同一失败只 react 一次
 watch(toolErrorFingerprint, () => {
   for (const msg of props.messages) {
     if (msg.role !== 'assistant' || !msg.toolCalls) continue
@@ -688,14 +688,20 @@ watch(toolErrorFingerprint, () => {
   }
 })
 
-/** 活体球状态：空闲或收尾停留 → idle；正文输出中 → speaking；其余生成阶段 → thinking */
+/**
+ * 粒子球状态：空闲或收尾停留 → idle；工具调用进行中（排队 / 待确认 / 执行中）→ tool-calling，粒子拼成 U 字形；
+ * 正文输出中 → speaking；其余生成阶段（思考等）→ thinking
+ */
 const orbStatus = computed<AiOrbStatus>(() => {
   if (!props.running) return 'idle'
   const latest = last(visibleMessages.value)
-  if (latest?.role === 'assistant' && latest.status === 'streaming' && latest.content) {
-    return 'speaking'
-  }
-  return 'thinking'
+  if (latest?.role !== 'assistant' || latest.status !== 'streaming') return 'thinking'
+  const calling = latest.toolCalls?.some(
+    (call) =>
+      call.status === 'pending' || call.status === 'awaiting-confirm' || call.status === 'running'
+  )
+  if (calling) return 'tool-calling'
+  return latest.content ? 'speaking' : 'thinking'
 })
 
 watch(

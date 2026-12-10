@@ -123,7 +123,7 @@ describe('UAiChat', () => {
     const orb = host.querySelector(
       '.u-ai-message-list__welcome canvas.u-ai-orb'
     ) as HTMLElement | null
-    expect(orb?.style.width).toBe('48px')
+    expect(orb?.style.width).toBe('30px')
     expect(host.querySelector('.u-ai-message-list__scroll .u-ai-message-list__welcome')).toBeFalsy()
     unmount()
   })
@@ -2366,7 +2366,7 @@ describe('UAiChat', () => {
         '.u-ai-message-list__welcome canvas.u-ai-orb'
       ) as HTMLElement | null
       expect(orb).toBeTruthy()
-      expect(orb?.style.width).toBe('48px')
+      expect(orb?.style.width).toBe('30px')
 
       chat.value?.abort()
       await nextTick()

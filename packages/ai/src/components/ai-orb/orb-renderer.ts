@@ -1,594 +1,329 @@
 import type { AiOrbReaction, AiOrbStatus } from '../../types/ai-orb'
 
-/** 常态动画参数（数值均为无量纲，随尺寸缩放） */
-interface OrbParams {
-  /** 常态睁眼度（0-1，1 全开；thinking 微微眯起） */
-  eyeOpen: number
-  /** 呼吸缩振幅（相对球半径） */
-  breathe: number
-  /** 呼吸频率（Hz） */
-  breatheFreq: number
-  /** 表面扰动幅度（相对球半径） */
-  wobbleAmp: number
-  wobbleSpeed: number
-}
-
-const STATUS_PARAMS: Record<AiOrbStatus, OrbParams> = {
-  idle: { eyeOpen: 1, breathe: 0.02, breatheFreq: 0.28, wobbleAmp: 0.012, wobbleSpeed: 1 },
-  thinking: { eyeOpen: 0.72, breathe: 0.012, breatheFreq: 0.2, wobbleAmp: 0.016, wobbleSpeed: 1.6 },
-  speaking: { eyeOpen: 1, breathe: 0.026, breatheFreq: 0.45, wobbleAmp: 0.018, wobbleSpeed: 2.2 }
-}
-
-/** 眼睛形态：圆眼（可眨眼 / 睁大）/ 开心弯眼 / 紧闭 >< */
-type EyeMode = 'round' | 'happy' | 'squint'
-/** 嘴部形态；none 表示无嘴（常态只有大眼睛，说话 / 表情时才出现嘴） */
-type MouthMode = 'none' | 'talk' | 'grin' | 'frown' | 'o'
-
-const STATUS_MOUTH: Record<AiOrbStatus, MouthMode> = {
-  idle: 'none',
-  thinking: 'none',
-  speaking: 'talk'
-}
-
-interface ReactionDef {
-  /** 表情总时长（秒） */
-  duration: number
-  eyeMode: EyeMode
-  /** 睁眼倍率（>1 为睁大） */
-  eyeScale: number
-  mouth: MouthMode
-  /** 表情期间视线落点（单位球空间） */
-  gaze: { x: number; y: number }
-  /** 表情期间耳朵外倒角（弧度；小 = 竖起，大 = 耷拉） */
-  earTilt: number
-}
-
-const REACTIONS: Record<AiOrbReaction, ReactionDef> = {
-  happy: {
-    duration: 1.7,
-    eyeMode: 'happy',
-    eyeScale: 1,
-    mouth: 'grin',
-    gaze: { x: 0, y: -0.05 },
-    earTilt: 0.14
-  },
-  shock: {
-    duration: 1.2,
-    eyeMode: 'round',
-    eyeScale: 1.22,
-    mouth: 'o',
-    gaze: { x: 0, y: -0.02 },
-    earTilt: 0.06
-  },
-  frustrated: {
-    duration: 1.5,
-    eyeMode: 'squint',
-    eyeScale: 1,
-    mouth: 'frown',
-    gaze: { x: 0, y: 0.02 },
-    earTilt: 0.62
-  }
-}
-
-/** happy 前段先睁大双眼，随后才切换弯眼（占表情时长比例） */
-const HAPPY_WIDEN_RATIO = 0.2
-
-/**
- * 固定配色：扁平纯色、无打光，饱满的天然蔚蓝球体 + 白色五官，
- * 不跟随宿主主题，保证任何场景下观感一致。
- */
-const COLORS = { body: '#3d9bf0', face: '#ffffff' } as const
-
-/** 球体横竖比：扁椭圆（mochi 感，明显压扁），呼吸在此之上微调 */
-const BODY_SCALE_X = 1.1
-const BODY_SCALE_Y = 0.84
-
-/** 竖椭圆大眼睛（单位球空间）：竖长才像眼睛，正圆容易读成鼻孔 */
-const EYE_X = 0.27
-const EYE_Y = -0.12
-const EYE_RX = 0.13
-const EYE_RY = 0.19
-
-/**
- * 耳朵（单位球空间）：圆角尖三角（猫耳），根部埋在球体内（先于球体路径绘制，被球遮住），
- * 只露出耳尖；基础外倒角，表情时竖起（角小）或耷拉（角大）
- */
-const EAR_X = 0.44
-const EAR_Y = -0.8
-/** 根部半宽 */
-const EAR_W = 0.17
-/** 耳高（根部到耳尖） */
-const EAR_H = 0.46
-const EAR_TILT = 0.38
-
-export interface AiOrbRendererOptions {
-  /** css 像素尺寸（画布为正方形） */
-  size: number
-  status?: AiOrbStatus
-}
+export type Rgb = [number, number, number]
 
 export interface AiOrbRenderer {
-  /** 目标状态切换（参数平滑过渡，无跳变） */
   setStatus(status: AiOrbStatus): void
-  /** 播放一次瞬时表情（happy / shock / frustrated），播完自动回到常态 */
   trigger(reaction: AiOrbReaction): void
-  /** 指针位置（单位球空间，可超出球体范围），null 表示指针离开；用于视线跟随 */
-  setPointer(pos: { x: number; y: number } | null): void
-  /** 戳一下：Q 弹挤压回弹（约 0.95s） */
+  setTint(tint: Rgb): void
   poke(): void
   resize(size: number): void
   start(): void
   stop(): void
-  /** 绘制一帧静态画面（prefers-reduced-motion 降级用；有未播完的表情时定格表情中段） */
   renderOnce(): void
-  readonly running: boolean
 }
 
-/** 组合圆路径的点数（越大越平滑，36 在小尺寸下已足够） */
-const SEGMENTS = 36
+const MAX_SPREAD = 0.22
+const POKE_DURATION = 1.8
+const POKE_PEAK_AT = 0.15
+const PARTICLE_COUNT = 48
+const SPHERE_RADIUS = 0.74
+const TAU = Math.PI * 2
+const DEFAULT_TINT: Rgb = [0.13, 0.15, 0.19]
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
+// [spin, pulse, rhythm, spread]
+const STATUS: Record<AiOrbStatus, readonly [number, number, number, number]> = {
+  idle: [0.35, 0.02, 0, 0],
+  thinking: [1.5, 0.03, 0, MAX_SPREAD],
+  speaking: [0.65, 0.12, 0.7, 0],
+  'tool-calling': [0.65, 0.02, 0, 0]
 }
 
-function lerp(from: number, to: number, k: number): number {
-  return from + (to - from) * k
+// [duration, burst, shake, glow, dim]
+const REACTIONS: Record<AiOrbReaction, readonly [number, number, number, number, number]> = {
+  happy: [1.3, MAX_SPREAD, 0, 0.8, 0],
+  shock: [0.7, MAX_SPREAD, 0.05, 1, 0],
+  frustrated: [1.2, 0, 0.07, 0, 0.45]
 }
 
-function easeInOut(k: number): number {
+const hash = (n: number) => {
+  const x = Math.sin(n) * 43758.5453
+  return x - Math.floor(x)
+}
+
+const smoothstep = (e0: number, e1: number, x: number) => {
+  const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)))
   return k * k * (3 - 2 * k)
 }
 
-/** 表情权重包络：快速淡入（前 12%）→ 保持 → 淡出（后 22%） */
-function reactionEnvelope(p: number): number {
-  return easeInOut(clamp(Math.min(p / 0.12, (1 - p) / 0.22), 0, 1))
-}
+// 预计算 48 颗粒子的球面坐标与 U 字形双排目标点，逐帧零分配
+const PARTICLES = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
+  const along = (i + 0.5) / PARTICLE_COUNT
+  const y0 = 1 - 2 * along
+  const ring = Math.sqrt(1 - y0 * y0)
+  const phi = i * 2.3999632
+  const x0 = Math.cos(phi) * ring + (hash(i + 11) - 0.5) * 0.15
+  const y1 = y0 + (hash(i + 23) - 0.5) * 0.15
+  const z0 = Math.sin(phi) * ring + (hash(i + 37) - 0.5) * 0.15
+  const inv = 1 / (Math.hypot(x0, y1, z0) || 1)
 
-/**
- * 纯 canvas 2D 活体球渲染器（框架无关）。
- *
- * 造型：原地呼吸的扁椭圆纯色球（无弹跳、无打光），固定配色。
- * 灵动感的核心在眼部状态机：
- * - 白色大眼睛随机眨眼（约 18% 概率双眨），闭起为白色线条
- * - 视线游移 / 转头（面部整体平移 + 轻微倾斜，idle 随机、thinking 缓慢扫视）
- * - thinking 时在球体右上角绘制与身体同色的「?」，轻晃
- * - 瞬时表情（{@link AiOrbReaction}）：睁大眼、弯眼笑、紧闭眼 ><，配合点头 / 摇头 / 后仰
- *
- * 性能设计：
- * - 单位球空间（R=1）绘制，单条 36 段多边形路径，纯色填充，无渐变 / 滤镜 / shadowBlur
- * - rAF 循环由组件侧按可见性启停；dt 截断避免后台切回时的跳变
- */
+  const leg = 0.92
+  const s = along * (2 * leg + Math.PI * 0.5)
+  const a = Math.PI + (s - leg) / 0.5
+  const [ux, uy, nx, ny] =
+    s < leg
+      ? [-0.5, 0.62 - s, -1, 0]
+      : s < leg + Math.PI * 0.5
+        ? [Math.cos(a) * 0.5, -0.3 + Math.sin(a) * 0.5, Math.cos(a), Math.sin(a)]
+        : [0.5, -0.3 + s - leg - Math.PI * 0.5, 1, 0]
+  const side = i % 2 === 0 ? -0.09 : 0.09
+  return {
+    x: x0 * inv,
+    y: y1 * inv,
+    z: z0 * inv,
+    ux: (ux + nx * side) * 1.3,
+    uy: (uy + 0.135 + ny * side) * 1.3,
+    h: hash(i + 97),
+    along
+  }
+})
+
+/** Canvas 2D 粒子球渲染器：淡雅辉光 + 48 颗 3D 粒子，安静时降到 30fps */
 export function createOrbRenderer(
   canvas: HTMLCanvasElement,
-  options: AiOrbRendererOptions
-): AiOrbRenderer {
-  const ctx = canvas.getContext('2d')
+  options: { size: number; status?: AiOrbStatus }
+): AiOrbRenderer | null {
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  const ctx = context
 
   let size = options.size
-  let dpr = 1
-
-  let target: OrbParams = { ...STATUS_PARAMS[options.status ?? 'idle'] }
-  let current: OrbParams = { ...target }
-  let statusLabel: AiOrbStatus = options.status ?? 'idle'
+  let px = 1
+  let status: AiOrbStatus = options.status ?? 'idle'
+  let target = STATUS[status]
+  const cur: [number, number, number, number] = [...target]
+  let tint: Rgb = [...DEFAULT_TINT]
+  let tintTarget = tint
 
   let rafId = 0
-  let isRunning = false
-  /** 动画时间（秒），只随 rAF 累积，暂停恢复无跳变 */
+  let running = false
   let t = 0
-  let lastFrameAt = 0
-  /** 上一帧距当前的间隔（秒），截断防止后台切回时暴冲 */
-  let frameDt = 1 / 60
-
-  /** 下一次眨眼时间点（秒，随机间隔） */
-  let nextBlinkAt = 1.6 + Math.random() * 3
-  /** 眨眼起始时间，-1 表示未在眨眼 */
-  let blinkStart = -1
-
-  /** 视线（单位球空间）：current 缓动逼近 target */
-  const gazeCur = { x: 0, y: 0 }
-  let gazeTarget = { x: 0, y: 0 }
-  /** idle 态下一次游移视线的时间点 */
-  let nextGazeAt = 1.2 + Math.random() * 2
-
-  /** 进行中的瞬时表情 */
+  let lastAt = 0
+  let dt = 1 / 60
+  let spin = 0
+  let breathPhase = 0
+  let ripplePhase = 0
+  let morph = 0
   let reaction: { type: AiOrbReaction; startAt: number } | null = null
-
-  /** 指针悬停位置（单位球空间）；null 表示未悬停，此时按 status 驱动视线 */
-  let pointerPos: { x: number; y: number } | null = null
-  /** Q 弹起始时间，-1 表示未在回弹 */
-  let pokeStart = -1
-  /** thinking 右上角「?」显隐（0-1），随状态平滑过渡 */
-  let thinkingMark = statusLabel === 'thinking' ? 1 : 0
-
-  /** 猫耳轮廓：两侧微鼓、耳尖带小圆角、根部微弧朝下埋进球体 */
-  function earPath(w: number, h: number) {
-    if (!ctx) return
-    ctx.beginPath()
-    ctx.moveTo(-w, 0)
-    ctx.quadraticCurveTo(-w * 0.92, -h * 0.68, -0.028, -h * 0.92)
-    // 耳尖小圆角，避免锐利折点
-    ctx.quadraticCurveTo(0, -h, 0.028, -h * 0.92)
-    ctx.quadraticCurveTo(w * 0.92, -h * 0.68, w, 0)
-    ctx.quadraticCurveTo(0, 0.09, -w, 0)
-    ctx.closePath()
-  }
-
-  /** 耳朵：身体色尖耳 + 白色内耳，平时随时间轻微错相摆动 */
-  function drawEars(tilt: number) {
-    if (!ctx) return
-
-    for (const side of [-1, 1]) {
-      const swing = 0.05 * Math.sin(t * 1.9 + side * 1.2)
-      ctx.save()
-      ctx.translate(side * EAR_X, EAR_Y)
-      ctx.rotate(side * (tilt + swing))
-
-      ctx.fillStyle = COLORS.body
-      earPath(EAR_W, EAR_H)
-      ctx.fill()
-
-      // 内耳为相似缩小的尖三角，偏向耳尖，与白色五官呼应
-      ctx.fillStyle = COLORS.face
-      const iw = EAR_W * 0.48
-      ctx.beginPath()
-      ctx.moveTo(-iw, -EAR_H * 0.1)
-      ctx.quadraticCurveTo(-iw * 0.9, -EAR_H * 0.44, 0, -EAR_H * 0.6)
-      ctx.quadraticCurveTo(iw * 0.9, -EAR_H * 0.44, iw, -EAR_H * 0.1)
-      ctx.quadraticCurveTo(0, -EAR_H * 0.02, -iw, -EAR_H * 0.1)
-      ctx.closePath()
-      ctx.fill()
-
-      ctx.restore()
-    }
-  }
-
-  /** 面部：白色大眼睛（圆眼 / 弯眼 / 紧闭线条）+ 嘴 */
-  function drawFace(eyeMode: EyeMode, eyeOpen: number, eyeScale: number, mouth: MouthMode) {
-    if (!ctx) return
-
-    ctx.fillStyle = COLORS.face
-    ctx.strokeStyle = COLORS.face
-    ctx.lineCap = 'round'
-
-    for (const side of [-1, 1]) {
-      ctx.save()
-      ctx.translate(side * EYE_X, EYE_Y)
-
-      if (eyeMode === 'round') {
-        // 圆眼：竖直方向缩放表达睁眼度；闭起时压成白色线条
-        const open = clamp(eyeOpen, 0.07, 1)
-        ctx.save()
-        ctx.scale(1, open)
-        ctx.beginPath()
-        ctx.ellipse(0, 0, EYE_RX * eyeScale, EYE_RY * eyeScale, 0, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.restore()
-      } else if (eyeMode === 'happy') {
-        // 开心弯眼：上半圆白色线条（∩）
-        ctx.lineWidth = 0.06
-        ctx.beginPath()
-        ctx.arc(0, 0.05, 0.14, Math.PI, Math.PI * 2)
-        ctx.stroke()
-      } else {
-        // 紧闭眼：>< 白色折线（顶点朝向鼻梁）
-        ctx.lineWidth = 0.055
-        ctx.lineJoin = 'round'
-        ctx.beginPath()
-        ctx.moveTo(0.085 * side, -0.08)
-        ctx.lineTo(-0.065 * side, 0)
-        ctx.lineTo(0.085 * side, 0.08)
-        ctx.stroke()
-      }
-
-      ctx.restore()
-    }
-
-    drawMouth(mouth)
-  }
-
-  /**
-   * thinking 吉祥物右上角的「?」：球体同色，轻晃更像在想问题。
-   * 画在单位球变换之外，避免被扁椭圆压扁。
-   */
-  function drawThinkingMark(weight: number) {
-    if (!ctx || weight <= 0.01) return
-    const fontSize = size * 0.3
-    // 顶在画布右缘：主体在该高度大约只到 0.70，右侧空位给问号
-    const x = size * 0.93
-    const y = size * 0.24 + size * 0.02 * Math.sin(t * 3.6)
-    ctx.save()
-    ctx.globalAlpha = weight
-    ctx.translate(x, y)
-    ctx.rotate(-0.16 + 0.1 * Math.sin(t * 2.7))
-    ctx.fillStyle = COLORS.body
-    ctx.font = `700 ${fontSize}px ui-rounded, system-ui, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('?', 0, 0)
-    ctx.restore()
-  }
-
-  function drawMouth(mouth: MouthMode) {
-    if (!ctx || mouth === 'none') return
-    ctx.fillStyle = COLORS.face
-    ctx.strokeStyle = COLORS.face
-
-    switch (mouth) {
-      case 'talk': {
-        // 说话：嘴随节奏开合
-        const ry = 0.045 + 0.05 * Math.abs(Math.sin(6.5 * t))
-        ctx.beginPath()
-        ctx.ellipse(0, 0.2, 0.1, ry, 0, 0, Math.PI * 2)
-        ctx.fill()
-        break
-      }
-      case 'grin':
-        // 大笑：张开的半圆嘴
-        ctx.beginPath()
-        ctx.ellipse(0, 0.15, 0.15, 0.115, 0, 0, Math.PI)
-        ctx.closePath()
-        ctx.fill()
-        break
-      case 'frown':
-        ctx.lineWidth = 0.05
-        ctx.beginPath()
-        ctx.moveTo(-0.1, 0.28)
-        ctx.quadraticCurveTo(0, 0.2, 0.1, 0.28)
-        ctx.stroke()
-        break
-      case 'o':
-        // 惊讶：小嘴微张
-        ctx.beginPath()
-        ctx.ellipse(0, 0.21, 0.06, 0.078, 0, 0, Math.PI * 2)
-        ctx.fill()
-        break
-    }
-  }
+  let spread: { startAt: number; from: number } | null = null
 
   function applySize() {
-    dpr = Math.min(globalThis.devicePixelRatio || 1, 2)
-    const px = Math.max(1, Math.round(size * dpr))
-    canvas.width = px
-    canvas.height = px
+    px = Math.max(1, Math.round(size * Math.min(globalThis.devicePixelRatio || 1, 2)))
+    canvas.width = canvas.height = px
   }
 
-  /** 球面半径扰动：三层不同角频率的正弦叠加，营造有机感 */
-  function wobble(theta: number, params: OrbParams): number {
-    const { wobbleAmp, wobbleSpeed } = params
-    const w1 = wobbleSpeed
-    return (
-      wobbleAmp *
-      (0.58 * Math.sin(2 * theta + w1 * t) +
-        0.3 * Math.sin(3 * theta - 1.6 * w1 * t + 1.7) +
-        0.24 * Math.sin(5 * theta + 0.7 * w1 * t + 4.2))
-    )
+  function spreadAt(time: number) {
+    if (!spread) return 0
+    const p = (time - spread.startAt) / POKE_DURATION
+    if (p >= 1) {
+      spread = null
+      return 0
+    }
+    const k = p / POKE_PEAK_AT
+    return MAX_SPREAD * k * Math.exp(1 - k) + spread.from * Math.max(1 - k, 0)
   }
 
-  function draw() {
-    if (!ctx) return
+  function draw(still = false) {
+    const ease = still ? 1 : 1 - Math.exp(-dt * 5)
+    for (let i = 0; i < 4; i++) cur[i] = cur[i]! + (target[i]! - cur[i]!) * ease
+    for (let i = 0; i < 3; i++) tint[i] = tint[i]! + (tintTarget[i]! - tint[i]!) * ease
+    const shape = status === 'tool-calling' ? 1 : 0
+    morph = still ? shape : morph + (shape - morph) * ease
 
-    // 常态参数向目标平滑过渡（约 200ms 时间常数）
-    const ease = 1 - Math.exp(-frameDt * 5)
-    for (const key of Object.keys(target) as (keyof OrbParams)[]) {
-      current[key] += (target[key] - current[key]) * ease
-    }
-
-    // 眨眼：随机触发，结束时有概率紧接着补一次形成双眨；表情期间不插播
-    if (blinkStart < 0 && !reaction && t >= nextBlinkAt) blinkStart = t
-    let blinkOpen = 1
-    if (blinkStart >= 0) {
-      const phase = (t - blinkStart) / 0.16
-      if (phase >= 1) {
-        blinkStart = -1
-        nextBlinkAt = Math.random() < 0.18 ? t + 0.26 : t + 2.2 + Math.random() * 2.6
-      } else {
-        blinkOpen = 1 - Math.sin(Math.PI * phase) * 0.94
-      }
-    }
-
-    // 瞬时表情进度（播完自动清除）
-    let reactionDef: ReactionDef | null = null
-    let reactionP = 0
-    let reactionW = 0
+    let burstFx = 0
+    let shake = 0
+    let glowFx = 0
+    let dim = 0
     if (reaction) {
-      const def = REACTIONS[reaction.type]
-      reactionP = (t - reaction.startAt) / def.duration
-      if (reactionP >= 1) {
-        reaction = null
-      } else {
-        reactionDef = def
-        reactionW = reactionEnvelope(reactionP)
-      }
+      const [dur, b, sh, gl, dm] = REACTIONS[reaction.type]
+      const p = (t - reaction.startAt) / dur
+      const w = p < 1 ? smoothstep(0, 1, Math.min(p / 0.12, (1 - p) / 0.22)) : 0
+      burstFx = b * Math.sin(p * Math.PI * 1.5) * w
+      shake = sh * Math.exp(-p * 4) * Math.sin(p * 60) * w
+      glowFx = gl * Math.sin(p * Math.PI) * w
+      dim = dm * w
+      if (p >= 1) reaction = null
     }
 
-    // 视线目标：表情 > 指针跟随 > thinking 扫视 > speaking 微动 > idle 随机游移（转头 / 转眼睛）
-    if (reactionDef && reactionW > 0.45) {
-      gazeTarget = reactionDef.gaze
-    } else if (pointerPos) {
-      gazeTarget = { x: clamp(pointerPos.x, -0.18, 0.18), y: clamp(pointerPos.y, -0.1, 0.12) }
-    } else if (statusLabel === 'thinking') {
-      gazeTarget = { x: 0.13 * Math.sin(t * 0.7), y: -0.05 + 0.03 * Math.sin(t * 0.47) }
-    } else if (statusLabel === 'speaking') {
-      gazeTarget = { x: 0.03 * Math.sin(t * 1.2), y: 0.02 * Math.sin(t * 0.8) }
-    } else if (t >= nextGazeAt) {
-      const far = Math.random() < 0.3
-      gazeTarget = {
-        x: (Math.random() * 2 - 1) * (far ? 0.16 : 0.07),
-        y: (Math.random() * 2 - 1) * 0.06 - 0.01
-      }
-      nextGazeAt = t + 1.4 + Math.random() * 2.2
+    const amount = spreadAt(t)
+    const burst = Math.min(burstFx + amount + cur[3], MAX_SPREAD)
+    const span = cur[3] / MAX_SPREAD
+    const syl = 0.5 + 0.5 * Math.sin(t * 24)
+    const beat = still ? 0 : syl * syl * (0.5 + 0.5 * Math.sin(t * 1.7) * Math.sin(t * 0.9 + 1.2))
+    spin += cur[0] * dt
+    breathPhase += (1.3 + 2.7 * span) * dt
+    ripplePhase += dt * (3 + 22 * beat)
+    const breath = still ? 0 : Math.sin(breathPhase)
+    const breathAmt = cur[1] * (0.5 * breath + 0.5 * beat)
+    const ripple = still ? 0 : cur[2] * (0.3 + 0.7 * beat)
+    const opacity = 1 - dim
+
+    const half = px * 0.5
+    const cx = half + shake * half
+    const [r, g, b] = [
+      Math.round(tint[0] * 255),
+      Math.round(tint[1] * 255),
+      Math.round(tint[2] * 255)
+    ]
+    const luma = tint[0] * 0.3 + tint[1] * 0.59 + tint[2] * 0.11
+    const intensity =
+      (1 + glowFx + amount * 1.5) *
+      (0.55 + 0.55 * luma) *
+      (1 + 0.3 * breath + 0.6 * cur[2] * beat) *
+      opacity
+
+    ctx.clearRect(0, 0, px, px)
+
+    // 淡雅星云辉光：球体径向渐变，U 字态切为柔和笔画光晕
+    const letterMix = smoothstep(0.3, 0.9, morph)
+    const sphereGlow = (1 - letterMix) * intensity
+    if (sphereGlow > 0.005) {
+      const glowR = Math.min(half, half * SPHERE_RADIUS * (1 + burst * 0.4) * (1.25 + 0.55 * span))
+      const grad = ctx.createRadialGradient(cx, half, 0, cx, half, glowR)
+      grad.addColorStop(0, `rgba(${r},${g},${b},${0.15 * sphereGlow})`)
+      grad.addColorStop(0.5, `rgba(${r},${g},${b},${0.05 * sphereGlow})`)
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`)
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(cx, half, glowR, 0, TAU)
+      ctx.fill()
     }
-    const gazeEase = 1 - Math.exp(-frameDt * 6.5)
-    gazeCur.x += (gazeTarget.x - gazeCur.x) * gazeEase
-    gazeCur.y += (gazeTarget.y - gazeCur.y) * gazeEase
-
-    const markTarget = statusLabel === 'thinking' ? 1 : 0
-    if (isRunning) thinkingMark += (markTarget - thinkingMark) * ease
-    else thinkingMark = markTarget
-
-    // 眼部参数：常态 × 眨眼，再向表情目标混合
-    let eyeOpen = current.eyeOpen * blinkOpen
-    let eyeScale = 1
-    let eyeMode: EyeMode = 'round'
-    let mouth: MouthMode = STATUS_MOUTH[statusLabel]
-    if (reactionDef && reaction) {
-      const widenPhase = reaction.type === 'happy' && reactionP < HAPPY_WIDEN_RATIO
-      eyeScale = lerp(1, widenPhase ? 1.2 : reactionDef.eyeScale, reactionW)
-      eyeOpen = lerp(eyeOpen, 1, reactionW)
-      if (reactionW > 0.45) {
-        eyeMode = widenPhase ? 'round' : reactionDef.eyeMode
-        mouth = reactionDef.mouth
-      }
+    const letterGlow = letterMix * intensity
+    if (letterGlow > 0.005) {
+      const u = (8 / 7.3) * SPHERE_RADIUS * half * (1 + breathAmt + burst * 0.5)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(cx - 0.65 * u, half - 0.9815 * u)
+      ctx.lineTo(cx - 0.65 * u, half + 0.2145 * u)
+      ctx.arc(cx, half + 0.2145 * u, 0.65 * u, Math.PI, 0, true)
+      ctx.lineTo(cx + 0.65 * u, half - 0.9815 * u)
+      ctx.lineWidth = px * 0.22
+      ctx.strokeStyle = `rgba(${r},${g},${b},${0.055 * letterGlow})`
+      ctx.stroke()
+      ctx.lineWidth = px * 0.1
+      ctx.strokeStyle = `rgba(${r},${g},${b},${0.08 * letterGlow})`
+      ctx.stroke()
     }
 
-    // 表情肢体动作：点头 / 摇头 / 后仰；平时视线侧移带一点头部倾斜（转头感）
-    let bodyDy = 0
-    let bodyRot = gazeCur.x * 0.5
-    let bodyScale = 1
-    // 耳朵外倒角：表情时向目标角度混合（开心 / 惊讶竖起，沮丧耷拉）
-    let earTilt = EAR_TILT
-    if (reactionDef && reaction && reactionW > 0.01) {
-      earTilt = lerp(EAR_TILT, reactionDef.earTilt, reactionW)
-      if (reaction.type === 'happy') {
-        bodyDy = Math.sin(Math.min(reactionP / 0.75, 1) * Math.PI) * 0.05
-      } else if (reaction.type === 'frustrated') {
-        bodyRot += Math.sin(reactionP * reactionDef.duration * 18) * 0.05 * (1 - reactionP)
-      } else {
-        bodyScale = 1 - 0.05 * Math.sin(Math.min(reactionP * 1.6, 1) * Math.PI)
-      }
+    // 48 颗 3D 粒子：差速自转 + 缓慢进动倾角 + 轻柔微闪
+    const swirlAmp = (0.25 + cur[0] * 0.15) * Math.sin(spin * 1.3)
+    const tiltX = 0.45 * Math.sin(t * 0.37)
+    const tiltZ = 0.3 * Math.cos(t * 0.29)
+    const [cxT, sxT, czT, szT] = [
+      Math.cos(tiltX),
+      Math.sin(tiltX),
+      Math.cos(tiltZ),
+      Math.sin(tiltZ)
+    ]
+    const uScale = 1 + breathAmt + burst * 0.5
+    const baseR = Math.max(1, 0.032 * px)
+    ctx.fillStyle = `rgb(${r},${g},${b})`
+
+    for (const p of PARTICLES) {
+      const ay = spin + swirlAmp * (1 - 0.75 * p.y * p.y)
+      const cyA = Math.cos(ay)
+      const syA = Math.sin(ay)
+      const x1 = p.x * cyA + p.z * syA
+      const z1 = -p.x * syA + p.z * cyA
+      const y2 = p.y * cxT - z1 * sxT
+      const pz = p.y * sxT + z1 * cxT
+      const px3 = x1 * czT - y2 * szT
+      const py3 = x1 * szT + y2 * czT
+
+      const s = 1 + breathAmt + burst * (0.5 + p.h)
+      const m = smoothstep(p.along * 0.4, p.along * 0.4 + 0.55, morph)
+      const x = px3 * s * (1 - m) + p.ux * uScale * m
+      const y = py3 * s * (1 - m) + p.uy * uScale * m
+      const z = pz * s * (1 - m) + 0.7 * m + Math.sin(m * Math.PI) * 1.4
+      const persp = (8 / (8 - z)) * SPHERE_RADIUS
+      const depth = pz * (1 - m) + m
+      const twinkle = (0.88 + 0.12 * Math.sin(t * 2.4 + p.h * TAU)) * (1 - m) + m
+      const wave = (1 + ripple * Math.sin(pz * 9 - ripplePhase)) * (1 - m) + m
+      const alpha = Math.min(
+        1,
+        (0.06 + 0.94 * smoothstep(-0.5, 0.9, depth)) * Math.abs(depth) * wave * twinkle * opacity
+      )
+      if (alpha < 0.01) continue
+      ctx.globalAlpha = alpha
+      ctx.beginPath()
+      ctx.arc(
+        cx + x * persp * half,
+        half - y * persp * half,
+        baseR * (0.8 + 0.28 * depth) * ((0.86 + 0.28 * p.h) * (1 - m) + 0.65 * m),
+        0,
+        TAU
+      )
+      ctx.fill()
     }
-
-    // 扁椭圆 + 呼吸（原地，无弹跳）；Q 弹：挤压后阻尼振荡回弹（体积近似守恒）
-    // press 包络让压下也走一个短渐入（约 80ms），避免按下瞬间球体跳变压扁
-    // 低阻尼 + 约 1.6 周期 / 0.95s（≈1.7Hz）：回弹带过冲和一次可见的二次晃动，Q 而不抖
-    let jellyX = 1
-    let jellyY = 1
-    if (pokeStart >= 0) {
-      const pp = (t - pokeStart) / 0.95
-      if (pp >= 1) {
-        pokeStart = -1
-      } else {
-        const press = 1 - Math.exp(-pp * 14)
-        const jelly = press * Math.exp(-2.6 * pp) * Math.cos(Math.PI * 2 * 1.6 * pp)
-        jellyY = 1 - 0.14 * jelly
-        jellyX = 1 + 0.085 * jelly
-      }
-    }
-    const radius = size * 0.36
-    const breatheScale = 1 + current.breathe * Math.sin(Math.PI * 2 * current.breatheFreq * t)
-    const scaleX = BODY_SCALE_X * breatheScale * bodyScale * jellyX
-    const scaleY = BODY_SCALE_Y * breatheScale * bodyScale * jellyY
-    const cx = size / 2
-    const cy = size / 2 + bodyDy * radius
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, size, size)
-
-    // 纯色球体：单条扰动路径填充，无渐变与打光
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.rotate(bodyRot)
-    ctx.scale(radius * scaleX, radius * scaleY)
-
-    // 耳朵先于球体绘制：根部被球体遮住，像从头顶长出来，并随球体一起形变
-    drawEars(earTilt)
-
-    ctx.beginPath()
-    for (let i = 0; i <= SEGMENTS; i++) {
-      const theta = (i / SEGMENTS) * Math.PI * 2
-      const r = 1 + wobble(theta, current)
-      const x = r * Math.cos(theta)
-      const y = r * Math.sin(theta)
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.closePath()
-    ctx.fillStyle = COLORS.body
-    ctx.fill()
-
-    // 面部随球体形变，并叠加视线平移 / 头部微倾
-    ctx.translate(gazeCur.x, gazeCur.y)
-    ctx.rotate(gazeCur.x * 0.35)
-    drawFace(eyeMode, eyeOpen, eyeScale, mouth)
-
-    ctx.restore()
-
-    drawThinkingMark(thinkingMark)
+    ctx.globalAlpha = 1
   }
 
   function tick(now: number) {
-    if (!isRunning) return
-    frameDt = lastFrameAt === 0 ? 1 / 60 : Math.min((now - lastFrameAt) / 1000, 0.05)
-    lastFrameAt = now
-    t += frameDt
+    if (!running) return
+    const calm =
+      (status === 'idle' || status === 'tool-calling') &&
+      !reaction &&
+      !spread &&
+      Math.abs((status === 'tool-calling' ? 1 : 0) - morph) < 0.001
+    if (lastAt && now - lastAt < (calm ? 32 : 15.5)) {
+      rafId = requestAnimationFrame(tick)
+      return
+    }
+    dt = lastAt ? Math.min((now - lastAt) / 1000, 0.05) : 1 / 60
+    lastAt = now
+    t += dt
     draw()
     rafId = requestAnimationFrame(tick)
   }
 
-  function renderOnce() {
-    frameDt = 1 / 60
-    // 静态帧优先级：进行中的表情定格在中段 > Q 弹定格在挤压段 > 常态安静帧
-    if (reaction) {
-      t = reaction.startAt + REACTIONS[reaction.type].duration * 0.45
-    } else if (pokeStart >= 0) {
-      t = pokeStart + 0.2
-    } else {
-      t = 0.35
-    }
-    gazeCur.x = 0
-    gazeCur.y = 0
-    gazeTarget = { x: 0, y: 0 }
-    draw()
+  const renderOnce = () => {
+    dt = 1 / 60
+    spread = null
+    t = reaction ? reaction.startAt + REACTIONS[reaction.type][0] * 0.45 : 0.5
+    draw(true)
   }
 
   applySize()
+  renderOnce()
 
   return {
-    get running() {
-      return isRunning
+    setStatus(next) {
+      status = next
+      target = STATUS[next]
+      if (!running) renderOnce()
     },
-
-    setStatus(status: AiOrbStatus) {
-      statusLabel = status
-      target = { ...STATUS_PARAMS[status] }
-    },
-
-    trigger(type: AiOrbReaction) {
+    trigger(type) {
       reaction = { type, startAt: t }
-      // 表情接管眼部，中断进行中的眨眼
-      blinkStart = -1
-      if (!isRunning) renderOnce()
+      if (!running) renderOnce()
     },
-
-    setPointer(pos: { x: number; y: number } | null) {
-      pointerPos = pos
+    setTint(next) {
+      tintTarget = next
+      if (!running) {
+        tint = next
+        draw(true)
+      }
     },
-
     poke() {
-      pokeStart = t
-      if (!isRunning) renderOnce()
+      spread = { startAt: t, from: spreadAt(t) }
+      if (!running) draw(true)
     },
-
-    resize(nextSize: number) {
-      if (nextSize === size) return
-      size = nextSize
+    resize(next) {
+      if (next === size) return
+      size = next
       applySize()
-      if (!isRunning) draw()
+      if (!running) draw(true)
     },
-
     start() {
-      if (isRunning || !ctx) return
-      isRunning = true
-      lastFrameAt = 0
+      if (running) return
+      running = true
+      lastAt = 0
       rafId = requestAnimationFrame(tick)
     },
-
     stop() {
-      isRunning = false
-      if (rafId) cancelAnimationFrame(rafId)
+      running = false
+      cancelAnimationFrame(rafId)
       rafId = 0
     },
-
     renderOnce
   }
 }

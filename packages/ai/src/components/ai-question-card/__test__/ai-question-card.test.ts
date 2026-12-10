@@ -47,7 +47,7 @@ const optionBtn = (host: HTMLElement, text: string) =>
   )
 
 describe('UAiQuestionCard', () => {
-  it('脱离 UAiChat 独立挂载支持单选、翻页、跳过与 submit(answers)', async () => {
+  it('脱离 UAiChat 独立挂载支持单选、翻页与 submit(answers)', async () => {
     const onSubmit = vi.fn()
     const { host, unmount } = mountCard({
       questions: [
@@ -72,12 +72,13 @@ describe('UAiQuestionCard', () => {
     await nextTick()
     expect(optionBtn(host, 'TypeScript')?.className).toContain('is-selected')
 
-    // 前进到第 2 题跳过，再到第 3 题自定义输入并提交
+    // 前进到第 2 题选 React 自动到第 3 题，未全部作答前「提交」不可用
     actionBtn(host, '下一个')!.click()
     await nextTick()
-    actionBtn(host, '跳过')!.click()
+    optionBtn(host, 'React')!.click()
     await nextTick()
     expect(host.querySelector('.u-ai-question-card__q')?.textContent).toContain('补充？')
+    expect(actionBtn(host, '提交')?.className).toContain('is-disabled')
 
     const input = host.querySelector<HTMLInputElement>('.u-ai-question-card__input')!
     input.value = '无补充'
@@ -88,8 +89,34 @@ describe('UAiQuestionCard', () => {
     await nextTick()
     expect(onSubmit).toHaveBeenCalledWith([
       { question: '语言？', answer: 'TypeScript' },
-      { question: '框架？', answer: '', skipped: true },
+      { question: '框架？', answer: 'React' },
       { question: '补充？', answer: '无补充' }
+    ])
+    unmount()
+  })
+
+  it('跳过：不回答全部问题，直接提交', async () => {
+    const onSubmit = vi.fn()
+    const { host, unmount } = mountCard({
+      questions: [
+        { question: '语言？', options: ['TypeScript', 'JavaScript'] },
+        { question: '框架？', options: ['Vue 3', 'React'] },
+        { question: '补充？' }
+      ],
+      onSubmit
+    })
+
+    // 第 1 题已作答，翻到第 2 题点「跳过」：已答内容不保留，整组提交
+    optionBtn(host, 'TypeScript')!.click()
+    await nextTick()
+    actionBtn(host, '跳过')!.click()
+    await nextTick()
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit).toHaveBeenCalledWith([
+      { question: '语言？', answer: '', skipped: true },
+      { question: '框架？', answer: '', skipped: true },
+      { question: '补充？', answer: '', skipped: true }
     ])
     unmount()
   })

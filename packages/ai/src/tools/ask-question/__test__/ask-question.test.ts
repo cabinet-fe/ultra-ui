@@ -222,7 +222,7 @@ describe('内置提问工具', () => {
     unmount()
   })
 
-  it('支持多选、结构化选项（推荐徽标与说明）、分类标签与跳过', async () => {
+  it('支持多选、结构化选项（推荐徽标与说明）与分类标签', async () => {
     const rounds: ChatMessage[][] = []
     const richQuestions: AskQuestionItem[] = [
       {
@@ -259,7 +259,7 @@ describe('内置提问工具', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
 
-    // 卡片级快捷键 ArrowRight 跳到第 2 题，并点击「跳过」直接提交
+    // 卡片级快捷键 ArrowRight 跳到第 2 题，选中后提交
     const card = host.querySelector<HTMLElement>('.u-ai-question-card')!
     card.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     await nextTick()
@@ -267,7 +267,9 @@ describe('内置提问工具', () => {
       '还有其他注意事项吗？'
     )
 
-    click(actionButton(host, '跳过')!)
+    click(optionButton(host, '暂无')!)
+    await nextTick()
+    click(actionButton(host, '提交')!)
     await vi.waitFor(() => {
       expect(rounds.length).toBe(2)
     })
@@ -280,7 +282,7 @@ describe('内置提问工具', () => {
           answer: 'Vue 3、TypeScript、Vitest',
           answers: ['Vue 3', 'TypeScript', 'Vitest']
         },
-        { question: '还有其他注意事项吗？', answer: '', skipped: true }
+        { question: '还有其他注意事项吗？', answer: '暂无' }
       ]
     })
 
@@ -289,11 +291,45 @@ describe('内置提问工具', () => {
     })
     click(host.querySelector('.u-ai-step-group__bar')!)
     await nextTick()
-    expect(host.querySelector('.u-ai-question-card__skipped')?.textContent).toBe('已跳过')
+    expect(host.querySelector('.u-ai-question-card__skipped')).toBeNull()
     expect(host.querySelector('.u-ai-question-card__result .u-ai-question-card__tag')).toBeNull()
     expect(host.querySelector('.u-ai-question-card__result-a')?.textContent?.trim()).toBe(
       'Vue 3、TypeScript、Vitest'
     )
+    unmount()
+  })
+
+  it('跳过：不回答全部问题，直接提交并常驻展示已跳过摘要', async () => {
+    const rounds: ChatMessage[][] = []
+    const { host, chat, unmount } = mountAiChat(createAskTransport(rounds))
+
+    chat.value?.send('帮我做个页面')
+    await vi.waitFor(() => {
+      expect(
+        host.querySelector('.u-ai-message-list__reply-tool .u-ai-question-card__q')?.textContent
+      ).toContain('目标用户是谁？')
+    })
+
+    // 第 1 题已作答，翻到第 2 题点「跳过」：整组问题都不回答
+    click(optionButton(host, '开发者')!)
+    await nextTick()
+    click(actionButton(host, '跳过')!)
+    await vi.waitFor(() => {
+      expect(rounds.length).toBe(2)
+    })
+
+    const toolMessage = rounds[1]![rounds[1]!.length - 1]!
+    expect(JSON.parse(toolMessage.content)).toEqual({
+      answers: QUESTIONS.map(({ question }) => ({ question, answer: '', skipped: true }))
+    })
+
+    await vi.waitFor(() => {
+      expect(host.querySelector('.u-ai-step-group.is-settled')).toBeTruthy()
+    })
+    click(host.querySelector('.u-ai-step-group__bar')!)
+    await nextTick()
+    expect(host.querySelectorAll('.u-ai-question-card__skipped').length).toBe(3)
+    expect(host.querySelector('.u-ai-question-card__skipped')?.textContent).toBe('已跳过')
     unmount()
   })
 

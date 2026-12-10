@@ -6,6 +6,7 @@ import { createApp, defineComponent, h, nextTick, reactive, ref, type PropType }
 import { UAiMessageList } from '..'
 import type { ChatMessage, ChatToolCall, ChatToolMeta } from '../../../chat/types'
 import type { AiMessageListExposed, AiMessageListProps } from '../../../types'
+import type { AiOrbStatus } from '../../../types/ai-orb'
 
 vi.mock('markstream-vue', () => ({
   default: defineComponent({
@@ -15,6 +16,28 @@ vi.mock('markstream-vue', () => ({
     }
   })
 }))
+
+/** 粒子球渲染器桩：记下收到的状态（happy-dom 无 WebGL，真实渲染器只会返回 null） */
+const orb = vi.hoisted(() => {
+  const renderer = {
+    setStatus: vi.fn<(status: AiOrbStatus) => void>(),
+    trigger: vi.fn(),
+    setTint: vi.fn(),
+    poke: vi.fn(),
+    resize: vi.fn(),
+    start: vi.fn(),
+    stop: vi.fn(),
+    renderOnce: vi.fn()
+  }
+  return {
+    renderer,
+    createOrbRenderer: vi.fn(
+      (_canvas: HTMLCanvasElement, _options: { size: number; status?: AiOrbStatus }) => renderer
+    )
+  }
+})
+
+vi.mock('../../ai-orb/orb-renderer', () => ({ createOrbRenderer: orb.createOrbRenderer }))
 
 let warnSpy: ReturnType<typeof vi.spyOn>
 
@@ -251,6 +274,51 @@ describe('UAiMessageList', () => {
     })
     expect(scrolled.length).toBeGreaterThanOrEqual(2)
     unmount()
+  })
+
+  it('吉祥物栏的粒子球状态跟随生成阶段：思考 → 工具调用 → 正文输出 → 空闲', async () => {
+    const running = ref(true)
+    const messages = reactive<ChatMessage[]>([
+      { id: 'u1', role: 'user', content: '执行任务' },
+      { id: 'a1', role: 'assistant', content: '', reasoning: '先想想', status: 'streaming' }
+    ])
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({ render: () => h(UAiMessageList, { messages, running: running.value }) })
+    app.mount(host)
+
+    /** 渲染器最近收到的状态：挂载时由入参给出，之后随状态切换经 setStatus 下发 */
+    const lastStatus = () =>
+      orb.renderer.setStatus.mock.calls.at(-1)?.[0] ??
+      orb.createOrbRenderer.mock.calls.at(-1)?.[1]?.status
+    expect(lastStatus()).toBe('thinking')
+
+    // 工具调用未结束（排队 / 待确认 / 执行中）都算调用工具，粒子拼成 U 字形
+    const call = reactive<ChatToolCall>({
+      id: 't1',
+      name: 'bash',
+      arguments: '{}',
+      status: 'pending'
+    })
+    messages[1]!.toolCalls = [call]
+    await nextTick()
+    expect(lastStatus()).toBe('tool-calling')
+    call.status = 'running'
+    await nextTick()
+    expect(lastStatus()).toBe('tool-calling')
+
+    // 调用结束、开始写正文：散回球体
+    call.status = 'success'
+    messages[1]!.content = '结论'
+    await nextTick()
+    expect(lastStatus()).toBe('speaking')
+
+    running.value = false
+    await nextTick()
+    expect(lastStatus()).toBe('idle')
+
+    app.unmount()
+    host.remove()
   })
 })
 

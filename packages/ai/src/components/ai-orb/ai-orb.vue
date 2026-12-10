@@ -4,9 +4,7 @@
     :class="cls.b"
     :style="{ width: `${size}px`, height: `${size}px` }"
     aria-hidden="true"
-    @pointermove="handlePointerMove"
-    @pointerleave="handlePointerLeave"
-    @pointerdown="handlePointerDown"
+    @pointerdown="renderer?.poke()"
     @click="emit('click')"
   />
 </template>
@@ -15,92 +13,72 @@
 import { bem } from '@veltra/utils'
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 
-import type { AiOrbEmits, AiOrbExposed, AiOrbProps, AiOrbReaction } from '../../types/ai-orb'
+import type { AiOrbEmits, AiOrbExposed, AiOrbProps } from '../../types/ai-orb'
 import { createOrbRenderer, type AiOrbRenderer } from './orb-renderer'
 
 defineOptions({ name: 'UAiOrb' })
 
-const props = withDefaults(defineProps<AiOrbProps>(), { size: 48, status: 'idle' })
+const { size = 48, status = 'idle' } = defineProps<AiOrbProps>()
 const emit = defineEmits<AiOrbEmits>()
 
 const cls = bem('ai-orb')
-
 const canvasRef = useTemplateRef<HTMLCanvasElement>('canvasRef')
-
+const cleanups: (() => void)[] = []
 let renderer: AiOrbRenderer | null = null
-let observer: IntersectionObserver | null = null
-let motionQuery: MediaQueryList | null = null
 
-/** 指针坐标 → 单位球空间（球心为原点，1 = 球半径），交给渲染器做视线跟随 */
-const handlePointerMove = (e: PointerEvent) => {
+const syncTint = () => {
   const el = canvasRef.value
-  if (!el || !renderer) return
-  const rect = el.getBoundingClientRect()
-  const ballRadius = rect.width * 0.36
-  renderer.setPointer({
-    x: (e.clientX - rect.left - rect.width / 2) / ballRadius,
-    y: (e.clientY - rect.top - rect.height / 2) / ballRadius
-  })
+  if (!el) return
+  const s = getComputedStyle(el)
+  const rgb = (s.getPropertyValue('--u-text-color-title-rgb').trim() || s.color).match(/[\d.]+/g)
+  if (rgb && rgb.length >= 3) renderer?.setTint([+rgb[0]! / 255, +rgb[1]! / 255, +rgb[2]! / 255])
 }
 
-const handlePointerLeave = () => renderer?.setPointer(null)
-
-const handlePointerDown = () => renderer?.poke()
-
-const applyVisibility = (visible: boolean) => {
-  if (!renderer) return
-  if (motionQuery?.matches) {
-    // 减少动态偏好：只画一帧静态画面，不启动画循环
-    renderer.stop()
-    renderer.renderOnce()
-    return
-  }
-  if (visible) renderer.start()
-  else renderer.stop()
-}
-
-const handleMotionChange = () => {
-  // 偏好像素级开关变化时重评估（不可见时 start 也会被 IntersectionObserver 纠正）
-  applyVisibility(true)
+const listen = (mql: MediaQueryList | undefined, fn: () => void) => {
+  mql?.addEventListener?.('change', fn)
+  cleanups.push(() => mql?.removeEventListener?.('change', fn))
 }
 
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
+  renderer = createOrbRenderer(canvas, { size, status })
+  syncTint()
 
-  renderer = createOrbRenderer(canvas, { size: props.size, status: props.status })
-
-  motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
-  motionQuery?.addEventListener?.('change', handleMotionChange)
-
-  if (typeof IntersectionObserver !== 'undefined') {
-    // 滚出视口的球暂停动画循环，长会话下同屏多个球也不累积开销
-    observer = new IntersectionObserver((entries) => {
-      applyVisibility(entries[0]?.isIntersecting ?? true)
-    })
-    observer.observe(canvas)
-  } else {
-    applyVisibility(true)
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const syncPlay = (visible: boolean) => {
+    if (visible && !motion?.matches) renderer?.start()
+    else renderer?.stop()
+    if (motion?.matches) renderer?.renderOnce()
   }
+  listen(motion, () => syncPlay(true))
+  listen(window.matchMedia?.('(prefers-color-scheme: dark)'), syncTint)
+
+  if (typeof MutationObserver !== 'undefined') {
+    const mo = new MutationObserver(syncTint)
+    const opts = { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] }
+    for (const el of [document.documentElement, document.body]) if (el) mo.observe(el, opts)
+    cleanups.push(() => mo.disconnect())
+  }
+
+  if (typeof IntersectionObserver === 'undefined') return syncPlay(true)
+  const io = new IntersectionObserver((e) => syncPlay(e[0]?.isIntersecting ?? true))
+  io.observe(canvas)
+  cleanups.push(() => io.disconnect())
 })
 
 watch(
-  () => props.status,
-  (status) => renderer?.setStatus(status)
+  () => status,
+  (s) => renderer?.setStatus(s)
 )
-
 watch(
-  () => props.size,
-  (size) => renderer?.resize(size)
+  () => size,
+  (s) => renderer?.resize(s)
 )
-
-const react = (reaction: AiOrbReaction) => renderer?.trigger(reaction)
-
-defineExpose<AiOrbExposed>({ react })
+defineExpose<AiOrbExposed>({ react: (r) => renderer?.trigger(r) })
 
 onBeforeUnmount(() => {
-  observer?.disconnect()
-  motionQuery?.removeEventListener?.('change', handleMotionChange)
+  cleanups.forEach((fn) => fn())
   renderer?.stop()
   renderer = null
 })

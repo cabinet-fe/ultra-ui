@@ -1,11 +1,17 @@
-/** 活体球生命状态：驱动常态动画（平静 / 思考 / 输出） */
-export type AiOrbStatus = 'idle' | 'thinking' | 'speaking'
+/**
+ * 粒子球生命状态：决定形态与常态动画。
+ * - idle：未工作，慢速运动，粒子聚拢不扩散
+ * - thinking：思考中，粒子扩散拉开并快速运动，辉光铺满画布、呼吸加快
+ * - speaking：输出中，跟着说话节拍脉冲
+ * - tool-calling：工具调用进行中，粒子拼成 U 字形
+ */
+export type AiOrbStatus = 'idle' | 'thinking' | 'speaking' | 'tool-calling'
 
 /**
- * 瞬时表情：播放约 1-2s 后自动回到 status 驱动的常态。
- * - happy：成功 / 回答完毕 —— 先睁大眼睛，再弯眼大笑 + 点头
- * - shock：惊讶 —— 睁大眼睛 + 小嘴微张 + 轻微后仰
- * - frustrated：受挫（如工具调用失败）—— 闭紧眼睛 + 摇头 + 嘴角下撇
+ * 瞬时反应：播放约 1s 后自动回到 status 驱动的常态。
+ * - happy：成功 / 回答完毕 —— 粒子向外绽放并提亮
+ * - shock：惊讶 —— 粒子炸开、快速抖动
+ * - frustrated：受挫（如工具调用失败）—— 高频抖动并熄暗
  */
 export type AiOrbReaction = 'happy' | 'shock' | 'frustrated'
 
@@ -17,11 +23,11 @@ export interface AiOrbProps {
 }
 
 export interface AiOrbEmits {
-  /** 点击球体（球体同时会做 Q 弹反馈） */
+  /** 点击球体（球体同时会散开一圈再慢慢聚拢） */
   (e: 'click'): void
 }
 
 export interface AiOrbExposed {
-  /** 播放一次瞬时表情（对应阶段性事件，如回答完毕 / 工具调用失败） */
+  /** 播放一次瞬时反应（对应阶段性事件，如回答完毕 / 工具调用失败） */
   react: (reaction: AiOrbReaction) => void
 }

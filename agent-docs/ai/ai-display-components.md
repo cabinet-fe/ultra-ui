@@ -307,7 +307,7 @@ export interface AiSessionNavEmits {
 - **`UAiStepGroup`**：事件 `respond(toolCallId, approved)`、`open-panel(toolCallId)`；插槽默认 `default="{ steps }"`、`#step="{ step, index }"`。
 - **`UAiToolCall`**：事件 `respond(approved)`、`open-panel(toolCallId)`；插槽 `#header-extra="{ toolCall }"`、默认 `default="{ toolCall }"`。
 - **`UAiSidePanel`**：事件 `update:fullscreen`、`refresh`、`close`；插槽 `#header-actions="{ fullscreen, refresh }"`、默认 `default="{ toolCall, refreshKey }"`；Exposed `fullscreen`（布尔值）、`refresh()`（递增 `refreshKey` 强制重建面板主体实例）。
-- **`UAiQuestionCard`**：事件 `submit(answers)`（全部题完成或跳过时派发，支持非输入聚焦下 `1-9` 选选项、`Enter` 前进/提交、`←`/`→` 切题）。
+- **`UAiQuestionCard`**：事件 `submit(answers)`（全部题作答完成点「提交」时派发；点「跳过」则不回答全部问题，立即派发整组 `{ question, answer: '', skipped: true }`；支持非输入聚焦下 `1-9` 选选项、`Enter` 前进/提交、`←`/`→` 切题）。
 - **`UAiMessageQueue` / `UAiApprovalBanner` / `UAiSessionNav`**：分别派发 `start-now` / `edit` / `remove`、`respond(rpcId, approved)`、`jump(key)`；`UAiReasoning` 与 `UAiJobBar` 无自定义事件（`UAiReasoning` 含默认插槽覆盖思考文本）。
 
 ## 典型示例
@@ -450,5 +450,6 @@ const handleApproval = (rpcId: string, approved: boolean) => {
 >
 > - `UAiSidePanel` 的全屏态（`fullscreen: true`）通过 `position: absolute; inset: 0;` 铺满定位父容器；父容器必须设置 `position: relative` 和明确高度，否则全屏面板会相对外层定位祖先溢出。
 > - `UAiChat` 的 `800px` 居中限宽与负边距滚动条定位属于壳层布局，独立组件默认 `width: 100%`；脱离 `UAiChat` 使用时如需限宽居中需在业务外层自行控制。
-> - 本包**不导出**内部组件 `UAiOrb`、`reply-tool.vue`、`createBuiltinTools` 以及 `_shared` 其余内部工具；活体球仅作为 `UAiMessageList` 内部吉祥物栏工作，当不需要该栏时传入 `:show-welcome="false"` 即可隐藏。
+> - 本包**不导出**内部组件 `UAiOrb`、`reply-tool.vue`、`createBuiltinTools` 以及 `_shared` 其余内部工具；3D 粒子球仅作为 `UAiMessageList` 内部吉祥物栏工作，当不需要该栏时传入 `:show-welcome="false"` 即可隐藏。
 > - `UAiMessageList` 自身会向子组件注入合并后的 `AiChatDIKey` 上下文；若直接在外部单独使用 `UAiToolCall` 或 `UAiStepGroup` 且脱离 `UAiMessageList`，需通过 `:tool` / `:tools` 与 `:tool-icons` 显式传入元信息，否则未知工具走通用 `<pre>` 原始数据卡片视图。
+> - `UAiQuestionCard` 的「跳过」是放弃整组提问，不是跳过当前题：点击后立即派发 `submit`，`answers` 每一项都是 `{ question, answer: '', skipped: true }`，此前已作答的内容不保留；存在未作答的题时「提交」不可用，不支持只提交部分作答。

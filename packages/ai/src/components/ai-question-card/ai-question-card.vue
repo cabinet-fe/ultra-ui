@@ -5,12 +5,12 @@
         <span :class="cls.e('count')">{{ current + 1 }} / {{ questions.length }}</span>
         <span :class="cls.e('dots')">
           <span
-            v-for="(draft, i) in drafts"
+            v-for="(_, i) in drafts"
             :key="i"
             :class="[
               cls.e('dot'),
               bem.is('current', i === current),
-              bem.is('answered', isAnswered(i) || draft.skipped)
+              bem.is('answered', isAnswered(i))
             ]"
             @click="goTo(i)"
           />
@@ -185,7 +185,6 @@ interface NormalizedOption {
 interface QuestionDraft {
   options: string[]
   custom: string
-  skipped: boolean
 }
 
 const RECOMMENDED_PATTERN =
@@ -216,7 +215,7 @@ watch(
   (list) => {
     if (props.answers != null) return
     current.value = 0
-    drafts.value = list.map(() => ({ options: [], custom: '', skipped: false }))
+    drafts.value = list.map(() => ({ options: [], custom: '' }))
   },
   { immediate: true }
 )
@@ -237,9 +236,7 @@ const isAnswered = (index: number) => {
 }
 
 const allAnswered = computed(
-  () =>
-    props.questions.length > 0 &&
-    props.questions.every((_, i) => isAnswered(i) || Boolean(drafts.value[i]?.skipped))
+  () => props.questions.length > 0 && props.questions.every((_, i) => isAnswered(i))
 )
 
 const goTo = (index: number) => {
@@ -250,7 +247,6 @@ const goTo = (index: number) => {
 const pickOption = (value: string) => {
   const draft = currentDraft.value
   if (!draft) return
-  draft.skipped = false
   if (currentIsMulti.value) {
     draft.options = draft.options.includes(value)
       ? draft.options.filter((item) => item !== value)
@@ -283,23 +279,17 @@ const onCustomInput = (event: Event) => {
   if (!draft) return
   const value = (event.target as HTMLInputElement).value
   draft.custom = value
-  if (value.trim()) draft.skipped = false
   if (!currentIsMulti.value && value) draft.options = []
 }
 
 const handleSubmit = () => {
-  const firstUnanswered = props.questions.findIndex(
-    (_, i) => !isAnswered(i) && !drafts.value[i]?.skipped
-  )
+  const firstUnanswered = props.questions.findIndex((_, i) => !isAnswered(i))
   if (firstUnanswered >= 0) {
     current.value = firstUnanswered
     return
   }
   const result: AskQuestionAnswer[] = props.questions.map((item, i) => {
     const draft = drafts.value[i]
-    if (draft?.skipped && !isAnswered(i)) {
-      return { question: item.question, answer: '', skipped: true }
-    }
     const custom = draft?.custom.trim() || ''
     if (item.multiple) {
       const picked = [...(draft?.options ?? [])]
@@ -319,13 +309,12 @@ const advanceOrSubmit = () => {
   }
 }
 
+/** 跳过：整组提问都不作答，直接提交 */
 const handleSkip = () => {
-  const draft = currentDraft.value
-  if (!draft) return
-  draft.options = []
-  draft.custom = ''
-  draft.skipped = true
-  advanceOrSubmit()
+  emit(
+    'submit',
+    props.questions.map((item) => ({ question: item.question, answer: '', skipped: true }))
+  )
 }
 
 const isConfirmEnter = (event: KeyboardEvent) =>
@@ -335,7 +324,7 @@ const onInputKeydown = (event: KeyboardEvent) => {
   if (!isConfirmEnter(event)) return
   event.preventDefault()
   event.stopPropagation()
-  if (isAnswered(current.value) || currentDraft.value?.skipped) advanceOrSubmit()
+  if (isAnswered(current.value)) advanceOrSubmit()
 }
 
 /** 卡片快捷键：非输入聚焦时 1-9 选选项、Enter 前进/提交、←/→ 切题 */
@@ -361,7 +350,7 @@ const onCardKeydown = (event: KeyboardEvent) => {
     return
   }
   if (isConfirmEnter(event)) {
-    if (isAnswered(current.value) || currentDraft.value?.skipped) {
+    if (isAnswered(current.value)) {
       event.preventDefault()
       advanceOrSubmit()
     }

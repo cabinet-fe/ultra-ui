@@ -3,71 +3,97 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, h, nextTick } from 'vue'
 
+import type { AiOrbStatus } from '../../../types/ai-orb'
 import UAiOrb from '../ai-orb.vue'
 import { createOrbRenderer } from '../orb-renderer'
 
-/** 记录调用的 2D context 桩（happy-dom 无真实 canvas 实现） */
-function createStubContext() {
-  const calls = {
-    fill: 0,
-    clip: 0,
-    gradient: 0,
-    stroke: 0,
-    fillText: 0,
-    fillTextColor: null as unknown
+function createStub2D() {
+  const frames: {
+    dots: { x: number; y: number; r: number; a: number }[]
+    glowStops: string[]
+    strokes: number
+    fillStyle: string
+  }[] = []
+  let cur = {
+    dots: [] as { x: number; y: number; r: number; a: number }[],
+    glowStops: [] as string[],
+    strokes: 0,
+    fillStyle: ''
   }
-  const gradient = { addColorStop: () => {} }
+
   const ctx = {
-    calls,
-    fillStyle: null as unknown,
-    strokeStyle: null as unknown,
+    frames,
+    globalAlpha: 1,
+    fillStyle: '' as unknown,
+    strokeStyle: '',
     lineWidth: 1,
     lineCap: 'butt',
-    lineJoin: 'miter',
-    globalAlpha: 1,
-    globalCompositeOperation: 'source-over',
-    save: () => {},
-    restore: () => {},
-    translate: () => {},
-    scale: () => {},
-    rotate: () => {},
+    clearRect: () => {
+      cur = { dots: [], glowStops: [], strokes: 0, fillStyle: '' }
+      frames.push(cur)
+    },
+    createRadialGradient: () => ({
+      addColorStop: (_offset: number, color: string) => cur.glowStops.push(color)
+    }),
     beginPath: () => {},
     moveTo: () => {},
     lineTo: () => {},
-    quadraticCurveTo: () => {},
-    closePath: () => {},
-    arc: () => {},
-    ellipse: () => {},
-    clearRect: () => {},
-    fillRect: () => {},
-    setTransform: () => {},
-    font: '',
-    textAlign: 'start' as CanvasTextAlign,
-    textBaseline: 'alphabetic' as CanvasTextBaseline,
+    arc: (x: number, y: number, r: number, _s: number, e: number) => {
+      // 区分粒子圆点（完整圆且 fillStyle 为 rgb(...)）与辉光圆/U 弧
+      if (e > 6 && typeof ctx.fillStyle === 'string' && ctx.fillStyle.startsWith('rgb(')) {
+        cur.fillStyle = ctx.fillStyle
+        cur.dots.push({ x, y, r, a: ctx.globalAlpha })
+      }
+    },
+    fill: () => {},
     stroke: () => {
-      calls.stroke++
-    },
-    fill: () => {
-      calls.fill++
-    },
-    fillText() {
-      calls.fillText++
-      calls.fillTextColor = ctx.fillStyle
-    },
-    clip: () => {
-      calls.clip++
-    },
-    createRadialGradient: () => {
-      calls.gradient++
-      return gradient
+      cur.strokes++
     }
   }
-  return ctx
+  return ctx as unknown as CanvasRenderingContext2D & typeof ctx
 }
 
-function createStubCanvas(ctx: ReturnType<typeof createStubContext> | null) {
-  return { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement
+function createStubCanvas(ctx: CanvasRenderingContext2D | null) {
+  return {
+    width: 0,
+    height: 0,
+    getContext: (type: string) => (type === '2d' ? ctx : null)
+  } as unknown as HTMLCanvasElement
 }
+
+function createFrameDriver() {
+  let queue: ((now: number) => void)[] = []
+  let now = 0
+  vi.stubGlobal('requestAnimationFrame', (cb: (time: number) => void) => {
+    queue.push(cb)
+    return queue.length
+  })
+  vi.stubGlobal('cancelAnimationFrame', vi.fn())
+  return {
+    step(ms = 16) {
+      now += ms
+      const pending = queue
+      queue = []
+      for (const cb of pending) cb(now)
+    },
+    advance(totalMs: number, ms = 16) {
+      for (let i = 0; i < Math.ceil(totalMs / ms); i++) this.step(ms)
+    }
+  }
+}
+
+function startRenderer(options: { size?: number; status?: AiOrbStatus } = {}) {
+  const ctx = createStub2D()
+  const canvas = createStubCanvas(ctx)
+  const driver = createFrameDriver()
+  const renderer = createOrbRenderer(canvas, { size: 48, ...options })
+  if (!renderer) throw new Error('渲染器创建失败')
+  renderer.start()
+  return { ctx, canvas, driver, renderer, last: () => ctx.frames.at(-1)! }
+}
+
+const maxRadiusFromCenter = (dots: { x: number; y: number }[], half = 24) =>
+  Math.max(...dots.map((d) => Math.hypot(d.x - half, d.y - half)))
 
 describe('createOrbRenderer', () => {
   afterEach(() => {
@@ -75,146 +101,99 @@ describe('createOrbRenderer', () => {
     vi.restoreAllMocks()
   })
 
-  it('renderOnce 绘制一帧（纯色球体 + 白色大眼睛，常态无嘴）', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48 })
-
-    renderer.renderOnce()
-
-    // 球体 + 双耳（外耳 + 内耳各 2）+ 双眼 = 7 次填充，常态无嘴无描边
-    expect(ctx.calls.fill).toBe(7)
-    expect(ctx.calls.stroke).toBe(0)
-    expect(ctx.calls.fillText).toBe(0)
-    expect(ctx.calls.gradient).toBe(0)
+  it('初始化即画静态首帧；拿不到 2d 上下文时返回 null', () => {
+    expect(createOrbRenderer(createStubCanvas(null), { size: 48 })).toBeNull()
+    const ctx = createStub2D()
+    createOrbRenderer(createStubCanvas(ctx), { size: 48 })
+    expect(ctx.frames.length).toBe(1)
+    expect(ctx.frames[0]!.dots.length).toBeGreaterThan(30)
+    // 淡雅辉光：首帧中心透明度低于 0.15
+    const alpha = Number(ctx.frames[0]!.glowStops[0]?.match(/,([\d.]+)\)$/)?.[1])
+    expect(alpha).toBeGreaterThan(0)
+    expect(alpha).toBeLessThan(0.15)
   })
 
-  it('thinking 在球体右上角绘制同色问号', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48, status: 'thinking' })
+  it('限制帧率：安静时 30fps，活跃或过渡中 60fps', () => {
+    const { ctx, driver, renderer } = startRenderer()
 
-    renderer.renderOnce()
+    driver.advance(20 * 16.667, 16.667)
+    expect(ctx.frames.length - 1).toBe(10)
 
-    expect(ctx.calls.fillText).toBe(1)
-    expect(ctx.calls.fillTextColor).toBe('#3d9bf0')
-  })
-
-  it('start/stop 控制 rAF 循环', () => {
-    const ctx = createStubContext()
-    const frames: ((now: number) => void)[] = []
-    vi.stubGlobal('requestAnimationFrame', (cb: (now: number) => void) => {
-      frames.push(cb)
-      return frames.length
-    })
-    const cancel = vi.fn()
-    vi.stubGlobal('cancelAnimationFrame', cancel)
-
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48 })
-    expect(renderer.running).toBe(false)
-
-    renderer.start()
-    expect(renderer.running).toBe(true)
-
-    frames.shift()?.(16)
-    frames.shift()?.(32)
-    expect(ctx.calls.fill).toBeGreaterThan(0)
-
-    renderer.stop()
-    expect(renderer.running).toBe(false)
-    expect(cancel).toHaveBeenCalled()
-
-    // 已排队的帧回调执行后不再调度新帧
-    const pending = frames.length
-    frames.forEach((cb) => cb(48))
-    expect(frames.length).toBe(pending)
-  })
-
-  it('状态切换平滑过渡且无异常', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48, status: 'idle' })
+    renderer.poke()
+    const beforePoke = ctx.frames.length
+    driver.advance(10 * 16.667, 16.667)
+    expect(ctx.frames.length - beforePoke).toBe(10)
+    driver.advance(2000)
 
     renderer.setStatus('thinking')
-    renderer.renderOnce()
-    renderer.setStatus('speaking')
-    renderer.renderOnce()
+    driver.advance(2000, 8.333)
+    const beforeThinking = ctx.frames.length
+    driver.advance(40 * 8.333, 8.333)
+    expect(ctx.frames.length - beforeThinking).toBe(20)
 
-    expect(ctx.calls.fill).toBeGreaterThan(0)
+    renderer.setStatus('tool-calling')
+    driver.advance(2000, 8.333)
+    const beforeCalling = ctx.frames.length
+    driver.advance(40 * 8.333, 8.333)
+    expect(ctx.frames.length - beforeCalling).toBe(10)
   })
 
-  it('resize 更新画布像素尺寸（dpr 上限 2）', () => {
-    const ctx = createStubContext()
-    const canvas = createStubCanvas(ctx)
-    const renderer = createOrbRenderer(canvas, { size: 48 })
+  it('状态视觉差异：thinking 粒子扩散、tool-calling 切到 U 字辉光、speaking 脉冲变化', () => {
+    const { driver, renderer, last } = startRenderer()
+    driver.advance(500)
+    const idleSpread = maxRadiusFromCenter(last().dots)
+    expect(last().strokes).toBe(0)
 
-    expect(canvas.width).toBe(48)
+    renderer.setStatus('thinking')
+    driver.advance(1500)
+    expect(maxRadiusFromCenter(last().dots)).toBeGreaterThan(idleSpread + 2)
+    expect(last().strokes).toBe(0)
+
+    renderer.setStatus('tool-calling')
+    driver.advance(1500)
+    expect(last().strokes).toBe(2)
+
+    renderer.setStatus('speaking')
+    driver.advance(1500)
+    expect(last().strokes).toBe(0)
+  })
+
+  it('poke 散开再聚拢且中途再戳平滑衔接不溢出；reactions 生效', () => {
+    const { driver, renderer, last } = startRenderer()
+    driver.advance(500)
+    const restR = maxRadiusFromCenter(last().dots)
+
+    renderer.poke()
+    driver.advance(260)
+    const peakR = maxRadiusFromCenter(last().dots)
+    expect(peakR).toBeGreaterThan(restR + 2)
+    expect(peakR).toBeLessThan(24)
+
+    driver.advance(1800)
+    expect(maxRadiusFromCenter(last().dots)).toBeCloseTo(restR, 0)
+
+    renderer.trigger('frustrated')
+    driver.advance(200)
+    const dimmedMax = Math.max(...last().dots.map((d) => d.a))
+    expect(dimmedMax).toBeLessThan(0.65)
+  })
+
+  it('setTint、resize 与 stop/start', () => {
+    const { ctx, canvas, driver, renderer, last } = startRenderer()
+    renderer.setTint([1, 0, 0])
+    driver.advance(2000)
+    expect(last().fillStyle).toBe('rgb(255,0,0)')
+
+    renderer.stop()
+    const stopped = ctx.frames.length
+    driver.advance(160)
+    expect(ctx.frames.length).toBe(stopped)
 
     renderer.resize(96)
     expect(canvas.width).toBe(96)
-  })
 
-  it('trigger 瞬时表情改变绘制路径（frustrated 闭眼折线 + 撇嘴）', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48 })
-
-    // 常态：眼睛为填充圆眼，无嘴无描边
-    renderer.renderOnce()
-    const baseStrokes = ctx.calls.stroke
-    expect(baseStrokes).toBe(0)
-
-    // frustrated：双眼 >< 折线 2 次描边 + 撇嘴 1 次描边
-    renderer.trigger('frustrated')
-    expect(ctx.calls.stroke).toBeGreaterThan(baseStrokes)
-  })
-
-  it('trigger happy 弯眼弧线 + 张嘴笑', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48 })
-
-    renderer.renderOnce()
-    const baseStrokes = ctx.calls.stroke
-
-    // happy：双眼弯月弧线 2 次描边 + 张嘴笑 1 次填充
-    renderer.trigger('happy')
-    expect(ctx.calls.stroke).toBeGreaterThan(baseStrokes)
-  })
-
-  it('trigger shock 睁大眼睛（填充路径增多）', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48 })
-
-    renderer.renderOnce()
-    const baseFills = ctx.calls.fill
-
-    // shock：圆眼 + 「o」嘴，填充次数增加（无描边嘴）
-    renderer.trigger('shock')
-    expect(ctx.calls.fill).toBeGreaterThan(baseFills)
-  })
-
-  it('setPointer / poke 交互不抛异常且保持绘制', () => {
-    const ctx = createStubContext()
-    const renderer = createOrbRenderer(createStubCanvas(ctx), { size: 48 })
-
-    renderer.setPointer({ x: 0.8, y: -0.4 })
-    renderer.poke()
-    renderer.renderOnce()
-    expect(ctx.calls.fill).toBeGreaterThan(0)
-
-    renderer.setPointer(null)
-    renderer.renderOnce()
-    expect(ctx.calls.fill).toBeGreaterThan(3)
-  })
-
-  it('getContext 返回 null 时所有操作静默不崩', () => {
-    const renderer = createOrbRenderer(createStubCanvas(null), { size: 48 })
-
-    expect(() => {
-      renderer.renderOnce()
-      renderer.start()
-      renderer.setStatus('thinking')
-      renderer.trigger('happy')
-      renderer.resize(24)
-      renderer.stop()
-    }).not.toThrow()
-    expect(renderer.running).toBe(false)
+    renderer.setTint([0, 0, 1])
+    expect(last().fillStyle).toBe('rgb(0,0,255)')
   })
 })
 
@@ -223,38 +202,20 @@ describe('UAiOrb', () => {
     vi.unstubAllGlobals()
   })
 
-  it('挂载渲染 canvas 并应用尺寸样式（无 2D 环境不崩）', async () => {
-    // happy-dom 的 getContext 无真实实现，显式桩为 null
+  it('挂载渲染 canvas 应用尺寸并响应 click（无 2d 上下文不崩）', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-
-    const app = createApp({ render: () => h(UAiOrb, { size: 64, status: 'thinking' }) })
-    app.mount(host)
-    await nextTick()
-
-    const canvas = host.querySelector('canvas.u-ai-orb')
-    expect(canvas).toBeTruthy()
-    expect(canvas?.style.width).toBe('64px')
-    expect(canvas?.style.height).toBe('64px')
-
-    app.unmount()
-    host.remove()
-  })
-
-  it('点击 canvas 触发 click 事件', async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-
     const onClick = vi.fn()
     const host = document.createElement('div')
     document.body.appendChild(host)
 
-    const app = createApp({ render: () => h(UAiOrb, { onClick }) })
+    const app = createApp({ render: () => h(UAiOrb, { size: 64, status: 'thinking', onClick }) })
     app.mount(host)
     await nextTick()
 
-    host.querySelector('canvas.u-ai-orb')!.dispatchEvent(new Event('click'))
+    const canvas = host.querySelector('canvas.u-ai-orb') as HTMLElement
+    expect(canvas.style.width).toBe('64px')
+    expect(canvas.style.height).toBe('64px')
+    canvas.dispatchEvent(new Event('click'))
     expect(onClick).toHaveBeenCalledTimes(1)
 
     app.unmount()
