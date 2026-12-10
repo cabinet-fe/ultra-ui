@@ -2,8 +2,8 @@ import {
   UITheme,
   currentTheme,
   glassEnabled,
-  lightTheme,
   loadTheme,
+  lightTheme,
   type Theme,
   type ThemeSeries
 } from '@veltra/styles/theme'

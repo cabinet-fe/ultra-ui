@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { currentTheme, glassEnabled, loadTheme } from '../load-theme'
-import { darkTheme, lightTheme } from '../presets'
+import { cinemaScopeTheme, frostedAcrylicTheme, warmPaperTheme } from '../presets'
 
 function getInjectedCss(): string {
   const adopted = [...document.adoptedStyleSheets]
@@ -38,7 +38,7 @@ describe('loadTheme', () => {
   const originalInnerHeight = window.innerHeight
 
   beforeEach(() => {
-    loadTheme(lightTheme, { glass: true, transition: false })
+    loadTheme(warmPaperTheme, { glass: true, transition: false })
     currentTheme.value = undefined
     document.documentElement.removeAttribute('data-theme')
     document.documentElement.removeAttribute('data-glass')
@@ -51,7 +51,7 @@ describe('loadTheme', () => {
   })
 
   afterEach(() => {
-    loadTheme(lightTheme, { glass: true, transition: false })
+    loadTheme(warmPaperTheme, { glass: true, transition: false })
     currentTheme.value = undefined
     document.documentElement.removeAttribute('data-theme')
     document.documentElement.removeAttribute('data-glass')
@@ -67,15 +67,15 @@ describe('loadTheme', () => {
     const startViewTransition = vi.fn()
     document.startViewTransition = startViewTransition
 
-    loadTheme(lightTheme)
+    loadTheme(warmPaperTheme)
 
     expect(startViewTransition).not.toHaveBeenCalled()
-    expect(currentTheme.value).toBe(lightTheme)
+    expect(currentTheme.value).toBe(warmPaperTheme)
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
   it('runs circular ripple view transition from viewport center on subsequent switch', async () => {
-    loadTheme(lightTheme)
+    loadTheme(warmPaperTheme)
     const baseSheetCount = document.adoptedStyleSheets.length
     const replaceSyncSpy = vi.spyOn(CSSStyleSheet.prototype, 'replaceSync')
 
@@ -94,7 +94,7 @@ describe('loadTheme', () => {
       } as unknown as ViewTransition
     })
 
-    loadTheme(darkTheme)
+    loadTheme(cinemaScopeTheme)
 
     expect(document.startViewTransition).toHaveBeenCalledTimes(1)
     expect(hasMountedTransitionSheet(baseSheetCount)).toBe(true)
@@ -106,7 +106,7 @@ describe('loadTheme', () => {
     ).toBe(true)
 
     await Promise.resolve()
-    expect(currentTheme.value).toBe(darkTheme)
+    expect(currentTheme.value).toBe(cinemaScopeTheme)
     expect(document.documentElement.dataset.theme).toBe('dark')
 
     ready.resolve()
@@ -130,18 +130,18 @@ describe('loadTheme', () => {
   })
 
   it('falls back synchronously when transition is false, startViewTransition is missing, or reduced-motion is active', () => {
-    loadTheme(lightTheme)
+    loadTheme(warmPaperTheme)
 
     const startViewTransition = vi.fn()
     document.startViewTransition = startViewTransition
 
-    loadTheme(darkTheme, false)
+    loadTheme(cinemaScopeTheme, false)
     expect(startViewTransition).not.toHaveBeenCalled()
-    expect(currentTheme.value).toBe(darkTheme)
+    expect(currentTheme.value).toBe(cinemaScopeTheme)
 
     Object.defineProperty(document, 'startViewTransition', { value: undefined, configurable: true })
-    loadTheme(lightTheme)
-    expect(currentTheme.value).toBe(lightTheme)
+    loadTheme(warmPaperTheme)
+    expect(currentTheme.value).toBe(warmPaperTheme)
     expect(document.documentElement.dataset.theme).toBe('light')
 
     document.startViewTransition = startViewTransition
@@ -149,17 +149,17 @@ describe('loadTheme', () => {
       value: vi.fn().mockReturnValue({ matches: true }),
       configurable: true
     })
-    loadTheme(darkTheme)
+    loadTheme(cinemaScopeTheme)
     expect(startViewTransition).not.toHaveBeenCalled()
-    expect(currentTheme.value).toBe(darkTheme)
+    expect(currentTheme.value).toBe(cinemaScopeTheme)
 
     Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true })
-    expect(() => loadTheme(lightTheme, false)).not.toThrow()
-    expect(currentTheme.value).toBe(lightTheme)
+    expect(() => loadTheme(warmPaperTheme, false)).not.toThrow()
+    expect(currentTheme.value).toBe(warmPaperTheme)
   })
 
   it('keeps transition style mounted until the latest rapid transition finishes', async () => {
-    loadTheme(lightTheme)
+    loadTheme(warmPaperTheme)
     const baseSheetCount = document.adoptedStyleSheets.length
 
     const firstReady = createDeferred()
@@ -189,8 +189,8 @@ describe('loadTheme', () => {
       } as unknown as ViewTransition
     })
 
-    loadTheme(darkTheme)
-    loadTheme(lightTheme)
+    loadTheme(cinemaScopeTheme)
+    loadTheme(warmPaperTheme)
 
     firstReady.resolve()
     firstFinished.resolve()
@@ -213,38 +213,40 @@ describe('loadTheme', () => {
   })
 
   it('controls global glass switch via loadTheme options without mutating theme data and persists across switches', () => {
-    // 默认开启
-    loadTheme(lightTheme)
+    // 默认开启：磨砂亚克力主题自带玻璃滤镜
+    loadTheme(frostedAcrylicTheme)
     expect(glassEnabled.value).toBe(true)
     expect(document.documentElement.dataset.glass).toBe('on')
-    expect(getInjectedCss()).toContain('--u-bg-filter: blur(12px) saturate(150%)')
-    expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.9)')
+    expect(getInjectedCss()).toContain('--u-bg-filter: blur(18px) saturate(160%)')
+    expect(getInjectedCss()).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
 
-    // 关闭全局毛玻璃：不篡改 theme.bg.filter，但注入实色表面与 none 滤镜
-    loadTheme(lightTheme, { glass: false, transition: false })
+    // 关闭全局毛玻璃：不篡改主题数据，但注入 none 滤镜
+    loadTheme(warmPaperTheme, { glass: false, transition: false })
     expect(glassEnabled.value).toBe(false)
     expect(document.documentElement.dataset.glass).toBe('off')
-    expect(lightTheme.theme.bg.filter).toEqual({ blur: 'blur(12px)', saturate: 'saturate(150%)' })
+    expect(warmPaperTheme.theme.bg.filter).toEqual({
+      blur: 'blur(12px)',
+      saturate: 'saturate(150%)'
+    })
     const offCss = getInjectedCss()
     expect(offCss).toContain('--u-bg-filter: none')
     expect(offCss).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
     expect(offCss).toContain('--u-nav-bg-surface: var(--u-nav-bg-color)')
 
     // 记忆语义：切暗色主题未传 glass，以及主题实例原地 render()，均保持关闭
-    loadTheme(darkTheme, false)
+    loadTheme(cinemaScopeTheme, false)
     expect(glassEnabled.value).toBe(false)
     expect(document.documentElement.dataset.glass).toBe('off')
     expect(getInjectedCss()).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
 
-    darkTheme.render()
+    cinemaScopeTheme.render()
     expect(document.documentElement.dataset.glass).toBe('off')
     expect(getInjectedCss()).toContain('--u-bg-filter: none')
 
     // 显式重新开启
-    loadTheme(darkTheme, { glass: true, transition: false })
+    loadTheme(frostedAcrylicTheme, { glass: true, transition: false })
     expect(glassEnabled.value).toBe(true)
     expect(document.documentElement.dataset.glass).toBe('on')
-    expect(getInjectedCss()).toContain('--u-bg-filter: blur(12px) saturate(150%)')
-    expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(28, 28, 33, 0.85)')
+    expect(getInjectedCss()).toContain('--u-bg-filter: blur(18px) saturate(160%)')
   })
 })

@@ -119,19 +119,20 @@ import {
 } from '@veltra/desktop'
 import { Check, Setting } from '@veltra/icons/normal'
 import {
-  auroraTheme,
-  celadonTheme,
+  cinemaScopeTheme,
   darkTheme,
-  gildedTheme,
-  guochaoTheme,
-  irisTheme,
+  dopaminePopTheme,
+  editorialBroadsheetTheme,
+  frostedAcrylicTheme,
+  futureSciFiTheme,
+  inkWashTheme,
   lightTheme,
   loadTheme,
-  metalTheme,
-  midnightTheme,
-  neonTheme,
-  newspaperTheme,
-  wildTheme,
+  midnightVinylTheme,
+  milkySoftTheme,
+  noirAtelierTheme,
+  techToyTheme,
+  warmPaperTheme,
   type UITheme
 } from '@veltra/styles/theme'
 import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
@@ -170,23 +171,24 @@ const themeGroups: { label: string; items: ThemeItem[] }[] = [
   {
     label: '浅色系',
     items: [
-      { label: '默认', value: 'light', theme: lightTheme },
-      { label: '鸢尾', value: 'iris', theme: irisTheme },
-      { label: '天青', value: 'celadon', theme: celadonTheme },
-      { label: '国潮', value: 'guochao', theme: guochaoTheme },
-      { label: '狂野', value: 'wild', theme: wildTheme },
-      { label: '报刊', value: 'newspaper', theme: newspaperTheme }
+      { label: '默认浅色', value: 'light', theme: lightTheme },
+      { label: '午后暖纸', value: 'warm-paper', theme: warmPaperTheme },
+      { label: '柔雾奶油', value: 'milky-soft', theme: milkySoftTheme },
+      { label: '热烈多巴胺', value: 'dopamine-pop', theme: dopaminePopTheme },
+      { label: '新中式水墨', value: 'ink-wash', theme: inkWashTheme },
+      { label: '磨砂亚克力', value: 'frosted-acrylic', theme: frostedAcrylicTheme },
+      { label: '大报社论', value: 'editorial-broadsheet', theme: editorialBroadsheetTheme }
     ]
   },
   {
     label: '深色系',
     items: [
       { label: '默认深色', value: 'dark', theme: darkTheme },
-      { label: '极光', value: 'aurora', theme: auroraTheme },
-      { label: '午夜', value: 'midnight', theme: midnightTheme },
-      { label: '霓虹', value: 'neon', theme: neonTheme },
-      { label: '黑金', value: 'gilded', theme: gildedTheme },
-      { label: '金属', value: 'metal', theme: metalTheme }
+      { label: '宽幕夜映', value: 'cinema-scope', theme: cinemaScopeTheme },
+      { label: '潮流机玩', value: 'tech-toy', theme: techToyTheme },
+      { label: '未来科幻', value: 'future-sci-fi', theme: futureSciFiTheme },
+      { label: '深夜爵士', value: 'midnight-vinyl', theme: midnightVinylTheme },
+      { label: '暗室极简', value: 'noir-atelier', theme: noirAtelierTheme }
     ]
   }
 ]

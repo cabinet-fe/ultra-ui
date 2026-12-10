@@ -8,6 +8,7 @@ $root-name: tag;
 @include m.b($root-name) {
   cursor: default;
   color: fn.use-var(text-color, main);
+  font-family: var(--u-font-family-label, var(--u-font-family));
   background-color: fn.use-var(color, default);
   overflow: hidden;
   min-width: 0;
@@ -52,7 +53,7 @@ $root-name: tag;
     height: $tag-height;
     font-size: fn.use-var(font-size-main, $size);
     padding: 0 fn.use-var(gap, $size);
-    border-radius: fn.use-var(radius, $size);
+    border-radius: fn.component-var(tag, radius, fn.use-var(radius, $size));
 
     @include m.bem($root-name, icon-close) {
       margin-left: calc(fn.use-var(gap, $size) / 2);

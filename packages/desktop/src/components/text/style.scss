@@ -5,17 +5,20 @@
 $role-size: (
   main-title: (
     font-size: 18px,
-    font-weight: 600,
+    font-weight: var(--u-font-weight-title, 600),
+    font-family: var(--u-font-family-display, var(--u-font-family)),
     color: fn.use-var(text-color, title)
   ),
   title: (
     font-size: 16px,
-    font-weight: 600,
+    font-weight: var(--u-font-weight-title, 600),
+    font-family: var(--u-font-family-display, var(--u-font-family)),
     color: fn.use-var(text-color, main)
   ),
   sub-title: (
     font-size: 16px,
     font-weight: 500,
+    font-family: var(--u-font-family-label, var(--u-font-family)),
     color: fn.use-var(text-color, placeholder)
   ),
   content: (

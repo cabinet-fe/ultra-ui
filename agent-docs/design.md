@@ -1,20 +1,20 @@
 ---
 title: "Ultra UI DESIGN.md 跨主题视觉指令"
-description: "Ultra UI 跨 12 套预置主题的精简指令体 DESIGN.md：约束表面分层、对比度 token、几何/阴影/动效变量、组件优先、图表动态取色与 12 套预设速查。"
+description: "Ultra UI 跨 13 套预置主题的精简指令体 DESIGN.md：约束表面分层、对比度 token、几何/阴影/动效变量、组件优先、图表动态取色与 13 套预设速查。"
 aliases: ["DESIGN.md", "Ultra UI DESIGN.md", "设计规范", "视觉规范", "跨主题规范"]
-keywords: ["DESIGN.md", "design-md", "视觉规范", "设计规范", "跨主题", "多主题", "主题选型", "图表配色", "loadTheme", "currentTheme", "--u-color-on-primary", "--u-color-primary-text", "--u-shadow-emboss", "data-nav-variant", "lightTheme", "irisTheme", "celadonTheme", "guochaoTheme", "wildTheme", "newspaperTheme", "darkTheme", "auroraTheme", "midnightTheme", "neonTheme", "gildedTheme", "metalTheme"]
+keywords: ["DESIGN.md", "design-md", "视觉规范", "设计规范", "跨主题", "多主题", "主题选型", "图表配色", "loadTheme", "currentTheme", "--u-color-on-primary", "--u-color-primary-text", "--u-shadow-emboss", "data-nav-variant", "lightTheme", "warmPaperTheme", "milkySoftTheme", "dopaminePopTheme", "inkWashTheme", "frostedAcrylicTheme", "editorialBroadsheetTheme", "darkTheme", "cinemaScopeTheme", "techToyTheme", "futureSciFiTheme", "midnightVinylTheme", "noirAtelierTheme"]
 ---
 
 # Ultra UI DESIGN.md
 
-所有页面与样式必须保持主题无关，仅消费 `--u-*` token 与内置组件，保证在 12 套预置主题间热切换一致。
+所有页面与样式必须保持主题无关，仅消费 `--u-*` token 与内置组件，保证在 13 套预置主题间热切换一致。
 
 ## Overview
 
 - 入口必须先 `import '@veltra/styles/normalize'`，再调用 `loadTheme(preset)`（来自 `@veltra/styles/theme`；SSR 放 `onMounted`）。
 - 派生深色主题必须显式声明 `{ series: 'dark' }`：`base.new({...}, { series: 'dark' })`。
-- 浅色预设（6）：`lightTheme`（默认浅灰/`#2563eb`）、`irisTheme`（微紫软浮雕/浅侧栏/`#635BFF`）、`celadonTheme`（天青瓷釉/`#2B7A78`）、`guochaoTheme`（绢帛绛红/`#C2332D`）、`wildTheme`（粗野0圆角2px硬影/`#6C2BD9`）、`newspaperTheme`（报刊0圆角细栏线/`#1E1C18`）。
-- 深色预设（6）：`darkTheme`（默认曜石/`#3b82f6`）、`auroraTheme`（极光强毛玻璃/`#14B8A6`）、`midnightTheme`（深空宽松/`#6f78ee`）、`neonTheme`（夜紫辉光/`#c026d3`）、`gildedTheme`（黑金/深墨前景/`#D99B26`）、`metalTheme`（枪铁金属倒角/`#EE6C2B`）。
+- 浅色预设（7）：`lightTheme`（默认浅灰/`#2563eb`）、`warmPaperTheme`（暖棉纸/焦柿红/`#B84A27`）、`milkySoftTheme`（柔雾奶油/覆盆子红/`#B33951`）、`dopaminePopTheme`（撞色墨线/硬偏移/`#D6155F`）、`inkWashTheme`（宣纸水墨/朱砂/`#1F2B30`）、`frostedAcrylicTheme`（磨砂亚克力/冷雾蓝/`#1B5CE6`）、`editorialBroadsheetTheme`（新闻纸/高对比衬线/`#111110`）。
+- 深色预设（6）：`darkTheme`（默认曜石/`#3b82f6`）、`cinemaScopeTheme`（影院宽幕/钨丝橙/`#F26B3A`）、`techToyTheme`（暗黑机能/酸性绿/`#5CE635`）、`futureSciFiTheme`（科幻全息/蓝绿/`#19E6CC`）、`midnightVinylTheme`（黑胶胡桃/钨丝琥珀/`#E0A046`）、`noirAtelierTheme`（近黑极简/银灰/`#D9D5CE`）。
 
 ## Colors
 
@@ -28,7 +28,7 @@ keywords: ["DESIGN.md", "design-md", "视觉规范", "设计规范", "跨主题"
 
 ## Typography
 
-- 字体与字号只用：`--u-font-family`、`--u-font-size-{title|main|assist}-{small|default|large}`。
+- 字体与字号只用：`--u-font-family`、`--u-font-family-display`、`--u-font-family-label`、`--u-font-weight-{title|body}`、`--u-font-size-{title|main|assist}-{small|default|large}`。
 - 文字色只用：`--u-text-color-{title|main|second|placeholder|assist|disabled|white}`。
 - 文本排版优先用 `UText`（`as`: `main-title | title | sub-title | content | additional`）；数值指标加 `font-variant-numeric: tabular-nums`。
 

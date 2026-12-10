@@ -1,0 +1,5 @@
+import '../../../fonts/anton.css'
+import '../../../fonts/archivo.css'
+import '../../../fonts/space-grotesk.css'
+import '../../../fonts/ibm-plex-mono.css'
+import '../../../fonts/noto-sans-sc.css'

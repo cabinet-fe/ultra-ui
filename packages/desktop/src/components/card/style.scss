@@ -50,7 +50,8 @@ $root-name: card;
 
   @include m.e(header) {
     color: fn.use-var(text-color, title);
-    font-weight: 600;
+    font-family: var(--u-font-family-display, var(--u-font-family));
+    font-weight: var(--u-font-weight-title, 600);
   }
 
   @include m.e(cover) {
@@ -88,9 +89,9 @@ $root-name: card;
 // 写在 m.b 之外：Sass 会给 :where() 里的首个选择器补上父级前缀，权重就压不下去了；
 // :where() 本身权重为 0，业务侧改间距不必拼特异性
 :where(
-    #{fn.bem($root-name, header)},
-    #{fn.bem($root-name, content)},
-    #{fn.bem($root-name, action)}
-  ):not(:first-child) {
+  #{fn.bem($root-name, header)},
+  #{fn.bem($root-name, content)},
+  #{fn.bem($root-name, action)}
+):not(:first-child) {
   margin-top: var(--u-card-gap);
 }

@@ -3,14 +3,14 @@ import { join, relative, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vite-plus/test'
 
-import { lightTheme } from '../theme/presets/light'
+import { warmPaperTheme } from '../theme/presets/warm-paper'
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..')
 
 /** 主题经 `UITheme.render()` 真正写进 `html` 的 `--u-*` 变量名 */
 const EMITTED_TOKENS = new Set(
-  lightTheme
-    .themeToDeclarationList(lightTheme.theme)
+  warmPaperTheme
+    .themeToDeclarationList(warmPaperTheme.theme)
     .map((declaration) => declaration.slice(0, declaration.indexOf(':')))
 )
 

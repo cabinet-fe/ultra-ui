@@ -47,6 +47,11 @@
       "import": "./dist/theme/index.js",
       "default": "./dist/theme/index.js"
     },
+    "./fonts/*.css": {
+      "veltra-dev": "./fonts/*.css",
+      "import": "./dist/fonts/*.css",
+      "default": "./dist/fonts/*.css"
+    },
     "./*.css": {
       "types": "./dist/css.d.ts",
       "sass": "./src/*.scss",

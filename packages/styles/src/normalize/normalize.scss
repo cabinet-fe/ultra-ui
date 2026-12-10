@@ -6,7 +6,7 @@
 // 初始化
 html {
   font-family: fn.use-var(font-family);
-  font-weight: normal;
+  font-weight: var(--u-font-weight-body, 400);
   color: fn.use-var(text-color, main);
   line-height: 1.5;
 
@@ -26,6 +26,16 @@ h4,
 h5,
 h6 {
   margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--u-font-family-display, var(--u-font-family));
+  font-weight: var(--u-font-weight-title, 600);
 }
 
 div,

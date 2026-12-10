@@ -18,7 +18,7 @@
       </div>
       <u-theme ref="themeRef2" :theme="customTheme" style="height: 360px" />
       <p class="tip">
-        lightTheme.new({...}) 造副本；确认效果后调 loadTheme(customTheme) 才成为当前主题。
+        warmPaperTheme.new({...}) 造副本；确认效果后调 loadTheme(customTheme) 才成为当前主题。
       </p>
     </section>
   </div>
@@ -27,9 +27,9 @@
 <script lang="ts" setup>
 import type { ThemeExposed } from '@veltra/desktop'
 import { UButton, UTheme } from '@veltra/desktop'
-import { lightTheme } from '@veltra/styles/theme'
+import { warmPaperTheme } from '@veltra/styles/theme'
 import { shallowRef } from 'vue'
 
-const customTheme = lightTheme.new({ color: { primary: '#7c3aed' } })
+const customTheme = warmPaperTheme.new({ color: { primary: '#7c3aed' } })
 const themeRef2 = shallowRef<ThemeExposed>()
 </script>

@@ -73,7 +73,8 @@ $root-name: dialog;
 
   @include m.e(title) {
     color: fn.use-var(text-color, title);
-    font-weight: 600;
+    font-family: var(--u-font-family-display, var(--u-font-family));
+    font-weight: var(--u-font-weight-title, 600);
     line-height: 1.4;
 
     &:active {

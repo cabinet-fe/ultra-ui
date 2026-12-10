@@ -56,7 +56,8 @@ $direction-map: (
   }
 
   @include m.e(title) {
-    font-weight: 600;
+    font-family: var(--u-font-family-display, var(--u-font-family));
+    font-weight: var(--u-font-weight-title, 600);
     line-height: 1em;
   }
 

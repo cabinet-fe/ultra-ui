@@ -75,7 +75,8 @@ describe('UCard 样式', () => {
   it('标题区 / 操作区不画分隔线、不分底色', () => {
     expect(declarations('.u-card__header')).toEqual({
       color: 'var(--u-text-color-title)',
-      'font-weight': '600'
+      'font-family': 'var(--u-font-family-display, var(--u-font-family))',
+      'font-weight': 'var(--u-font-weight-title, 600)'
     })
     expect(declarations('.u-card__action')).toEqual({
       display: 'flex',

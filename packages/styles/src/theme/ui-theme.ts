@@ -23,6 +23,8 @@ export interface UIThemeOptions {
   reactive?: boolean
   /** 主题所属系列，默认 'light' */
   series?: ThemeSeries
+  /** 按需加载主题字体（`loadTheme` 时触发，动态 import 字体 CSS） */
+  loadFonts?: () => Promise<unknown>
 }
 
 function isGlassActive(filter: Theme['bg']['filter'] | undefined): boolean {
@@ -66,6 +68,9 @@ function deepMergeClean(target: Record<string, any>, source: Record<string, any>
 }
 
 const SKIP_ROOT_KEYS = new Set(['nav', 'breakpoint'])
+
+/** 同一 loader 只执行一次，派生主题/重复 render 不重复触发动态 import */
+const loadedFontLoaders = new WeakSet<() => Promise<unknown>>()
 const SKIP_SHADOW_KEYS = new Set(['x', 'y', 'blur', 'spread'])
 
 export class UITheme {
@@ -81,15 +86,26 @@ export class UITheme {
 
   private readonly reactiveEnabled: boolean
 
+  /** 主题字体加载器；动态 import 字体 CSS，模块缓存保证只执行一次 */
+  readonly loadFonts?: () => Promise<unknown>
+
   private rafId: number | null = null
 
   constructor(theme: Theme, options?: UIThemeOptions) {
     this.reactiveEnabled = options?.reactive !== false
     this.series = options?.series ?? 'light'
+    this.loadFonts = options?.loadFonts
     this.theme = reactive(theme) as Theme
     if (this.reactiveEnabled) {
       watch(this.theme, () => this.scheduleRender(), { deep: true })
     }
+  }
+
+  /** 触发当前主题字体按需加载；失败静默，回落到字体栈中的系统字体 */
+  ensureFonts(): void {
+    if (!this.loadFonts || loadedFontLoaders.has(this.loadFonts)) return
+    loadedFontLoaders.add(this.loadFonts)
+    void this.loadFonts().catch(() => {})
   }
 
   private scheduleRender(): void {
@@ -123,7 +139,10 @@ export class UITheme {
         this.renderBase(value as Record<string, unknown>, themeRules, varKey)
       } else {
         if (value || value === 0) {
-          const v = withUnit(value as number | string, 'px')
+          const isUnitless = String(key).startsWith('font-weight')
+          const v = isUnitless
+            ? String(value as string | number)
+            : withUnit(value as number | string, 'px')
           if (v !== undefined) {
             themeRules.push(`${varKey}: ${v}`)
           }
@@ -446,6 +465,7 @@ export class UITheme {
    * 同时仅注入当前系列对应的 2 组容器级菜单变体规则（`[data-nav-variant]`）与 `html[data-nav-surface]`。
    */
   render(): void {
+    this.ensureFonts()
     if (this.rafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.rafId)
       this.rafId = null
@@ -477,7 +497,8 @@ export class UITheme {
     deepMergeClean(base, customTheme as Record<string, any>)
     return new UITheme(base as Theme, {
       reactive: this.reactiveEnabled,
-      series: options?.series ?? this.series
+      series: options?.series ?? this.series,
+      loadFonts: this.loadFonts
     })
   }
 }

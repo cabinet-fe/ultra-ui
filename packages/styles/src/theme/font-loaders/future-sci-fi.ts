@@ -1,0 +1,5 @@
+import '../../../fonts/oxanium.css'
+import '../../../fonts/chakra-petch.css'
+import '../../../fonts/jetbrains-mono.css'
+import '../../../fonts/share-tech-mono.css'
+import '../../../fonts/noto-sans-sc.css'

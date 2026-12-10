@@ -1,21 +1,30 @@
 ---
 title: loadTheme 运行时主题
-description: "从 '@veltra/styles/theme' 导入 loadTheme 与 12 个预设主题：向 html 注入 93–95 个核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
+description: "从 '@veltra/styles/theme' 导入 loadTheme 与 13 个预设主题：向 html 注入 105 个以内核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
 aliases: [theme, UITheme, 主题切换, 暗色模式, 主题定制, 皮肤]
 keywords:
   [
     UITheme,
     currentTheme,
+    loadTheme,
     lightTheme,
     darkTheme,
-    irisTheme,
-    celadonTheme,
-    auroraTheme,
-    gildedTheme,
-    metalTheme,
-    guochaoTheme,
-    wildTheme,
-    newspaperTheme,
+    warmPaperTheme,
+    milkySoftTheme,
+    dopaminePopTheme,
+    inkWashTheme,
+    frostedAcrylicTheme,
+    editorialBroadsheetTheme,
+    cinemaScopeTheme,
+    techToyTheme,
+    futureSciFiTheme,
+    midnightVinylTheme,
+    noirAtelierTheme,
+    loadFonts,
+    ensureFonts,
+    font-family-display,
+    font-family-label,
+    font-weight-title,
     series,
     nav.variant,
     nav.variants,
@@ -43,7 +52,7 @@ keywords:
 
 # loadTheme 运行时主题
 
-`@veltra/styles/theme` 导出主题加载函数 `loadTheme`、12 个预设主题（`UITheme` 实例）与主题工具函数。`loadTheme` 把主题对象编译成 `html { --u-*: ... }` 声明注入文档，并按主题 `series` 写入 `html[data-theme]`（`'light'` 或 `'dark'`）；组件样式只消费 `--u-*` token，业务代码不做 `[data-theme]` 分支。
+`@veltra/styles/theme` 导出主题加载函数 `loadTheme`、13 个预设主题（`UITheme` 实例）与主题工具函数。`loadTheme` 把主题对象编译成 `html { --u-*: ... }` 声明注入文档，并按主题 `series` 写入 `html[data-theme]`（`'light'` 或 `'dark'`）；组件样式只消费 `--u-*` token，业务代码不做 `[data-theme]` 分支。
 
 除全局 token 外，主题还注入：
 
@@ -82,6 +91,8 @@ export interface UIThemeOptions {
   reactive?: boolean
   /** 主题所属系列。默认 'light' */
   series?: ThemeSeries
+  /** 按需加载主题字体；loadTheme 应用主题时触发，动态 import 字体 CSS */
+  loadFonts?: () => Promise<unknown>
 }
 
 export class UITheme {
@@ -242,43 +253,45 @@ export type Theme = {
 
 ### 预设主题
 
-12 个预设按系列组织，每个自带 `series`，不成对切换——选哪个主题就是哪种明暗：
+13 个预设按系列组织，每个自带 `series`，不成对切换——选哪个主题就是哪种明暗。`lightTheme` 与 `darkTheme` 是保留的默认基座，`loadTheme()` 不传参时应用 `lightTheme`。
 
 ```ts
 import {
   lightTheme,
-  irisTheme,
-  celadonTheme,
-  guochaoTheme,
-  wildTheme,
-  newspaperTheme,
+  warmPaperTheme,
+  milkySoftTheme,
+  dopaminePopTheme,
+  inkWashTheme,
+  frostedAcrylicTheme,
+  editorialBroadsheetTheme,
   darkTheme,
-  auroraTheme,
-  midnightTheme,
-  neonTheme,
-  gildedTheme,
-  metalTheme
+  cinemaScopeTheme,
+  techToyTheme,
+  futureSciFiTheme,
+  midnightVinylTheme,
+  noirAtelierTheme
 } from '@veltra/styles/theme'
 ```
 
-| 导出             | series  | 特征（源码注释）                                                                                    |
-| ---------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `lightTheme`     | `light` | 默认浅色基座，`reactive: false`                                                                     |
-| `irisTheme`      | `light` | 鸢尾：微紫云雾底 + 电光鸢尾紫 `#635BFF`、圆角 8/12/16、双层内高光软立体浮雕、`nav.variant: 'light'` |
-| `celadonTheme`   | `light` | 天青：汝窑青釉 `#2B7A78` + 天青雾白底、瓷釉高光浮雕，圆角 6/10/14，侧栏深黛青                       |
-| `guochaoTheme`   | `light` | 国潮：绛红 `#C2332D` + 绢帛米底、鎏金描边，圆角 6/10/14，侧栏宫墙深红                               |
-| `wildTheme`      | `light` | 狂野：牛皮纸底 + 2px 碳黑粗描边 + 电光紫 `#6C2BD9`，零圆角、emboss 硬偏移阴影 `3px 3px 0`           |
-| `newspaperTheme` | `light` | 报刊：新闻纸米白底 + 油墨黑主色、报头红危险色，零圆角、浮层 1px 墨线压边                            |
-| `darkTheme`      | `dark`  | 默认深色基座                                                                                        |
-| `auroraTheme`    | `dark`  | 极光：极夜深林底 + 极光青翠 `#14B8A6`、冰晶折光 emboss 浮雕与 `blur(16px)` 毛玻璃滤镜               |
-| `midnightTheme`  | `dark`  | 靛蓝 + 深空底，宽松间距、舒缓过渡                                                                   |
-| `neonTheme`      | `dark`  | 品红 + 夜紫底 + 辉光阴影与品红微辉光 emboss 浮雕，小圆角                                            |
-| `gildedTheme`    | `dark`  | 黑金：暖黑曜石底 + 香槟流金 `#D99B26`、流金内高光 emboss、主按钮黑字高对比                          |
-| `metalTheme`     | `dark`  | 金属：枪铁蓝灰底 + 熔钢橙 `#EE6C2B`、黄铜警告色，机加工圆角 2/4/6、emboss 金属倒角浮雕              |
+| 导出                        | series  | 特征（源码注释）                                                                                          |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `lightTheme`                | `light` | 默认浅色基座（`loadTheme()` 默认值），系统字体、`#2563eb` 主色                                             |
+| `warmPaperTheme`            | `light` | 午后暖纸：暖棉纸 + 焦柿红 `#B84A27`，Instrument Serif / DM Sans，浅侧栏                                    |
+| `milkySoftTheme`            | `light` | 柔雾奶油：奶油燕麦白 + 覆盆子红 `#B33951`，Bricolage Grotesque / Plus Jakarta Sans，药丸控件             |
+| `dopaminePopTheme`          | `light` | 热烈多巴胺：奶白底 + 墨线描边 + 高饱和撞色 `#D6155F`，硬偏移阴影、Syne / Plus Jakarta / IBM Plex Mono    |
+| `inkWashTheme`              | `light` | 新中式水墨：玉版生宣 + 松烟墨 + 朱砂 `#1F2B30`，全站 Noto Serif SC、2px 直角                            |
+| `frostedAcrylicTheme`       | `light` | 磨砂亚克力：冷雾蓝底 + 半透白光玻璃 + 钴蓝 `#1B5CE6`，`blur(18px) saturate(160%)`，Outfit / Geist        |
+| `editorialBroadsheetTheme`  | `light` | 大报社论：新闻纸 + 纯黑油墨 `#111110`，Playfair Display / Crimson Pro / Archivo Narrow，零圆角           |
+| `darkTheme`                 | `dark`  | 默认深色基座，系统字体、`#3b82f6` 主色                                                                     |
+| `cinemaScopeTheme`          | `dark`  | 宽幕夜映：放映厅深黑 + 钨丝橙 `#F26B3A` + 冰青，Bodoni Moda / Jost / Azeret Mono                         |
+| `techToyTheme`              | `dark`  | 潮流机玩：防撕裂炭底 + 酸性信号绿 `#5CE635`，Anton / Space Grotesk / IBM Plex Mono                       |
+| `futureSciFiTheme`          | `dark`  | 未来科幻：深渊青黑 + 全息青绿 `#19E6CC`，Oxanium / Chakra Petch / JetBrains Mono                        |
+| `midnightVinylTheme`        | `dark`  | 深夜爵士：暖炭黑 + 胡桃木 + 钨丝琥珀 `#E0A046`，Alegreya / Karla / Chivo Mono                            |
+| `noirAtelierTheme`          | `dark`  | 暗室极简：近黑暖炭 + 银灰 `#D9D5CE`，Source Serif 4 / Inter / Familjen Grotesk，零圆角                   |
 
-跨 12 套主题通吃的页面设计契约（表面分层、对比度铁律、几何/阴影/动效自适应与图表动态取色）见 `design.md`。
+全部预设都带 `bg.filter` 毛玻璃滤镜：除 `frostedAcrylicTheme` 为 `blur(18px) saturate(160%)` 外，其余主题统一为 `blur(12px) saturate(150%)`，受 `loadTheme` 的 `glass` 全局开关控制。跨 13 套主题通吃的页面设计契约（表面分层、对比度铁律、几何/阴影/动效自适应与图表动态取色）见 `design.md`。
 
-预设的个性化侧栏色写在 `nav.variants[variant]`（如天青/国潮/狂野的深色侧栏），因此切到另一个变体时会自动回落到该主题系列的内置浅/深外观，不会出现「浅变体套深墨底」的串色。
+新增的 11 套主题自带 `'font-family'` / `'font-family-display'` / `'font-family-label'` / `'font-weight-title'` / `'font-weight-body'`，并通过 `UIThemeOptions.loadFonts` 注册按需字体 loader。字体文件在 `@veltra/styles` 的 `src/fonts/`（构建复制到 `dist/fonts/`），`loadTheme` 调用 `theme.ensureFonts()` 时才动态 `import()` 当前主题的字体 CSS，运行时不请求 CDN。
 
 ### 主题工具函数（同入口导出）
 
@@ -339,7 +352,9 @@ import {
 | `text-color.*`                                            | `string`                                        | title `'#18181b'`、main `'#3f3f46'`、placeholder `'#a1a1aa'`、second `'#71717a'`、assist `'#d4d4d8'`、disabled `'#a1a1aa'`、white `'#fff'` |  是  | —                                                                                                                  |
 | `radius`                                                  | `{ small; default; large }`                     | `6` / `8` / `12`                                                                                                                           |  是  | 数字补 px                                                                                                          |
 | `form-component-height`                                   | `{ small; default; large }`                     | `24` / `32` / `40`                                                                                                                         |  是  | 数字补 px                                                                                                          |
-| `font-family`                                             | `string`                                        | system-ui 栈                                                                                                                               |  是  | —                                                                                                                  |
+| `font-family`                                             | `string`                                        | system-ui 栈                                                                                                                               |  是  | 正文字体族                                                                                                         |
+| `font-family-display` / `font-family-label`               | `string`                                        | 未声明时回落到 `font-family`                                                                                                               |  否  | 标题/展示与界面/标签字体族                                                                                         |
+| `font-weight-title` / `font-weight-body`                  | `number`                                        | 组件回落到 `600` / `400`                                                                                                                   |  否  | 输出为无单位数值                                                                                                   |
 | `font-size-title` / `font-size-main` / `font-size-assist` | `{ small; default; large }`                     | 14/16/18、12/14/16、12/12/14                                                                                                               |  是  | 数字补 px                                                                                                          |
 | `shadow`                                                  | `{ color; x; y; blur; spread; emboss; sm; lg }` | `'#00000014'`、`0/1/3/0`、`'none'`、sm/lg 完整 box-shadow                                                                                  |  是  | —                                                                                                                  |
 | `transition`                                              | `{ fast; normal; slow; ease; easeOut }`         | `'0.15s'`、`'0.25s'`、`'0.35s'`、两条 cubic-bezier                                                                                         |  是  | `easeOut` 写入为 `--u-transition-ease-out`                                                                         |
@@ -353,7 +368,7 @@ import {
 `loadTheme` 无事件。`UITheme` 实例方法均为同步：
 
 - `render()`：同步，无返回值，不抛错。支持 `adoptedStyleSheets` 的浏览器用 `CSSStyleSheet.replaceSync` 整体替换声明；否则更新 `<style id="ultra-ui-theme">`。每次调用重写 `html[data-theme]`。
-- `new(customTheme?, options?)`：同步，返回新的 `UITheme`，不修改原主题；派生主题继承 `reactive` 与 `series`。所有预设都由 `lightTheme.new` / `darkTheme.new` 派生，因此预设及其派生链的 `reactive` 均为 `false`。
+- `new(customTheme?, options?)`：同步，返回新的 `UITheme`，不修改原主题；派生主题继承 `reactive`、`series` 与 `loadFonts`。所有预设均为静态实例，`reactive` 为 `false`。
 - `navSidebarDecls(theme)` / `themeToDeclarationList(theme)`：同步，返回 `string[]`（`'--u-xxx: value'` 形式），供调试或自定义注入。
 
 ## 典型示例
@@ -414,9 +429,9 @@ loadTheme(brandDark) // => html[data-theme="dark"]，表格、按钮等按深色
 **方式二：派生主题（整页统一）** —— 用 `withNavVariant` 派生，切换时重新加载：
 
 ```ts
-import { celadonTheme, loadTheme } from '@veltra/styles/theme'
+import { warmPaperTheme, loadTheme } from '@veltra/styles/theme'
 
-loadTheme(celadonTheme.withNavVariant('light'))
+loadTheme(warmPaperTheme.withNavVariant('light'))
 ```
 
 **为预设定制某个变体的颜色**：写在 `nav.variants[variant]`，只在该变体生效（预设个性的深侧栏色因此不会泄漏到浅变体）；`nav` 顶层字符串键仍然对所有变体生效：
@@ -440,9 +455,9 @@ loadTheme(
 **取具体色值（主题选择器预览）**：`navSidebarColors(variant?)` 把内置 token 的 `var()` 引用解析成当前主题下的具体色值，不依赖该主题是否已加载到 DOM：
 
 ```ts
-import { celadonTheme } from '@veltra/styles/theme'
+import { warmPaperTheme } from '@veltra/styles/theme'
 
-const theme = celadonTheme // UITheme 实例
+const theme = warmPaperTheme // UITheme 实例
 theme.navSidebarColors()['bg-color'] // 默认（深）变体的侧栏底色，如 '#1c3b3c'
 theme.navSidebarColors('light')['bg-color'] // 浅变体的侧栏底色，如 '#F0F6F6'
 theme.navSidebarColors('light')['active-color'] // 选中项文字色（已解析为 hex）

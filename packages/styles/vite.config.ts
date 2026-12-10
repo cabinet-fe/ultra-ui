@@ -43,7 +43,8 @@ export default defineConfig({
     copy: [
       { from: 'src/*.scss', to: 'dist' },
       { from: 'src/transitions/**/*.scss', to: 'dist/transitions' },
-      { from: 'src/animations/**/*.scss', to: 'dist/animations' }
+      { from: 'src/animations/**/*.scss', to: 'dist/animations' },
+      { from: 'fonts', to: 'dist' }
     ]
   }
 })

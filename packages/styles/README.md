@@ -64,26 +64,28 @@ import '@veltra/styles/animations/border-beam.css'
 从 `@veltra/styles/theme` 导入预设主题，在入口（SSR 则在 `onMounted`）调用 `loadTheme`：
 
 ```ts
-import { loadTheme, lightTheme, irisTheme, auroraTheme } from '@veltra/styles/theme'
+import { loadTheme, lightTheme, warmPaperTheme, cinemaScopeTheme } from '@veltra/styles/theme'
 
 loadTheme() // 默认 lightTheme（默认开启轻毛玻璃效果）
-loadTheme(irisTheme) // 应用指定预设
-loadTheme(darkTheme, false) // 关闭切换过渡动画
-loadTheme(lightTheme, { glass: false }) // 全局关闭毛玻璃效果（后续切换主题沿用该设置）
-loadTheme(darkTheme, { transition: false, glass: true }) // 同时控制过渡动画与毛玻璃开关
+loadTheme(cinemaScopeTheme) // 应用指定预设
+loadTheme(milkySoftTheme, false) // 关闭切换过渡动画
+loadTheme(warmPaperTheme, { glass: false }) // 全局关闭毛玻璃效果（后续切换主题沿用该设置）
+loadTheme(cinemaScopeTheme, { transition: false, glass: true }) // 同时控制过渡动画与毛玻璃开关
 ```
 
 切换主题时默认在支持的浏览器中通过 View Transitions API 从视口中心播放圆形涟漪过渡；首屏初始化、SSR、`prefers-reduced-motion: reduce` 或不支持的浏览器自动降级为同步切换。可通过导出的只读响应式状态 `glassEnabled` 读取当前全局毛玻璃开关。
 
 预设主题按系列组织，应用主题即确定明暗（`html[data-theme]` 同步写入）：
 
-- 浅色系：`lightTheme`、`irisTheme`、`celadonTheme`、`guochaoTheme`、`wildTheme`、`newspaperTheme`
-- 深色系：`darkTheme`、`auroraTheme`、`midnightTheme`、`neonTheme`、`gildedTheme`、`metalTheme`
+- 浅色系：`lightTheme`（默认）、`warmPaperTheme`、`milkySoftTheme`、`dopaminePopTheme`、`inkWashTheme`、`frostedAcrylicTheme`、`editorialBroadsheetTheme`
+- 深色系：`darkTheme`（默认）、`cinemaScopeTheme`、`techToyTheme`、`futureSciFiTheme`、`midnightVinylTheme`、`noirAtelierTheme`
+
+新增的 11 套预设自带 `font-family` / `font-family-display` / `font-family-label` 与本地字体文件；`loadTheme` 会在应用主题时按需动态加载该主题用到的字体 CSS，运行时不请求任何 CDN。字体文件位于 `@veltra/styles` 的包根 `fonts/` 子路径，随包分发。
 
 基于预设派生自定义主题：
 
 ```ts
-loadTheme(lightTheme.new({ color: { primary: '#ff6600' } }))
+loadTheme(warmPaperTheme.new({ color: { primary: '#ff6600' } }))
 ```
 
 深色派生需声明系列：`lightTheme.new({...}, { series: 'dark' })`。

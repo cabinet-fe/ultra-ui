@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { currentTheme, lightTheme } from '@veltra/styles/theme'
+import { currentTheme, warmPaperTheme } from '@veltra/styles/theme'
 import { Workbook } from 'infinitable/sheet'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, h, nextTick, type App } from 'vue'
@@ -167,7 +167,7 @@ describe('USheet 画布主题跟随', () => {
 
     const restore = mockThemeVars({ ...THEME_VARS })
     try {
-      currentTheme.value = lightTheme
+      currentTheme.value = warmPaperTheme
       await nextTick()
     } finally {
       restore()
@@ -192,17 +192,17 @@ describe('USheet 画布主题跟随', () => {
     const grid = exposed.value!.getGrid()!
 
     // 实例替换但变量未注入：不换肤，保持缺省白底
-    currentTheme.value = lightTheme
+    currentTheme.value = warmPaperTheme
     await nextTick()
     expect(grid.getTable().getTheme().body.background).toBe('#FFF')
 
     const restore = mockThemeVars({ ...THEME_VARS })
     try {
-      lightTheme.theme.bg.color.top = '#123456'
+      warmPaperTheme.theme.bg.color.top = '#123456'
       await nextTick()
     } finally {
       restore()
-      lightTheme.theme.bg.color.top = '#ffffff'
+      warmPaperTheme.theme.bg.color.top = '#ffffff'
     }
     expect(grid.getTable().getTheme().body.background).toBe('#123456')
   })

@@ -1,0 +1,5 @@
+import '../../../fonts/syne.css'
+import '../../../fonts/bricolage-grotesque.css'
+import '../../../fonts/plus-jakarta-sans.css'
+import '../../../fonts/ibm-plex-mono.css'
+import '../../../fonts/noto-sans-sc.css'

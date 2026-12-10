@@ -1,0 +1,5 @@
+import '../../../fonts/playfair-display.css'
+import '../../../fonts/crimson-pro.css'
+import '../../../fonts/archivo-narrow.css'
+import '../../../fonts/noto-serif-sc.css'
+import '../../../fonts/noto-sans-sc.css'

@@ -38,7 +38,8 @@
     "release": "bun run scripts/release.ts",
     "style:check": "bun run scripts/check-component-styles.ts",
     "design:gen": "bun run scripts/generate-design-docs.ts",
-    "design:check": "bun run scripts/generate-design-docs.ts --check"
+    "design:check": "bun run scripts/generate-design-docs.ts --check",
+    "fonts:gen": "bun run scripts/fetch-theme-fonts.ts"
   },
   "devDependencies": {
     "@cat-kit/cli": "^1.0.6",

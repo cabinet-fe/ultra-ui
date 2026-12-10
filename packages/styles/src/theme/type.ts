@@ -49,6 +49,14 @@ export type Theme = {
   'form-component-height': { small: number; default: number; large: number }
 
   'font-family': string
+  /** 展示/标题字体族；未声明时回落到 `font-family` */
+  'font-family-display'?: string
+  /** 界面/标签字体族（按钮、标签、导航）；未声明时回落到 `font-family` */
+  'font-family-label'?: string
+  /** 标题字重；组件回落到 600 */
+  'font-weight-title'?: number
+  /** 正文字重；未声明时回落到 400 */
+  'font-weight-body'?: number
   'font-size-title': { small: number; default: number; large: number }
   'font-size-main': { small: number; default: number; large: number }
   'font-size-assist': { small: number; default: number; large: number }

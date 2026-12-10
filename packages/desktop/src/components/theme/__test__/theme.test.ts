@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { celadonTheme, lightTheme, loadTheme } from '@veltra/styles/theme'
+import { dopaminePopTheme, loadTheme, warmPaperTheme } from '@veltra/styles/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createApp, nextTick, ref } from 'vue'
 
@@ -15,7 +15,7 @@ function getInjectedCss(): string {
   return adopted || fallback
 }
 
-function mountTheme(customTheme = lightTheme.new({})) {
+function mountTheme(customTheme = warmPaperTheme.new({})) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const themeRef = ref<ThemeExposed>()
@@ -51,7 +51,7 @@ describe('UTheme', () => {
   })
 
   afterEach(() => {
-    loadTheme(lightTheme, { glass: true, transition: false })
+    loadTheme(warmPaperTheme, { glass: true, transition: false })
     document.body.innerHTML = ''
   })
 
@@ -71,7 +71,7 @@ describe('UTheme', () => {
   })
 
   it('主题配置仅调模糊参数且随全局毛玻璃开关显隐，其它大类无裸文本输入框', async () => {
-    const draft = lightTheme.new({})
+    const draft = warmPaperTheme.new({})
     const { host, unmount } = mountTheme(draft)
 
     try {
@@ -94,7 +94,7 @@ describe('UTheme', () => {
       expect(glassGroup!.querySelectorAll('.u-slider').length).toBe(2)
       expect(draft.theme.bg.filter).toEqual({ blur: 'blur(12px)', saturate: 'saturate(150%)' })
       expect(getInjectedCss()).toContain('--u-bg-filter: blur(12px) saturate(150%)')
-      expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(')
+      expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(255, 253, 249, 0.9)')
 
       // 调整模糊强度并验证注入
       draft.theme.bg.filter = { blur: 'blur(20px)', saturate: 'saturate(180%)' }
@@ -118,7 +118,7 @@ describe('UTheme', () => {
   })
 
   it('可切换到组件样式分组并编辑组件级与基础数字项，重置可恢复基线', async () => {
-    const draft = lightTheme.new({})
+    const draft = warmPaperTheme.new({})
     const { host, themeRef, unmount } = mountTheme(draft)
 
     try {
@@ -161,7 +161,7 @@ describe('UTheme', () => {
       themeRef.value?.reset()
       await nextTick()
 
-      expect(draft.theme.radius.small).toBe(lightTheme.theme.radius.small)
+      expect(draft.theme.radius.small).toBe(warmPaperTheme.theme.radius.small)
       expect(draft.theme.table).toBeUndefined()
       expect(host.textContent).not.toContain('仅看改动 (')
     } finally {
@@ -170,7 +170,7 @@ describe('UTheme', () => {
   })
 
   it('暴露的 applyDarkPreset 与 applyLightPreset 可切换主题系列并更新基线', async () => {
-    const draft = lightTheme.new({})
+    const draft = warmPaperTheme.new({})
     const { themeRef, unmount } = mountTheme(draft)
 
     try {
@@ -190,7 +190,7 @@ describe('UTheme', () => {
   })
 
   it('含 nav.variants 预设切换默认侧栏风格时不误标未改动颜色，且单项恢复按当前变体基线还原', async () => {
-    const draft = celadonTheme.new({})
+    const draft = dopaminePopTheme.new({})
     const { host, unmount } = mountTheme(draft)
 
     try {

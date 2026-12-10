@@ -5,35 +5,39 @@ import { describe, expect, it } from 'vite-plus/test'
 import { navSidebarTokens, navSurfaceTokens, navSurfaceTone } from '../component-css-vars'
 import { colorToRgbString, mixColor, parseColorToRgb } from '../helper'
 import {
-  auroraTheme,
-  celadonTheme,
+  cinemaScopeTheme,
   darkTheme,
-  gildedTheme,
-  guochaoTheme,
-  irisTheme,
+  dopaminePopTheme,
+  editorialBroadsheetTheme,
+  frostedAcrylicTheme,
+  futureSciFiTheme,
+  inkWashTheme,
   lightTheme,
-  metalTheme,
-  midnightTheme,
-  neonTheme,
-  newspaperTheme,
-  wildTheme
+  midnightVinylTheme,
+  milkySoftTheme,
+  noirAtelierTheme,
+  techToyTheme,
+  warmPaperTheme
 } from '../presets'
 import { UITheme } from '../ui-theme'
 
 const ALL_PRESETS = [
   lightTheme,
   darkTheme,
-  irisTheme,
-  auroraTheme,
-  celadonTheme,
-  guochaoTheme,
-  wildTheme,
-  newspaperTheme,
-  midnightTheme,
-  neonTheme,
-  gildedTheme,
-  metalTheme
+  warmPaperTheme,
+  milkySoftTheme,
+  dopaminePopTheme,
+  inkWashTheme,
+  frostedAcrylicTheme,
+  editorialBroadsheetTheme,
+  cinemaScopeTheme,
+  techToyTheme,
+  futureSciFiTheme,
+  midnightVinylTheme,
+  noirAtelierTheme
 ]
+
+const NEW_PRESETS = ALL_PRESETS.slice(2)
 
 const EXPECTED_RGB_VARS = [
   '--u-color-primary-rgb',
@@ -62,7 +66,7 @@ function readInjectedCss(): string {
 }
 
 describe('UITheme', () => {
-  it('themeToDeclarationList emits only --u-prefixed custom properties and keeps html vars <= 90', () => {
+  it('themeToDeclarationList emits only --u-prefixed custom properties and keeps html vars <= 105', () => {
     for (const preset of ALL_PRESETS) {
       const themeDecls = preset.themeToDeclarationList(preset.theme)
       const navDecls = preset.navSidebarDecls(preset.theme)
@@ -79,17 +83,16 @@ describe('UITheme', () => {
         uniqueNames.add(name)
       }
 
-      // 目标 < 100（默认 93 个，允许个别预设覆写少量组件变量，仍严格 <= 95）
-      expect(uniqueNames.size).toBeLessThanOrEqual(95)
+      expect(uniqueNames.size).toBeLessThanOrEqual(105)
     }
 
     const lightNames = new Set(
       [
-        ...lightTheme.themeToDeclarationList(lightTheme.theme),
-        ...lightTheme.navSidebarDecls(lightTheme.theme)
+        ...warmPaperTheme.themeToDeclarationList(warmPaperTheme.theme),
+        ...warmPaperTheme.navSidebarDecls(warmPaperTheme.theme)
       ].map((d) => d.split(':')[0]!.trim())
     )
-    expect(lightNames.size).toBeLessThanOrEqual(93)
+    expect(lightNames.size).toBeLessThanOrEqual(105)
   })
 
   it('emits all 15 RGB triplet vars for every preset including rgba shadows', () => {
@@ -116,58 +119,83 @@ describe('UITheme', () => {
   it('render writes data-theme from theme series', () => {
     if (typeof document === 'undefined') return
     const el = document.documentElement
-    darkTheme.render()
+    cinemaScopeTheme.render()
     expect(el.dataset.theme).toBe('dark')
-    lightTheme.render()
+    warmPaperTheme.render()
     expect(el.dataset.theme).toBe('light')
   })
 
-  it('derived themes inherit series unless overridden', () => {
-    expect(darkTheme.series).toBe('dark')
-    expect(auroraTheme.series).toBe('dark')
-    expect(irisTheme.series).toBe('light')
-    expect(celadonTheme.series).toBe('light')
-    expect(guochaoTheme.series).toBe('light')
-    expect(wildTheme.series).toBe('light')
-    expect(newspaperTheme.series).toBe('light')
-    expect(midnightTheme.series).toBe('dark')
-    expect(neonTheme.series).toBe('dark')
-    expect(gildedTheme.series).toBe('dark')
-    expect(metalTheme.series).toBe('dark')
-    expect(lightTheme.new({}).series).toBe('light')
-    expect(lightTheme.new({}, { series: 'dark' }).series).toBe('dark')
+  it('all presets carry the expected series', () => {
+    expect(ALL_PRESETS.map((preset) => preset.series)).toEqual([
+      'light',
+      'dark',
+      'light',
+      'light',
+      'light',
+      'light',
+      'light',
+      'light',
+      'dark',
+      'dark',
+      'dark',
+      'dark',
+      'dark'
+    ])
+    expect(warmPaperTheme.new({}).series).toBe('light')
+    expect(warmPaperTheme.new({}, { series: 'dark' }).series).toBe('dark')
   })
 
   it('new() does not mutate caller customTheme object', () => {
     const input = { color: { primary: '#123456', onPrimary: '' }, nav: { 'bg-color': '' } }
     const snapshot = JSON.parse(JSON.stringify(input))
-    const derived = lightTheme.new(input)
+    const derived = warmPaperTheme.new(input)
     expect(input).toEqual(snapshot)
     expect(derived.theme.color.primary).toBe('#123456')
-    expect(derived.theme.color.onPrimary).toBeUndefined()
+    expect(derived.theme.color.onPrimary).toBe(warmPaperTheme.theme.color.onPrimary)
+  })
+
+  it('keeps per-theme fonts, weights and rounded control overrides', () => {
+    for (const preset of NEW_PRESETS) {
+      const decls = preset.themeToDeclarationList(preset.theme)
+      const map = new Map(decls.map((d) => [d.split(':')[0]!.trim(), d.split(':')[1]!.trim()]))
+      expect(map.get('--u-font-family')).toBeTruthy()
+      expect(map.get('--u-font-family-display')).toBeTruthy()
+      expect(map.get('--u-font-family-label')).toBeTruthy()
+      expect(map.get('--u-font-weight-title')).toMatch(/^\d+$/)
+      expect(map.get('--u-font-weight-body')).toMatch(/^\d+$/)
+    }
+
+    const warmPaper = warmPaperTheme.themeToDeclarationList(warmPaperTheme.theme)
+    expect(warmPaper).toContain(
+      "--u-font-family-display: 'Instrument Serif', 'Noto Serif SC Variable', serif"
+    )
+    expect(warmPaper).toContain('--u-button-radius: 999px')
+    expect(warmPaper).toContain('--u-card-radius: 12px')
+    expect(warmPaper).toContain('--u-card-padding-default: 14px')
+
+    const broadsheet = editorialBroadsheetTheme.themeToDeclarationList(
+      editorialBroadsheetTheme.theme
+    )
+    expect(broadsheet).toContain('--u-button-radius: 0px')
+    expect(broadsheet).toContain('--u-card-radius: 0px')
   })
 
   it('non-hex bg skips alpha surface without NaN and preset special tokens emit properly', () => {
-    const rgbaTheme = lightTheme.new({ bg: { color: { top: 'rgba(15, 23, 42, 0.75)' } } })
+    const rgbaTheme = warmPaperTheme.new({ bg: { color: { top: 'rgba(15, 23, 42, 0.75)' } } })
     const rgbaDecls = rgbaTheme.themeToDeclarationList(rgbaTheme.theme)
     expect(rgbaDecls.some((d) => d.includes('NaN'))).toBe(false)
     expect(rgbaDecls).toContain('--u-bg-color-top-rgb: 15, 23, 42')
     expect(rgbaDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
 
-    const gildedDecls = gildedTheme.themeToDeclarationList(gildedTheme.theme)
-    expect(gildedDecls).toContain('--u-color-on-primary: #191512')
+    const dopamineDecls = dopaminePopTheme.themeToDeclarationList(dopaminePopTheme.theme)
+    expect(dopamineDecls).toContain('--u-shadow-emboss: 3px 3px 0 #18141E')
 
-    const auroraDecls = auroraTheme.themeToDeclarationList(auroraTheme.theme)
-    expect(auroraDecls).toContain('--u-bg-filter: blur(16px) saturate(180%)')
-
-    const neonDecls = neonTheme.themeToDeclarationList(neonTheme.theme)
-    expect(
-      neonDecls.some((d) => d.startsWith('--u-shadow-emboss:') && d.includes('192, 38, 211'))
-    ).toBe(true)
+    const frostedDecls = frostedAcrylicTheme.themeToDeclarationList(frostedAcrylicTheme.theme)
+    expect(frostedDecls).toContain('--u-bg-filter: blur(18px) saturate(160%)')
   })
 
   it('emits semantic, elevation, and motion tokens while omitting unused breakpoint/filter/shadow sub-keys', () => {
-    const decls = lightTheme.themeToDeclarationList(lightTheme.theme)
+    const decls = warmPaperTheme.themeToDeclarationList(warmPaperTheme.theme)
     expect(decls.some((d) => d.startsWith('--u-shadow:'))).toBe(true)
     expect(decls.some((d) => d.startsWith('--u-shadow-sm:'))).toBe(true)
     expect(decls.some((d) => d.startsWith('--u-shadow-lg:'))).toBe(true)
@@ -182,7 +210,7 @@ describe('UITheme', () => {
     expect(decls).toContain('--u-bg-color-option-selected: rgba(var(--u-color-primary-rgb), 0.16)')
     expect(decls).toContain('--u-alpha-subtle: 0.1')
 
-    const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
+    const darkDecls = cinemaScopeTheme.themeToDeclarationList(cinemaScopeTheme.theme)
     expect(darkDecls).toContain(
       '--u-bg-color-option-hover: rgba(var(--u-text-color-title-rgb), 0.16)'
     )
@@ -197,8 +225,8 @@ describe('UITheme', () => {
   })
 
   it('emits focus rings using rgba(var(--u-*-rgb)) in rendered CSS for light and dark series', () => {
-    const lightDecls = lightTheme.themeToDeclarationList(lightTheme.theme)
-    const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
+    const lightDecls = warmPaperTheme.themeToDeclarationList(warmPaperTheme.theme)
+    const darkDecls = cinemaScopeTheme.themeToDeclarationList(cinemaScopeTheme.theme)
     expect(lightDecls).toContain('--u-focus-ring: 0 0 0 3px rgba(var(--u-color-primary-rgb), 0.28)')
     expect(darkDecls).toContain('--u-focus-ring: 0 0 0 3px rgba(var(--u-color-primary-rgb), 0.35)')
     expect(lightDecls).toContain(
@@ -212,44 +240,44 @@ describe('UITheme', () => {
   it('does not pre-inject component defaults into html, but emits explicit component overrides on demand', () => {
     if (typeof document === 'undefined') return
     try {
-      lightTheme.render()
+      warmPaperTheme.render()
       const baseCss = readInjectedCss()
       expect(baseCss).not.toContain('--u-table-header-bg:')
       expect(baseCss).not.toContain('--u-button-primary-plain-bg:')
 
-      const customDark = gildedTheme.new({ table: { 'checked-bg': '#334155' } })
+      const customDark = cinemaScopeTheme.new({ table: { 'checked-bg': '#334155' } })
       customDark.render()
       const customCss = readInjectedCss()
       expect(customCss).toContain('--u-table-checked-bg: #334155')
       expect(customCss).toContain('--u-bg-color-selected: #262f3d')
     } finally {
-      lightTheme.render()
+      warmPaperTheme.render()
     }
   })
 
-  it('nav sidebar defaults to dark variant, resolved per series', () => {
-    const lightDecls = lightTheme.navSidebarDecls(lightTheme.theme)
-    expect(lightDecls).toContain('--u-nav-bg-color: var(--u-text-color-title)')
-    expect(lightDecls).toContain('--u-nav-color: rgba(255, 255, 255, 0.72)')
-    const darkDecls = darkTheme.navSidebarDecls(darkTheme.theme)
-    expect(darkDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
-    expect(darkDecls).toContain('--u-nav-color: var(--u-text-color-main)')
+  it('nav sidebar follows each preset default variant', () => {
+    const warmPaperDecls = warmPaperTheme.navSidebarDecls(warmPaperTheme.theme)
+    expect(warmPaperDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
+    expect(warmPaperDecls).toContain('--u-nav-color: var(--u-text-color-title)')
+
+    const dopamineDecls = dopaminePopTheme.navSidebarDecls(dopaminePopTheme.theme)
+    expect(dopamineDecls).toContain('--u-nav-bg-color: var(--u-text-color-title)')
+    expect(dopamineDecls).toContain('--u-nav-color: rgba(255, 255, 255, 0.72)')
+
+    const cinemaDecls = cinemaScopeTheme.navSidebarDecls(cinemaScopeTheme.theme)
+    expect(cinemaDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
+    expect(cinemaDecls).toContain('--u-nav-color: var(--u-text-color-main)')
   })
 
   it('nav variant light switches to light sidebar tokens', () => {
-    const t = lightTheme.new({ nav: { variant: 'light' } })
+    const t = warmPaperTheme.new({ nav: { variant: 'light' } })
     const decls = t.navSidebarDecls(t.theme)
     expect(decls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
     expect(decls).toContain('--u-nav-color: var(--u-text-color-title)')
   })
 
-  it('iris preset defaults to light sidebar variant', () => {
-    const decls = irisTheme.navSidebarDecls(irisTheme.theme)
-    expect(decls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
-  })
-
   it('theme.nav overrides are appended after variant defaults and win', () => {
-    const t = lightTheme.new({ nav: { 'bg-color': '#123456' } })
+    const t = warmPaperTheme.new({ nav: { 'bg-color': '#123456' } })
     const decls = t.navSidebarDecls(t.theme)
     const bgDecls = decls.filter((d) => d.startsWith('--u-nav-bg-color:'))
     expect(bgDecls.length).toBe(2)
@@ -257,46 +285,36 @@ describe('UITheme', () => {
   })
 
   it('renderBase skips the nav subtree (handled by navSidebarDecls)', () => {
-    const decls = guochaoTheme.themeToDeclarationList(guochaoTheme.theme)
+    const decls = dopaminePopTheme.themeToDeclarationList(dopaminePopTheme.theme)
     expect(decls.some((d) => d.startsWith('--u-nav-'))).toBe(false)
   })
 
-  it('guochao / wild / newspaper / celadon have themed dark sidebar colors', () => {
-    expect(guochaoTheme.navSidebarDecls(guochaoTheme.theme)).toContain('--u-nav-bg-color: #59251e')
-    expect(wildTheme.navSidebarDecls(wildTheme.theme)).toContain('--u-nav-bg-color: #311a4e')
-    expect(newspaperTheme.navSidebarDecls(newspaperTheme.theme)).toContain(
-      '--u-nav-bg-color: #2e1915'
-    )
-    expect(celadonTheme.navSidebarDecls(celadonTheme.theme)).toContain('--u-nav-bg-color: #1c3b3c')
-  })
-
   it('nav.variants overrides apply only to their own variant', () => {
-    const t = celadonTheme.new({ nav: { variants: { light: { 'bg-color': '#e6efef' } } } })
-    const darkDecls = t.navSidebarDecls(t.theme)
-    expect(darkDecls).toContain('--u-nav-bg-color: #1c3b3c')
-    expect(darkDecls).not.toContain('--u-nav-bg-color: #e6efef')
-    const lightDecls = t.navSidebarDecls(t.theme, 'light')
-    expect(lightDecls).toContain('--u-nav-bg-color: #e6efef')
-    expect(lightDecls).not.toContain('--u-nav-bg-color: #1c3b3c')
+    const t = warmPaperTheme.new({ nav: { variants: { dark: { 'bg-color': '#334455' } } } })
+    const lightDecls = t.navSidebarDecls(t.theme)
+    expect(lightDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
+    expect(lightDecls).not.toContain('--u-nav-bg-color: #334455')
+    const darkDecls = t.navSidebarDecls(t.theme, 'dark')
+    expect(darkDecls).toContain('--u-nav-bg-color: #334455')
   })
 
   it('nav top-level overrides still apply to every variant and lose to variants', () => {
-    const t = lightTheme.new({
-      nav: { 'hover-bg': '#111111', variants: { light: { 'hover-bg': '#222222' } } }
+    const t = warmPaperTheme.new({
+      nav: { 'hover-bg': '#111111', variants: { dark: { 'hover-bg': '#222222' } } }
     })
     expect(t.navSidebarDecls(t.theme)).toContain('--u-nav-hover-bg: #111111')
-    const lightDecls = t.navSidebarDecls(t.theme, 'light')
-    expect(lightDecls).toContain('--u-nav-hover-bg: #111111')
-    expect(lightDecls).toContain('--u-nav-hover-bg: #222222')
+    const darkDecls = t.navSidebarDecls(t.theme, 'dark')
+    expect(darkDecls).toContain('--u-nav-hover-bg: #111111')
+    expect(darkDecls).toContain('--u-nav-hover-bg: #222222')
   })
 
   it('withNavVariant derives a theme with the requested menu variant', () => {
-    const lightVariant = lightTheme.withNavVariant('light')
-    const lightDecls = lightVariant.navSidebarDecls(lightVariant.theme)
+    const darkVariant = dopaminePopTheme.withNavVariant('light')
+    const lightDecls = darkVariant.navSidebarDecls(darkVariant.theme)
     expect(lightDecls).toContain('--u-nav-bg-color: var(--u-bg-color-middle)')
     expect(lightDecls.some((d) => d.startsWith('--u-nav-active-color: #'))).toBe(true)
-    const irisDark = irisTheme.withNavVariant('dark')
-    expect(irisDark.navSidebarDecls(irisDark.theme)).toContain(
+    const warmPaperDark = warmPaperTheme.withNavVariant('dark')
+    expect(warmPaperDark.navSidebarDecls(warmPaperDark.theme)).toContain(
       '--u-nav-bg-color: var(--u-text-color-title)'
     )
   })
@@ -327,14 +345,14 @@ describe('UITheme', () => {
 
   it('render emits container-level variant rules only for active series', () => {
     if (typeof document === 'undefined') return
-    lightTheme.render()
+    warmPaperTheme.render()
     const lightCss = readInjectedCss()
     expect(lightCss).toContain('html[data-theme="light"] [data-nav-variant="dark"]')
     expect(lightCss).toContain('html[data-theme="light"] [data-nav-variant="light"]')
     expect(lightCss).not.toContain('html[data-theme="dark"]')
-    expect(document.documentElement.dataset.navSurface).toBe('dark')
+    expect(document.documentElement.dataset.navSurface).toBe('light')
 
-    darkTheme.render()
+    cinemaScopeTheme.render()
     const darkCss = readInjectedCss()
     expect(darkCss).toContain('html[data-theme="dark"] [data-nav-variant="dark"]')
     expect(darkCss).toContain('html[data-theme="dark"] [data-nav-variant="light"]')
@@ -343,26 +361,23 @@ describe('UITheme', () => {
   })
 
   it('navSidebarColors resolves concrete colors for theme previews', () => {
-    const lightColors = lightTheme.navSidebarColors()
-    expect(lightColors['bg-color']).toBe('#18181b')
-    expect(lightColors['color']).toBe('rgba(255, 255, 255, 0.72)')
-    expect(lightColors['surface-hairline']).toBe('rgba(255, 255, 255, 0.07)')
+    const warmPaperColors = warmPaperTheme.navSidebarColors()
+    expect(warmPaperColors['bg-color']).toBe('#F3EDE3')
+    expect(warmPaperColors['color']).toBe('#2C231D')
+    expect(warmPaperColors['surface-hairline']).toBe('#E2D7C5')
 
-    const lightMenu = lightTheme.navSidebarColors('light')
-    expect(lightMenu['bg-color']).toBe('#fafafa')
-    expect(lightMenu['color']).toBe('#18181b')
-    expect(lightMenu['active-color']).toMatch(/^#[0-9a-f]{6}$/i)
+    const warmPaperDark = warmPaperTheme.navSidebarColors('dark')
+    expect(warmPaperDark['bg-color']).toBe('#2C231D')
+    expect(warmPaperDark['color']).toBe('rgba(255, 255, 255, 0.72)')
 
-    expect(celadonTheme.navSidebarColors()['bg-color']).toBe('#1c3b3c')
-    expect(celadonTheme.navSidebarColors('light')['bg-color']).toBe('#F0F6F6')
-    expect(irisTheme.navSidebarColors()['bg-color']).toBe('#F6F6FC')
-    expect(irisTheme.navSidebarColors('dark')['bg-color']).toBe('#181430')
+    expect(cinemaScopeTheme.navSidebarColors()['bg-color']).toBe('#181E26')
+    expect(milkySoftTheme.navSidebarColors()['bg-color']).toBe('#F4EAE5')
   })
 
   it('glass surface tokens track bg.filter and series opacity', () => {
     for (const inactive of [
-      lightTheme.new({ bg: { filter: { blur: 'none', saturate: 'none' } } }),
-      lightTheme.new({ bg: { filter: { blur: 'blur(0px)', saturate: 'saturate(180%)' } } })
+      warmPaperTheme.new({ bg: { filter: { blur: 'none', saturate: 'none' } } }),
+      warmPaperTheme.new({ bg: { filter: { blur: 'blur(0px)', saturate: 'saturate(180%)' } } })
     ]) {
       const decls = inactive.themeToDeclarationList(inactive.theme)
       expect(decls).toContain('--u-bg-filter: none')
@@ -373,22 +388,12 @@ describe('UITheme', () => {
       )
     }
 
-    const lightDecls = lightTheme.themeToDeclarationList(lightTheme.theme)
-    expect(lightDecls).toContain('--u-bg-filter: blur(12px) saturate(150%)')
-    expect(lightDecls).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.9)')
-    expect(lightDecls).toContain('--u-bg-surface-middle: rgba(250, 250, 250, 0.86)')
+    const frostedDecls = frostedAcrylicTheme.themeToDeclarationList(frostedAcrylicTheme.theme)
+    expect(frostedDecls).toContain('--u-bg-filter: blur(18px) saturate(160%)')
+    expect(frostedDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+    expect(frostedDecls).toContain('--u-bg-surface-middle: var(--u-bg-color-middle)')
 
-    const darkDecls = darkTheme.themeToDeclarationList(darkTheme.theme)
-    expect(darkDecls).toContain('--u-bg-filter: blur(12px) saturate(150%)')
-    expect(darkDecls).toContain('--u-bg-surface-top: rgba(28, 28, 33, 0.85)')
-    expect(darkDecls).toContain('--u-bg-surface-middle: rgba(20, 20, 23, 0.82)')
-
-    const auroraDecls = auroraTheme.themeToDeclarationList(auroraTheme.theme)
-    expect(auroraDecls).toContain('--u-bg-filter: blur(16px) saturate(180%)')
-    expect(auroraDecls).toContain('--u-bg-surface-top: rgba(18, 38, 46, 0.85)')
-    expect(auroraDecls).toContain('--u-bg-surface-middle: rgba(12, 27, 32, 0.82)')
-
-    const rgbaGlass = lightTheme.new({
+    const rgbaGlass = warmPaperTheme.new({
       bg: {
         color: { top: 'rgba(15, 23, 42, 0.75)' },
         filter: { blur: 'blur(16px)', saturate: 'saturate(180%)' }
@@ -399,20 +404,27 @@ describe('UITheme', () => {
     expect(rgbaGlassDecls.some((d) => d.includes('NaN'))).toBe(false)
   })
 
-  it('iris keeps explicit button default overrides while other presets emit none by default', () => {
-    expect(
-      lightTheme
-        .themeToDeclarationList(lightTheme.theme)
-        .some((d) => d.startsWith('--u-button-default-bg:'))
-    ).toBe(false)
-    expect(
-      guochaoTheme
-        .themeToDeclarationList(guochaoTheme.theme)
-        .some((d) => d.startsWith('--u-button-default-bg:'))
-    ).toBe(false)
+  it('presets emit no button default overrides by default', () => {
+    for (const preset of ALL_PRESETS) {
+      expect(
+        preset
+          .themeToDeclarationList(preset.theme)
+          .some((d) => d.startsWith('--u-button-default-bg:'))
+      ).toBe(false)
+    }
+  })
 
-    const irisDecls = irisTheme.themeToDeclarationList(irisTheme.theme)
-    expect(irisDecls).toContain('--u-button-default-bg: #FFFFFF')
-    expect(irisDecls).toContain('--u-button-default-hover-bg: var(--u-bg-color-hover)')
+  it('ensureFonts triggers the theme font loader only once per instance', () => {
+    let calls = 0
+    const theme = warmPaperTheme.new({})
+    const withLoader = new UITheme(theme.theme, {
+      reactive: false,
+      loadFonts: async () => {
+        calls += 1
+      }
+    })
+    withLoader.ensureFonts()
+    withLoader.ensureFonts()
+    expect(calls).toBe(1)
   })
 })

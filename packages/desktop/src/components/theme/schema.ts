@@ -1,16 +1,17 @@
 import {
-  auroraTheme,
-  celadonTheme,
+  cinemaScopeTheme,
   darkTheme,
-  gildedTheme,
-  guochaoTheme,
-  irisTheme,
+  dopaminePopTheme,
+  editorialBroadsheetTheme,
+  frostedAcrylicTheme,
+  futureSciFiTheme,
+  inkWashTheme,
   lightTheme,
-  metalTheme,
-  midnightTheme,
-  neonTheme,
-  newspaperTheme,
-  wildTheme,
+  midnightVinylTheme,
+  milkySoftTheme,
+  noirAtelierTheme,
+  techToyTheme,
+  warmPaperTheme,
   type UITheme
 } from '@veltra/styles/theme'
 
@@ -78,17 +79,28 @@ export interface ThemePresetOption {
 
 export const THEME_PRESETS: ThemePresetOption[] = [
   { label: '默认浅色', value: 'light', series: 'light', theme: lightTheme },
-  { label: '鸢尾（浅色）', value: 'iris', series: 'light', theme: irisTheme },
-  { label: '天青（浅色）', value: 'celadon', series: 'light', theme: celadonTheme },
-  { label: '国潮（浅色）', value: 'guochao', series: 'light', theme: guochaoTheme },
-  { label: '狂野（浅色）', value: 'wild', series: 'light', theme: wildTheme },
-  { label: '报刊（浅色）', value: 'newspaper', series: 'light', theme: newspaperTheme },
+  { label: '午后暖纸（浅色）', value: 'warm-paper', series: 'light', theme: warmPaperTheme },
+  { label: '柔雾奶油（浅色）', value: 'milky-soft', series: 'light', theme: milkySoftTheme },
+  { label: '热烈多巴胺（浅色）', value: 'dopamine-pop', series: 'light', theme: dopaminePopTheme },
+  { label: '新中式水墨（浅色）', value: 'ink-wash', series: 'light', theme: inkWashTheme },
+  {
+    label: '磨砂亚克力（浅色）',
+    value: 'frosted-acrylic',
+    series: 'light',
+    theme: frostedAcrylicTheme
+  },
+  {
+    label: '大报社论（浅色）',
+    value: 'editorial-broadsheet',
+    series: 'light',
+    theme: editorialBroadsheetTheme
+  },
   { label: '默认深色', value: 'dark', series: 'dark', theme: darkTheme },
-  { label: '极光（深色）', value: 'aurora', series: 'dark', theme: auroraTheme },
-  { label: '午夜（深色）', value: 'midnight', series: 'dark', theme: midnightTheme },
-  { label: '霓虹（深色）', value: 'neon', series: 'dark', theme: neonTheme },
-  { label: '黑金（深色）', value: 'gilded', series: 'dark', theme: gildedTheme },
-  { label: '金属（深色）', value: 'metal', series: 'dark', theme: metalTheme }
+  { label: '宽幕夜映（深色）', value: 'cinema-scope', series: 'dark', theme: cinemaScopeTheme },
+  { label: '潮流机玩（深色）', value: 'tech-toy', series: 'dark', theme: techToyTheme },
+  { label: '未来科幻（深色）', value: 'future-sci-fi', series: 'dark', theme: futureSciFiTheme },
+  { label: '深夜爵士（深色）', value: 'midnight-vinyl', series: 'dark', theme: midnightVinylTheme },
+  { label: '暗室极简（深色）', value: 'noir-atelier', series: 'dark', theme: noirAtelierTheme }
 ]
 
 function toKebab(input: string): string {
@@ -184,16 +196,16 @@ const fontFamilyOptions: ThemeFieldOption[] = [
     value:
       'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
   },
-  { label: '现代无衬线', value: '"Inter", "PingFang SC", "Microsoft YaHei", sans-serif' },
   {
     label: '苹方 / 微软雅黑',
     value: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
   },
-  { label: '优雅衬线', value: '"Noto Serif SC", "Songti SC", Georgia, serif' },
-  {
-    label: '等宽代码体',
-    value: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace'
-  }
+  ...new Map(
+    THEME_PRESETS.map((preset) => {
+      const value = preset.theme.theme['font-family']
+      return [value, { label: `${preset.label}字体`, value }] as const
+    })
+  ).values()
 ]
 
 const shadowSmOptions: ThemeFieldOption[] = [

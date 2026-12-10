@@ -33,7 +33,7 @@ Ultra UI（`@veltra/*`）的颜色全部来自 `loadTheme()` 注入的 `--u-*` t
 ## 场景
 
 - 何时用本方案：要更换整套视觉（预设或派生）、运行时切深浅色、改品牌主色、调侧栏外观，或在业务 SCSS 里引用主题 token。
-- 何时不用：只装库跑通安装——改用 `guide/installation.md`；只查某个 `--u-*` token 的名字与默认值——改用 `styles/tokens.md`；SCSS mixin / 函数的完整清单——改用 `guide/scss.md`；查阅跨 12 套预置主题通吃的视觉设计规范（表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色与 Do's and Don'ts）——改用 `design.md`。
+- 何时不用：只装库跑通安装——改用 `guide/installation.md`；只查某个 `--u-*` token 的名字与默认值——改用 `styles/tokens.md`；SCSS mixin / 函数的完整清单——改用 `guide/scss.md`；查阅跨 13 套预置主题通吃的视觉设计规范（表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色与 Do's and Don'ts）——改用 `design.md`。
 
 ## 完整示例
 
@@ -139,7 +139,7 @@ const current = computed(() => currentTheme.value?.series ?? 'light')
 ## 要点说明
 
 - `loadTheme(theme?, transition?)`：无返回值、不抛错；`theme` 默认 `lightTheme`，`transition` 默认 `true`。重复调用以最后一次为准——这就是热替换：注入的声明块整体替换，颜色立即生效。切换主题时默认在支持 View Transitions API 的浏览器中从视口中心播放 400ms 圆形涟漪动画（传 `false` 关闭），首屏加载、不支持的环境与 `prefers-reduced-motion: reduce` 自动降级为同步切换。SSR 必须在 `onMounted` 中调用。
-- 预设主题 12 个，每个自带 `series`，不成对切换：light 系 `lightTheme` / `irisTheme` / `celadonTheme` / `guochaoTheme` / `wildTheme` / `newspaperTheme`；dark 系 `darkTheme` / `auroraTheme` / `midnightTheme` / `neonTheme` / `gildedTheme` / `metalTheme`。切深色就是 `loadTheme(darkTheme)` 这类换主题动作。
+- 预设主题 13 个，每个自带 `series`，不成对切换：light 系 `lightTheme`（默认）/ `warmPaperTheme` / `milkySoftTheme` / `dopaminePopTheme` / `inkWashTheme` / `frostedAcrylicTheme` / `editorialBroadsheetTheme`；dark 系 `darkTheme` / `cinemaScopeTheme` / `techToyTheme` / `futureSciFiTheme` / `midnightVinylTheme` / `noirAtelierTheme`。切深色就是 `loadTheme(darkTheme)` 这类换主题动作。新增主题通过 `loadFonts` 按需加载本地字体，运行时无 CDN 请求。
 - 深浅色硬规则：`series` 决定注入哪套组件级 token 并写 `html[data-theme]`（`'light'` 或 `'dark'`）。从浅色基主题派生深色必须显式 `new(customTheme, { series: 'dark' })`；不写时全局色变了，表格斑马纹、按钮 plain 等组件级 token 仍是浅色套。
 - 品牌色覆盖：`lightTheme.new({ color: { primary: '#ff6600' } })` 派生新 `UITheme`，主色及全部色阶、alpha token 同步派生；空值（`''` / `null` / `undefined`）字段被剔除，`0` 保留；数字 token 自动补 `px`。派生继承基主题 `series`（`options.series` 可覆盖），不修改基主题。
 - `nav.variant` 硬规则：`'dark'` 深底浅字 / `'light'` 浅底深字，默认 `'dark'`（浅色主题的默认侧栏也是深底）。只改 `'bg-color'` 不改 `variant` 不联动前景，浅底必须同时 `variant: 'light'`。`nav` 其余字符串键逐项覆盖同名 `--u-nav-*`（`'bg-color'` → `--u-nav-bg-color`）。整组换内置值用 `navSidebarTokens(series, variant)`。

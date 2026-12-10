@@ -1,0 +1,5 @@
+import '../../../fonts/source-serif-4.css'
+import '../../../fonts/inter.css'
+import '../../../fonts/familjen-grotesk.css'
+import '../../../fonts/noto-serif-sc.css'
+import '../../../fonts/noto-sans-sc.css'

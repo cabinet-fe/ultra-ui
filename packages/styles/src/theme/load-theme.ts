@@ -31,6 +31,7 @@ function applyTheme(theme: UITheme, glass?: boolean): void {
   if (glass !== undefined) {
     setGlassEnabled(glass)
   }
+  theme.ensureFonts()
   currentTheme.value = theme
   const { config } = useConfig()
   const classList = document.documentElement.classList

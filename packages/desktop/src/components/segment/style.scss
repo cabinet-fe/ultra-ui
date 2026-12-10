@@ -8,15 +8,16 @@
   gap: 2px;
   padding: 2px;
   background-color: fn.use-var(bg-color, bottom);
+  font-family: var(--u-font-family-label, var(--u-font-family));
   box-sizing: border-box;
 
   @include m.size using ($size) {
-    border-radius: fn.use-var(radius, $size);
+    border-radius: fn.component-var(segment, radius, fn.use-var(radius, $size));
 
     @include m.bem(segment, item) {
       height: calc(fn.use-var(form-component-height, $size) - 4px);
       padding: 0 calc(fn.use-var(gap, $size) * 1.5);
-      border-radius: calc(fn.use-var(radius, $size) - 2px);
+      border-radius: calc(fn.component-var(segment, radius, fn.use-var(radius, $size)) - 2px);
       font-size: fn.use-var(font-size-main, $size);
     }
   }

@@ -1,6 +1,6 @@
 ---
 title: '--u-* 设计令牌 CSS 变量参考'
-description: '@veltra/styles 注入到 html 的精简 --u-* CSS 变量（93–95 个）：基础语义色、背景分层、文字色、边框、阴影、圆角、字号、动效、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观；组件级变量由组件内 fallback 与主题按需覆写承载。'
+description: '@veltra/styles 注入到 html 的精简 --u-* CSS 变量（105 个以内）：基础语义色、背景分层、文字色、边框、阴影、圆角、字号、动效、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观；组件级变量由组件内 fallback 与主题按需覆写承载。'
 aliases: [设计令牌, tokens, CSS 变量, css 变量, var(--u-, 主题变量, 样式变量]
 keywords:
   [
@@ -41,7 +41,7 @@ keywords:
 
 # --u-* 设计令牌 CSS 变量参考
 
-`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 93–95 个全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，仅当主题显式声明对应覆写键时才写入 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
+`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 105 个以内全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，仅当主题显式声明对应覆写键时才写入 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
 
 ## 快速上手
 
@@ -156,6 +156,9 @@ loadTheme()
 | `--u-form-component-height-small` / `-default` / `-large` | 24 / 32 / 40px     |
 | `--u-gap-small` / `-default` / `-large`                   | 6 / 8 / 12px       |
 | `--u-font-family`                                         | system-ui 字体栈   |
+| `--u-font-family-display`                                 | 未声明时回落到 `--u-font-family` |
+| `--u-font-family-label`                                   | 未声明时回落到 `--u-font-family` |
+| `--u-font-weight-title` / `--u-font-weight-body`          | 组件回落到 `600` / `400` |
 | `--u-font-size-title-{size}`                              | 14 / 16 / 18px     |
 | `--u-font-size-main-{size}`                               | 12 / 14 / 16px     |
 | `--u-font-size-assist-{size}`                             | 12 / 12 / 14px     |

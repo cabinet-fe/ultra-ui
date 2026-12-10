@@ -1,0 +1,5 @@
+import '../../../fonts/bodoni-moda.css'
+import '../../../fonts/jost.css'
+import '../../../fonts/azeret-mono.css'
+import '../../../fonts/noto-serif-sc.css'
+import '../../../fonts/noto-sans-sc.css'

@@ -15,6 +15,7 @@ $root-name: button;
   }
 
   color: fn.component-var(button, default-color, fn.use-var(text-color, main));
+  font-family: var(--u-font-family-label, var(--u-font-family));
   box-sizing: border-box;
   line-height: 1;
   outline: none;
@@ -46,11 +47,7 @@ $root-name: button;
       fn.component-var(button, default-bg, fn.use-var(color, default))
     );
     background-image: var(--_btn-hover-overlay);
-    border-color: fn.component-var(
-      button,
-      default-hover-border,
-      fn.use-var(border, muted-color)
-    );
+    border-color: fn.component-var(button, default-hover-border, fn.use-var(border, muted-color));
   }
 
   &:active:not(.is-disabled):not(.is-loading) {
@@ -75,7 +72,7 @@ $root-name: button;
     height: fn.use-var(form-component-height, $size);
     line-height: fn.use-var(form-component-height, $size);
     font-size: fn.use-var(font-size-main, $size);
-    border-radius: fn.use-var(radius, $size);
+    border-radius: fn.component-var(button, radius, fn.use-var(radius, $size));
 
     @include m.is(circle) {
       width: fn.use-var(form-component-height, $size);
@@ -94,10 +91,7 @@ $root-name: button;
       opacity: 0.2;
     }
 
-    $default-text-color: fn.use-var(text-color, white);
-    @if $type == primary {
-      $default-text-color: fn.use-var(color, on-primary);
-    }
+    $default-text-color: fn.use-var(color, on-primary);
 
     @include m.m(color-#{$type}) {
       background-color: fn.use-var(color, $type);
@@ -107,11 +101,7 @@ $root-name: button;
       &:where(:not(.is-disabled):not(.is-loading):not(.is-plain):not(.is-text)):hover {
         background-color: fn.component-var(button, #{$type}-hover-bg, fn.use-var(color, $type));
         background-image: var(--_btn-hover-overlay);
-        border-color: fn.component-var(
-          button,
-          #{$type}-hover-border,
-          fn.use-var(color, $type)
-        );
+        border-color: fn.component-var(button, #{$type}-hover-border, fn.use-var(color, $type));
         color: fn.component-var(
           button,
           #{$type}-hover-color,
