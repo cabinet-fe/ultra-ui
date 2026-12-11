@@ -1,6 +1,6 @@
 ---
 title: '--u-* 设计令牌 CSS 变量参考'
-description: '@veltra/styles 注入到 html 的精简 --u-* CSS 变量（105 个以内）：基础语义色、背景分层、文字色、边框、阴影、圆角、字号、动效、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观；组件级变量由组件内 fallback 与主题按需覆写承载。'
+description: '@veltra/styles 注入到 html 的精简 --u-* CSS 变量（110 个以内）：基础语义色、背景分层、文字色、边框、阴影、圆角、字号、动效、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观；组件级变量由组件内 fallback 与主题按需覆写承载。'
 aliases: [设计令牌, tokens, CSS 变量, css 变量, var(--u-, 主题变量, 样式变量]
 keywords:
   [
@@ -9,6 +9,8 @@ keywords:
     --u-color-on-primary,
     --u-color-primary-text,
     --u-bg-color-selected,
+    --u-bg-color-row-stripe,
+    --u-bg-color-row-hover,
     --u-nav-bg-color,
     --u-nav-surface-overlay,
     data-nav-variant,
@@ -41,7 +43,7 @@ keywords:
 
 # --u-* 设计令牌 CSS 变量参考
 
-`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 105 个以内全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，仅当主题显式声明对应覆写键时才写入 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
+`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 110 个以内全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，仅当主题显式声明对应覆写键时才写入 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
 
 ## 快速上手
 
@@ -85,7 +87,7 @@ loadTheme()
 - `Theme` 对象路径转 kebab-case、加 `--u-` 前缀，即变量名：`'text-color'.title` → `--u-text-color-title`，`form-component-height.small` → `--u-form-component-height-small`。
 - SCSS 函数映射：`fn.use-var(text-color, title)` → `var(--u-text-color-title)`；`fn.component-var(button, height, 32px)` → `var(--u-button-height, 32px)`；`fn.color-a(color, 16, primary)` → `rgba(var(--u-color-primary-rgb), 0.16)`；`fn.alpha(color-primary, 0.16)` → `rgba(var(--u-color-primary-rgb), 0.16)`。
 - 数字（含数字字符串）写入时自动补 `px`；其余字符串原样写入。值为 `''` / `null` / `undefined` 的字段不产出声明，`0` 保留。
-- `breakpoint`、`bg.filter.{blur,saturate}`、`shadow.{x,y,blur,spread}` 不直接逐项平铺为独立 CSS 变量：`bg.filter` 合成为 `--u-bg-filter`，`shadow.{x,y,blur,spread}` 合成为 `--u-shadow`。
+- `breakpoint`、`bg.filter.{blur,saturate}`、`bg.surfaceAlpha.{middle,top}`、`shadow.{x,y,blur,spread}` 不直接逐项平铺为独立 CSS 变量：`bg.filter` 合成为 `--u-bg-filter`，`bg.surfaceAlpha` 控制毛玻璃开启时 `--u-bg-surface-{top,middle}` 的不透明度，`shadow.{x,y,blur,spread}` 合成为 `--u-shadow`。
 - 透明色不再预生成 `-a-*`、`-light-*` / `-dark-*` 或 `-alpha` 衍生变量，统一基于 15 个 `--u-*-rgb` 三元组与 `rgba()` 组合（Chrome 102+ 兼容，支持任意透明度）。
 - 非可解析颜色值（如 `transparent`、`var(--u-*)`）不生成对应 `-rgb` 三元组，绝不产出 `NaN` 声明；`#RGB` / `#RGBA` / `#RRGGBB` / `#RRGGBBAA` / `rgb()` / `rgba()` 均可解析。
 
@@ -120,10 +122,12 @@ loadTheme()
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `--u-bg-color-bottom` / `-middle` / `-top` / `-hover` / `-black` | 五层背景：页底、卡面、浮面、悬停、纯黑                                                    |
 | `--u-bg-color-selected`                                          | 中性选中底色（如表格勾选行，不随 primary 变动；light `#ebf2fc`，dark `#262f3d`）          |
+| `--u-bg-color-row-stripe`                                        | 数据行斑马纹不透明实底（基于 `bg.color.top` 沿 `hover` 方向柔和限幅派生，兼容固定列不透字） |
+| `--u-bg-color-row-hover`                                         | 数据行悬停不透明实底（基于 `bg.color.top` 沿 `hover` 方向柔和限幅派生，层次介于斑马纹与当前行之间） |
 | `--u-bg-color-option-hover`                                      | 列表/下拉选项悬停背景（light `--u-bg-color-hover`，dark `rgba(var(--u-text-color-title-rgb), 0.16)`） |
 | `--u-bg-color-option-selected`                                   | 列表/下拉选项选中背景（light `rgba(var(--u-color-primary-rgb), 0.16)`，dark `0.22`）      |
 | `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；全局 `glass` 关闭或 `blur` 为 `'none'` 时为 `'none'` |
-| `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃状态自动派生表面底色：关闭回落 `--u-bg-color-*`，开启转为半透明 `rgba()`            |
+| `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃状态派生表面底色：开启时按 `bg.surfaceAlpha.*`（默认浅色 90/86、深色 85/82）将 `bg.color.*` 转为半透明 `rgba()`；关闭回落实底 `--u-bg-color-*` |
 
 ### 文字色组
 

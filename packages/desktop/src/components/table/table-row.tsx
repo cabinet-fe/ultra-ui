@@ -1,4 +1,5 @@
 import { ArrowRight } from '@veltra/icons/normal'
+import { bem } from '@veltra/utils'
 import { defineComponent, type DefineComponent } from 'vue'
 import { inject, onUnmounted } from 'vue'
 import type { JSX } from 'vue/jsx-runtime'
@@ -12,25 +13,24 @@ import UTabelCell from './table-cell.vue'
 /**
  * A3：行修饰类组合静态查找表。
  *
- * 位模式：bit2 = isCurrent, bit1 = checked, bit0 = expanded。
- * 与 `bem.is('...')` 对于 `'current' | 'checked' | 'expanded'` 的输出完全等价，
- * 直接从 index 读字符串，消除每行渲染期间的字符串拼接和 3 次 bem.is 调用。
- *
- * 放在模块顶层使所有 TableRow 实例共享一份引用（不会随 setup 重建）。
+ * 位模式：bit3 = stripe, bit2 = isCurrent, bit1 = checked, bit0 = expanded。
+ * 模块顶层一次生成 16 项，所有 TableRow 实例共享；渲染时只做位运算查表，
+ * 消除每行渲染期间的字符串拼接与 bem.is 调用。
  */
-const ROW_MOD_CLASS: readonly string[] = [
-  '',
-  'is-expanded',
-  'is-checked',
-  'is-checked is-expanded',
-  'is-current',
-  'is-current is-expanded',
-  'is-current is-checked',
-  'is-current is-checked is-expanded'
+const ROW_MODS = [
+  bem.is('stripe'),
+  bem.is('current'),
+  bem.is('checked'),
+  bem.is('expanded')
 ] as const
 
-function rowModCls(row: ITableRow): string {
-  const i = (row.isCurrent ? 4 : 0) | (row.checked ? 2 : 0) | (row.expanded ? 1 : 0)
+const ROW_MOD_CLASS: readonly string[] = Array.from({ length: 16 }, (_, mask) =>
+  ROW_MODS.filter((_, bit) => (mask & (1 << (3 - bit))) !== 0).join(' ')
+)
+
+function rowModCls(row: ITableRow, isStripe: boolean): string {
+  const i =
+    (isStripe ? 8 : 0) | (row.isCurrent ? 4 : 0) | (row.checked ? 2 : 0) | (row.expanded ? 1 : 0)
   return ROW_MOD_CLASS[i]!
 }
 
@@ -130,8 +130,11 @@ export const UTableRow: DefineComponent<{ row: ITableRow; index: number }> = def
         }
       }
 
-      // A3：行 class 由 base + 3-bit 组合查找产出，避免 Vue 的 class 数组归一化开销。
-      const mod = rowModCls(row)
+      // A3：行 class 由 base + 4-bit 组合查找产出，避免 Vue 的 class 数组归一化开销。
+      // 树形模式按展平可见行序取斑马纹；非树形沿用 row.index，展开行插入不影响数据行奇偶。
+      const isStripe =
+        !!tableProps.stripe && ((tableProps.tree ? props.index : row.index) & 1) === 1
+      const mod = rowModCls(row, isStripe)
       const rowCls = mod ? rowBaseCls + ' ' + mod : rowBaseCls
 
       return (

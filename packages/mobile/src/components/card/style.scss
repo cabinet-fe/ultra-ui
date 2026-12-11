@@ -1,5 +1,7 @@
 @use 'sass:map';
-@use 'pkg:@veltra/styles/mixins' as m with ($namespace: um);
+@use 'pkg:@veltra/styles/mixins' as m with (
+  $namespace: um
+);
 @use 'pkg:@veltra/styles/functions' as fn;
 @use '../../styles/tokens' as t;
 
@@ -18,25 +20,9 @@ $size-padding: (
   overflow: hidden;
   @include m.glass-surface;
 
-  // 父级本身是半透明表面，子级再叠一层同色半透明只会越叠越实，也拿不到模糊收益：
-  // 嵌套在卡片 / 弹层内部时整条玻璃链（半透明底 + 滤镜）一起回落成不透明
-  .um-card &,
-  .um-dialog &,
-  .um-drawer &,
-  .um-message-confirm__box &,
-  .um-sheet & {
-    background-color: fn.use-var(bg-color, top);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
   @include m.size using ($size) {
     font-size: t.use-var(font-size-main);
-    padding: fn.component-var(
-      card,
-      padding-#{$size},
-      t.use-var(map.get($size-padding, $size))
-    );
+    padding: fn.component-var(card, padding-#{$size}, t.use-var(map.get($size-padding, $size)));
   }
 
   @include m.is(integrate) {

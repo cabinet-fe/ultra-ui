@@ -2,7 +2,6 @@
 @use 'pkg:@veltra/styles/functions' as fn;
 
 /** shadcn 风格 TabsList：hover 背景底色容器 + 白底活动态；rounded=true 时水平为胶囊状。 */
-$list-bg: fn.component-var(tabs, bar-bg, var(--_tabs-bar-bg, #{fn.use-var(bg-color, hover)}));
 $list-radius: fn.use-var(radius, default);
 $item-radius: calc(fn.use-var(radius, default) - 2px);
 $list-padding: 4px;
@@ -48,10 +47,10 @@ $active-shadow: fn.use-var(shadow, sm);
 
 /* ===== 标签栏（独立组件）：水平 / 垂直 ===== */
 @include m.b(tabs-bar) {
-  --_tabs-bar-bg: #{fn.use-var(bg-color, hover)};
+  --tabs-bar-bg: #{fn.use-var(bg-color, hover)};
 
   @include m.dark {
-    --_tabs-bar-bg: #{fn.use-var(bg-color, bottom)};
+    --tabs-bar-bg: #{fn.use-var(bg-color, bottom)};
   }
 
   display: inline-flex;
@@ -60,7 +59,7 @@ $active-shadow: fn.use-var(shadow, sm);
   min-width: 0;
   // 仅水平方向内边距；上下空间迁移到 __viewport，避免 __viewport 的 overflow 裁切激活态 box-shadow
   padding: 0 $list-padding;
-  background-color: $list-bg;
+  background-color: fn.component-var(tabs, bar-bg, var(--tabs-bar-bg));
   border-radius: $list-radius;
   gap: 2px;
 

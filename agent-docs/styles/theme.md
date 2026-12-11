@@ -1,6 +1,6 @@
 ---
 title: loadTheme 运行时主题
-description: "从 '@veltra/styles/theme' 导入 loadTheme 与 13 个预设主题：向 html 注入 105 个以内核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
+description: "从 '@veltra/styles/theme' 导入 loadTheme 与 13 个预设主题：向 html 注入 110 个以内核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
 aliases: [theme, UITheme, 主题切换, 暗色模式, 主题定制, 皮肤]
 keywords:
   [
@@ -165,7 +165,7 @@ export function loadTheme(theme?: UITheme, options?: boolean | LoadThemeOptions)
 
 ### 主题对象 Theme
 
-`theme` 对象结构中全局字段注入 `html`（`nav`、`breakpoint`、`bg.filter.{blur,saturate}`、`shadow.{x,y,blur,spread}`、`color.onPrimary`、`bg.color.selected` 由专门渲染器按需合成，不直接平铺），共输出约 90 个核心 `--u-*` 变量（含 15 个 `-rgb` 三元组与 5 个语义派生 token）；在 `Theme` 上显式声明的组件键会按需注入 `html` 以覆写组件默认值。
+`theme` 对象结构中全局字段注入 `html`（`nav`、`breakpoint`、`bg.filter.{blur,saturate}`、`bg.surfaceAlpha.{middle,top}`、`shadow.{x,y,blur,spread}`、`color.onPrimary`、`bg.color.selected` 由专门渲染器按需合成，不直接平铺），共输出约 90 个核心 `--u-*` 变量（含 15 个 `-rgb` 三元组与 5 个语义派生 token）；在 `Theme` 上显式声明的组件键会按需注入 `html` 以覆写组件默认值。
 
 ```ts
 export type Theme = {
@@ -181,7 +181,7 @@ export type Theme = {
     /** 主色实底上的前景色（默认回落 text-color.white） */
     onPrimary?: string
   }
-  /** 背景：五层底色 + 可选选中底色 + 背景滤镜 */
+  /** 背景：五层实底色 + 可选选中底色 + 可选毛玻璃表面不透明度 + 背景滤镜 */
   bg: {
     color: {
       bottom: string
@@ -191,6 +191,11 @@ export type Theme = {
       black: string
       /** 中性选中底色（如表格勾选行，不随 primary 变动） */
       selected?: string
+    }
+    /** 毛玻璃开启时的表面不透明度百分比（0-100）；由 bg.color.{top,middle} 动态合成，关闭或降级时回落实底 */
+    surfaceAlpha?: {
+      middle?: number
+      top?: number
     }
     filter: { blur: string; saturate: string }
   }

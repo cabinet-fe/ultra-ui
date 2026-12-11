@@ -6,12 +6,18 @@
 $root-name: button;
 
 @include m.b($root-name) {
-  --_btn-hover-overlay: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
-  --_btn-plain-hover-alpha: 0.18;
+  --btn-hover-overlay: linear-gradient(
+    #{fn.color-a(bg-color, 8, black)},
+    #{fn.color-a(bg-color, 8, black)}
+  );
+  --btn-plain-hover-alpha: 0.18;
 
   @include m.dark {
-    --_btn-hover-overlay: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1));
-    --_btn-plain-hover-alpha: 0.24;
+    --btn-hover-overlay: linear-gradient(
+      #{fn.color-a(text-color, 10, white)},
+      #{fn.color-a(text-color, 10, white)}
+    );
+    --btn-plain-hover-alpha: 0.24;
   }
 
   color: fn.component-var(button, default-color, fn.use-var(text-color, main));
@@ -46,7 +52,7 @@ $root-name: button;
       default-hover-bg,
       fn.component-var(button, default-bg, fn.use-var(color, default))
     );
-    background-image: var(--_btn-hover-overlay);
+    background-image: var(--btn-hover-overlay);
     border-color: fn.component-var(button, default-hover-border, fn.use-var(border, muted-color));
   }
 
@@ -100,7 +106,7 @@ $root-name: button;
 
       &:where(:not(.is-disabled):not(.is-loading):not(.is-plain):not(.is-text)):hover {
         background-color: fn.component-var(button, #{$type}-hover-bg, fn.use-var(color, $type));
-        background-image: var(--_btn-hover-overlay);
+        background-image: var(--btn-hover-overlay);
         border-color: fn.component-var(button, #{$type}-hover-border, fn.use-var(color, $type));
         color: fn.component-var(
           button,
@@ -145,7 +151,7 @@ $root-name: button;
 
         @include m.is-not(disabled, loading) {
           &:hover {
-            background-color: fn.color-a(color, var(--_btn-plain-hover-alpha), $type);
+            background-color: fn.color-a(color, var(--btn-plain-hover-alpha), $type);
             background-image: none;
           }
         }

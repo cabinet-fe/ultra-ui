@@ -11,14 +11,18 @@ $switch-heights: (
 
 $root-name: switch;
 @include m.b($root-name) {
-  --_switch-checked-hover-overlay: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.1));
+  --switch-checked-hover-overlay: linear-gradient(
+    #{fn.color-a(bg-color, 10, black)},
+    #{fn.color-a(bg-color, 10, black)}
+  );
 
   @include m.dark {
-    --_switch-checked-hover-overlay: linear-gradient(
-      rgba(255, 255, 255, 0.12),
-      rgba(255, 255, 255, 0.12)
+    --switch-checked-hover-overlay: linear-gradient(
+      #{fn.color-a(text-color, 12, white)},
+      #{fn.color-a(text-color, 12, white)}
     );
   }
+
   display: inline-flex;
   align-items: center;
   cursor: pointer;
@@ -47,7 +51,7 @@ $root-name: switch;
         @include m.bem($root-name, button) {
           background-color: fn.use-var(color, primary);
           border-color: fn.use-var(color, primary);
-          background-image: var(--_switch-checked-hover-overlay);
+          background-image: var(--switch-checked-hover-overlay);
         }
       }
     }

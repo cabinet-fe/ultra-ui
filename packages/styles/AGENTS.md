@@ -53,9 +53,9 @@ src/
 
 `@veltra/styles/theme` 运行时依赖 `@veltra/compositions` 的 `useConfig`。**compositions 不得 re-export theme**，避免与 styles 循环依赖。
 
-主题精简注入体系（`html` 注入控制在 105 个全局变量以内；新增字体与组件圆角 token 会占用少量名额）：
+主题精简注入体系（`html` 注入控制在 110 个全局变量以内；新增字体与组件圆角 token 会占用少量名额）：
 
-- **RGB 三元组 + `rgba()` 透明叠层**：核心 15 色输出 `--u-*-rgb` 三元组（不再预生成 `-a-*`、`-light/-dark-*`、`-alpha` 与 `component-css-vars` 默认值到 `html`）；语义派生补齐 `--u-bg-color-selected`、`--u-bg-color-option-hover`、`--u-bg-color-option-selected`、`--u-alpha-subtle`、`--u-color-on-primary`、`--u-color-primary-text`。SCSS 使用 `fn.color-a($basename, $alpha, $nodes...)`（兼容百分比/小数/CSS 变量）或 `fn.alpha($token, $opacity)` 编译为 `rgba(var(--u-*-rgb), <opacity>)`（Chrome 102+）。
+- **RGB 三元组 + `rgba()` 透明叠层**：核心 15 色输出 `--u-*-rgb` 三元组（不再预生成 `-a-*`、`-light/-dark-*`、`-alpha` 与 `component-css-vars` 默认值到 `html`）；语义派生补齐 `--u-bg-color-selected`、`--u-bg-color-row-stripe`、`--u-bg-color-row-hover`、`--u-bg-color-option-hover`、`--u-bg-color-option-selected`、`--u-alpha-subtle`、`--u-color-on-primary`、`--u-color-primary-text`。SCSS 使用 `fn.color-a($basename, $alpha, $nodes...)`（兼容百分比/小数/CSS 变量）或 `fn.alpha($token, $opacity)` 编译为 `rgba(var(--u-*-rgb), <opacity>)`（Chrome 102+）。
 - **按需组件覆写**：组件默认值由各自 `style.scss` 的 `fn.component-var(comp, prop, fallback)`（配合局部 `@include m.dark`）承担，仅当主题对象显式声明组件键时才由 `renderBase()` 写入 `html`。`component-css-vars.ts` 仅保留 Nav 侧栏外观映射表；`UTheme` 编辑器默认回显维护在 `schema.ts`。
 - **侧栏导航**：外观（`nav.variant`：`dark` / `light`，默认 `dark`）支持顶层键与 `nav.variants[variant]` 局部覆盖；`UITheme.render()` 仅注入当前主题 `series` 对应的 2 组容器级规则 `html[data-theme] [data-nav-variant]`、`html[data-nav-surface]` 以及核心表面变量 `--u-nav-surface-overlay` / `--u-nav-surface-hairline`（完整 11 项表面装饰可通过 `navSurfaceTokens()` 工具获取）。新 API：`withNavVariant()`、`navSidebarColors()`、`navSurfaceTone()`、`navSurfaceTokens()`、`parseColorToRgb()`、`colorToRgbString()`。
 - **`loadTheme(theme, options = true)`**：支持传入 `boolean`（控制涟漪过渡）或 `{ transition?: boolean; glass?: boolean }`；`transition` 默认 `true`，切换主题时通过 View Transitions API 从视口中心播放圆形涟漪过渡（在 SSR、`currentTheme` 尚未初始化、缺少 `startViewTransition`、页面隐藏或 `prefers-reduced-motion: reduce` 时自动降级为同步切换）；`glass` 为全局毛玻璃总开关，首次默认 `true`，后续省略时沿用当前状态（并导出只读响应式状态 `glassEnabled`）。全部预设都带毛玻璃滤镜：除 `frostedAcrylicTheme` 使用 `blur(18px) saturate(160%)` 外，其余 12 套统一为 `blur(12px) saturate(150%)`，保持与旧默认一致的开销。

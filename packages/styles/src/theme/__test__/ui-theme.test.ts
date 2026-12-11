@@ -66,7 +66,7 @@ function readInjectedCss(): string {
 }
 
 describe('UITheme', () => {
-  it('themeToDeclarationList emits only --u-prefixed custom properties and keeps html vars <= 105', () => {
+  it('themeToDeclarationList emits only --u-prefixed custom properties and keeps html vars <= 110', () => {
     for (const preset of ALL_PRESETS) {
       const themeDecls = preset.themeToDeclarationList(preset.theme)
       const navDecls = preset.navSidebarDecls(preset.theme)
@@ -83,7 +83,7 @@ describe('UITheme', () => {
         uniqueNames.add(name)
       }
 
-      expect(uniqueNames.size).toBeLessThanOrEqual(105)
+      expect(uniqueNames.size).toBeLessThanOrEqual(110)
     }
 
     const lightNames = new Set(
@@ -92,7 +92,7 @@ describe('UITheme', () => {
         ...warmPaperTheme.navSidebarDecls(warmPaperTheme.theme)
       ].map((d) => d.split(':')[0]!.trim())
     )
-    expect(lightNames.size).toBeLessThanOrEqual(105)
+    expect(lightNames.size).toBeLessThanOrEqual(110)
   })
 
   it('emits all 15 RGB triplet vars for every preset including rgba shadows', () => {
@@ -192,6 +192,60 @@ describe('UITheme', () => {
 
     const frostedDecls = frostedAcrylicTheme.themeToDeclarationList(frostedAcrylicTheme.theme)
     expect(frostedDecls).toContain('--u-bg-filter: blur(18px) saturate(160%)')
+    expect(frostedDecls).toContain('--u-border-color: rgb(22 33 43 / 0.1)')
+    expect(frostedDecls).toContain('--u-border-muted-color: rgb(22 33 43 / 0.18)')
+    expect(frostedDecls.some((d) => d.startsWith('--u-table-stripe-bg:'))).toBe(false)
+  })
+
+  it('derives subtle opaque row-stripe and row-hover surfaces for every preset and edge cases', () => {
+    for (const preset of ALL_PRESETS) {
+      const decls = preset.themeToDeclarationList(preset.theme)
+      const map = new Map(decls.map((d) => [d.split(':')[0]!.trim(), d.split(':')[1]!.trim()]))
+      const topRgb = parseColorToRgb(preset.theme.bg.color.top)!
+      const stripe = map.get('--u-bg-color-row-stripe')!
+      const hover = map.get('--u-bg-color-row-hover')!
+
+      expect(stripe).toMatch(/^#[0-9a-f]{6}$/)
+      expect(hover).toMatch(/^#[0-9a-f]{6}$/)
+
+      const stripeRgb = parseColorToRgb(stripe)!
+      const hoverRgb = parseColorToRgb(hover)!
+      const stripeDist = Math.hypot(
+        stripeRgb[0] - topRgb[0],
+        stripeRgb[1] - topRgb[1],
+        stripeRgb[2] - topRgb[2]
+      )
+      const hoverDist = Math.hypot(
+        hoverRgb[0] - topRgb[0],
+        hoverRgb[1] - topRgb[1],
+        hoverRgb[2] - topRgb[2]
+      )
+
+      const maxStripe = preset.series === 'dark' ? 10 : 13
+      const maxHover = preset.series === 'dark' ? 20 : 23
+      expect(stripeDist).toBeGreaterThanOrEqual(5)
+      expect(stripeDist).toBeLessThanOrEqual(maxStripe)
+      expect(hoverDist).toBeGreaterThan(stripeDist)
+      expect(hoverDist).toBeLessThanOrEqual(maxHover)
+    }
+
+    // hover 与 top 同色时自动回退朝文字色微混，仍产出可区分的不透明色
+    const flatHover = lightTheme.new({ bg: { color: { top: '#ffffff', hover: '#ffffff' } } })
+    const flatMap = new Map(
+      flatHover
+        .themeToDeclarationList(flatHover.theme)
+        .map((d) => [d.split(':')[0]!.trim(), d.split(':')[1]!.trim()])
+    )
+    expect(flatMap.get('--u-bg-color-row-stripe')).toMatch(/^#[0-9a-f]{6}$/)
+    expect(flatMap.get('--u-bg-color-row-hover')).toMatch(/^#[0-9a-f]{6}$/)
+    expect(flatMap.get('--u-bg-color-row-stripe')).not.toBe('#ffffff')
+    expect(flatMap.get('--u-bg-color-row-hover')).not.toBe(flatMap.get('--u-bg-color-row-stripe'))
+
+    // top 不可解析时安全回退到基础语义变量
+    const unparseable = lightTheme.new({ bg: { color: { top: 'var(--custom-top)' } } })
+    const unparseableDecls = unparseable.themeToDeclarationList(unparseable.theme)
+    expect(unparseableDecls).toContain('--u-bg-color-row-stripe: var(--u-bg-color-middle)')
+    expect(unparseableDecls).toContain('--u-bg-color-row-hover: var(--u-bg-color-hover)')
   })
 
   it('emits semantic, elevation, and motion tokens while omitting unused breakpoint/filter/shadow sub-keys', () => {
@@ -389,9 +443,44 @@ describe('UITheme', () => {
     }
 
     const frostedDecls = frostedAcrylicTheme.themeToDeclarationList(frostedAcrylicTheme.theme)
+    expect(frostedDecls).toContain('--u-bg-color-top: #FFFFFF')
+    expect(frostedDecls).toContain('--u-bg-color-middle: #F3F6FA')
     expect(frostedDecls).toContain('--u-bg-filter: blur(18px) saturate(160%)')
-    expect(frostedDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
-    expect(frostedDecls).toContain('--u-bg-surface-middle: var(--u-bg-color-middle)')
+    expect(frostedDecls).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.68)')
+    expect(frostedDecls).toContain('--u-bg-surface-middle: rgba(243, 246, 250, 0.46)')
+    expect(frostedDecls.some((d) => d.startsWith('--u-bg-surface-alpha-'))).toBe(false)
+    expect(frostedAcrylicTheme.navSidebarDecls(frostedAcrylicTheme.theme)).toContain(
+      '--u-nav-bg-surface: rgba(243, 246, 250, 0.46)'
+    )
+    expect(frostedAcrylicTheme.navSidebarColors()['bg-color']).toBe('#F3F6FA')
+
+    // 派生主题修改 bg.color 时，毛玻璃表面与侧栏表面随新颜色与 surfaceAlpha 自动联动
+    const frostedTinted = frostedAcrylicTheme.new({
+      bg: { color: { top: '#FFF8E1', middle: '#F5EFE0' } }
+    })
+    const frostedTintedDecls = frostedTinted.themeToDeclarationList(frostedTinted.theme)
+    expect(frostedTintedDecls).toContain('--u-bg-surface-top: rgba(255, 248, 225, 0.68)')
+    expect(frostedTintedDecls).toContain('--u-bg-surface-middle: rgba(245, 239, 224, 0.46)')
+    expect(frostedTinted.navSidebarDecls(frostedTinted.theme)).toContain(
+      '--u-nav-bg-surface: rgba(245, 239, 224, 0.46)'
+    )
+
+    const frostedNoGlass = frostedAcrylicTheme.new({
+      bg: { filter: { blur: 'none', saturate: 'none' } }
+    })
+    const frostedNoGlassDecls = frostedNoGlass.themeToDeclarationList(frostedNoGlass.theme)
+    expect(frostedNoGlassDecls).toContain('--u-bg-filter: none')
+    expect(frostedNoGlassDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+    expect(frostedNoGlassDecls).toContain('--u-bg-surface-middle: var(--u-bg-color-middle)')
+    expect(frostedNoGlass.navSidebarDecls(frostedNoGlass.theme)).toContain(
+      '--u-nav-bg-surface: var(--u-nav-bg-color)'
+    )
+
+    // 所有内置预设的 bg.color.top / middle 必须是实色，避免非毛玻璃面板/组件意外变半透明
+    for (const preset of ALL_PRESETS) {
+      expect(preset.theme.bg.color.top).toMatch(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
+      expect(preset.theme.bg.color.middle).toMatch(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
+    }
 
     const rgbaGlass = warmPaperTheme.new({
       bg: {
@@ -402,6 +491,13 @@ describe('UITheme', () => {
     const rgbaGlassDecls = rgbaGlass.themeToDeclarationList(rgbaGlass.theme)
     expect(rgbaGlassDecls).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
     expect(rgbaGlassDecls.some((d) => d.includes('NaN'))).toBe(false)
+
+    const rgbaNoGlass = warmPaperTheme.new({
+      bg: { color: { top: 'rgba(15, 23, 42, 0.75)' }, filter: { blur: 'none', saturate: 'none' } }
+    })
+    expect(rgbaNoGlass.themeToDeclarationList(rgbaNoGlass.theme)).toContain(
+      '--u-bg-surface-top: rgb(var(--u-bg-color-top-rgb))'
+    )
   })
 
   it('presets emit no button default overrides by default', () => {

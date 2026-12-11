@@ -1,5 +1,7 @@
 @use 'sass:map';
-@use 'pkg:@veltra/styles/mixins' as m with ($namespace: um);
+@use 'pkg:@veltra/styles/mixins' as m with (
+  $namespace: um
+);
 @use 'pkg:@veltra/styles/functions' as fn;
 @use 'pkg:@veltra/styles/vars';
 @use '../../styles/tokens' as t;
@@ -37,12 +39,18 @@ $size-padding: (
 }
 
 @include m.b($root-name) {
-  --_btn-active-overlay: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.1));
-  --_btn-plain-active-alpha: 0.18;
+  --btn-active-overlay: linear-gradient(
+    #{fn.color-a(bg-color, 10, black)},
+    #{fn.color-a(bg-color, 10, black)}
+  );
+  --btn-plain-active-alpha: 0.18;
 
   @include m.dark {
-    --_btn-active-overlay: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
-    --_btn-plain-active-alpha: 0.24;
+    --btn-active-overlay: linear-gradient(
+      #{fn.color-a(text-color, 12, white)},
+      #{fn.color-a(text-color, 12, white)}
+    );
+    --btn-plain-active-alpha: 0.24;
   }
 
   color: fn.component-var(button, default-color, fn.use-var(text-color, main));
@@ -106,12 +114,8 @@ $size-padding: (
       default-hover-bg,
       fn.component-var(button, default-bg, fn.use-var(color, default))
     );
-    background-image: var(--_btn-active-overlay);
-    border-color: fn.component-var(
-      button,
-      default-hover-border,
-      fn.use-var(border, muted-color)
-    );
+    background-image: var(--btn-active-overlay);
+    border-color: fn.component-var(button, default-hover-border, fn.use-var(border, muted-color));
   }
 
   @include m.is(disabled, loading) {
@@ -161,12 +165,8 @@ $size-padding: (
 
       &:where(:not(.is-disabled):not(.is-loading):not(.is-plain):not(.is-text)):active {
         background-color: fn.component-var(button, #{$type}-hover-bg, fn.use-var(color, $type));
-        background-image: var(--_btn-active-overlay);
-        border-color: fn.component-var(
-          button,
-          #{$type}-hover-border,
-          fn.use-var(color, $type)
-        );
+        background-image: var(--btn-active-overlay);
+        border-color: fn.component-var(button, #{$type}-hover-border, fn.use-var(color, $type));
       }
 
       @include m.is(text) {
@@ -201,7 +201,7 @@ $size-padding: (
         background-image: none;
 
         &:where(:not(.is-disabled):not(.is-loading)):active {
-          background-color: fn.color-a(color, var(--_btn-plain-active-alpha), $type);
+          background-color: fn.color-a(color, var(--btn-plain-active-alpha), $type);
           background-image: none;
         }
 

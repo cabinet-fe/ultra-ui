@@ -627,14 +627,15 @@ export const THEME_SECTIONS: ThemeSection[] = [
         title: '行交互状态',
         layout: 'color',
         fields: [
-          compColor('斑马纹背景', ['table', 'stripe-bg'], { fallback: 'var(--u-bg-color-middle)' }),
+          compColor('斑马纹背景', ['table', 'stripe-bg'], {
+            fallback: 'var(--u-bg-color-row-stripe)'
+          }),
           compColor('斑马纹文字', ['table', 'stripe-color'], {
             fallback: 'inherit',
             darkFallback: 'var(--u-text-color-main)'
           }),
           compColor('悬停行背景', ['table', 'hover-bg'], {
-            fallback: 'var(--u-bg-color-hover)',
-            darkFallback: 'rgba(var(--u-text-color-title-rgb), 0.05)'
+            fallback: 'var(--u-bg-color-row-hover)'
           }),
           compColor('悬停行文字', ['table', 'hover-color'], {
             fallback: 'inherit',

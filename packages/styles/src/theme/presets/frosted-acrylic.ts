@@ -17,17 +17,19 @@ const theme: Theme = {
   bg: {
     color: {
       bottom: '#E8EEF5',
-      middle: 'rgb(255 255 255 / 0.46)',
-      top: 'rgb(255 255 255 / 0.68)',
+      middle: '#F3F6FA',
+      top: '#FFFFFF',
       hover: '#DCE5F0',
       black: '#16212B'
     },
+    surfaceAlpha: { middle: 46, top: 68 },
     filter: { blur: 'blur(18px)', saturate: 'saturate(160%)' }
   },
 
+  // color 用于表格/分割线等结构分隔（保持亚克力通透感）；mutedColor 用于表单控件描边（保持清晰轮廓）
   border: {
-    color: 'rgb(22 33 43 / 0.18)',
-    mutedColor: 'rgb(22 33 43 / 0.22)',
+    color: 'rgb(22 33 43 / 0.1)',
+    mutedColor: 'rgb(22 33 43 / 0.18)',
     width: 1,
     style: 'solid'
   },

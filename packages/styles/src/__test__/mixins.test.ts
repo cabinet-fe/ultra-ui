@@ -125,4 +125,43 @@ describe('mixins', () => {
     expect(css).toContain('--u-beam-angle: 270deg')
     expect(css).toContain('--u-beam-arc: 0')
   })
+
+  it('glass-surface passes a nested downgrade state down to direct children', () => {
+    const css = compileScss(`
+      @use '../mixins' as m;
+
+      .u-card {
+        @include m.glass-surface;
+      }
+    `)
+
+    expect(css).toContain('background-color: var(--u-glass-nested-bg, var(--u-bg-surface-top))')
+    expect(css).toContain(
+      '-webkit-backdrop-filter: var(--u-glass-nested-filter, var(--u-bg-filter))'
+    )
+    expect(css).toContain('backdrop-filter: var(--u-glass-nested-filter, var(--u-bg-filter))')
+
+    // 子级继承降级状态：固定回落到页面顶层表面，不再叠同色半透明
+    expect(css).toContain('.u-card > *')
+    expect(css).toContain('--u-glass-nested-filter: none')
+    expect(css).toContain('--u-glass-nested-bg: var(--u-bg-color-top)')
+
+    expect(css).toContain(
+      '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))'
+    )
+    expect(css).toContain('@media (prefers-reduced-transparency: reduce)')
+  })
+
+  it('glass-surface skips invalid > * rule when included on a pseudo-element', () => {
+    const css = compileScss(`
+      @use '../mixins' as m;
+
+      .u-contextmenu::before {
+        @include m.glass-surface;
+      }
+    `)
+
+    expect(css).toContain('.u-contextmenu::before')
+    expect(css).not.toContain('::before > *')
+  })
 })

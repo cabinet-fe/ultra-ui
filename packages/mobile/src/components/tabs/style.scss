@@ -1,4 +1,6 @@
-@use 'pkg:@veltra/styles/mixins' as m with ($namespace: um);
+@use 'pkg:@veltra/styles/mixins' as m with (
+  $namespace: um
+);
 @use 'pkg:@veltra/styles/functions' as fn;
 @use '../../styles/tokens' as t;
 
@@ -44,7 +46,6 @@ $ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ===== 标签栏：水平 / 垂直，溢出经触屏滑动滚动 ===== */
-$list-bg: fn.component-var(tabs, bar-bg, var(--_tabs-bar-bg, #{fn.use-var(bg-color, hover)}));
 $bar-radius: t.control-radius(default);
 $item-radius: calc(#{t.control-radius(default)} - 2px);
 $bar-padding: 4px;
@@ -54,10 +55,10 @@ $active-shadow: fn.use-var(shadow, sm);
 $indicator-height: 3px;
 
 @include m.b(tabs-bar) {
-  --_tabs-bar-bg: #{fn.use-var(bg-color, hover)};
+  --tabs-bar-bg: #{fn.use-var(bg-color, hover)};
 
   @include m.dark {
-    --_tabs-bar-bg: #{fn.use-var(bg-color, bottom)};
+    --tabs-bar-bg: #{fn.use-var(bg-color, bottom)};
   }
 
   display: inline-flex;
@@ -78,7 +79,7 @@ $indicator-height: 3px;
 
   @include m.m(vertical) {
     flex-direction: column;
-    background-color: $list-bg;
+    background-color: fn.component-var(tabs, bar-bg, var(--tabs-bar-bg));
     border-radius: $bar-radius;
     // 垂直方向没有 __viewport 承载左右 padding，这里直接为容器补上，
     // 与水平 __viewport 的 padding: 0 $bar-padding 对称
@@ -86,7 +87,7 @@ $indicator-height: 3px;
   }
 
   @include m.is(rounded) {
-    background-color: $list-bg;
+    background-color: fn.component-var(tabs, bar-bg, var(--tabs-bar-bg));
     border-radius: $bar-radius;
   }
 

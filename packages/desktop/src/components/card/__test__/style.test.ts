@@ -37,31 +37,29 @@ function declarations(selector: string): Record<string, string> | undefined {
   return undefined
 }
 
-const NESTED_PARENTS = [
-  'u-card',
-  'u-dialog',
-  'u-drawer',
-  'u-message-confirm__box',
-  'u-dropdown__content',
-  'u-tip__content'
-]
+const NESTED_GLASS_DECLS = {
+  '--u-glass-nested-filter': 'none',
+  '--u-glass-nested-bg': 'var(--u-bg-color-top)'
+}
 
 describe('UCard 样式', () => {
-  it('顶层走毛玻璃表面：半透明底色 + 主题滤镜成对出现', () => {
+  it('顶层走毛玻璃表面：嵌套降级变量兜底到主题表面与滤镜', () => {
     expect(declarations('.u-card')).toMatchObject({
-      'background-color': 'var(--u-bg-surface-top)',
-      'backdrop-filter': 'var(--u-bg-filter)',
-      '-webkit-backdrop-filter': 'var(--u-bg-filter)'
+      'background-color': 'var(--u-glass-nested-bg, var(--u-bg-surface-top))',
+      'backdrop-filter': 'var(--u-glass-nested-filter, var(--u-bg-filter))',
+      '-webkit-backdrop-filter': 'var(--u-glass-nested-filter, var(--u-bg-filter))'
     })
   })
 
-  it.each(NESTED_PARENTS)('嵌套在 .%s 内时背景与滤镜一起回落成不透明', (parent) => {
+  it('直接子元素继承嵌套降级状态，内层玻璃回落为页面顶层实底', () => {
     // 只关滤镜会留下 90% 半透明的表面色，渲染成「只有透明、没有磨砂」的平色块
-    expect(declarations(`.${parent} .u-card`)).toEqual({
-      'background-color': 'var(--u-bg-color-top)',
-      'backdrop-filter': 'none',
-      '-webkit-backdrop-filter': 'none'
-    })
+    expect(declarations('.u-card > *')).toEqual(NESTED_GLASS_DECLS)
+  })
+
+  it('不再枚举父容器类名做嵌套回落', () => {
+    expect(flatCss).not.toContain('.u-card .u-card')
+    expect(flatCss).not.toContain('.u-dialog .u-card')
+    expect(flatCss).not.toContain('.u-dropdown__content .u-card')
   })
 
   it.each(['small', 'default', 'large'])('size=%s 的内边距与区块间距挂在根节点变量上', (size) => {

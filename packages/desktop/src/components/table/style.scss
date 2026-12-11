@@ -1,27 +1,47 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
-@use 'pkg:@veltra/styles/vars';
 
 $root-name: table;
+$table-border-color: fn.component-var(table, border-color, fn.use-var(border, color));
+$table-border: 1px solid $table-border-color;
+$fixed-shadow-size: 10px;
 
-@include m.b($root-name) {
-  --_table-header-color: #{fn.use-var(text-color, title)};
-  --_table-stripe-color: inherit;
-  --_table-hover-bg: #{fn.use-var(bg-color, hover)};
-  --_table-hover-color: inherit;
-
-  @include m.dark {
-    --_table-header-color: #{fn.use-var(text-color, main)};
-    --_table-stripe-color: #{fn.use-var(text-color, main)};
-    --_table-hover-bg: #{fn.color-a(text-color, 5, title)};
-    --_table-hover-color: #{fn.use-var(text-color, title)};
+// 固定列阴影：伪元素恒渲染 + opacity 过渡，滚动触达时由 last-fixed / first-fixed
+// 只切透明度，避免伪元素挂载/卸载导致阴影瞬现瞬灭。
+@mixin fixed-shadow($side) {
+  $offset: $fixed-shadow-size;
+  @if $side == left {
+    $offset: -$fixed-shadow-size;
   }
 
+  content: '';
+  position: absolute;
+  #{$side}: -$fixed-shadow-size;
+  top: 0;
+  width: $fixed-shadow-size;
+  height: 100%;
+  pointer-events: none;
+  box-shadow: $offset 0 $fixed-shadow-size (-$fixed-shadow-size) fn.use-var(shadow-color) inset;
+  opacity: 0;
+  transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
+}
+
+@include m.b($root-name) {
+  --table-header-color: #{fn.use-var(text-color, title)};
+  --table-stripe-color: inherit;
+  --table-hover-color: inherit;
   width: 100%;
   position: relative;
-  border: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
+  border: $table-border;
   overflow: hidden;
-  background-color: fn.use-var(bg-color, top);
+  // 表格数据区始终使用不透明实底，避免半透明主题下固定列/表脚滚动透字
+  background-color: rgb(var(--u-bg-color-top-rgb));
+
+  @include m.dark {
+    --table-header-color: #{fn.use-var(text-color, main)};
+    --table-stripe-color: #{fn.use-var(text-color, main)};
+    --table-hover-color: #{fn.use-var(text-color, title)};
+  }
 
   @include m.size using ($size) {
     border-radius: fn.use-var(radius, $size);
@@ -55,8 +75,8 @@ $root-name: table;
     @include m.is(stripe) {
       & > {
         @include m.bem($root-name, cell) {
-          background-color: fn.component-var(table, stripe-bg, fn.use-var(bg-color, middle));
-          color: fn.component-var(table, stripe-color, var(--_table-stripe-color));
+          background-color: fn.component-var(table, stripe-bg, fn.use-var(bg-color, row-stripe));
+          color: fn.component-var(table, stripe-color, var(--table-stripe-color));
         }
       }
     }
@@ -64,8 +84,8 @@ $root-name: table;
     &:hover {
       & > {
         @include m.bem($root-name, cell) {
-          background-color: fn.component-var(table, hover-bg, var(--_table-hover-bg));
-          color: fn.component-var(table, hover-color, var(--_table-hover-color));
+          background-color: fn.component-var(table, hover-bg, fn.use-var(bg-color, row-hover));
+          color: fn.component-var(table, hover-color, var(--table-hover-color));
         }
       }
     }
@@ -116,8 +136,7 @@ $root-name: table;
   @include m.is(border) {
     border-right: none;
     @include m.bem($root-name, cell) {
-      border-right: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
-      margin-right: -1px;
+      border-right: $table-border;
     }
   }
 
@@ -139,15 +158,13 @@ $root-name: table;
     @include m.bem($root-name, cell) {
       background-color: fn.component-var(table, header-bg, fn.use-var(bg-color, hover));
       font-weight: bold;
-      color: fn.component-var(table, header-color, var(--_table-header-color));
+      color: fn.component-var(table, header-color, var(--table-header-color));
     }
 
     @include m.is(multistage) {
       @include m.bem($root-name, cell) {
-        border-right: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
-        margin-right: -1px;
-        border-bottom: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
-        margin-bottom: -1px;
+        border-right: $table-border;
+        border-bottom: $table-border;
       }
     }
   }
@@ -156,7 +173,7 @@ $root-name: table;
     position: absolute;
     width: 4px;
     height: 100%;
-    right: 0px;
+    right: 0;
     top: 0;
     cursor: col-resize;
     transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
@@ -175,7 +192,7 @@ $root-name: table;
     height: 100%;
     top: 0;
     z-index: 1;
-    background-color: fn.component-var(table, border-color, fn.use-var(border, color));
+    background-color: $table-border-color;
   }
 
   // 表脚自带 border-top 作为表体/表脚分隔线：其存在时末行单元格不画下边框，
@@ -211,24 +228,21 @@ $root-name: table;
     // 同表头：高于固定列单元格，防竖向滚动时被盖
     z-index: 2;
 
-    // 表脚与表体之间的分隔线，使用负边距避免叠加
+    // 表脚与表体之间的分隔线
     @include m.bem($root-name, cell) {
-      border-top: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
-
-      margin-top: -1px;
+      border-top: $table-border;
     }
   }
 
+  // 表格用 border-collapse: separate，相邻边框不合并；td/th 的负 margin 不生效，
+  // 分隔线一律由各单元格的单边边框承担。
   @include m.e(cell) {
-    background-color: fn.use-var(bg-color, top);
+    background-color: rgb(var(--u-bg-color-top-rgb));
     word-break: break-all;
-    border-bottom: 1px solid fn.component-var(table, border-color, fn.use-var(border, color));
-    margin-bottom: -1px;
+    border-bottom: $table-border;
 
     position: relative;
     line-height: 1;
-    // 行 hover / 条纹 / 选中态之间切换背景色时的平滑过渡
-    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     @each $position in (left, center, right) {
       @include m.is($position) {
@@ -242,19 +256,8 @@ $root-name: table;
     }
 
     @include m.is(fixed-left) {
-      // 阴影伪元素恒渲染 + opacity 过渡：滚动触达时由 last-fixed 类只切透明度，
-      // 避免伪元素挂载/卸载导致阴影瞬现瞬灭。
       &::after {
-        content: '';
-        position: absolute;
-        right: -10px;
-        top: 0;
-        width: 10px;
-        height: 100%;
-        pointer-events: none;
-        box-shadow: 10px 0 10px -10px fn.use-var(shadow-color) inset;
-        opacity: 0;
-        transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
+        @include fixed-shadow(right);
       }
 
       @include m.is(last-fixed) {
@@ -266,16 +269,7 @@ $root-name: table;
 
     @include m.is(fixed-right) {
       &::before {
-        content: '';
-        position: absolute;
-        left: -10px;
-        top: 0;
-        width: 10px;
-        height: 100%;
-        pointer-events: none;
-        box-shadow: -10px 0 10px -10px fn.use-var(shadow-color) inset;
-        opacity: 0;
-        transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
+        @include fixed-shadow(left);
       }
 
       @include m.is(first-fixed) {
@@ -293,9 +287,7 @@ $root-name: table;
 
   @include m.is(text-ellipsis) {
     @include m.bem($root-name, cell) {
-      text-overflow: ellipsis;
-      overflow: hidden;
-      white-space: nowrap;
+      @include m.ellipsis;
     }
   }
 }

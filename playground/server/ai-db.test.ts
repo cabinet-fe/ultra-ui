@@ -5,15 +5,15 @@ import { createAiDbApp } from './ai-db'
 
 const JSON_HEADERS = { 'content-type': 'application/json' }
 
-function post(app: Hono, path: string, body: unknown): Promise<Response> {
+async function post(app: Hono, path: string, body: unknown): Promise<Response> {
   return app.request(path, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) })
 }
 
-function put(app: Hono, path: string, body: unknown): Promise<Response> {
+async function put(app: Hono, path: string, body: unknown): Promise<Response> {
   return app.request(path, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(body) })
 }
 
-function del(app: Hono, path: string): Promise<Response> {
+async function del(app: Hono, path: string): Promise<Response> {
   return app.request(path, { method: 'DELETE' })
 }
 
@@ -370,8 +370,9 @@ describe('表增删改查与校验', () => {
       }
     ).relationships
     expect(relationships).toHaveLength(1)
-    expect(relationships[0].from).toEqual({ table: 'order', column: 'id' })
-    expect(relationships[0].to).toEqual({ table: 'customers', column: 'order_id' })
+    const [relationship] = relationships
+    expect(relationship?.from).toEqual({ table: 'order', column: 'id' })
+    expect(relationship?.to).toEqual({ table: 'customers', column: 'order_id' })
   })
 
   it('PUT 改名撞已有表名 / 更新不存在表 / DELETE 不存在表分别回 400 / 404 / 404', async () => {
@@ -649,13 +650,14 @@ describe('统计聚合', () => {
       rows: unknown[]
     }
     expect(body.groups).toHaveLength(1)
-    expect(body.groups[0].key).toEqual({})
-    expect(body.groups[0].count).toBe(3)
-    expect(body.groups[0].values['count']).toBe(3)
-    expect(body.groups[0].values['sum__amount']).toBe(350)
-    expect(body.groups[0].values['avg__amount']).toBeCloseTo(350 / 3, 8)
-    expect(body.groups[0].values['min__amount']).toBe(50)
-    expect(body.groups[0].values['max__amount']).toBe(200)
+    const [group] = body.groups
+    expect(group?.key).toEqual({})
+    expect(group?.count).toBe(3)
+    expect(group?.values['count']).toBe(3)
+    expect(group?.values['sum__amount']).toBe(350)
+    expect(group?.values['avg__amount']).toBeCloseTo(350 / 3, 8)
+    expect(group?.values['min__amount']).toBe(50)
+    expect(group?.values['max__amount']).toBe(200)
     expect(body.rows).toHaveLength(3)
   })
 

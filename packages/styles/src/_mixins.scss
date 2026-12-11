@@ -1,5 +1,6 @@
 @use 'sass:list';
 @use 'sass:map';
+@use 'sass:string';
 @use 'vars' as *;
 
 $namespace: 'u' !default;
@@ -152,9 +153,19 @@ $namespace: 'u' !default;
   $fallback-bg: var(--u-bg-color-top),
   $filter: var(--u-bg-filter)
 ) {
-  background-color: $bg;
-  -webkit-backdrop-filter: $filter;
-  backdrop-filter: $filter;
+  background-color: var(--u-glass-nested-bg, #{$bg});
+  -webkit-backdrop-filter: var(--u-glass-nested-filter, #{$filter});
+  backdrop-filter: var(--u-glass-nested-filter, #{$filter});
+
+  // 向下传递嵌套降级状态：子级玻璃表面固定落回页面顶层表面，
+  // 不再叠同色半透明，也不再申请被祖先 Backdrop Root 抑制的模糊。
+  // 伪元素（如 contextmenu::before）无 DOM 子节点，跳过生成非法 `::before > *` 选择器
+  @if & and not string.index('#{&}', '::') {
+    & > * {
+      --u-glass-nested-filter: none;
+      --u-glass-nested-bg: var(--u-bg-color-top);
+    }
+  }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background-color: $fallback-bg;

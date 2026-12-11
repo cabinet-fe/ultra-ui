@@ -213,14 +213,26 @@ describe('loadTheme', () => {
   })
 
   it('controls global glass switch via loadTheme options without mutating theme data and persists across switches', () => {
-    // 默认开启：磨砂亚克力主题自带玻璃滤镜
+    // 默认开启：磨砂亚克力主题自带玻璃滤镜与自定义半透明表面，同时保持 bg.color 实底
     loadTheme(frostedAcrylicTheme)
     expect(glassEnabled.value).toBe(true)
     expect(document.documentElement.dataset.glass).toBe('on')
+    expect(getInjectedCss()).toContain('--u-bg-color-top: #FFFFFF')
+    expect(getInjectedCss()).toContain('--u-bg-color-middle: #F3F6FA')
     expect(getInjectedCss()).toContain('--u-bg-filter: blur(18px) saturate(160%)')
-    expect(getInjectedCss()).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+    expect(getInjectedCss()).toContain('--u-bg-surface-top: rgba(255, 255, 255, 0.68)')
+    expect(getInjectedCss()).toContain('--u-bg-surface-middle: rgba(243, 246, 250, 0.46)')
 
-    // 关闭全局毛玻璃：不篡改主题数据，但注入 none 滤镜
+    // 磨砂亚克力关闭全局毛玻璃：表面回落实底 var(--u-bg-color-*)，不再残留半透明
+    loadTheme(frostedAcrylicTheme, { glass: false, transition: false })
+    expect(glassEnabled.value).toBe(false)
+    expect(document.documentElement.dataset.glass).toBe('off')
+    expect(getInjectedCss()).toContain('--u-bg-filter: none')
+    expect(getInjectedCss()).toContain('--u-bg-surface-top: var(--u-bg-color-top)')
+    expect(getInjectedCss()).toContain('--u-bg-surface-middle: var(--u-bg-color-middle)')
+    expect(getInjectedCss()).toContain('--u-nav-bg-surface: var(--u-nav-bg-color)')
+
+    // 切其他主题仍保持关闭且不篡改主题数据
     loadTheme(warmPaperTheme, { glass: false, transition: false })
     expect(glassEnabled.value).toBe(false)
     expect(document.documentElement.dataset.glass).toBe('off')

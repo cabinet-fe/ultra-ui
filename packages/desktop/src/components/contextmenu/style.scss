@@ -122,7 +122,11 @@ $contextmenu-heights: (
   }
 
   #{$b}__item.is-open:not(.is-disabled) > #{$b}__item-content {
-    background-color: fn.component-var(contextmenu, item-hover-bg, var(--_ctx-item-hover-bg));
+    background-color: fn.component-var(
+      contextmenu,
+      item-hover-bg,
+      fn.use-var(bg-color, option-hover)
+    );
     color: fn.component-var(contextmenu, item-hover-color, fn.use-var(text-color, title));
   }
 

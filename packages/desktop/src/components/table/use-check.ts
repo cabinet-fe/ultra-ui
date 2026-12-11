@@ -211,16 +211,11 @@ export function useCheck(options: Options): UseCheckReturned {
       ? (row: TableRow) => checkedRows.value.add(row)
       : (row: TableRow) => checkedRows.value.delete(row)
 
-    const childrenKey = typeof props.tree === 'string' ? props.tree : 'children'
-    dfs(
-      row as unknown as Record<string, unknown>,
-      (node) => {
-        const r = node as unknown as TableRow
-        r.checked = check
-        cb(r)
-      },
-      childrenKey
-    )
+    dfs(row as unknown as Record<string, unknown>, (node) => {
+      const r = node as unknown as TableRow
+      r.checked = check
+      cb(r)
+    })
 
     triggerCheckedRows()
   }

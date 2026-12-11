@@ -23,6 +23,8 @@ export type Theme = {
       /** 中性选中底色（如表格勾选行，不随 primary 变动） */
       selected?: string
     }
+    /** 毛玻璃开启时的表面不透明度百分比（0-100）；由 bg.color.{top,middle} 动态合成，关闭或降级时回落实底 */
+    surfaceAlpha?: { middle?: number; top?: number }
 
     filter: { blur: string; saturate: string }
   }

@@ -27,12 +27,12 @@
     "@formkit/drag-and-drop": "^0.9.0"
   },
   "devDependencies": {
-    "@cat-kit/fe": "^1.2.1"
+    "@cat-kit/fe": "catalog:"
   },
   "peerDependencies": {
-    "@cat-kit/core": ">=1.2.1",
-    "@cat-kit/fe": ">=1.2.1",
+    "@cat-kit/core": "catalog:",
+    "@cat-kit/fe": "catalog:",
     "@veltra/utils": "^2.0.0",
-    "vue": ">=3.5.44"
+    "vue": "catalog:"
   }
 }

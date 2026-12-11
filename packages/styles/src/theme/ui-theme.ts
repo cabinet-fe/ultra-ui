@@ -39,6 +39,42 @@ function hasExplicitAlpha(color: string): boolean {
   return /^rgba\(/i.test(trimmed) || (trimmed.startsWith('rgb(') && trimmed.includes('/'))
 }
 
+/**
+ * 基于不透明底色 `top` 沿 `top → target` 方向派生柔和的实色表面（如表格斑马纹 / 悬停行）。
+ * 按系列限幅 RGB 欧氏色差，保留主题固有色相同时避免高对比主题的大面积行态过深；
+ * 若 `target` 不可解析或与 `top` 过近，则回退朝 `fallbackTarget` 微混。
+ */
+function deriveSubtleSurface(
+  top: string,
+  target: string,
+  fallbackTarget: string,
+  maxDist: number,
+  maxRatio: number,
+  fallbackRatio: number,
+  cssFallback: string
+): string {
+  const topRgb = parseColorToRgb(top)
+  if (!topRgb) return cssFallback
+
+  const targetRgb = parseColorToRgb(target)
+  if (targetRgb) {
+    const dist = Math.hypot(
+      targetRgb[0] - topRgb[0],
+      targetRgb[1] - topRgb[1],
+      targetRgb[2] - topRgb[2]
+    )
+    if (dist >= 4) {
+      return mixColor(top, target, Math.min(maxRatio, maxDist / dist))
+    }
+  }
+
+  if (parseColorToRgb(fallbackTarget)) {
+    return mixColor(top, fallbackTarget, fallbackRatio)
+  }
+
+  return cssFallback
+}
+
 function clonePlain<T>(value: T): T {
   if (Array.isArray(value)) {
     return value.map(clonePlain) as unknown as T
@@ -126,9 +162,9 @@ export class UITheme {
     parentKey = '--u'
   ): string[] {
     Object.keys(theme).forEach((key) => {
-      // nav / breakpoint / bg.filter 子项 / shadow 几何参数 / 专门语义键不直接铺入 html
+      // nav / breakpoint / bg.filter 与 bg.surfaceAlpha 子项 / shadow 几何参数 / 专门语义键不直接铺入 html
       if (parentKey === '--u' && SKIP_ROOT_KEYS.has(key)) return
-      if (parentKey === '--u-bg' && key === 'filter') return
+      if (parentKey === '--u-bg' && (key === 'filter' || key === 'surfaceAlpha')) return
       if (parentKey === '--u-shadow' && SKIP_SHADOW_KEYS.has(key)) return
       if (parentKey === '--u-color' && key === 'onPrimary') return
       if (parentKey === '--u-bg-color' && key === 'selected') return
@@ -220,6 +256,25 @@ export class UITheme {
         ? mixColor(theme.color.primary, '#ffffff', 0.3)
         : 'var(--u-color-primary)'
     const selectedBg = theme.bg.color.selected || (this.series === 'dark' ? '#262f3d' : '#ebf2fc')
+    const isDark = this.series === 'dark'
+    const rowStripeBg = deriveSubtleSurface(
+      theme.bg.color.top,
+      theme.bg.color.hover,
+      theme['text-color'].title,
+      isDark ? 8 : 10,
+      0.5,
+      isDark ? 0.025 : 0.02,
+      'var(--u-bg-color-middle)'
+    )
+    const rowHoverBg = deriveSubtleSurface(
+      theme.bg.color.top,
+      theme.bg.color.hover,
+      theme['text-color'].title,
+      isDark ? 18 : 20,
+      1,
+      isDark ? 0.06 : 0.05,
+      'var(--u-bg-color-hover)'
+    )
     const optionHoverBg =
       this.series === 'dark'
         ? 'rgba(var(--u-text-color-title-rgb), 0.16)'
@@ -236,6 +291,8 @@ export class UITheme {
       `--u-color-on-primary: ${onPrimary}`,
       `--u-color-primary-text: ${primaryText}`,
       `--u-bg-color-selected: ${selectedBg}`,
+      `--u-bg-color-row-stripe: ${rowStripeBg}`,
+      `--u-bg-color-row-hover: ${rowHoverBg}`,
       `--u-bg-color-option-hover: ${optionHoverBg}`,
       `--u-bg-color-option-selected: ${optionSelectedBg}`,
       `--u-alpha-subtle: ${alphaSubtle}`
@@ -243,18 +300,25 @@ export class UITheme {
   }
 
   private renderBGFilter(theme: Theme, glass = isGlobalGlassEnabled()): string[] {
-    const { filter, color } = theme.bg
+    const { filter, color, surfaceAlpha } = theme.bg
     const active = glass && isGlassActive(filter)
     const value = active ? `${filter.blur} ${filter.saturate}` : 'none'
 
-    const surfaceAlpha = this.series === 'dark' ? { top: 85, middle: 82 } : { top: 90, middle: 86 }
-    const surfaceTop =
-      active && !hasExplicitAlpha(color.top) && parseColorToRgb(color.top)
-        ? hexWithAlpha(color.top, surfaceAlpha.top)
+    const defaultAlpha = this.series === 'dark' ? { top: 85, middle: 82 } : { top: 90, middle: 86 }
+    const topAlpha = surfaceAlpha?.top ?? defaultAlpha.top
+    const middleAlpha = surfaceAlpha?.middle ?? defaultAlpha.middle
+    const fallbackTop =
+      hasExplicitAlpha(color.top) && parseColorToRgb(color.top)
+        ? 'rgb(var(--u-bg-color-top-rgb))'
+        : 'var(--u-bg-color-top)'
+    const surfaceTop = !active
+      ? fallbackTop
+      : !hasExplicitAlpha(color.top) && parseColorToRgb(color.top)
+        ? hexWithAlpha(color.top, topAlpha)
         : 'var(--u-bg-color-top)'
     const surfaceMiddle =
       active && !hasExplicitAlpha(color.middle) && parseColorToRgb(color.middle)
-        ? hexWithAlpha(color.middle, surfaceAlpha.middle)
+        ? hexWithAlpha(color.middle, middleAlpha)
         : 'var(--u-bg-color-middle)'
 
     return [
@@ -347,7 +411,13 @@ export class UITheme {
     const rawNavBg = navVars.get('--u-nav-bg-color') ?? ''
     const resolvedThemeVars = themeVars ?? UITheme.toVariableMap(this.themeToDeclarationList(theme))
     const resolvedNavBg = UITheme.resolveVarValue(rawNavBg, navVars, resolvedThemeVars)
-    const alpha = navSurfaceTone(series, variant) === 'dark' ? 84 : 88
+    const customNavAlpha =
+      rawNavBg === 'var(--u-bg-color-middle)'
+        ? theme.bg.surfaceAlpha?.middle
+        : rawNavBg === 'var(--u-bg-color-top)'
+          ? theme.bg.surfaceAlpha?.top
+          : undefined
+    const alpha = customNavAlpha ?? (navSurfaceTone(series, variant) === 'dark' ? 84 : 88)
     const navSurface = isHexColor(resolvedNavBg)
       ? hexWithAlpha(resolvedNavBg, alpha)
       : 'var(--u-nav-bg-color)'

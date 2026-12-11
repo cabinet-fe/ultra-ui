@@ -39,13 +39,13 @@
     }
   },
   "peerDependencies": {
-    "@cat-kit/core": ">=1.2.1",
-    "@cat-kit/fe": ">=1.2.1",
+    "@cat-kit/core": "catalog:",
+    "@cat-kit/fe": "catalog:",
     "@veltra/desktop": "^2.0.0",
     "@veltra/icons": "^1.5.0",
     "@veltra/styles": "^2.0.0",
     "@veltra/utils": "^2.0.0",
-    "infinitable": "^0.4.0",
-    "vue": ">=3.5.44"
+    "infinitable": "catalog:",
+    "vue": "catalog:"
   }
 }
