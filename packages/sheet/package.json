@@ -47,5 +47,8 @@
     "@veltra/utils": "^2.0.0",
     "infinitable": "catalog:",
     "vue": "catalog:"
+  },
+  "publishConfig": {
+    "registry": "https://npm.dev.szyzh.cc/"
   }
 }

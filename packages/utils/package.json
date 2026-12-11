@@ -48,5 +48,8 @@
   "peerDependencies": {
     "@cat-kit/core": "catalog:",
     "vue": "catalog:"
+  },
+  "publishConfig": {
+    "registry": "https://npm.dev.szyzh.cc/"
   }
 }

@@ -36,6 +36,7 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "bun run scripts/release.ts",
+    "release:public": "bun run scripts/release-public.ts",
     "style:check": "bun run scripts/check-component-styles.ts",
     "design:gen": "bun run scripts/generate-design-docs.ts",
     "design:check": "bun run scripts/generate-design-docs.ts --check",

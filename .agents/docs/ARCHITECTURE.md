@@ -22,9 +22,9 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 
 进程边界仅存在于本地预览，不是生产服务：
 
-| 进程                              | 端口 | 职责                                                                     |
-| --------------------------------- | ---- | ------------------------------------------------------------------------ |
-| playground 前端（Vite）           | 7788 | 组件/图标/AI/Sheet 演示                                                  |
+| 进程                              | 端口 | 职责                                                                                                             |
+| --------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
+| playground 前端（Vite）           | 7788 | 组件/图标/AI/Sheet 演示                                                                                          |
 | playground 参考服务（Bun + Hono） | 7799 | 填报单元格存取（SQLite 仅本地）+ DeepSeek `/ai` 代理（Key 不下发浏览器）+ AI 建模内存库 `/ai-db`（进程重启即空） |
 
 分层（库内）：
@@ -35,22 +35,22 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 - 构建辅助：已无组件 resolver 插件。样式随组件模块自身按需加载，仓库根 `bun run style:check` 校验 `<name>/style.ts` 与 `*.vue` 的 `import './style'` 约定。
 - 主题：`@veltra/styles` 的 SCSS token + `@veltra/styles/theme`（运行时依赖 compositions 的 `useConfig`；compositions 不得 re-export theme）
 
-CI：`.github/workflows/release.yml`（手动触发或 dev 分支发版：解析发布范围（与 `changeset publish` 同源）→ 只构建待发布包及其内部依赖闭包 → 全仓 lint + 待发布包 test → normalize manifest → 校验待发布包 tarball → changesets publish → GitHub Release）。
+CI：`.github/workflows/release.yml`（手动触发或 dev 分支公开发版：跳过本地发版提交 → 清掉 `publishConfig.registry` 私有源 → 解析发布范围（与 `changeset publish` 同源）→ 只构建待发布包及其内部依赖闭包 → 全仓 lint + 待发布包 test → normalize manifest → 校验待发布包 tarball → changesets publish → GitHub Release）。本地发版由 `bun run release` 直接完成构建、打包校验、提交推送、发布私有源与打 tag。
 
 ### 技术栈
 
 来源：根 `package.json`、`vite.config.ts`、各包 `package.json` / AGENTS.md。
 
-| 层                      | 选型                                                               | 备注                                                              |
-| ----------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| 语言 / runtime          | TypeScript ^6、Bun（packageManager bun@1.4）                       | 库代码 ESM                                                        |
-| 框架                    | Vue 3.5+（Composition API + `<script setup>`）                     | peer；playground 另用 vue-router                                  |
-| 样式                    | SCSS（sass-embedded）+ BEM + CSS 变量                              | `@use 'pkg:@veltra/styles/...'`，构建需 `NodePackageImporter`     |
+| 层                      | 选型                                                                                           | 备注                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 语言 / runtime          | TypeScript ^6、Bun（packageManager bun@1.4）                                                   | 库代码 ESM                                                        |
+| 框架                    | Vue 3.5+（Composition API + `<script setup>`）                                                 | peer；playground 另用 vue-router                                  |
+| 样式                    | SCSS（sass-embedded）+ BEM + CSS 变量                                                          | `@use 'pkg:@veltra/styles/...'`，构建需 `NodePackageImporter`     |
 | 表格渲染 / IO           | `infinitable`（npm 统一入口：`/sheet` 子路径 + `/sheet/io` 导入导出 + 主入口公式 API，自包含） | sheet / desktop / playground 直连                                 |
-| 富文本 / PDF / Markdown | Lexical、pdfjs-dist（desktop）；markstream-vue（ai）               | 见各包 dependencies                                               |
-| 版式文档 OFD            | 自研 `@veltra/ofd-core`（DecompressionStream + DOMParser，零依赖） | desktop file-viewer 组件壳调用                                    |
-| 构建 / 包管理           | Vite+（`vp`）、workspaces `packages/*` + `playground`              | 根 `vite.config.ts` 只管 test/lint/fmt/run/staged；库 pack 在包内 |
-| 测试                    | Vitest（`vp test`）、happy-dom                                     | 根 test.projects 列出参与包                                       |
-| 校验 / 格式化           | Oxlint + tsgolint + Oxfmt                                          | `vp lint` 含 typeCheck；`vp fmt`                                  |
-| 发布                    | @changesets/cli、access public                                     | 见「版本」；ignore `playground`                                    |
-| 关键 peer               | `@cat-kit/core`、`@cat-kit/fe`、`@veltra/icons`、vue               | 宿主安装；内部 `@veltra/*` peer 用 `workspace:^`                  |
+| 富文本 / PDF / Markdown | Lexical、pdfjs-dist（desktop）；markstream-vue（ai）                                           | 见各包 dependencies                                               |
+| 版式文档 OFD            | 自研 `@veltra/ofd-core`（DecompressionStream + DOMParser，零依赖）                             | desktop file-viewer 组件壳调用                                    |
+| 构建 / 包管理           | Vite+（`vp`）、workspaces `packages/*` + `playground`                                          | 根 `vite.config.ts` 只管 test/lint/fmt/run/staged；库 pack 在包内 |
+| 测试                    | Vitest（`vp test`）、happy-dom                                                                 | 根 test.projects 列出参与包                                       |
+| 校验 / 格式化           | Oxlint + tsgolint + Oxfmt                                                                      | `vp lint` 含 typeCheck；`vp fmt`                                  |
+| 发布                    | @changesets/cli、本地发版到私有源、公开发版 access public                                      | 见「版本」；ignore `playground`                                   |
+| 关键 peer               | `@cat-kit/core`、`@cat-kit/fe`、`@veltra/icons`、vue                                           | 宿主安装；内部 `@veltra/*` peer 用 `workspace:^`                  |

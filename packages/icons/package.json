@@ -44,5 +44,8 @@
   },
   "peerDependencies": {
     "vue": "catalog:"
+  },
+  "publishConfig": {
+    "registry": "https://npm.dev.szyzh.cc/"
   }
 }

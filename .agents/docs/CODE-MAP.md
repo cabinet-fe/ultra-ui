@@ -32,21 +32,21 @@ ultra-ui/
 
 ## 模块
 
-| 模块         | 路径                    | 职责                                                                                                  | 主要入口                                                                   |
-| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| utils        | `packages/utils`        | 工具函数、BEM helper、共享类型；无 Vue 组件                                                           | `src/index.ts`                                                             |
-| styles       | `packages/styles`       | SCSS mixins/vars/functions、normalize/transitions/animations、主题 TS                                 | `src/_mixins.scss`、`src/theme/index.ts`                                   |
-| compositions | `packages/compositions` | Vue 组合式函数（useModel / usePop / useConfig 等）                                                    | `src/index.ts`（各 `use-*`）                                               |
-| directives   | `packages/directives`   | `vFocus` / `vClickOutside` / `vRipple`                                                                | `src/index.ts`                                                             |
-| desktop      | `packages/desktop`      | 桌面端 UI 主包；`install` 全局注册                                                                    | `src/index.ts`、`src/install.ts`                                           |
-| sheet        | `packages/sheet`        | USheet、工具系统（模型/命令/公式/SheetGrid 直取 `infinitable` 的 `/sheet` 子路径，IO 取 `/sheet/io`） | `src/index.ts`                                                             |
-| ai           | `packages/ai`           | UAiChat / useChat / transport                                                                         | `src/index.ts`                                                             |
-| ofd-core     | `packages/ofd-core`     | 零依赖 OFD（GB/T 33190）解析渲染内核，SVG 页面输出；private 不发版，打包进 desktop                    | `src/index.ts`                                                             |
-| icons        | `packages/icons`        | SVG → Vue 图标                                                                                        | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                         |
-| mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                      | `src/index.ts`                                                             |
-| playground   | `playground`            | 预览 SPA（desktop / mobile 演示）+ 填报/AI 参考实现                                                   | `src/main.ts`、`playground/server/dev.ts`                                  |
-| scripts      | `scripts`               | 样式跟随校验、DESIGN.md 生成与校验、release 与发布范围解析、tarball 校验、git 本地配置、变更范围测试  | `check-component-styles.ts`、`generate-design-docs.ts`、`release.ts`、`verify-release-tarballs.ts`、`setup-git.ts`、`test-changed.ts` |
-| agent-docs   | `agent-docs`            | 面向 docs-mcp 的检索文档，docs-gen 技能撰写、按技能内推送脚本上传                                     | `index.md`、`design.md`、各包目录 `*.md`                                   |
+| 模块         | 路径                    | 职责                                                                                                      | 主要入口                                                                                                                                                   |
+| ------------ | ----------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| utils        | `packages/utils`        | 工具函数、BEM helper、共享类型；无 Vue 组件                                                               | `src/index.ts`                                                                                                                                             |
+| styles       | `packages/styles`       | SCSS mixins/vars/functions、normalize/transitions/animations、主题 TS                                     | `src/_mixins.scss`、`src/theme/index.ts`                                                                                                                   |
+| compositions | `packages/compositions` | Vue 组合式函数（useModel / usePop / useConfig 等）                                                        | `src/index.ts`（各 `use-*`）                                                                                                                               |
+| directives   | `packages/directives`   | `vFocus` / `vClickOutside` / `vRipple`                                                                    | `src/index.ts`                                                                                                                                             |
+| desktop      | `packages/desktop`      | 桌面端 UI 主包；`install` 全局注册                                                                        | `src/index.ts`、`src/install.ts`                                                                                                                           |
+| sheet        | `packages/sheet`        | USheet、工具系统（模型/命令/公式/SheetGrid 直取 `infinitable` 的 `/sheet` 子路径，IO 取 `/sheet/io`）     | `src/index.ts`                                                                                                                                             |
+| ai           | `packages/ai`           | UAiChat / useChat / transport                                                                             | `src/index.ts`                                                                                                                                             |
+| ofd-core     | `packages/ofd-core`     | 零依赖 OFD（GB/T 33190）解析渲染内核，SVG 页面输出；private 不发版，打包进 desktop                        | `src/index.ts`                                                                                                                                             |
+| icons        | `packages/icons`        | SVG → Vue 图标                                                                                            | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                                                                                                         |
+| mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                          | `src/index.ts`                                                                                                                                             |
+| playground   | `playground`            | 预览 SPA（desktop / mobile 演示）+ 填报/AI 参考实现                                                       | `src/main.ts`、`playground/server/dev.ts`                                                                                                                  |
+| scripts      | `scripts`               | 样式跟随校验、DESIGN.md 生成与校验、本地/公开发版与发布范围解析、tarball 校验、git 本地配置、变更范围测试 | `check-component-styles.ts`、`generate-design-docs.ts`、`release.ts`、`release-public.ts`、`verify-release-tarballs.ts`、`setup-git.ts`、`test-changed.ts` |
+| agent-docs   | `agent-docs`            | 面向 docs-mcp 的检索文档，docs-gen 技能撰写、按技能内推送脚本上传                                         | `index.md`、`design.md`、各包目录 `*.md`                                                                                                                   |
 
 ## 依赖
 
@@ -114,5 +114,5 @@ graph TD
 
 1. **宿主按需组件**：显式 `import { U* } from '@veltra/<pkg>'`；组件 SFC 各自 `import './style'`，样式经 `sideEffects` 与组件同粒度 tree-shake（`@veltra/vite` resolver 已废弃）。仓库根 `bun run style:check` 校验约定。
 2. **playground 启动**：`cd playground && bun run dev` 同时拉起前端 7788 与参考服务 7799（填报 + `/ai` + `/ai-db`）。
-3. **发版**：`bun run release`（`scripts/release.ts`，dev 分支）→ `.github/workflows/release.yml` publish。
+3. **发版（默认本地）**：`bun run release`（`scripts/release.ts`，dev 分支）→ 发布私有源并打 tag；公开发布用 `bun run release:public`（`scripts/release-public.ts`）→ `.github/workflows/release.yml` publish。
 4. **检索文档同步**：`agent-docs/` 由 docs-gen 技能按源码现状撰写，用该技能内置的 `push-docs.mjs` 全量推送（不在本仓库保留脚本副本）。

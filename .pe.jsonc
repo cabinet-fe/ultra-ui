@@ -1,5 +1,5 @@
 {
-  "release_mode": "public",
+  "release_mode": "local",
   "docs_server_url": "https://agent-docs.dev.szyzh.cc",
   "docs_push_lib_name": "veltra-ui"
 }

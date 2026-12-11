@@ -34,5 +34,8 @@
     "@cat-kit/fe": "catalog:",
     "@veltra/utils": "^2.0.0",
     "vue": "catalog:"
+  },
+  "publishConfig": {
+    "registry": "https://npm.dev.szyzh.cc/"
   }
 }

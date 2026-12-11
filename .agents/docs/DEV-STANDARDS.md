@@ -51,7 +51,7 @@
 - changesets：`vp changeset` / `bun run changeset`。`fixed` 一组同版本——核心 `utils/styles/compositions/directives/desktop`；`sheet` / `ai` / `icons` 独立版本线。
 - `ignore`：`playground`。
 - `___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH.onlyUpdatePeerDependentsWhenOutOfRange` 已开。
-- 发版：`scripts/release.ts`（`bun run release`，dev 分支）+ `.github/workflows/release.yml`（构建 → lint/test → normalize → 校验 tarball → changesets publish → GitHub Release）。
+- 发版（默认本地）：`bun run release`（`scripts/release.ts`，dev 分支）→ 构建测试 → 打包校验 → 提交推送 → 发布 `publishConfig.registry` 指定的私有源并打 tag；发版提交正文带 `[local-release]` 标记，`release.yml` 会跳过。公开发布仍走 `bun run release:public`（`scripts/release-public.ts`）→ 推送后由 `.github/workflows/release.yml` 构建 → lint/test → normalize → 校验 tarball → changesets publish → GitHub Release。
 - commit：`simple-git-hooks` → `cat-cli verify-commit`，格式 `<type>[(<scope>)][!]: <subject>`。pre-commit：`vp staged`。提交前本地应过 `bun run lint`。
 - 若改动触及公共导出/API，宣称完成前须使用 `docs-gen` 技能增量同步 `agent-docs/` 文档，并跑一次 `bun run build` 确认产物可构建。
 

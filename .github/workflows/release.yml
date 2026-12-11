@@ -18,6 +18,8 @@ permissions: {}
 jobs:
   release:
     name: 构建与发布
+    # 本地发版提交（正文带 [local-release] 标记）只发私有源，跳过公开发布
+    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[local-release]') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # 推 tag、建 GitHub Release
@@ -52,6 +54,11 @@ jobs:
           node-version: '24'
           cache: true
           run-install: true
+
+      # changesets 3 会把 publishConfig.registry 展开成 npm publish --registry；
+      # 各包该字段指向本地发版用的私有源，公开发布前必须清掉，否则会发错源
+      - name: 移除私有源配置
+        run: bun run scripts/strip-private-registry.ts
 
       # 发布范围与 `changeset publish` 同源（本地版本不在 registry 上的包），
       # 之后的构建、测试、tarball 校验都只做这个范围；没有待发布的包则全部跳过

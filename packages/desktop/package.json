@@ -104,5 +104,8 @@
     "infinitable": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "registry": "https://npm.dev.szyzh.cc/"
   }
 }
