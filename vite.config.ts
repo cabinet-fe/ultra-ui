@@ -43,7 +43,9 @@ export default defineConfig({
     rules: {
       'no-unused-expressions': 'off',
       'no-floating-promises': 'off',
-      'unbound-method': 'off'
+      'unbound-method': 'off',
+      // `void el.offsetHeight` / `void ref.value` 是强制回流与显式声明响应式依赖的惯用写法
+      'no-meaningless-void-operator': 'off'
     }
   },
 
