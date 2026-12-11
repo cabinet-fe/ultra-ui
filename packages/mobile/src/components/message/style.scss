@@ -16,9 +16,12 @@ $root-name: message;
   display: flex;
   flex-direction: column;
   align-items: center;
-  // 两侧留白保证提示在窄视口内不贴边溢出；顶部避让刘海安全区
-  padding: calc(#{t.use-var(spacing-md)} + constant(safe-area-inset-top)) #{t.use-var(spacing-md)} 0;
-  padding: calc(#{t.use-var(spacing-md)} + env(safe-area-inset-top)) #{t.use-var(spacing-md)} 0;
+  // 两侧留白放在消息自身的 margin 上，容器不带横向内边距：离场时 position: absolute
+  // 会把 max-width: 100% 的参照盒子从 content box 换成 padding box，容器一旦有横向
+  // padding，两种状态的可排版宽度就差 2 倍留白，折行位置随之外移。margin 在两种状态下
+  // 都从自身外侧扣除，参照盒子等宽，折行才一致。
+  padding: calc(#{t.use-var(spacing-md)} + constant(safe-area-inset-top)) 0 0;
+  padding: calc(#{t.use-var(spacing-md)} + env(safe-area-inset-top)) 0 0;
   pointer-events: none;
 }
 
@@ -30,7 +33,9 @@ $root-name: message;
   // 触控热区不小于 44（含可关闭提示的整条热区）
   min-height: t.use-var(touch-target);
   max-width: 100%;
+  margin-right: t.use-var(spacing-md);
   margin-bottom: t.use-var(spacing-sm);
+  margin-left: t.use-var(spacing-md);
   padding: t.use-var(spacing-sm) t.use-var(spacing-lg);
   gap: t.use-var(spacing-sm);
   border-radius: t.use-var('panel-radius');
@@ -116,6 +121,11 @@ $root-name: message;
 .#{$root-name}-leave-active {
   position: absolute;
   width: max-content;
+  // 离场被抽出文档流后，max-width 的百分比参照容器 padding box，且不再扣除自身
+  // margin；流内则按「容器宽度 - 左右 margin」收缩。补回这 2 倍留白，两种状态的
+  // 可排版宽度才一致，折行位置不随离场跳变。prefers-reduced-motion 分支同样生效
+  // （该分支只关掉 transform，position: absolute 仍在）。
+  max-width: calc(100% - #{t.use-var(spacing-md)} * 2);
 }
 
 // 减弱动态效果：不位移、不缩放，堆叠重排也不滑动，只保留透明度
