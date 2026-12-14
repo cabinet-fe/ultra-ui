@@ -23,7 +23,7 @@ ultra-ui/
 ├── playground/               # 预览应用 + 参考服务
 │   ├── src/                  # desktop / mobile / icons / ai / sheet 演示页
 │   └── server/               # 填报存取 + DeepSeek 代理 + AI 建模内存库（同端口 7799）
-├── scripts/                  # 发版与发布范围解析、样式跟随校验、DESIGN.md 生成与校验、主题字体拉取、变更范围测试、git 本地配置
+├── scripts/                  # 发版与发布范围解析、样式跟随校验、主题入口与 DESIGN.md 生成校验、字体拉取与索引生成、变更范围测试、git 本地配置
 ├── agent-docs/               # 面向 docs-mcp 的检索文档，docs-gen 技能撰写与其内置脚本推送
 ├── .agents/                  # Agent 项目文档与本地技能
 ├── .changeset/               # 版本策略与 changeset 文件

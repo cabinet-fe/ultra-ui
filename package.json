@@ -38,8 +38,8 @@
     "release": "bun run scripts/release.ts",
     "release:public": "bun run scripts/release-public.ts",
     "style:check": "bun run scripts/check-component-styles.ts",
-    "design:gen": "bun run scripts/generate-design-docs.ts",
-    "design:check": "bun run scripts/generate-design-docs.ts --check",
+    "design:gen": "bun --conditions=veltra-dev scripts/generate-design-docs.ts",
+    "design:check": "bun --conditions=veltra-dev scripts/generate-design-docs.ts --check",
     "fonts:gen": "bun run scripts/fetch-theme-fonts.ts"
   },
   "devDependencies": {

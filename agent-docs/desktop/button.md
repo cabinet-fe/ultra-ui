@@ -178,6 +178,8 @@ function onSave() {
 
 ## 注意事项
 
+- 实心语义按钮优先使用 `button['<type>-text-color']`。未指定时，主按钮使用 `--u-color-on-primary`，状态按钮按底色检查对比度。默认悬停叠层导致对比度低于 4.5:1 且反向叠色能达标时，自动切换叠色方向。可用 `button['<type>-hover-overlay']` 指定 CSS `background-image` 值。
+
 > [!WARNING]
 >
 > - 本库原生按钮的 `type` 固定为 `"button"`，没有 `native-type` 属性；需要表单提交按钮时禁止期待 `native-type="submit"`，自行监听 click 后调用提交逻辑。

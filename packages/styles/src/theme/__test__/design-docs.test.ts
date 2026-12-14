@@ -49,12 +49,16 @@ describe('跨主题 DESIGN.md 防漂移校验', () => {
   const presetEntries = Object.entries(presets) as Array<[string, UITheme]>
 
   it('磁盘 agent-docs/design.md 与 scripts/generate-design-docs.ts 输出字节级一致', () => {
-    const result = spawnSync(
-      'bun',
-      ['run', join(REPO_ROOT, 'scripts/generate-design-docs.ts'), '--check'],
-      { cwd: REPO_ROOT, encoding: 'utf8' }
-    )
+    const result = spawnSync('bun', ['run', 'design:check'], { cwd: REPO_ROOT, encoding: 'utf8' })
 
+    expect(result.status, result.stderr || result.stdout).toBe(0)
+  })
+
+  it('按需字体索引、字族声明与本地切片一致', () => {
+    const result = spawnSync('bun', ['run', 'fonts:gen', '--check'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8'
+    })
     expect(result.status, result.stderr || result.stdout).toBe(0)
   })
 

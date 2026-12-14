@@ -3,61 +3,20 @@
 /**
  * 源码驱动生成精简指令体跨主题 DESIGN.md（输出到 agent-docs/design.md）。
  *
- * 13 套预置主题清单与关键色值直接从 `@veltra/styles/theme` 实时提取，防止文档漂移。
+ * 预置主题清单与关键色值从主题源码提取，防止文档漂移。
  *
  * 用法：
- * - `bun run scripts/generate-design-docs.ts`         生成/更新 agent-docs/design.md
- * - `bun run scripts/generate-design-docs.ts --check` 校验磁盘文档与源码完全同步
+ * - `bun run design:gen`         生成/更新 agent-docs/design.md
+ * - `bun run design:check` 校验磁盘文档与源码完全同步
  */
 
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-import {
-  cinemaScopeTheme,
-  darkTheme,
-  dopaminePopTheme,
-  editorialBroadsheetTheme,
-  frostedAcrylicTheme,
-  futureSciFiTheme,
-  inkWashTheme,
-  lightTheme,
-  midnightVinylTheme,
-  milkySoftTheme,
-  noirAtelierTheme,
-  techToyTheme,
-  warmPaperTheme,
-  type UITheme
-} from '@veltra/styles/theme'
-
 const REPO_ROOT = resolve(import.meta.dirname, '..')
-export const DESIGN_DOC_PATH = join(REPO_ROOT, 'agent-docs', 'design.md')
-
-interface PresetMeta {
-  exportName: string
-  theme: UITheme
-  tag: string
-}
-
-const PRESETS: readonly PresetMeta[] = [
-  { exportName: 'lightTheme', theme: lightTheme, tag: '默认浅灰' },
-  { exportName: 'warmPaperTheme', theme: warmPaperTheme, tag: '暖棉纸/焦柿红' },
-  { exportName: 'milkySoftTheme', theme: milkySoftTheme, tag: '柔雾奶油/覆盆子红' },
-  { exportName: 'dopaminePopTheme', theme: dopaminePopTheme, tag: '撞色墨线/硬偏移' },
-  { exportName: 'inkWashTheme', theme: inkWashTheme, tag: '宣纸水墨/朱砂' },
-  { exportName: 'frostedAcrylicTheme', theme: frostedAcrylicTheme, tag: '磨砂亚克力/冷雾蓝' },
-  {
-    exportName: 'editorialBroadsheetTheme',
-    theme: editorialBroadsheetTheme,
-    tag: '新闻纸/高对比衬线'
-  },
-  { exportName: 'darkTheme', theme: darkTheme, tag: '默认曜石' },
-  { exportName: 'cinemaScopeTheme', theme: cinemaScopeTheme, tag: '影院宽幕/钨丝橙' },
-  { exportName: 'techToyTheme', theme: techToyTheme, tag: '暗黑机能/酸性绿' },
-  { exportName: 'futureSciFiTheme', theme: futureSciFiTheme, tag: '科幻全息/蓝绿' },
-  { exportName: 'midnightVinylTheme', theme: midnightVinylTheme, tag: '黑胶胡桃/钨丝琥珀' },
-  { exportName: 'noirAtelierTheme', theme: noirAtelierTheme, tag: '近黑极简/银灰' }
-]
+const PRESET_DIR = join(REPO_ROOT, 'packages/styles/src/theme/presets')
+const DESIGN_DOC_PATH = join(REPO_ROOT, 'agent-docs/design.md')
+type Presets = typeof import('@veltra/styles/theme').themePresets
 
 function normalizeHex(color: string): string {
   const trimmed = color.trim()
@@ -68,15 +27,18 @@ function normalizeHex(color: string): string {
   return trimmed
 }
 
-function formatPresetLine(list: readonly PresetMeta[]): string {
+function formatPresetLine(list: Presets): string {
   return list
     .map((p) => `\`${p.exportName}\`（${p.tag}/\`${normalizeHex(p.theme.theme.color.primary)}\`）`)
     .join('、')
 }
 
-export function renderDesignDoc(): string {
-  const lightList = PRESETS.filter((p) => p.theme.series === 'light')
-  const darkList = PRESETS.filter((p) => p.theme.series === 'dark')
+function renderDesignDoc({
+  themePresets,
+  lightTheme
+}: typeof import('@veltra/styles/theme')): string {
+  const lightList = themePresets.filter((p) => p.theme.series === 'light')
+  const darkList = themePresets.filter((p) => p.theme.series === 'dark')
   const bp = lightTheme.theme.breakpoint
 
   const keywords = [
@@ -90,17 +52,18 @@ export function renderDesignDoc(): string {
     '图表配色',
     'loadTheme',
     'currentTheme',
+    'themePresets',
     '--u-color-on-primary',
     '--u-color-primary-text',
     '--u-shadow-emboss',
     'data-nav-variant',
-    ...PRESETS.map((p) => p.exportName)
+    ...themePresets.map((p) => p.exportName)
   ]
 
   const frontmatter = [
     '---',
     'title: "Ultra UI DESIGN.md 跨主题视觉指令"',
-    'description: "Ultra UI 跨 13 套预置主题的精简指令体 DESIGN.md：约束表面分层、对比度 token、几何/阴影/动效变量、组件优先、图表动态取色与 13 套预设速查。"',
+    `description: "Ultra UI 跨 ${themePresets.length} 套预置主题的精简指令体 DESIGN.md：约束表面分层、对比度 token、几何/阴影/动效变量、组件优先、图表动态取色与 ${themePresets.length} 套预设速查。"`,
     'aliases: ["DESIGN.md", "Ultra UI DESIGN.md", "设计规范", "视觉规范", "跨主题规范"]',
     `keywords: [${keywords.map((k) => JSON.stringify(k)).join(', ')}]`,
     '---'
@@ -109,20 +72,21 @@ export function renderDesignDoc(): string {
   const body = `
 # Ultra UI DESIGN.md
 
-所有页面与样式必须保持主题无关，仅消费 \`--u-*\` token 与内置组件，保证在 13 套预置主题间热切换一致。
+所有页面与样式必须保持主题无关，仅消费 \`--u-*\` token 与内置组件，保证在 ${themePresets.length} 套预置主题间热切换一致。
 
 ## Overview
 
 - 入口必须先 \`import '@veltra/styles/normalize'\`，再调用 \`loadTheme(preset)\`（来自 \`@veltra/styles/theme\`；SSR 放 \`onMounted\`）。
-- 派生深色主题必须显式声明 \`{ series: 'dark' }\`：\`base.new({...}, { series: 'dark' })\`。
-- 浅色预设（7）：${formatPresetLine(lightList)}。
-- 深色预设（6）：${formatPresetLine(darkList)}。
+- 按 \`series\` 选择 \`lightTheme\` 或 \`darkTheme\`，使用 \`base.new(overrides)\` 派生。选择器直接读取 \`themePresets\`。
+- 浅色预设（${lightList.length}）：${formatPresetLine(lightList)}。
+- 深色预设（${darkList.length}）：${formatPresetLine(darkList)}。
 
 ## Colors
 
 - 表面层级只用：\`--u-bg-color-bottom\`（页底）→ \`--u-bg-color-middle\`（次级面板）→ \`--u-bg-color-top\`（卡片/输入/浮层）→ \`--u-bg-color-hover\`（悬停）→ \`--u-bg-color-selected\`（选中行）。
 - 语义色只用：\`--u-color-{primary|success|warning|danger|info|default|disabled}\`。
 - 主色实底前景必须用 \`var(--u-color-on-primary)\`，禁止硬写 \`#fff\`。
+- 实心状态按钮会按底色推导文字色。显式指定 \`color.onPrimary\` 或 \`button['success-text-color']\` 等前景时，核对常态和悬停态对比度均达到 4.5:1。
 - 卡片/暗底主色文字与链接必须用 \`var(--u-color-primary-text)\`。
 - 透明叠层必须用 \`rgba(var(--u-*-rgb), var(--u-alpha-subtle))\` 或 SCSS \`fn.color-a()\` / \`fn.alpha()\`（15 个 \`-rgb\` 覆盖 5 语义色、5 文字色、3 背景色、border、shadow）。
 - 侧栏深浅只切容器属性 \`data-nav-variant="dark" | "light"\` 或 \`theme.withNavVariant()\`，禁止单改 \`nav['bg-color']\`。
@@ -189,8 +153,33 @@ export function renderDesignDoc(): string {
 }
 
 async function main(): Promise<void> {
-  const expected = renderDesignDoc()
-  if (process.argv.includes('--check')) {
+  const check = process.argv.includes('--check')
+  const slugs = (await readdir(PRESET_DIR))
+    .filter((file) => file.endsWith('.ts') && file !== 'index.ts')
+    .map((file) => file.slice(0, -3))
+    .sort()
+  const index = join(PRESET_DIR, 'index.ts')
+  const exports = slugs
+    .map((slug) => {
+      const name = slug.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
+      return `export { ${name}Theme } from './${slug}'\n`
+    })
+    .join('')
+  if (check) {
+    if ((await readFile(index, 'utf8')) !== exports) {
+      throw new Error('预设入口与主题文件不同步，请运行 bun run design:gen')
+    }
+  } else {
+    await writeFile(index, exports)
+  }
+
+  const styles = await import('@veltra/styles/theme')
+  const { themePresets } = styles
+  if (themePresets.length !== slugs.length || themePresets.some(({ theme }) => !theme)) {
+    throw new Error('请在 theme/catalog.ts 补齐或移除对应的预设描述')
+  }
+  const expected = renderDesignDoc(styles)
+  if (check) {
     let actual: string
     try {
       actual = await readFile(DESIGN_DOC_PATH, 'utf8')
@@ -206,7 +195,7 @@ async function main(): Promise<void> {
       )
       process.exit(1)
     }
-    console.log('[generate-design-docs] 校验通过（agent-docs/design.md 与 13 套预置主题完全同步）')
+    console.log('[generate-design-docs] 预设入口、主题清单和设计文档校验通过')
     return
   }
 

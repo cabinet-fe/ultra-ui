@@ -1,6 +1,6 @@
 ---
 title: loadTheme 运行时主题
-description: "从 '@veltra/styles/theme' 导入 loadTheme 与 13 个预设主题：向 html 注入 110 个以内核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
+description: "从 '@veltra/styles/theme' 导入 loadTheme 与 themePresets 预设清单：向 html 注入 110 个以内核心 --u-* CSS 变量并写入 data-theme，支持预设派生自定义主题、深浅色切换、容器级菜单深浅变体与运行时热替换。"
 aliases: [theme, UITheme, 主题切换, 暗色模式, 主题定制, 皮肤]
 keywords:
   [
@@ -9,17 +9,8 @@ keywords:
     loadTheme,
     lightTheme,
     darkTheme,
-    warmPaperTheme,
-    milkySoftTheme,
-    dopaminePopTheme,
-    inkWashTheme,
-    frostedAcrylicTheme,
-    editorialBroadsheetTheme,
-    cinemaScopeTheme,
-    techToyTheme,
-    futureSciFiTheme,
-    midnightVinylTheme,
-    noirAtelierTheme,
+    themePresets,
+    ultra.json,
     loadFonts,
     ensureFonts,
     font-family-display,
@@ -52,7 +43,7 @@ keywords:
 
 # loadTheme 运行时主题
 
-`@veltra/styles/theme` 导出主题加载函数 `loadTheme`、13 个预设主题（`UITheme` 实例）与主题工具函数。`loadTheme` 把主题对象编译成 `html { --u-*: ... }` 声明注入文档，并按主题 `series` 写入 `html[data-theme]`（`'light'` 或 `'dark'`）；组件样式只消费 `--u-*` token，业务代码不做 `[data-theme]` 分支。
+`@veltra/styles/theme` 导出主题加载函数 `loadTheme`、`themePresets` 预设清单、具名预设（`UITheme` 实例）与主题工具函数。`loadTheme` 把主题对象编译成 `html { --u-*: ... }` 声明注入文档，并按主题 `series` 写入 `html[data-theme]`（`'light'` 或 `'dark'`）；组件样式只消费 `--u-*` token，业务代码不做 `[data-theme]` 分支。
 
 除全局 token 外，主题还注入：
 
@@ -91,7 +82,7 @@ export interface UIThemeOptions {
   reactive?: boolean
   /** 主题所属系列。默认 'light' */
   series?: ThemeSeries
-  /** 按需加载主题字体；loadTheme 应用主题时触发，动态 import 字体 CSS */
+  /** 自定义字体加载器，设置后替代默认的按字族加载 */
   loadFonts?: () => Promise<unknown>
 }
 
@@ -101,6 +92,8 @@ export class UITheme {
   readonly theme: Theme
   series: ThemeSeries
   constructor(theme: Theme, options?: UIThemeOptions)
+  /** 按当前三个字体栈触发异步加载，无返回值 */
+  ensureFonts(): void
   /**
    * 注入主题：基础 / RGB / 语义 token + 主题显式覆写的组件变量 + nav 侧栏外观，写入 html[data-theme]；
    * 同时注入容器级菜单变体规则（[data-nav-variant]）与实际底色色调（html[data-nav-surface]）。同步、无返回值
@@ -165,7 +158,7 @@ export function loadTheme(theme?: UITheme, options?: boolean | LoadThemeOptions)
 
 ### 主题对象 Theme
 
-`theme` 对象结构中全局字段注入 `html`（`nav`、`breakpoint`、`bg.filter.{blur,saturate}`、`bg.surfaceAlpha.{middle,top}`、`shadow.{x,y,blur,spread}`、`color.onPrimary`、`bg.color.selected` 由专门渲染器按需合成，不直接平铺），共输出约 90 个核心 `--u-*` 变量（含 15 个 `-rgb` 三元组与 5 个语义派生 token）；在 `Theme` 上显式声明的组件键会按需注入 `html` 以覆写组件默认值。
+`theme` 对象结构中全局字段注入 `html`（`nav`、`breakpoint`、`bg.filter.{blur,saturate}`、`bg.surfaceAlpha.{middle,top}`、`shadow.{x,y,blur,spread}`、`color.onPrimary`、`bg.color.selected` 由专门渲染器按需合成，不直接平铺），共输出约 90 个核心 `--u-*` 变量（含 15 个 `-rgb` 三元组与语义派生 token）。显式组件键按需注入 `html`。实心按钮对比度不足时，主题还会补充未指定的文字色或悬停叠层。
 
 ```ts
 export type Theme = {
@@ -258,45 +251,22 @@ export type Theme = {
 
 ### 预设主题
 
-13 个预设按系列组织，每个自带 `series`，不成对切换——选哪个主题就是哪种明暗。`lightTheme` 与 `darkTheme` 是保留的默认基座，`loadTheme()` 不传参时应用 `lightTheme`。
+从 `@veltra/styles/theme` 导入 `themePresets`。每项的 `value` 是选择器存储的短名（如 `warm-paper`），`label` 是中文名，`tag` 是视觉定位，`exportName` 是具名导出名，`theme` 是 `UITheme` 实例。按 `theme.series` 分组，`loadTheme()` 默认使用 `lightTheme`。完整导出名和主色由 `design.md` 提供。
 
 ```ts
-import {
-  lightTheme,
-  warmPaperTheme,
-  milkySoftTheme,
-  dopaminePopTheme,
-  inkWashTheme,
-  frostedAcrylicTheme,
-  editorialBroadsheetTheme,
-  darkTheme,
-  cinemaScopeTheme,
-  techToyTheme,
-  futureSciFiTheme,
-  midnightVinylTheme,
-  noirAtelierTheme
-} from '@veltra/styles/theme'
+import { loadTheme, themePresets } from '@veltra/styles/theme'
+
+const saved = localStorage.getItem('theme')
+loadTheme(themePresets.find(({ value }) => value === saved)?.theme)
 ```
 
-| 导出                        | series  | 特征（源码注释）                                                                                          |
-| --------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `lightTheme`                | `light` | 默认浅色基座（`loadTheme()` 默认值），系统字体、`#2563eb` 主色                                             |
-| `warmPaperTheme`            | `light` | 午后暖纸：暖棉纸 + 焦柿红 `#B84A27`，Instrument Serif / DM Sans，浅侧栏                                    |
-| `milkySoftTheme`            | `light` | 柔雾奶油：奶油燕麦白 + 覆盆子红 `#B33951`，Bricolage Grotesque / Plus Jakarta Sans，药丸控件             |
-| `dopaminePopTheme`          | `light` | 热烈多巴胺：奶白底 + 墨线描边 + 高饱和撞色 `#D6155F`，硬偏移阴影、Syne / Plus Jakarta / IBM Plex Mono    |
-| `inkWashTheme`              | `light` | 新中式水墨：玉版生宣 + 松烟墨 + 朱砂 `#1F2B30`，全站 Noto Serif SC、2px 直角                            |
-| `frostedAcrylicTheme`       | `light` | 磨砂亚克力：冷雾蓝底 + 半透白光玻璃 + 钴蓝 `#1B5CE6`，`blur(18px) saturate(160%)`，Outfit / Geist        |
-| `editorialBroadsheetTheme`  | `light` | 大报社论：新闻纸 + 纯黑油墨 `#111110`，Playfair Display / Crimson Pro / Archivo Narrow，零圆角           |
-| `darkTheme`                 | `dark`  | 默认深色基座，系统字体、`#3b82f6` 主色                                                                     |
-| `cinemaScopeTheme`          | `dark`  | 宽幕夜映：放映厅深黑 + 钨丝橙 `#F26B3A` + 冰青，Bodoni Moda / Jost / Azeret Mono                         |
-| `techToyTheme`              | `dark`  | 潮流机玩：防撕裂炭底 + 酸性信号绿 `#5CE635`，Anton / Space Grotesk / IBM Plex Mono                       |
-| `futureSciFiTheme`          | `dark`  | 未来科幻：深渊青黑 + 全息青绿 `#19E6CC`，Oxanium / Chakra Petch / JetBrains Mono                        |
-| `midnightVinylTheme`        | `dark`  | 深夜爵士：暖炭黑 + 胡桃木 + 钨丝琥珀 `#E0A046`，Alegreya / Karla / Chivo Mono                            |
-| `noirAtelierTheme`          | `dark`  | 暗室极简：近黑暖炭 + 银灰 `#D9D5CE`，Source Serif 4 / Inter / Familjen Grotesk，零圆角                   |
+收到 `ultra.json` 时按 `series` 选择 `lightTheme` 或 `darkTheme`，将 `overrides` 传入基座的 `.new()`。检查 `inheritedColors` 和 `review`，确认继承的状态色符合设计。显式设置的 `color.onPrimary` 与按钮文字色优先。未设置时按可解析的不透明 hex 或 RGB 色计算对比度，优先使用主题中的白色与黑色。透明色和外部 CSS 变量需在实际页面上核对。
 
-全部预设都带 `bg.filter` 毛玻璃滤镜：除 `frostedAcrylicTheme` 为 `blur(18px) saturate(160%)` 外，其余主题统一为 `blur(12px) saturate(150%)`，受 `loadTheme` 的 `glass` 全局开关控制。跨 13 套主题通吃的页面设计契约（表面分层、对比度铁律、几何/阴影/动效自适应与图表动态取色）见 `design.md`。
+全部预设都带 `bg.filter` 毛玻璃滤镜：除 `frostedAcrylicTheme` 为 `blur(18px) saturate(160%)` 外，其余主题统一为 `blur(12px) saturate(150%)`，受 `loadTheme` 的 `glass` 全局开关控制。跨主题页面设计契约（表面分层、对比度铁律、几何/阴影/动效自适应与图表动态取色）见 `design.md`。
 
-新增的 11 套主题自带 `'font-family'` / `'font-family-display'` / `'font-family-label'` / `'font-weight-title'` / `'font-weight-body'`，并通过 `UIThemeOptions.loadFonts` 注册按需字体 loader。字体文件在 `@veltra/styles` 的 `src/fonts/`（构建复制到 `dist/fonts/`），`loadTheme` 调用 `theme.ensureFonts()` 时才动态 `import()` 当前主题的字体 CSS，运行时不请求 CDN。
+每次 `render()` 都会调用 `ensureFonts()`，按 `font-family`、`font-family-display`、`font-family-label` 中的字族名匹配本地字体。派生主题和编辑器更换字族后也会生效。字族名须完全匹配，例如 `Cinzel Variable`、`Manrope Variable`、`Fraunces Variable`。内置 CSS 与字体随包分发，无需 CDN。未收录的字族由应用自行引入。
+
+显式 `UIThemeOptions.loadFonts` 替代自动加载，派生主题继承它。同一个加载函数只执行一次，Promise 拒绝后允许下次渲染重试。`ensureFonts()` 同步返回 `void`，不等待字体下载完成。
 
 ### 主题工具函数（同入口导出）
 

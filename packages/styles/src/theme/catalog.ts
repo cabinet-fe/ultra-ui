@@ -1,6 +1,6 @@
 import * as presets from './presets'
 
-/** 唯一的预设展示清单。按系列排列，名称与停靠顺序供主题编辑器、演示站和文档共用。 */
+/** 唯一的预设展示清单。按系列排列，名称与顺序供主题编辑器、演示站和文档共用。 */
 const descriptions: Record<keyof typeof presets, [label: string, tag: string]> = {
   lightTheme: ['默认浅色', '默认浅灰'],
   warmPaperTheme: ['午后暖纸', '暖棉纸/焦柿红'],

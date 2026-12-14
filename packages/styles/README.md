@@ -64,7 +64,7 @@ import '@veltra/styles/animations/border-beam.css'
 从 `@veltra/styles/theme` 导入预设主题，在入口（SSR 则在 `onMounted`）调用 `loadTheme`：
 
 ```ts
-import { loadTheme, lightTheme, warmPaperTheme, cinemaScopeTheme } from '@veltra/styles/theme'
+import { loadTheme, milkySoftTheme, warmPaperTheme, cinemaScopeTheme } from '@veltra/styles/theme'
 
 loadTheme() // 默认 lightTheme（默认开启轻毛玻璃效果）
 loadTheme(cinemaScopeTheme) // 应用指定预设
@@ -75,17 +75,16 @@ loadTheme(cinemaScopeTheme, { transition: false, glass: true }) // 同时控制�
 
 切换主题时默认在支持的浏览器中通过 View Transitions API 从视口中心播放圆形涟漪过渡；首屏初始化、SSR、`prefers-reduced-motion: reduce` 或不支持的浏览器自动降级为同步切换。可通过导出的只读响应式状态 `glassEnabled` 读取当前全局毛玻璃开关。
 
-预设主题按系列组织，应用主题即确定明暗（`html[data-theme]` 同步写入）：
+从 `@veltra/styles/theme` 导入 `themePresets` 构建选择器。每项包含 `value`、`label`、`tag`、`exportName` 和 `theme`，明暗系列读 `theme.series`。预设列表与主色见 [设计规范](../../agent-docs/design.md)。
 
-- 浅色系：`lightTheme`（默认）、`warmPaperTheme`、`milkySoftTheme`、`dopaminePopTheme`、`inkWashTheme`、`frostedAcrylicTheme`、`editorialBroadsheetTheme`
-- 深色系：`darkTheme`（默认）、`cinemaScopeTheme`、`techToyTheme`、`futureSciFiTheme`、`midnightVinylTheme`、`noirAtelierTheme`
+应用主题时，`render()` 从 `font-family`、`font-family-display`、`font-family-label` 自动加载已收录的本地字体。派生主题更换字体栈也会生效。未收录的字体由应用提供，显式 `loadFonts` 会接管全部字体加载。
 
-新增的 11 套预设自带 `font-family` / `font-family-display` / `font-family-label` 与本地字体文件；`loadTheme` 会在应用主题时按需动态加载该主题用到的字体 CSS，运行时不请求任何 CDN。字体文件位于 `@veltra/styles` 的包根 `fonts/` 子路径，随包分发。
-
-基于预设派生自定义主题：
+按交付文件的 `series` 选择基座，传入 `overrides`。主色前景默认按对比度选取，显式指定 `color.onPrimary` 时按指定值显示。
 
 ```ts
-loadTheme(warmPaperTheme.new({ color: { primary: '#ff6600' } }))
-```
+import { darkTheme, lightTheme, loadTheme } from '@veltra/styles/theme'
+import { series, overrides } from './ultra.json'
 
-深色派生需声明系列：`lightTheme.new({...}, { series: 'dark' })`。
+const base = series === 'dark' ? darkTheme : lightTheme
+loadTheme(base.new(overrides))
+```

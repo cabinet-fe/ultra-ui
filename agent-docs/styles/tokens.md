@@ -43,7 +43,7 @@ keywords:
 
 # --u-* 设计令牌 CSS 变量参考
 
-`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 110 个以内全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，仅当主题显式声明对应覆写键时才写入 `html`。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
+`--u-*` 是 Ultra UI 全部组件消费的设计令牌：`loadTheme()`（来自 `@veltra/styles/theme`）把基础 token、15 个 RGB 三元组、核心语义派生 token 与 nav 侧栏外观写入 `html`（默认 110 个以内全局变量）。组件级变量默认通过各组件 `style.scss` 内的 `fn.component-var(comp, prop, fallback)` 内联，显式覆盖值写入 `html`。实心按钮也会按对比度自动补充文字色与悬停叠层。不调用 `loadTheme` 时 `--u-*` 为空，组件没有颜色。
 
 ## 快速上手
 
@@ -100,7 +100,7 @@ loadTheme()
 | 变量                                               | 说明                                                                                              |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `--u-color-{type}`                                 | 7 个语义色：`primary` `success` `warning` `danger` `info` `disabled` `default`                    |
-| `--u-color-on-primary`                             | 主色实底上的前景色；取 `theme.color.onPrimary`，默认 `var(--u-text-color-white)`                  |
+| `--u-color-on-primary`                             | 主色前景优先取 `theme.color.onPrimary`，否则按对比度选色，无法解析时用 `var(--u-text-color-white)`                  |
 | `--u-color-primary-text`                           | 深色表面上的可读主色文字；`light` 系列为 `var(--u-color-primary)`，`dark` 系列自动与 `#fff` 混亮 30% |
 | `--u-alpha-subtle`                                 | 语义浅底透明叠层比例；`light` 为 `0.1`，`dark` 为 `0.16`                                          |
 | `--u-focus-ring` / `--u-focus-ring-danger`         | 统一焦点光晕（`light` 28% / `dark` 35% 透明叠层：`0 0 0 3px rgba(var(--u-color-*-rgb), ...)`）    |
@@ -173,12 +173,12 @@ loadTheme()
 
 ### 组件级覆盖变量（按需注入，不预置默认值到 `html`）
 
-各组件通过 `fn.component-var(comp, prop, fallback)` 消费以下变量并内置明暗默认 fallback；主题仅在显式配置 `theme.<comp>.<prop>` 时才将同名变量输出到 `html`：
+各组件通过 `fn.component-var(comp, prop, fallback)` 消费以下变量。`theme.<comp>.<prop>` 显式配置优先。实心按钮没有指定文字色或悬停叠层时，主题会按需生成 `-text-color` 和 `-hover-overlay`。
 
 | 组                | 可覆盖变量模式                                                                                                                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | table             | `--u-table-border-color`、`--u-table-header-bg` / `-color`、`--u-table-stripe-bg` / `-color`、`--u-table-hover-bg` / `-color`、`--u-table-current-bg` / `-color`、`--u-table-checked-bg` / `-color` |
-| button            | `--u-button-default-bg` / `-border` / `-color` / `-hover-bg` / `-hover-border`；`--u-button-{type}-plain-bg` / `-text-color` / `-border` / `-hover-bg`（`{type}`：primary success warning danger info） |
+| button            | `--u-button-default-bg` / `-border` / `-color` / `-hover-bg` / `-hover-border`；`--u-button-{type}-plain-bg` / `-text-color` / `-border` / `-hover-bg` / `-hover-color` / `-hover-overlay`（`{type}`：primary success warning danger info） |
 | tag               | `--u-tag-{type}-bg` / `-color` / `-border` / `-dark-bg` / `-dark-color` × 5 语义色；尺寸 `--u-tag-small` / `-default` / `-large`（默认 20 / 24 / 28px）                                             |
 | select            | `--u-select-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                                  |
 | auto-complete     | `--u-auto-complete-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                           |
