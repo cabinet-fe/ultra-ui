@@ -118,23 +118,7 @@ import {
   UWatermark
 } from '@veltra/desktop'
 import { Check, Setting } from '@veltra/icons/normal'
-import {
-  cinemaScopeTheme,
-  darkTheme,
-  dopaminePopTheme,
-  editorialBroadsheetTheme,
-  frostedAcrylicTheme,
-  futureSciFiTheme,
-  inkWashTheme,
-  lightTheme,
-  loadTheme,
-  midnightVinylTheme,
-  milkySoftTheme,
-  noirAtelierTheme,
-  techToyTheme,
-  warmPaperTheme,
-  type UITheme
-} from '@veltra/styles/theme'
+import { loadTheme, themePresets } from '@veltra/styles/theme'
 import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -161,45 +145,16 @@ watchEffect(() => {
   setConfig({ size: size.value })
 })
 
-interface ThemeItem {
-  label: string
-  value: string
-  theme: UITheme
-}
-
-const themeGroups: { label: string; items: ThemeItem[] }[] = [
-  {
-    label: '浅色系',
-    items: [
-      { label: '默认浅色', value: 'light', theme: lightTheme },
-      { label: '午后暖纸', value: 'warm-paper', theme: warmPaperTheme },
-      { label: '柔雾奶油', value: 'milky-soft', theme: milkySoftTheme },
-      { label: '热烈多巴胺', value: 'dopamine-pop', theme: dopaminePopTheme },
-      { label: '新中式水墨', value: 'ink-wash', theme: inkWashTheme },
-      { label: '磨砂亚克力', value: 'frosted-acrylic', theme: frostedAcrylicTheme },
-      { label: '大报社论', value: 'editorial-broadsheet', theme: editorialBroadsheetTheme }
-    ]
-  },
-  {
-    label: '深色系',
-    items: [
-      { label: '默认深色', value: 'dark', theme: darkTheme },
-      { label: '宽幕夜映', value: 'cinema-scope', theme: cinemaScopeTheme },
-      { label: '潮流机玩', value: 'tech-toy', theme: techToyTheme },
-      { label: '未来科幻', value: 'future-sci-fi', theme: futureSciFiTheme },
-      { label: '深夜爵士', value: 'midnight-vinyl', theme: midnightVinylTheme },
-      { label: '暗室极简', value: 'noir-atelier', theme: noirAtelierTheme }
-    ]
-  }
+const themeGroups = [
+  { label: '浅色系', items: themePresets.filter(({ theme }) => theme.series === 'light') },
+  { label: '深色系', items: themePresets.filter(({ theme }) => theme.series === 'dark') }
 ]
-
-const allThemes = themeGroups.flatMap((g) => g.items)
 
 function readInitialPreset(): string {
   const stored = localStorage.getItem('themePreset')
   // 旧版主题包 id（default / shadcn 等）已不存在，回退浅色默认
   if (stored === 'default') return 'light'
-  return allThemes.some((t) => t.value === stored) ? stored! : 'light'
+  return themePresets.some((t) => t.value === stored) ? stored! : 'light'
 }
 
 // 明暗模式开关已移除（选主题即定明暗），清理遗留 key
@@ -208,7 +163,7 @@ localStorage.removeItem('themeMode')
 const themePreset = ref(readInitialPreset())
 
 const themeItem = computed(() => {
-  return allThemes.find((t) => t.value === themePreset.value) ?? allThemes[0]!
+  return themePresets.find((t) => t.value === themePreset.value) ?? themePresets[0]!
 })
 
 const RADIUS_MODES = [
@@ -303,7 +258,7 @@ const sizeLabel = computed(() => {
   return sizeOptions.find((o) => o.value === size.value)?.label ?? '中'
 })
 
-function previewVars(item: ThemeItem) {
+function previewVars(item: (typeof themePresets)[number]) {
   const t = item.theme.theme
   const variant = navVariant.value === 'follow' ? undefined : navVariant.value
   // 预览侧栏取「当前菜单深浅」下的真实 nav 底色（navSidebarColors 解析成具体色值）

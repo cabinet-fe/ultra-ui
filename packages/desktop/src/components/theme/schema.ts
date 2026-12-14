@@ -1,19 +1,4 @@
-import {
-  cinemaScopeTheme,
-  darkTheme,
-  dopaminePopTheme,
-  editorialBroadsheetTheme,
-  frostedAcrylicTheme,
-  futureSciFiTheme,
-  inkWashTheme,
-  lightTheme,
-  midnightVinylTheme,
-  milkySoftTheme,
-  noirAtelierTheme,
-  techToyTheme,
-  warmPaperTheme,
-  type UITheme
-} from '@veltra/styles/theme'
+import { themePresets } from '@veltra/styles/theme'
 
 export type ThemeScope = 'base' | 'components'
 
@@ -70,38 +55,11 @@ export interface ThemeSection {
   groups: ThemeSubGroup[]
 }
 
-export interface ThemePresetOption {
-  label: string
-  value: string
-  series: 'light' | 'dark'
-  theme: UITheme
-}
-
-export const THEME_PRESETS: ThemePresetOption[] = [
-  { label: '默认浅色', value: 'light', series: 'light', theme: lightTheme },
-  { label: '午后暖纸（浅色）', value: 'warm-paper', series: 'light', theme: warmPaperTheme },
-  { label: '柔雾奶油（浅色）', value: 'milky-soft', series: 'light', theme: milkySoftTheme },
-  { label: '热烈多巴胺（浅色）', value: 'dopamine-pop', series: 'light', theme: dopaminePopTheme },
-  { label: '新中式水墨（浅色）', value: 'ink-wash', series: 'light', theme: inkWashTheme },
-  {
-    label: '磨砂亚克力（浅色）',
-    value: 'frosted-acrylic',
-    series: 'light',
-    theme: frostedAcrylicTheme
-  },
-  {
-    label: '大报社论（浅色）',
-    value: 'editorial-broadsheet',
-    series: 'light',
-    theme: editorialBroadsheetTheme
-  },
-  { label: '默认深色', value: 'dark', series: 'dark', theme: darkTheme },
-  { label: '宽幕夜映（深色）', value: 'cinema-scope', series: 'dark', theme: cinemaScopeTheme },
-  { label: '潮流机玩（深色）', value: 'tech-toy', series: 'dark', theme: techToyTheme },
-  { label: '未来科幻（深色）', value: 'future-sci-fi', series: 'dark', theme: futureSciFiTheme },
-  { label: '深夜爵士（深色）', value: 'midnight-vinyl', series: 'dark', theme: midnightVinylTheme },
-  { label: '暗室极简（深色）', value: 'noir-atelier', series: 'dark', theme: noirAtelierTheme }
-]
+export const THEME_PRESETS = themePresets.map(({ label, value, theme }) => {
+  const series = theme.series
+  const suffix = series === 'light' ? '浅色' : '深色'
+  return { value, theme, series, label: value === series ? label : `${label}（${suffix}）` }
+})
 
 function toKebab(input: string): string {
   return input.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
