@@ -44,6 +44,13 @@ describe('mergeView', () => {
     expect(mergeView([a, b], [a, b], [a, b, z])).toEqual([a, b, z])
   })
 
+  it('源数组中不在旧视图、但出现在新视图的项只保留一份', () => {
+    const [a, b] = ['a', 'b']
+    // b 因窗口冻结遗漏而没出现在旧视图里，却仍在新视图中
+    expect(mergeView([a, b], [a], [b, a])).toEqual([b, a])
+    expect(mergeView([a, b], [a], [a, b])).toEqual([a, b])
+  })
+
   it('不修改入参', () => {
     const [a, b] = ['a', 'b']
     const source = [a, b]

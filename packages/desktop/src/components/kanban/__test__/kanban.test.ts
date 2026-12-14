@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createApp, h, nextTick, ref } from 'vue'
 
-import type { KanbanColumnItem } from '../../types'
+import type { KanbanColumnItem } from '../../../types'
 import UKanban from '../kanban.vue'
 
 const defaultColumns: KanbanColumnItem[] = [
@@ -22,7 +22,8 @@ const defaultColumns: KanbanColumnItem[] = [
 function mountKanban(
   props: Record<string, unknown> = {},
   columns: KanbanColumnItem[] = defaultColumns,
-  slots: Record<string, any> = {}
+  slots: Record<string, any> = {},
+  onUpdate?: (columns: KanbanColumnItem[]) => KanbanColumnItem[]
 ) {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -38,7 +39,7 @@ function mountKanban(
           columns: model.value,
           ...props,
           'onUpdate:columns': (value: KanbanColumnItem[]) => {
-            model.value = value
+            model.value = onUpdate ? onUpdate(value) : value
           },
           onChange: (value: KanbanColumnItem[]) => {
             changes.push(value)
@@ -72,6 +73,92 @@ function queryColumns(host: HTMLElement) {
 
 function queryCards(host: HTMLElement) {
   return [...host.querySelectorAll<HTMLElement>('.u-kanban__card')]
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+function dragEvent(type: string, y = 0) {
+  return Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+    clientX: 10,
+    clientY: y,
+    dataTransfer: { dropEffect: 'move', effectAllowed: 'move', setData() {}, setDragImage() {} }
+  })
+}
+
+/** 虚拟滚动 + 列表布局桩：滚动容器量到 480 高，卡片矩形按 DOM 顺序排布供拖拽库判定插入方向 */
+function stubDragLayout() {
+  const proto = HTMLElement.prototype
+  const heightDesc = Object.getOwnPropertyDescriptor(proto, 'clientHeight')
+  const rectDesc = Object.getOwnPropertyDescriptor(proto, 'getBoundingClientRect')
+
+  Object.defineProperty(proto, 'clientHeight', {
+    configurable: true,
+    get() {
+      if (this.classList?.contains('u-scroll__container')) return 480
+      return heightDesc?.get ? heightDesc.get.call(this) : 0
+    }
+  })
+
+  proto.getBoundingClientRect = function (this: HTMLElement) {
+    const order = [...(this.closest('.u-kanban__track')?.children ?? [])].indexOf(this)
+    const top = order < 0 ? 0 : order * 60
+    return {
+      x: 0,
+      y: top,
+      top,
+      left: 0,
+      right: 200,
+      bottom: top + 50,
+      width: 200,
+      height: 50,
+      toJSON() {}
+    } as DOMRect
+  }
+
+  return () => {
+    if (heightDesc) Object.defineProperty(proto, 'clientHeight', heightDesc)
+    if (rectDesc) Object.defineProperty(proto, 'getBoundingClientRect', rectDesc)
+  }
+}
+
+function findCard(host: HTMLElement, id: number, columnIndex?: number): HTMLElement {
+  const scope = columnIndex === undefined ? host : queryColumns(host)[columnIndex]!
+  const card = [...scope.querySelectorAll<HTMLElement>('.u-kanban__card')].find(
+    (el) => el.textContent?.trim() === `任务 ${id}`
+  )
+  if (!card) throw new Error(`找不到卡片 ${id}`)
+  return card
+}
+
+function startDrag(host: HTMLElement, id: number, columnIndex = 0) {
+  const card = findCard(host, id, columnIndex)
+  card
+    .querySelector<HTMLElement>('.u-kanban__card-handle')!
+    .dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+  card.dispatchEvent(dragEvent('dragstart'))
+  return card
+}
+
+/** 悬停到目标卡片中部：无论被拖卡片在上方还是下方都满足插入判定 */
+function hoverCard(host: HTMLElement, id: number, columnIndex = 0) {
+  const target = findCard(host, id, columnIndex)
+  const rect = target.getBoundingClientRect()
+  target.dispatchEvent(dragEvent('dragover', rect.top + rect.height / 2))
+}
+
+/** 各列渲染出的卡片 id */
+function cardIds(host: HTMLElement): number[][] {
+  return queryColumns(host).map((column) =>
+    [...column.querySelectorAll<HTMLElement>('.u-kanban__card')].map((card) =>
+      Number(/任务 (\d+)/.exec(card.textContent ?? '')![1])
+    )
+  )
+}
+
+/** 每列内部无重复，且整体卡片集合与期望一致 */
+function expectCardSet(ids: number[][], expected: number[]) {
+  ids.forEach((column) => expect(new Set(column).size).toBe(column.length))
+  expect(ids.flat().sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b))
 }
 
 describe('UKanban', () => {
@@ -583,6 +670,230 @@ describe('UKanban', () => {
       expect(movedCard.classList.contains('u-dnd-placeholder')).toBe(false)
     } finally {
       unmount()
+    }
+  })
+
+  it('虚拟滚动下同列拖拽擦过相邻列再拖回，连续排序不产生重复卡片', async () => {
+    const restore = stubDragLayout()
+    const columns: KanbanColumnItem[] = [
+      {
+        key: 'todo',
+        title: '待办',
+        items: [1, 2, 3, 4].map((id) => ({ id, title: `任务 ${id}` }))
+      },
+      { key: 'done', title: '已完成', items: [{ id: 5, title: '任务 5' }] },
+      { key: 'archive', title: '归档', items: [] }
+    ]
+    const { host, model, changes, unmount } = mountKanban({}, columns)
+
+    try {
+      await nextTick()
+      await tick()
+      expect(cardIds(host)).toEqual([[1, 2, 3, 4], [5], []])
+
+      const dragged = startDrag(host, 1)
+      await tick()
+
+      // 擦过相邻列：卡片被转出源列，源列 items 随之重建
+      hoverCard(host, 5, 1)
+      await nextTick()
+      await tick()
+      expect(cardIds(host)[0]).toEqual([2, 3, 4])
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+
+      // 拖回源列：被拖卡片必须仍在窗口冻结集合里，能重新渲染
+      hoverCard(host, 2, 0)
+      await nextTick()
+      await tick()
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+      expect(cardIds(host)[0]).toContain(1)
+
+      // 原列内反复上下排序，每次都不得多出卡片
+      for (let i = 0; i < 3; i++) {
+        hoverCard(host, 3, 0)
+        await nextTick()
+        await tick()
+        expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+        hoverCard(host, 2, 0)
+        await nextTick()
+        await tick()
+        expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+        expect(cardIds(host).map((column) => column.length)).toEqual([4, 1, 0])
+      }
+
+      queryColumns(host)[0]!
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('drop', 10))
+      await tick()
+      dragged.dispatchEvent(dragEvent('dragend', 10))
+      await tick()
+
+      expect(changes.length).toBe(1)
+      expectCardSet(
+        changes[0]!.map((column) => column.items.map((card) => card.id)),
+        [1, 2, 3, 4, 5]
+      )
+      expect(changes[0]!.map((column) => column.items.map((card) => card.id))).toEqual(
+        model.value.map((column) => column.items.map((card) => card.id))
+      )
+    } finally {
+      unmount()
+      restore()
+    }
+  })
+
+  it('虚拟滚动下拖拽期间消费者改写卡片字段并换新对象，不产生重复卡片', async () => {
+    const restore = stubDragLayout()
+    const columns: KanbanColumnItem[] = [
+      { key: 'todo', title: '待办', items: [1, 2, 3, 4].map((id) => ({ id, title: `任务 ${id}` })) }
+    ]
+    // 消费方在 update:columns 里重算排序字段并整批换新对象
+    const { host, model, changes, unmount } = mountKanban({}, columns, {}, (value) =>
+      value.map((column) => ({
+        ...column,
+        items: column.items.map((card, index) => ({
+          ...card,
+          sortOrder: index,
+          updatedAt: Date.now()
+        }))
+      }))
+    )
+
+    try {
+      await nextTick()
+      await tick()
+      expect(cardIds(host)).toEqual([[1, 2, 3, 4]])
+
+      const dragged = startDrag(host, 2)
+      await tick()
+
+      // 拖拽期间外部推送字段更新（WS），只换对象不改顺序
+      model.value = model.value.map((column) => ({
+        ...column,
+        items: column.items.map((card) => ({ ...card, updatedAt: Date.now() + 1 }))
+      }))
+      await nextTick()
+      await tick()
+      expectCardSet(cardIds(host), [1, 2, 3, 4])
+
+      for (let i = 0; i < 3; i++) {
+        hoverCard(host, 3, 0)
+        await nextTick()
+        await tick()
+        expectCardSet(cardIds(host), [1, 2, 3, 4])
+        expect(cardIds(host)[0]!.length).toBe(4)
+
+        hoverCard(host, 1, 0)
+        await nextTick()
+        await tick()
+        expectCardSet(cardIds(host), [1, 2, 3, 4])
+        expect(cardIds(host)[0]!.length).toBe(4)
+      }
+
+      queryColumns(host)[0]!
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('drop', 10))
+      await tick()
+      dragged.dispatchEvent(dragEvent('dragend', 10))
+      await tick()
+
+      expect(changes.length).toBe(1)
+      const result = changes[0]![0]!.items
+      expectCardSet([result.map((card) => card.id)], [1, 2, 3, 4])
+      expect(result.map((card) => card.sortOrder)).toEqual([0, 1, 2, 3])
+      expect(result.map((card) => card.id)).toEqual(model.value[0]!.items.map((card) => card.id))
+    } finally {
+      unmount()
+      restore()
+    }
+  })
+
+  it('虚拟滚动下跨列拖入目标列与空列后再排序，不产生重复卡片', async () => {
+    const restore = stubDragLayout()
+    const columns: KanbanColumnItem[] = [
+      { key: 'todo', title: '待办', items: [1, 2, 3].map((id) => ({ id, title: `任务 ${id}` })) },
+      { key: 'done', title: '已完成', items: [4, 5].map((id) => ({ id, title: `任务 ${id}` })) },
+      { key: 'archive', title: '归档', items: [] }
+    ]
+    const { host, changes, unmount } = mountKanban({}, columns)
+
+    try {
+      await nextTick()
+      await tick()
+      expect(cardIds(host)).toEqual([[1, 2, 3], [4, 5], []])
+
+      // 拖入带虚拟窗口的目标列，再在目标列内排序
+      let dragged = startDrag(host, 1)
+      await tick()
+      hoverCard(host, 4, 1)
+      await nextTick()
+      await tick()
+      expect(cardIds(host)[1]).toContain(1)
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+
+      for (let i = 0; i < 2; i++) {
+        hoverCard(host, 4, 1)
+        await nextTick()
+        await tick()
+        expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+        hoverCard(host, 5, 1)
+        await nextTick()
+        await tick()
+        expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+        expect(cardIds(host)[1]!.length).toBe(3)
+      }
+
+      queryColumns(host)[1]!
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('drop', 70))
+      await tick()
+      dragged.dispatchEvent(dragEvent('dragend', 70))
+      await tick()
+      expect(changes.length).toBe(1)
+
+      // 拖入空列：新卡片要立刻渲染出来
+      dragged = startDrag(host, 2)
+      await tick()
+      queryColumns(host)[2]!
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('dragover'))
+      await nextTick()
+      await tick()
+      expect(cardIds(host)[2]).toEqual([2])
+      queryColumns(host)[2]!
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('drop'))
+      await tick()
+      dragged.dispatchEvent(dragEvent('dragend'))
+      await tick()
+      expect(changes.length).toBe(2)
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+
+      // 再拖一张进该列，并在窗口冻结的列内继续排序
+      dragged = startDrag(host, 3)
+      await tick()
+      hoverCard(host, 2, 2)
+      await nextTick()
+      await tick()
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+      hoverCard(host, 2, 2)
+      await nextTick()
+      await tick()
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+      expect(cardIds(host)[2]!.length).toBe(2)
+
+      queryColumns(host)[2]!
+        .querySelector<HTMLElement>('.u-kanban__track')!
+        .dispatchEvent(dragEvent('drop', 70))
+      await tick()
+      dragged.dispatchEvent(dragEvent('dragend', 70))
+      await tick()
+      expect(changes.length).toBe(3)
+      expectCardSet(cardIds(host), [1, 2, 3, 4, 5])
+      expect(cardIds(host).map((column) => column.length)).toEqual([0, 3, 2])
+    } finally {
+      unmount()
+      restore()
     }
   })
 })

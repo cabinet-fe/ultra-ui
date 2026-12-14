@@ -18,13 +18,12 @@
 
 <script lang="ts" setup>
 import './style'
-import { state as dndState } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
 import { onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 
 import type { KanbanColumnItem, KanbanEmits, KanbanProps, KanbanSlots } from '../../types'
 import { UScroll } from '../scroll'
-import { KanbanDIKey, type KanbanContext } from './di'
+import { currentKanbanDrag, KanbanDIKey, onKanbanDragEnded, type KanbanContext } from './di'
 import KanbanColumn from './kanban-column.vue'
 
 defineOptions({ name: 'UKanban', inheritAttrs: false })
@@ -50,9 +49,40 @@ watch(
   () => props.columns,
   (columns) => {
     localColumns.value = (columns ?? []).map((column) => ({ ...column, items: [...column.items] }))
+    syncDraggedCards()
   },
   { immediate: true }
 )
+
+// 拖拽期间消费者在 update:columns 里重算字段（sortOrder / updatedAt）会整批换新对象，
+// 拖拽库仍持有旧对象；它的深比较找不到旧项，每次排序都会再插入一份。这里按 cardKey
+// 把拖拽态持有的卡片值重绑到本地最新对象上。
+function syncDraggedCards() {
+  const drag = currentKanbanDrag()
+  if (!drag) return
+  const key = props.cardKey
+
+  function findLatest(value: unknown) {
+    if (typeof value !== 'object' || value === null) return value
+    const id = (value as Record<string, any>)[key]
+    if (id === undefined) return value
+    for (const column of localColumns.value) {
+      for (const card of column.items) {
+        if (card[key] === id) return card
+      }
+    }
+    return value
+  }
+
+  const dragged = findLatest(drag.draggedNode.data.value)
+  drag.draggedNode.data.value = dragged
+  for (const node of drag.draggedNodes) {
+    node.data.value = node.data === drag.draggedNode.data ? dragged : findLatest(node.data.value)
+  }
+  if (drag.currentTargetValue !== undefined) {
+    drag.currentTargetValue = findLatest(drag.currentTargetValue)
+  }
+}
 
 function snapshot(): KanbanColumnItem[] {
   return localColumns.value.map((column) => ({ ...column, items: [...column.items] }))
@@ -70,11 +100,8 @@ function reorderColumn(columnKey: string, items: Record<string, any>[]) {
 // 「一次拖拽结束后触发一次」，因此这两个回调只标记「本看板数据已变」，emit 统一等到结束。
 // 结束信号订阅拖拽库的全局 dragEnded：各列自己的 onDragend 只在拖拽起点所在的看板上触发，
 // 跨看板拖入时目标看板收不到，会漏掉它那一半的变更。
-// 拖拽库的 emitter 没有退订接口，因此实例只往模块级登记表挂/摘回调，全局只订阅一次。
-const changeSubscribers = new Set<() => void>()
-let subscribedDnd = false
-
 let changePending = false
+let unsubscribeDragEnded: (() => void) | undefined
 
 function flushChange() {
   if (!changePending) return
@@ -87,16 +114,10 @@ function notifyChange() {
 }
 
 onMounted(() => {
-  if (!subscribedDnd) {
-    subscribedDnd = true
-    dndState.on('dragEnded', () => {
-      for (const notify of changeSubscribers) notify()
-    })
-  }
-  changeSubscribers.add(flushChange)
+  unsubscribeDragEnded = onKanbanDragEnded(flushChange)
 })
 
-onBeforeUnmount(() => changeSubscribers.delete(flushChange))
+onBeforeUnmount(() => unsubscribeDragEnded?.())
 
 provide(KanbanDIKey, {
   kanbanProps: props,

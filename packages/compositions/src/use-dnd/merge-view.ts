@@ -25,9 +25,10 @@ export function mergeView<T>(
   const result: T[] = []
 
   for (const item of source) {
-    // 未参与拖拽的项原位保留
+    // 未参与拖拽的项原位保留；但它若已出现在新视图里（非可见项重新进入视图），
+    // 交给下面的 queue 按新视图位置放出，原位再写一次会重复
     if (!prevSet.has(item)) {
-      result.push(item)
+      if (!nextSet.has(item)) result.push(item)
       continue
     }
     // 已从新视图移除（跨容器移出），或已按新顺序放置过
