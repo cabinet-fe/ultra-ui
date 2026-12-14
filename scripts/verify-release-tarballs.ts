@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -215,14 +215,47 @@ function checkTarball(tarball: Tarball): string[] {
 
 type PackageResult = { errors: string[]; fileCount: number | null }
 
+const RELATIVE_IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)["'](\.[^"']+)["']/g
+
+async function checkBrokenDistImports(
+  tarballPath: string,
+  entries: ReadonlySet<string>,
+  tempDir: string
+): Promise<string[]> {
+  const extractDir = join(tempDir, 'extracted')
+  await mkdir(extractDir, { recursive: true })
+  const extract = run('tar', ['-xzf', tarballPath, '-C', extractDir], tempDir)
+  if (extract.code !== 0) {
+    return [`解压 tarball 失败: ${extract.stderr.trim()}`]
+  }
+
+  const errors: string[] = []
+  for (const entry of entries) {
+    if (!entry.startsWith('package/dist/') || !entry.endsWith('.js')) continue
+    const content = await readFile(join(extractDir, entry), 'utf8')
+    for (const match of content.matchAll(RELATIVE_IMPORT_RE)) {
+      const spec = match[1]!
+      const resolved = posix.normalize(posix.join(posix.dirname(entry), spec))
+      if (!entries.has(resolved)) {
+        errors.push(`${entry.slice('package/'.length)} 引用了缺失文件 ${spec}`)
+      }
+    }
+  }
+  return errors
+}
+
 async function verifyPackage(entry: PackageEntry): Promise<PackageResult> {
   const tempDir = await mkdtemp(join(tmpdir(), 'veltra-tarball-'))
 
   try {
     const tarballPath = await packToTarball(entry, tempDir)
     const tarball = readTarball(tarballPath, entry.directory)
+    const errors = [
+      ...checkTarball(tarball),
+      ...(await checkBrokenDistImports(tarballPath, tarball.entries, tempDir))
+    ]
 
-    return { errors: checkTarball(tarball), fileCount: tarball.fileCount }
+    return { errors, fileCount: tarball.fileCount }
   } catch (error) {
     return { errors: [error instanceof Error ? error.message : String(error)], fileCount: null }
   } finally {

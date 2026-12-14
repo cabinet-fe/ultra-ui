@@ -109,6 +109,17 @@ const config = {
       // skipTemplateCodegen：只产 Props/Emits/Exposed/Slots 声明，跳过模板 Volar 代码生成
       // （模板推断会往 d.ts 写 `__VLS_Elements` 等只在 vue-tsc 程序内存在的全局类型，宿主解析不了）。
       dts: { vue: { vueCompilerOptions: { skipTemplateCodegen: true } } },
+      outputOptions: {
+        // unbundle(preserveModules) 下 alwaysBundle 的外部依赖会输出到 dist/node_modules/...，
+        // npm/bun pack 会强制忽略所有名为 node_modules 的目录导致发布产物断链。
+        // 统一重定向到 _vendor/，并去掉 .bun 隐藏目录前缀，保留版本段避免多版本碰撞。
+        entryFileNames(chunk) {
+          const name = chunk.name
+            .replace(/(^|\/)node_modules\/\.bun\/([^/]+)\/node_modules\//g, '$1_vendor/$2/')
+            .replace(/(^|\/)node_modules(?=\/)/g, '$1_vendor')
+          return `${name}.js`
+        }
+      },
       css: {
         inject: true,
         preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }
