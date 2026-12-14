@@ -1,6 +1,6 @@
 <template>
   <div :class="cls.e('ofd')">
-    <div ref="scroll" :class="cls.e('ofd-scroll')">
+    <div ref="scroll" :class="cls.e('ofd-scroll')" @scroll="updatePage" @wheel="onWheel">
       <div
         v-for="(page, i) in pages"
         :key="i"
@@ -27,7 +27,7 @@ import { nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 
 import type { FileViewerItem } from '../../../types/file-viewer'
 import { UEmpty } from '../../empty'
-import { ZOOM_STEP, clampZoom, toArrayBuffer } from '../helper'
+import { ZOOM_STEP, bindPanScroll, clampZoom, toArrayBuffer } from '../helper'
 
 defineOptions({ name: 'UFileViewerOfdPreviewer' })
 
@@ -57,6 +57,7 @@ const props = defineProps<{ file: FileViewerItem }>()
 const emit = defineEmits<{
   (e: 'error', err: unknown): void
   (e: 'zoom-change', level: number): void
+  (e: 'page-change', info: { current: number; total: number }): void
 }>()
 
 const cls = bem('file-viewer')
@@ -74,22 +75,63 @@ let activeZip: OfdZip | undefined
 let activeContainer: OfdContainer | undefined
 /** 已进入渲染流程（进行中或已完成）的页，防止滚动重复触发 */
 const scheduledPages = new Set<number>()
+/** wheel 合帧状态：目标 zoom 累积到帧回调统一应用 */
+let wheelTarget: number | null = null
+let wheelRaf = 0
+/** 上一次上报的页码，滚动期间仅变化时 emit */
+let lastPage = 0
+let lastTotal = 0
+
+function reportPage(current: number, total: number) {
+  if (current === lastPage && total === lastTotal) return
+  lastPage = current
+  lastTotal = total
+  emit('page-change', { current, total })
+}
+
+/** 视口中心所在页（1-based）；页高随缩放变化时在 nextTick 后重算 */
+function updatePage() {
+  const el = scrollEl.value
+  const total = pages.value.length
+  if (!el || !total) return
+  const center = el.scrollTop + el.clientHeight / 2
+  let current = total
+  for (let i = 0; i < total; i++) {
+    const page = el.children[i] as HTMLElement | undefined
+    if (page && center < page.offsetTop + page.offsetHeight) {
+      current = i + 1
+      break
+    }
+  }
+  reportPage(current, total)
+}
+function onWheel(e: WheelEvent) {
+  if (!pages.value.length || !(e.ctrlKey || e.metaKey)) return
+  e.preventDefault()
+  wheelTarget = (wheelTarget ?? zoomLevel.value) + (e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP)
+  if (wheelRaf) return
+  wheelRaf = requestAnimationFrame(() => {
+    wheelRaf = 0
+    const target = wheelTarget
+    wheelTarget = null
+    if (target !== null) setZoom(target)
+  })
+}
 
 function setZoom(value: number) {
   const next = clampZoom(value)
   if (zoomLevel.value === next) return
   zoomLevel.value = next
   emit('zoom-change', next)
+  void nextTick(updatePage)
 }
 
 function zoomIn() {
   setZoom(zoomLevel.value + ZOOM_STEP)
 }
-
 function zoomOut() {
   setZoom(zoomLevel.value - ZOOM_STEP)
 }
-
 function resetZoom() {
   setZoom(1)
 }
@@ -104,6 +146,13 @@ async function resolveOfdCore(): Promise<OfdCoreModule> {
 }
 
 function teardownRender() {
+  if (wheelRaf) {
+    cancelAnimationFrame(wheelRaf)
+    wheelRaf = 0
+  }
+  wheelTarget = null
+  lastPage = 0
+  lastTotal = 0
   observer?.disconnect()
   observer = undefined
   activeZip = undefined
@@ -186,6 +235,7 @@ async function load() {
     await nextTick()
     if (token !== loadToken) return
     observePages()
+    updatePage()
   } catch (err) {
     if (token !== loadToken) return
     if ((err as { name?: string })?.name === 'AbortError') return
@@ -197,6 +247,15 @@ async function load() {
 }
 
 watch(() => props.file.src, load, { immediate: true })
+
+// 与 PDF 共用 pointer capture 拖拽平移；随滚动容器生命周期自动解绑
+watch(
+  scrollEl,
+  (el, _, onCleanup) => {
+    if (el) onCleanup(bindPanScroll(el))
+  },
+  { immediate: true, flush: 'post' }
+)
 
 onBeforeUnmount(() => {
   controller?.abort()

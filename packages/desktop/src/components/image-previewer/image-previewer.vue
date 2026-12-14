@@ -24,6 +24,7 @@
             :src="url"
             :alt="alt ?? '图片预览'"
             draggable="false"
+            :style="{ transform: `rotate(${rotation}deg)` }"
             @dragstart.prevent
             @load="loading = false"
             @error="onImgError"
@@ -44,45 +45,17 @@
               <Close />
             </u-icon>
           </button>
-          <div :class="cls.e('toolbar')">
-            <button
-              :class="cls.e('tool')"
-              type="button"
-              :disabled="scale <= ZOOM_MIN"
-              aria-label="缩小"
-              title="缩小"
-              @click="zoomOut"
-            >
-              <u-icon :size="16">
-                <ZoomOut />
-              </u-icon>
-            </button>
-            <span :class="cls.e('zoom-value')">{{ zoomPercent }}</span>
-            <button
-              :class="cls.e('tool')"
-              type="button"
-              :disabled="scale >= ZOOM_MAX"
-              aria-label="放大"
-              title="放大"
-              @click="zoomIn"
-            >
-              <u-icon :size="16">
-                <ZoomIn />
-              </u-icon>
-            </button>
-            <button
-              :class="cls.e('tool')"
-              type="button"
-              :disabled="scale === 1"
-              aria-label="重置视图"
-              title="重置视图"
-              @click="resetZoom"
-            >
-              <u-icon :size="16">
-                <Refresh />
-              </u-icon>
-            </button>
-          </div>
+          <PreviewDock
+            tone="dark"
+            :zoom="scale"
+            :rotatable="rotatable"
+            :reset-disabled="resetDisabled"
+            @zoom-in="zoomIn"
+            @zoom-out="zoomOut"
+            @reset="resetZoom"
+            @rotate-left="rotateLeft"
+            @rotate-right="rotateRight"
+          />
         </template>
       </div>
     </transition>
@@ -91,7 +64,7 @@
 
 <script lang="ts" setup>
 import './style'
-import { Close, Refresh, ZoomIn, ZoomOut } from '@veltra/icons/normal'
+import { Close } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
 import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, useTemplateRef, watch } from 'vue'
 
@@ -100,8 +73,9 @@ import type {
   ImagePreviewerExposed,
   ImagePreviewerProps
 } from '../../types/image-previewer'
-import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, toBlobUrl } from '../file-viewer/helper'
+import { ZOOM_STEP, clampZoom, toBlobUrl } from '../file-viewer/helper'
 import { UIcon } from '../icon'
+import PreviewDock from './preview-dock.vue'
 
 // 根为 Teleport，无 fallthrough 落点：attrs（含宿主 class）由内层预览面承接
 defineOptions({ name: 'UImagePreviewer', inheritAttrs: false })
@@ -112,7 +86,8 @@ const {
   mime,
   modal = true,
   closeOnClickBackdrop = true,
-  closeOnEsc = true
+  closeOnEsc = true,
+  rotatable = true
 } = defineProps<ImagePreviewerProps>()
 
 const emit = defineEmits<ImagePreviewerEmits>()
@@ -130,12 +105,14 @@ const failed = ref(false)
 
 /** 缩放级别；缩放入口统一经 setScale 收敛到 [ZOOM_MIN, ZOOM_MAX] */
 const scale = ref(1)
+/** 连续旋转角度（不取模）：270° → 360° 顺滑续转，不反向绕 270° */
+const rotation = ref(0)
 /** 拖拽起止各写一次，仅驱动 grabbing 光标 */
 const isDragging = ref(false)
 /** ctrl+wheel 连续缩放期间置位：stage 禁用 transform 过渡保证逐档跟手 */
 const isWheeling = ref(false)
 
-const zoomPercent = computed(() => `${Math.round(scale.value * 100)}%`)
+const resetDisabled = computed(() => Math.abs(scale.value - 1) < 0.02 && rotation.value % 360 === 0)
 
 let panState:
   | { pointerId: number; startX: number; startY: number; originX: number; originY: number }
@@ -171,9 +148,23 @@ function zoomOut() {
 
 function resetZoom() {
   setScale(1)
+  if (rotation.value !== 0) {
+    rotation.value = 0
+    emit('rotate-change', 0)
+  }
 }
 
-defineExpose<ImagePreviewerExposed>({ zoomIn, zoomOut, resetZoom })
+function rotateLeft() {
+  rotation.value -= 90
+  emit('rotate-change', rotation.value)
+}
+
+function rotateRight() {
+  rotation.value += 90
+  emit('rotate-change', rotation.value)
+}
+
+defineExpose<ImagePreviewerExposed>({ zoomIn, zoomOut, resetZoom, rotateLeft, rotateRight })
 
 function onPointerDown(e: PointerEvent) {
   if (scale.value <= 1 || e.button !== 0) return
@@ -223,11 +214,8 @@ function onWheel(e: WheelEvent) {
 }
 
 function onDblclick() {
-  if (scale.value === 1) {
-    setScale(2)
-  } else {
-    resetZoom()
-  }
+  // 双击只切换 100% ↔ 200% 缩放，保留用户当前的旋转角度
+  setScale(scale.value === 1 ? 2 : 1)
 }
 
 function onBackdropMousedown() {
@@ -244,12 +232,33 @@ function close() {
   emit('close')
 }
 
+/** 键盘快捷键跳过这些元素，避免打断输入 */
+const SKIP_KEY_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
 function handleWindowKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Escape') return
   if (!modal || !open.value) return
-  if (closeOnEsc === false) return
-  e.stopPropagation()
-  close()
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const el = e.target as HTMLElement | null
+  if (el && (el.isContentEditable || SKIP_KEY_TAGS.has(el.tagName))) return
+
+  if (e.key === 'Escape') {
+    if (closeOnEsc === false) return
+    e.stopPropagation()
+    close()
+    return
+  }
+
+  let action: (() => void) | undefined
+  if (e.key === '+' || e.key === '=') action = zoomIn
+  else if (e.key === '-') action = zoomOut
+  else if (e.key === '0') action = resetZoom
+  else if (rotatable && e.key === 'r') action = rotateRight
+  else if (rotatable && e.key === 'R') action = rotateLeft
+
+  if (action) {
+    e.preventDefault()
+    action()
+  }
 }
 
 let revoke: (() => void) | undefined
@@ -270,6 +279,10 @@ function load() {
   url.value = r.url
   revoke = r.revoke
   setScale(1)
+  if (rotation.value !== 0) {
+    rotation.value = 0
+    emit('rotate-change', 0)
+  }
 }
 
 function onImgError(e: Event) {

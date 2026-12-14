@@ -1,21 +1,22 @@
 ---
 title: UFileViewer 文件查看器
-description: 多格式文件预览面板：传入 files 即可预览图片、视频、PDF、Excel/CSV、Word、OFD 版式文档与文本，带文件侧栏、缩放/平移、下载按钮；open 传入布尔值切换为 Teleport 到 body 的全屏模态。
+description: 多格式文件预览面板：传入 files 即可预览图片、视频、PDF、Excel/CSV、Word、OFD 版式文档与文本，带文件侧栏、缩放/平移/图片旋转，顶栏 #actions 插槽注入下载等自定义操作；open 传入布尔值切换为 Teleport 到 body 的全屏模态。
 aliases: [FileViewer, file-viewer, 文件预览, 预览器, 文件查看, OFD 预览, 版式文档]
 keywords:
   [
     files,
     modelValue,
     open,
-    sidebarWidth,
     sheetMaxRows,
-    downloadable,
+    rotatable,
+    actions,
     closeOnEsc,
     closeOnClickBackdrop,
     pdfResourceUrl,
     CMap,
     中文 PDF,
     JPEG2000,
+    JBIG2,
     activate,
     activeId,
     FileViewerItem,
@@ -38,7 +39,7 @@ keywords:
 
 # UFileViewer 文件查看器
 
-`@veltra/desktop` 导出的文件预览组件 `UFileViewer`：传入 `FileViewerItem[]` 即可在一个面板内预览图片、视频、PDF、表格（xlsx/xlsm/xlsb/csv）、Word（docx）、OFD 版式文档（.ofd）与文本文件；左侧文件列表切换、工具栏缩放/翻页/下载；`open` 传入布尔值时进入 Teleport 到 body 的全屏模态模式。
+`@veltra/desktop` 导出的文件预览组件 `UFileViewer`：传入 `FileViewerItem[]` 即可在一个面板内预览图片、视频、PDF、表格（xlsx/xlsm/xlsb/csv）、Word（docx）、OFD 版式文档（.ofd）与文本文件；左侧文件列表切换、工具栏缩放/翻页，图片支持左右 90° 旋转；`#actions` 插槽在顶栏右侧注入下载 / 打印等自定义按钮；`open` 传入布尔值时进入 Teleport 到 body 的全屏模态模式。
 
 ## 快速上手
 
@@ -80,7 +81,7 @@ export interface FileViewerItem {
   src: string | File | Blob | ArrayBuffer | Uint8Array
   /** 类型；缺省时根据 name 后缀推断 */
   kind?: FileViewerKind
-  /** MIME type，仅用于原生 <video> / <img> / 下载时的类型提示 */
+  /** MIME type，仅用于原生 <video> / <img> 的类型提示 */
   mime?: string
   /** 文件大小（字节），可选，仅用于侧栏与头部展示 */
   size?: number
@@ -92,12 +93,10 @@ export interface FileViewerProps {
   files: FileViewerItem[]
   /** 当前激活文件 id（配合 v-model） */
   modelValue?: string
-  /** 侧栏宽度（CSS length 或 false 隐藏侧栏）。默认 '280px' */
-  sidebarWidth?: string | number | false
   /** sheet 场景单文件最大渲染行数，仅驱动「超出上限」提示，不裁剪数据。默认 50000；0 表示不提示 */
   sheetMaxRows?: number
-  /** 是否显示下载按钮。默认 true */
-  downloadable?: boolean
+  /** 图片预览是否允许旋转（左右 90° 按钮与 R / Shift+R 快捷键）。默认 true */
+  rotatable?: boolean
   /**
    * 全屏模态模式开关（支持 v-model:open）。
    * - undefined（缺省）：内嵌模式，组件在原位置渲染
@@ -110,8 +109,10 @@ export interface FileViewerProps {
   closeOnEsc?: boolean
   /**
    * 指向随 dist 分发的 pdfjs 资源目录，目录下需有 cmaps/、standard_fonts/、wasm/。
-   * 提供后 PDF 预览启用中文 CMap 与 JPEG2000 解码（如 `./pdfjs-resources/`，与
-   * dist 同源部署）；未提供时行为不变
+   *
+   * JBIG2 / CCITT Fax / JPEG2000 图像解码器（jbig2.wasm、openjpeg.wasm）已内置按需加载，
+   * 无需配置；本项用于启用中文 CMap（如 GBK-EUC-H 等预定义编码）、标准字体与 ICC 色彩空间。
+   * 支持相对路径（按 document.baseURI 归一为绝对 URL，如 './pdfjs-resources/'）或绝对 URL。
    */
   pdfResourceUrl?: string
 }
@@ -122,7 +123,7 @@ export interface FileViewerEmits {
   (e: 'update:open', value: boolean): void
   /** 激活文件切换后触发 */
   (e: 'change', file: FileViewerItem): void
-  /** 某个文件预览或下载失败时触发 */
+  /** 某个文件预览失败时触发 */
   (e: 'error', err: { file: FileViewerItem; error: unknown }): void
 }
 
@@ -141,17 +142,22 @@ export interface FileViewerExposed {
 
 ## 参数说明
 
-| 参数                   | 类型                        | 默认        | 必填 | 约束                                                                        |
-| ---------------------- | --------------------------- | ----------- | :--: | --------------------------------------------------------------------------- |
-| `files`                | `FileViewerItem[]`          | `—`         |  是  | 列表为空时显示「暂无文件」空态；`modelValue` 未设或失效时自动激活第一个文件 |
-| `modelValue`           | `string`                    | `undefined` |  否  | 必须是 `files` 中某项的 `id`；`files` 变化后失效的 id 会被重置为第一个文件  |
-| `sidebarWidth`         | `string \| number \| false` | `'280px'`   |  否  | `number` 按 px 处理；`false` 或 `0` 隐藏侧栏                                |
-| `sheetMaxRows`         | `number`                    | `50000`     |  否  | 仅对 `sheet` 类别生效；行数超出时显示提示条，数据不裁剪；`0` 关闭提示       |
-| `downloadable`         | `boolean`                   | `true`      |  否  | 控制工具栏下载按钮显隐                                                      |
-| `open`                 | `boolean`                   | `undefined` |  否  | 只要显式传入（含 `v-model:open`）即进入模态模式；模态打开期间锁定 body 滚动 |
-| `closeOnClickBackdrop` | `boolean`                   | `true`      |  否  | 仅模态模式生效                                                              |
-| `closeOnEsc`           | `boolean`                   | `true`      |  否  | 仅模态模式生效                                                              |
-| `pdfResourceUrl`       | `string`                    | `undefined` |  否  | 仅 PDF 预览生效；指向含 `cmaps/`、`standard_fonts/`、`wasm/` 的目录 URL，尾斜杠可省略。中文 CMap 编码 PDF 与 JPEG2000 图片必须配置才能渲染 |
+| 参数                   | 类型               | 默认        | 必填 | 约束                                                                                                                                                                                                                          |
+| ---------------------- | ------------------ | ----------- | :--: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files`                | `FileViewerItem[]` | `—`         |  是  | 列表为空时显示「暂无可预览文件」空态；`modelValue` 未设或失效时自动激活第一个文件                                                                                                                                             |
+| `modelValue`           | `string`           | `undefined` |  否  | 必须是 `files` 中某项的 `id`；`files` 变化后失效的 id 会被重置为第一个文件                                                                                                                                                    |
+| `sheetMaxRows`         | `number`           | `50000`     |  否  | 仅对 `sheet` 类别生效；行数超出时显示提示条，数据不裁剪；`0` 关闭提示                                                                                                                                                         |
+| `rotatable`            | `boolean`          | `true`      |  否  | 仅对 `image` 类别生效；控制控制台旋转按钮与 `r` / `R` 快捷键；多文件侧栏固定 260px，自带折叠 / 窄屏抽屉，单文件自动隐藏                                                                                                       |
+| `open`                 | `boolean`          | `undefined` |  否  | 只要显式传入（含 `v-model:open`）即进入模态模式；模态打开期间锁定 body 滚动                                                                                                                                                   |
+| `closeOnClickBackdrop` | `boolean`          | `true`      |  否  | 仅模态模式生效                                                                                                                                                                                                                |
+| `closeOnEsc`           | `boolean`          | `true`      |  否  | 仅模态模式生效                                                                                                                                                                                                                |
+| `pdfResourceUrl`       | `string`           | `undefined` |  否  | 仅 PDF 预览生效；指向含 `cmaps/`、`standard_fonts/`、`wasm/` 的目录 URL，尾斜杠可省略，相对路径按 `document.baseURI` 解析。用于中文 CMap 编码 PDF、标准字体与 ICC 色彩空间；JBIG2 / CCITT Fax / JPEG2000 图像已内置，无需配置 |
+
+### 插槽
+
+| 插槽      | scope                                             | 位置                                |
+| --------- | ------------------------------------------------- | ----------------------------------- |
+| `actions` | `{ file: FileViewerNormalizedItem \| undefined }` | 顶栏翻页器之后、全屏 / 关闭按钮之前 |
 
 `kind` 后缀推断规则（`kind` 显式传入时以传入值为准）：
 
@@ -169,27 +175,30 @@ export interface FileViewerExposed {
 
 ### 事件
 
-| 事件                | payload                                    | 触发时机                                                                                                                      |
-| ------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `update:modelValue` | `id: string`                               | 激活文件变化（点侧栏、调 `activate`/`next`/`prev`、内部自动激活）                                                             |
-| `update:open`       | `value: boolean`                           | 模态模式下点背景、按 ESC、点关闭按钮时变为 `false`                                                                            |
-| `change`            | `file: FileViewerItem`                     | 激活文件切换且 id 与之前不同                                                                                                  |
-| `error`             | `{ file: FileViewerItem; error: unknown }` | URL fetch 失败（`Fetch failed: <status> <statusText>`）、PDF 文档加载失败（含 worker 构造失败与首页读取失败，预览区显示「PDF 加载失败」）、表格引擎模块（`infinitable/sheet` / `infinitable/sheet/io`）动态加载失败、文本/表格解析失败、OFD 解析或单页渲染失败、下载失败 |
+| 事件                | payload                                    | 触发时机                                                                                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update:modelValue` | `id: string`                               | 激活文件变化（点侧栏、调 `activate`/`next`/`prev`、内部自动激活）                                                                                                                                                                                              |
+| `update:open`       | `value: boolean`                           | 模态模式下点背景、按 ESC、点关闭按钮时变为 `false`                                                                                                                                                                                                             |
+| `change`            | `file: FileViewerItem`                     | 激活文件切换且 id 与之前不同                                                                                                                                                                                                                                   |
+| `error`             | `{ file: FileViewerItem; error: unknown }` | URL fetch 失败（`Fetch failed: <status> <statusText>`）、PDF 文档加载失败（含 worker 构造失败与首页读取失败，预览区显示「PDF 加载失败」）、表格引擎模块（`infinitable/sheet` / `infinitable/sheet/io`）动态加载失败、文本/表格解析失败、OFD 解析或单页渲染失败 |
 
 ### 暴露成员（模板 ref，已解构）
 
-| 成员            | 签名                  | 说明                                                         |
-| --------------- | --------------------- | ------------------------------------------------------------ |
-| `activeId`      | `string \| undefined` | 当前激活 id；解包后直接取值（`ref.activeId`），无需再 `.value` |
-| `activate`      | `(id: string) => void`            | 同步；切到指定文件并触发 `change` |
-| `next` / `prev` | `() => void`                      | 同步；越界时无效果                |
+| 成员            | 签名                   | 说明                                                           |
+| --------------- | ---------------------- | -------------------------------------------------------------- |
+| `activeId`      | `string \| undefined`  | 当前激活 id；解包后直接取值（`ref.activeId`），无需再 `.value` |
+| `activate`      | `(id: string) => void` | 同步；切到指定文件并触发 `change`                              |
+| `next` / `prev` | `() => void`           | 同步；越界时无效果                                             |
 
-### 工具栏缩放行为（内置，不可配置）
+### 悬浮控制台与交互行为
 
-- `image`：工具栏缩放按钮 + Ctrl/⌘+滚轮缩放（步进 0.1，范围 0.5~3），缩放大于 1 后可拖拽平移，双击在 100% 与 200% 间切换
-- `pdf`：缩放由预览器内部处理，默认 fit-page，工具栏缩放 + Ctrl/⌘+滚轮缩放（步进 0.1，范围 0.5~3），工具栏显示百分比，缩放后可拖拽平移
-- `ofd`：缩放由预览器内部处理（步进 0.1，范围 0.5~3），工具栏显示百分比；无滚轮/双击缩放，页面尺寸随缩放自适应
-- 其余类别不显示缩放控件
+底部控制台由共享 `preview-dock.vue` 渲染（与 `UImagePreviewer` lightbox 同一套毛玻璃胶囊）：
+
+- `image`：缩放按钮 + Ctrl/⌘+滚轮缩放（步进 0.1，范围 0.5~3），点击百分比重置视图（缩放、平移与旋转一并归零），缩放大于 1 后可拖拽平移，双击在 100% 与 200% 间切换；`rotatable` 时左右各 90° 连续旋转（`270° → 360°` 顺滑续转，不回头）
+- `pdf`：缩放由预览器内部处理，默认 fit-page，控制台缩放 + Ctrl/⌘+滚轮缩放（步进 0.1，范围 0.5~3），控制台实时显示页码与百分比，可拖拽平移
+- `ofd`：缩放由预览器内部处理，控制台缩放 + Ctrl/⌘+滚轮缩放（步进 0.1，范围 0.5~3），控制台实时显示页码与百分比，可拖拽平移，页面尺寸随缩放自适应
+- 其余类别不显示底部控制台（不遮挡视频控制条与表格底栏）
+- 内嵌模式顶栏右侧支持一键全屏扩展（Esc 或点击关闭/背景留白退出）；键盘支持 `←`/`→` 切文件（表格文件自动让出方向键）、`+`/`-`/`0` 缩放与重置、`r` 右旋 / `R` 左旋（仅 `image` 且 `rotatable`）、`[` 切换侧栏、`Esc` 关闭浮层
 
 ## 典型示例
 
@@ -258,32 +267,38 @@ function onPick(picked: File[]) {
     <UButton>选择文件并预览</UButton>
   </UFilePicker>
 
-  <UFileViewer v-model:open="open" :files="files" :downloadable="false" />
+  <UFileViewer v-model:open="open" :files="files" />
 </template>
 ```
 
-### CSV 内容预览与隐藏侧栏
+### 顶栏自定义操作（#actions 插槽）
 
 ```vue
 <script setup lang="ts">
-import { UFileViewer } from '@veltra/desktop'
+import { UButton, UFileViewer } from '@veltra/desktop'
 import type { FileViewerItem } from '@veltra/desktop'
 
-const files: FileViewerItem[] = [
-  {
-    name: 'sales.csv',
-    src: new Blob(['Region,Revenue\nNorth,128340\nSouth,98450'], { type: 'text/csv' }),
-    kind: 'sheet',
-    size: 34
-  }
-]
+const files: FileViewerItem[] = [{ name: 'cover.png', src: '/files/cover.png', size: 204800 }]
+
+function download(file?: FileViewerItem) {
+  if (!file || typeof file.src !== 'string') return
+  const a = document.createElement('a')
+  a.href = file.src
+  a.download = file.name
+  a.click()
+}
 </script>
 
 <template>
-  <!-- sidebar-width false 隐藏侧栏；sheet-max-rows 0 关闭行数上限提示 -->
-  <UFileViewer :files="files" :sidebar-width="false" :sheet-max-rows="0" style="height: 360px" />
+  <UFileViewer :files="files" style="height: 360px">
+    <template #actions="{ file }">
+      <UButton size="small" @click="download(file)">下载</UButton>
+    </template>
+  </UFileViewer>
 </template>
 ```
+
+`#actions` 渲染在顶栏翻页器之后、全屏 / 关闭按钮之前，插槽 scope 提供当前 `file`；组件不再内置下载按钮，下载 / 打印等行为由业务方实现。
 
 ## 注意事项
 
@@ -292,12 +307,14 @@ const files: FileViewerItem[] = [
 > - Excel/CSV 预览经动态 `import('infinitable/sheet')` 与 `import('infinitable/sheet/io')` 加载（`infinitable` 是 `@veltra/desktop` 的 dependency，随包自动安装，无需单独装）：以只读 `SheetGrid` 渲染（xlsx 多 sheet 显示页签，csv 单表、表名取文件名），并保持 sheet 层按需分包；动态加载失败时该类文件显示「无法预览表格：未安装 infinitable」空态，并向 `error` 事件抛 `Error('未安装 infinitable，无法预览 Excel/CSV')`，其余格式不受影响。
 > - OFD 预览内核 `@veltra/ofd-core` 已随包内置打包，无需安装；页面按元数据毫米尺寸以 96dpi 换算渲染 SVG，未声明尺寸的页按 A4（210×297mm）兜底；滚动到可视区上下各一屏内才渲染该页；单页渲染失败时该页空白且不再重试，错误经 `error` 事件抛出。
 > - `sheetMaxRows` 只驱动「超出预览上限」提示条，不裁剪也不截断数据；超大表格仍会全量加载，控制加载成本应在源头限制文件。
-> - PDF 预览由内置依赖 `pdfjs-dist` 渲染，Word 由 `docx-preview` 渲染，均为必装依赖，无需额外安装。pdfjs 的 `cmaps/`、`standard_fonts/`、`wasm/` 资源目录随 `@veltra/desktop` 的 dist 一起发布在 `dist/components/file-viewer/previewers/` 下；需要中文 CMap 或 JPEG2000 支持时，把该目录部署到同源静态服务并给 `pdfResourceUrl` 传其 URL。
+> - PDF 预览由内置依赖 `pdfjs-dist` 渲染，Word 由 `docx-preview` 渲染，均为必装依赖，无需额外安装。JBIG2 / CCITT Fax 与 JPEG2000 图像解码器（`jbig2.wasm`、`openjpeg.wasm`）已由 `@veltra/desktop` 编为懒加载 JS chunk 内置按需加载，扫描件 / 传真件无需任何配置即可完整渲染。pdfjs 的 `cmaps/`、`standard_fonts/`、`wasm/` 资源目录随 dist 一起发布在 `dist/components/file-viewer/previewers/` 下；需要中文 CMap、标准字体或 ICC 色彩空间支持时，把该目录部署到同源静态服务并给 `pdfResourceUrl` 传其 URL。
 > - PDF 加载失败（URL 不可达、文件损坏、worker 被 CSP 拦截）时预览区显示「PDF 加载失败」并触发 `error`，不会停留在加载态。
 > - 文本预览最多读取前 2MB（超出显示「文件过大，仅展示前 …」提示），按 UTF-8 解码。
 > - 二进制源（`File`/`Blob`/`ArrayBuffer`/`Uint8Array`）内部会创建 ObjectURL 并在切换/卸载时回收；`Uint8Array` 会被复制，外部后续修改不影响预览。
 > - 内嵌模式必须给组件高度；模态模式（传 `open`）不必。
 > - 双向绑定是 `v-model`（激活文件 id）与 `v-model:open`（模态开关）两个，别把 `open` 当成 `v-model` 本体。
+> - 侧栏不提供隐藏配置项：多文件自带折叠按钮与窄屏抽屉，单文件 / 空列表自动不渲染侧栏。
+> - 组件不再内置下载按钮，需要下载 / 打印等操作时用 `#actions` 插槽。
 
 ## 常见问题
 
@@ -311,7 +328,11 @@ const files: FileViewerItem[] = [
 
 ### 中文 PDF 页面渲染失败并触发 `error`
 
-原因：该 PDF 使用预定义 CMap 编码（GBK-EUC-H、UniGB-UCS2-H 等，常见于中文扫描/导出文档）或内嵌 JPEG2000 图片，pdfjs 需要对应的 `cmaps/` / `wasm/` 资源文件；未配置 `pdfResourceUrl` 时此类文档无法解码。修复：把 `node_modules/@veltra/desktop/dist/components/file-viewer/previewers/` 下的 `cmaps/`、`standard_fonts/`、`wasm/` 部署到同源静态目录，并传入 `pdf-resource-url="/pdfjs-resources/"`（目录下需含这三个子目录）。
+原因：该 PDF 使用预定义 CMap 编码（GBK-EUC-H、UniGB-UCS2-H 等，常见于中文扫描/导出文档），pdfjs 需要对应的 `cmaps/` 资源文件；未配置 `pdfResourceUrl` 时此类文档无法解码。修复：把 `node_modules/@veltra/desktop/dist/components/file-viewer/previewers/` 下的 `cmaps/`、`standard_fonts/`、`wasm/` 部署到同源静态目录，并传入 `pdf-resource-url="/pdfjs-resources/"`（目录下需含这三个子目录）。
+
+### 扫描件 / 传真件页面中的图像缺失
+
+原因：pdfjs 6.5 起 JBIG2 / CCITT Fax / JPEG2000 解码统一走 WebAssembly（`jbig2.wasm`、`openjpeg.wasm`）。`@veltra/desktop` 已把这两份 wasm 编为懒加载 JS chunk，由内置 `BuiltinPdfBinaryDataFactory` 按需提供，未配置 `pdfResourceUrl` 时也能正常渲染，普通 PDF 不产生额外加载开销。若页面仍缺图，检查 `error` 事件收到的具体原因（文件损坏、worker 被 CSP 拦截等）；配置了 `pdfResourceUrl` 时需确认目录下 `wasm/` 已随 dist 部署并可访问。
 
 ### 预览 URL 文件时 `error` 事件收到 `Fetch failed: 404 Not Found`
 

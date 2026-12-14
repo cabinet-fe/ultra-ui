@@ -1,3 +1,4 @@
+import '../image-previewer/style'
 import '../empty/style'
 import '../icon/style'
 import '../scroll/style'

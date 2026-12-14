@@ -32,12 +32,10 @@ export interface FileViewerProps {
   files: FileViewerItem[]
   /** 当前激活文件 id（配合 v-model） */
   modelValue?: string
-  /** 侧栏宽度（CSS length 或 false 隐藏侧栏），默认 280px */
-  sidebarWidth?: string | number | false
   /** sheet 场景单文件最大渲染行数，默认 50000；0 表示不截断 */
   sheetMaxRows?: number
-  /** 默认 true */
-  downloadable?: boolean
+  /** 图片预览是否允许旋转（左/右 90° 按钮与 R / Shift+R 快捷键），默认 true */
+  rotatable?: boolean
   /**
    * 全屏模态模式开关（支持 v-model:open）。
    *
@@ -51,8 +49,10 @@ export interface FileViewerProps {
   closeOnEsc?: boolean
   /**
    * 指向随 dist 分发的 pdfjs 资源目录，目录下需有 cmaps/、standard_fonts/、wasm/。
-   * 提供后 PDF 预览启用中文 CMap 与 JPEG2000 解码（如 `./pdfjs-resources/`，与
-   * dist 同源部署）；未提供时行为不变
+   *
+   * JBIG2 / CCITT Fax / JPEG2000 图像解码器（jbig2.wasm、openjpeg.wasm）已内置按需加载，
+   * 无需配置；本项用于启用中文 CMap（如 GBK-EUC-H 等预定义编码）、标准字体与 ICC 色彩空间。
+   * 支持相对路径（按 `document.baseURI` 归一为绝对 URL，如 `./pdfjs-resources/`）或绝对 URL。
    */
   pdfResourceUrl?: string
 }

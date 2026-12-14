@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import '../previewers/pdf-polyfill'
 
@@ -18,6 +18,7 @@ describe('pdf-polyfill', () => {
     expect(typeof WeakMap.prototype.getOrInsertComputed).toBe('function')
     expect(typeof Math.sumPrecise).toBe('function')
     expect(typeof ArrayBuffer.prototype.transferToFixedLength).toBe('function')
+    expect(typeof Response.prototype.bytes).toBe('function')
   })
 
   describe('Promise.withResolvers', () => {
@@ -252,6 +253,31 @@ describe('pdf-polyfill', () => {
 
     it('负数 newLength 抛 RangeError', () => {
       expect(() => new ArrayBuffer(8).transferToFixedLength(-1)).toThrow(RangeError)
+    })
+  })
+
+  describe('Response.prototype.bytes', () => {
+    it('读取响应体并返回 Uint8Array', async () => {
+      const bytes = await new Response(new Uint8Array([104, 105])).bytes()
+      expect(bytes).toBeInstanceOf(Uint8Array)
+      expect([...bytes]).toEqual([104, 105])
+      expect((await new Response('ok').bytes()).byteLength).toBe(2)
+    })
+
+    it('原生缺失时补挂 shim 并可正常读取', async () => {
+      const native = Response.prototype.bytes as (() => Promise<Uint8Array>) | undefined
+      const proto = Response.prototype as { bytes?: () => Promise<Uint8Array> }
+      delete proto.bytes
+
+      try {
+        vi.resetModules()
+        await import('../previewers/pdf-polyfill')
+        expect(typeof proto.bytes).toBe('function')
+        expect([...(await new Response('abc').bytes())]).toEqual([97, 98, 99])
+      } finally {
+        // 恢复原生实现，避免影响其他用例的运行时基线
+        if (native) proto.bytes = native
+      }
     })
   })
 })

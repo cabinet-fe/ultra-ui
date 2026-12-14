@@ -60,7 +60,8 @@ export const CHROME103_MISSING_APIS: MissingApiEntry[] = [
     name: 'ArrayBuffer.prototype.transferToFixedLength',
     usage: /\.transferToFixedLength\s*\(/,
     polyfill: /ArrayBufferProto\.transferToFixedLength\s*=/
-  }
+  },
+  { name: 'Response.prototype.bytes', usage: /\.bytes\(\)/, polyfill: /ResponseProto\.bytes\s*=/ }
 ]
 
 function readText(relative: string): string {

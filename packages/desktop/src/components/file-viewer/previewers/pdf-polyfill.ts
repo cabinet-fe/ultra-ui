@@ -229,3 +229,16 @@ if (typeof ArrayBufferProto.transferToFixedLength !== 'function') {
     return grown
   }
 }
+
+// Response.prototype.bytes：Chrome 132 引入。pdfjs-dist 的 fetchData / fetchBinaryData
+// 统一用它读取响应体（worker 经 useWorkerFetch 拉 CMap / 标准字体，或读本地二进制资源），
+// Chrome 102 缺失会让取数路径直接 TypeError。主线程与 worker 都要补。
+const ResponseProto = (typeof Response === 'undefined' ? undefined : Response.prototype) as
+  | { bytes?: () => Promise<Uint8Array> }
+  | undefined
+
+if (ResponseProto && typeof ResponseProto.bytes !== 'function') {
+  ResponseProto.bytes = async function bytes(this: Response): Promise<Uint8Array> {
+    return new Uint8Array(await this.arrayBuffer())
+  }
+}

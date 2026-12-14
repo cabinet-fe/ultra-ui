@@ -105,6 +105,56 @@ export function toBlobUrl(
   return { url, revoke: () => URL.revokeObjectURL(url) }
 }
 
+/**
+ * 绑定 pointer capture 拖拽平移：按住左键在 `el` 内拖动改变 scrollLeft/scrollTop，
+ * 返回解绑函数。PDF / OFD 等滚动预览器共用。
+ */
+export function bindPanScroll(el: HTMLElement): () => void {
+  let state:
+    | { pointerId: number; startX: number; startY: number; scrollLeft: number; scrollTop: number }
+    | undefined
+  const controller = new AbortController()
+  const opts = { capture: true, signal: controller.signal }
+
+  const onDown = (e: PointerEvent) => {
+    if (state || !e.isPrimary || e.button !== 0) return
+    state = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop
+    }
+    el.classList.add('is-panning')
+    el.setPointerCapture(e.pointerId)
+    e.preventDefault()
+  }
+
+  const onMove = (e: PointerEvent) => {
+    if (!state || state.pointerId !== e.pointerId) return
+    el.scrollLeft = state.scrollLeft - (e.clientX - state.startX)
+    el.scrollTop = state.scrollTop - (e.clientY - state.startY)
+  }
+
+  const onUp = (e: PointerEvent) => {
+    if (!state || state.pointerId !== e.pointerId) return
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
+    el.classList.remove('is-panning')
+    state = undefined
+  }
+
+  el.addEventListener('pointerdown', onDown, opts)
+  el.addEventListener('pointermove', onMove, opts)
+  el.addEventListener('pointerup', onUp, opts)
+  el.addEventListener('pointercancel', onUp, opts)
+
+  return () => {
+    controller.abort()
+    el.classList.remove('is-panning')
+    state = undefined
+  }
+}
+
 export const ZOOM_MIN = 0.5
 
 export const ZOOM_MAX = 3
@@ -150,25 +200,4 @@ export function formatBytes(bytes?: number): string {
     i++
   }
   return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[i]}`
-}
-
-export async function downloadFile(file: FileViewerItem): Promise<void> {
-  let href: string
-  let revoke: (() => void) | undefined
-  if (typeof file.src === 'string') {
-    href = file.src
-  } else {
-    const url = toBlobUrl(file.src, file.mime)
-    href = url.url
-    revoke = url.revoke
-  }
-  const a = document.createElement('a')
-  a.href = href
-  a.download = file.name
-  a.rel = 'noopener'
-  a.style.display = 'none'
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  if (revoke) setTimeout(revoke, 4000)
 }

@@ -70,7 +70,8 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
   - 主线程经 `neverBundle` 外置，由消费方 bundler 接管。
   - Chrome 103 兼容靠自维护 `previewers/pdf-polyfill.ts`（纯副作用 shim，有单测）。
   - worker 侧 `previewers/pdf-worker-wrapper.ts` 首条 import polyfill，再内联 `pdfjs-dist/build/pdf.worker.mjs`；第二份 pack 配置打成单一产物 `dist/components/file-viewer/previewers/pdf-worker-wrapper.js`，`pdf-previewer.vue` 用 `new Worker(new URL(...))` 相对路径加载，随 dist 分发、**不依赖 CDN**（企业离线环境不可达）。
-  - `cmaps/` / `standard_fonts/` / `wasm/` 由 `copy-pdfjs-assets` 插件在构建期拷到产物同级。使用方经 `pdfResourceUrl` 指向该目录（需与 dist 同源）即可启用中文 CMap 与 JPEG2000 解码。
+  - `cmaps/` / `standard_fonts/` / `wasm/` 由 `copy-pdfjs-assets` 插件在构建期拷到产物同级。使用方经 `pdfResourceUrl` 指向该目录（需与 dist 同源）即可启用中文 CMap、标准字体与 ICC 色彩空间。
+  - `jbig2.wasm` / `openjpeg.wasm` 由 `inlinePdfjsWasm` 插件编为内联 base64 的懒加载 JS chunk（`dist/.../pdf-wasm-*.js`），经默认的 `BuiltinPdfBinaryDataFactory` 按需提供，未配置 `pdfResourceUrl` 也能渲染 JBIG2 / CCITT Fax / JPEG2000 图像；chunk 首条 import 为 `pdf-polyfill`。源码态（veltra-dev / playground）走 `?url` + `fetch`。
 - **`@veltra/ofd-core` 打包进产物**：仅 OFD 预览用，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装。
 - **`dist/node_modules/.bun/**` 与 `dist/packages/ofd-core/**` 是运行时依赖产物，禁止当垃圾清理**：`alwaysBundle` 命中后 rolldown 会把被 bundle 的源码按相对路径落盘，`dist/components/code-editor/**` 与 `dist/components/file-viewer/previewers/ofd-previewer.js` 直接以 `../../../node_modules/.bun/...` / `../../../packages/ofd-core/dist/...` 引用它们，删掉即 runtime 404。
 - **`@codemirror/*` 打包进产物**：版本统一在根 `catalog`（根与 desktop devDependencies 都写 `catalog:`，desktop 内声明仅为源码类型解析），下游无需安装，避免多实例冲突。

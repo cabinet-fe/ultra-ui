@@ -39,7 +39,16 @@ import {
 } from 'vue'
 
 import type { FileViewerItem } from '../../../types/file-viewer'
-import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampRenderScale, clampZoom, toBlobUrl } from '../helper'
+import {
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP,
+  bindPanScroll,
+  clampRenderScale,
+  clampZoom,
+  toBlobUrl
+} from '../helper'
+import { BuiltinPdfBinaryDataFactory, resolvePdfResourceDir } from './pdf-binary-data-factory'
 
 defineOptions({ name: 'UFileViewerPdfPreviewer', inheritAttrs: false })
 
@@ -48,6 +57,7 @@ const props = defineProps<{ file: FileViewerItem; resourceUrl?: string }>()
 const emit = defineEmits<{
   (e: 'error', err: unknown): void
   (e: 'zoom-change', level: number): void
+  (e: 'page-change', info: { current: number; total: number }): void
 }>()
 
 const cls = bem('file-viewer')
@@ -95,6 +105,16 @@ const renderTasks = new Map<number, RenderTask>()
 /** wheel 合帧状态：目标 zoom 累积到帧回调统一应用，避免每 tick 全量重渲染 */
 let wheelZoomTarget: number | null = null
 let wheelRafId = 0
+/** 上一次上报的页码，滚动期间仅变化时 emit */
+let lastPage = 0
+let lastTotal = 0
+
+function reportPage(current: number, total: number) {
+  if (current === lastPage && total === lastTotal) return
+  lastPage = current
+  lastTotal = total
+  emit('page-change', { current, total })
+}
 
 function inWindow(i: number): boolean {
   return i >= win.value.start && i <= win.value.end
@@ -136,30 +156,25 @@ function applyZoom(level: number, fit: boolean) {
   void nextTick(() => {
     const el = viewportEl.value
     const target = el?.children[hit?.idx ?? -1] as HTMLElement | undefined
-    if (el && hit && target) {
+    if (el && hit && target)
       el.scrollTop = target.offsetTop + hit.ratio * target.offsetHeight - el.clientHeight / 2
-    }
     rerenderWindow()
   })
 }
 
 function updateFit() {
   const level = fitLevel()
-  if (level === null) return
-  applyZoom(level, true)
+  if (level !== null) applyZoom(level, true)
 }
 
 function zoomIn() {
   if (pdfDoc.value) applyZoom(zoom.value + ZOOM_STEP, false)
 }
-
 function zoomOut() {
   if (pdfDoc.value) applyZoom(zoom.value - ZOOM_STEP, false)
 }
-
 function resetZoom() {
-  if (!pdfDoc.value) return
-  updateFit()
+  if (pdfDoc.value) updateFit()
 }
 
 function onWheel(e: WheelEvent) {
@@ -182,17 +197,21 @@ function updateWindow() {
 
   const top = el.scrollTop
   const bottom = top + el.clientHeight
+  const center = top + el.clientHeight / 2
   const children = el.children
   let start = -1
   let end = -1
+  let current = 0
   for (let i = 0; i < children.length; i++) {
     const c = children[i] as HTMLElement
+    if (!current && center < c.offsetTop + c.offsetHeight) current = i + 1
     if (c.offsetTop + c.offsetHeight < top) continue
     if (c.offsetTop > bottom) break
     if (start === -1) start = i
     end = i
   }
   if (start === -1) return
+  reportPage(current || children.length, children.length)
   const next = {
     start: Math.max(0, start - RENDER_BUFFER),
     end: Math.min(children.length - 1, end + RENDER_BUFFER)
@@ -337,6 +356,8 @@ function cleanup() {
     wheelRafId = 0
   }
   wheelZoomTarget = null
+  lastPage = 0
+  lastTotal = 0
   canvases.clear()
   canvasRefFns.clear()
   pagePromises.clear()
@@ -369,10 +390,6 @@ function cleanup() {
   isFitPage.value = true
 }
 
-function resourceDir(root: string, dir: string): string {
-  return `${root.endsWith('/') ? root : `${root}/`}${dir}`
-}
-
 function load() {
   cleanup()
   failed.value = false
@@ -381,17 +398,17 @@ function load() {
   const r = toBlobUrl(props.file.src, props.file.mime ?? 'application/pdf')
   revoke = r.revoke
 
-  // CJK 中文 PDF 与 JPEG2000 扫描件需要 cmaps / standard_fonts / wasm 资源目录，
-  // 由使用方经 resourceUrl 指向随 dist 分发的目录；未传时与原先行为一致
-  const root = props.resourceUrl
+  // 未配置 resourceUrl：JBIG2 / CCITT Fax / JPEG2000 由内置工厂按需提供 wasm（pdfjs 因而关闭
+  // useWorkerFetch，QCMS 静默回退备选色彩空间）；配置后走原生 DOMBinaryDataFactory 完整资源目录
+  const root = props.resourceUrl?.trim()
   const assets = root
     ? {
-        cMapUrl: resourceDir(root, 'cmaps/'),
+        cMapUrl: resolvePdfResourceDir(root, 'cmaps/'),
         cMapPacked: true,
-        standardFontDataUrl: resourceDir(root, 'standard_fonts/'),
-        wasmUrl: resourceDir(root, 'wasm/')
+        standardFontDataUrl: resolvePdfResourceDir(root, 'standard_fonts/'),
+        wasmUrl: resolvePdfResourceDir(root, 'wasm/')
       }
-    : {}
+    : { BinaryDataFactory: BuiltinPdfBinaryDataFactory }
 
   let w: Worker
   let pw: PDFWorker
@@ -427,10 +444,6 @@ function load() {
     })
 }
 
-let panState:
-  | { pointerId: number; startX: number; startY: number; scrollLeft: number; scrollTop: number }
-  | undefined
-
 // RO 与 pan 监听都随视口元素的生命周期走，清理收敛到 onCleanup 单点：
 // 同时覆盖「watch 因元素重挂载重跑前」与「组件作用域销毁」两条路径
 watch(
@@ -438,66 +451,33 @@ watch(
   (el, _, onCleanup) => {
     if (!el) return
 
+    // 侧栏折叠 / 窗口缩放会连续触发 RO，fit 重算做了 120ms 防抖，避免动画期间反复重绘 canvas
+    let fitTimer = 0
     const observer = new ResizeObserver(() => {
-      if (isFitPage.value) updateFit()
-      else updateWindow()
+      if (!isFitPage.value) {
+        updateWindow()
+        return
+      }
+      window.clearTimeout(fitTimer)
+      fitTimer = window.setTimeout(updateFit, 120)
     })
     observer.observe(el)
 
-    const handlePointerDown = (e: PointerEvent) => {
-      if (panState || !e.isPrimary || e.button !== 0) return
-      panState = {
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        scrollLeft: el.scrollLeft,
-        scrollTop: el.scrollTop
-      }
-      el.classList.add('is-panning')
-      el.setPointerCapture(e.pointerId)
-      e.preventDefault()
-    }
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (!panState || panState.pointerId !== e.pointerId) return
-      el.scrollLeft = panState.scrollLeft - (e.clientX - panState.startX)
-      el.scrollTop = panState.scrollTop - (e.clientY - panState.startY)
-    }
-
-    const endPan = (e: PointerEvent) => {
-      if (!panState || panState.pointerId !== e.pointerId) return
-      if (el.hasPointerCapture(e.pointerId)) {
-        el.releasePointerCapture(e.pointerId)
-      }
-      el.classList.remove('is-panning')
-      panState = undefined
-    }
-
-    el.addEventListener('pointerdown', handlePointerDown, { capture: true })
-    el.addEventListener('pointermove', handlePointerMove, { capture: true })
-    el.addEventListener('pointerup', endPan, { capture: true })
-    el.addEventListener('pointercancel', endPan, { capture: true })
+    const unbindPan = bindPanScroll(el)
 
     onCleanup(() => {
       observer.disconnect()
-      el.removeEventListener('pointerdown', handlePointerDown, { capture: true })
-      el.removeEventListener('pointermove', handlePointerMove, { capture: true })
-      el.removeEventListener('pointerup', endPan, { capture: true })
-      el.removeEventListener('pointercancel', endPan, { capture: true })
-      el.classList.remove('is-panning')
-      panState = undefined
+      window.clearTimeout(fitTimer)
+      unbindPan()
     })
   },
   { immediate: true, flush: 'post' }
 )
 
-// 只盯 src：宿主 normalizedFiles 每次重算都会生成新对象，按 file 引用比较会导致
-// 同一文件被整体重载（worker / blob URL 重建、滚动位置丢失）；string 值比较、二进制引用比较
-watch(
-  () => props.file.src,
-  () => load(),
-  { immediate: true }
-)
+// 只盯 src 与 resourceUrl：宿主 normalizedFiles 每次重算都会生成新对象，按 file 引用比较会导致
+// 同一文件被整体重载（worker / blob URL 重建、滚动位置丢失）；string 值比较、二进制引用比较。
+// resourceUrl 变化会切换资源来源（内置工厂 ↔ 外部资源目录），必须重建文档会话。
+watch([() => props.file.src, () => props.resourceUrl], () => load(), { immediate: true })
 
 onBeforeUnmount(() => {
   // RO 与 pan 监听由上方 watch 的 onCleanup 覆盖，这里只销毁文档会话

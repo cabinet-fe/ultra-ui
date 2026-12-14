@@ -1,4 +1,4 @@
-import { cpSync } from 'node:fs'
+import { cpSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import vue from '@vitejs/plugin-vue'
@@ -12,7 +12,7 @@ import { defineConfig } from 'vite-plus'
 const repoRoot = resolve(import.meta.dirname, '../..')
 
 /** 拷贝 pdfjs 的 CMap / 标准字体 / wasm 解码资源到 worker 产物同级目录，随 dist 分发；
- *  使用方经 `pdfResourceUrl` 指向该目录即可启用中文 CMap 与 JPEG2000 解码（离线环境不可用 CDN） */
+ *  使用方经 `pdfResourceUrl` 指向该目录即可启用中文 CMap、标准字体与 ICC 色彩空间（离线环境不可用 CDN） */
 const copyPdfjsAssets = (): Plugin => ({
   name: 'copy-pdfjs-assets',
   writeBundle() {
@@ -20,6 +20,35 @@ const copyPdfjsAssets = (): Plugin => ({
     const outDir = resolve(import.meta.dirname, 'dist/components/file-viewer/previewers')
     for (const dir of ['cmaps', 'standard_fonts', 'wasm']) {
       cpSync(resolve(pdfjsDir, dir), resolve(outDir, dir), { recursive: true })
+    }
+  }
+})
+
+/** 把 pdfjs 的 jbig2 / openjpeg wasm 编成自包含懒加载 JS chunk。
+ *  源码态经 `?url` 由 Vite 拉取二进制，打包态在 transform 阶段替换为内联 base64：
+ *  产物零外部资源依赖，兼容 Vite / Webpack / Rspack，也不受 .wasm MIME 与 CSP connect-src 限制。 */
+const inlinePdfjsWasm = (): Plugin => ({
+  name: 'inline-pdfjs-wasm',
+  transform(_code, id) {
+    const name = /[\\/]pdf-wasm-(jbig2|openjpeg)\.ts$/.exec(id)?.[1]
+    if (!name) return
+    const wasm = readFileSync(
+      resolve(import.meta.dirname, `node_modules/pdfjs-dist/wasm/${name}.wasm`)
+    ).toString('base64')
+    // 整模块替换为生成代码，无对应源码映射；返回 map: null 避免 rolldown 报 SOURCEMAP_BROKEN
+    return {
+      code: [
+        // 首条 import：保证 Uint8Array.fromBase64 在 Chrome 102 等环境可用
+        "import './pdf-polyfill'",
+        `const BASE64 = '${wasm}'`,
+        'let cache = null',
+        'export async function loadWasm() {',
+        '  cache ??= Uint8Array.fromBase64(BASE64)',
+        '  return cache.slice()',
+        '}',
+        ''
+      ].join('\n'),
+      map: null
     }
   }
 })
@@ -44,7 +73,11 @@ const config = {
       sourcemap: true,
       clean: true,
       treeshake: {
-        moduleSideEffects: [{ test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true }]
+        moduleSideEffects: [
+          { test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true },
+          // polyfill 靠 import 副作用补 API，禁止被丢弃（内联 wasm chunk 首行同样依赖它）
+          { test: /pdf-polyfill\.ts$/, sideEffects: true }
+        ]
       },
       deps: {
         alwaysBundle: [/^@codemirror\//, /^@lezer\//, 'style-mod', '@veltra/ofd-core'],
@@ -80,7 +113,7 @@ const config = {
         inject: true,
         preprocessorOptions: { scss: { importers: [new NodePackageImporter(repoRoot)] } }
       },
-      plugins: [unpluginVue({ isProduction: true }), unpluginVueJsx()]
+      plugins: [inlinePdfjsWasm(), unpluginVue({ isProduction: true }), unpluginVueJsx()]
     },
     // pdf worker 单文件产物：polyfill + pdf.worker 内联，供 pdf-previewer 经
     // new Worker(new URL('./pdf-worker-wrapper.js', import.meta.url)) 以相对路径加载。

@@ -7,8 +7,12 @@
         <u-file-picker accept="image/*" @pick="pick">
           <u-button>选择本地图片</u-button>
         </u-file-picker>
+        <u-switch v-model="rotatable" active-text="允许旋转" inactive-text="禁止旋转" />
       </div>
-      <p class="tip">内置 Ctrl/⌘+滚轮与工具按钮缩放、双击 100%/200% 切换、放大后拖拽平移。</p>
+      <p class="tip">
+        Ctrl/⌘+滚轮与工具按钮缩放、双击 100%/200% 切换、放大后拖拽平移；旋转按钮左右各 90°，R 右旋 /
+        Shift+R 左旋，0 一键复位缩放与角度。
+      </p>
     </section>
 
     <section>
@@ -32,6 +36,7 @@
     <u-image-previewer
       v-model:open="open"
       :src="src"
+      :rotatable="rotatable"
       :close-on-esc="escClose"
       :close-on-click-backdrop="backdropClose"
       @error="message.error('图片加载失败')"
@@ -40,7 +45,7 @@
 </template>
 
 <script lang="ts" setup>
-import { UButton, UFilePicker, UImagePreviewer, message } from '@veltra/desktop'
+import { UButton, UFilePicker, UImagePreviewer, USwitch, message } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
 const src = shallowRef<string | File>(
@@ -49,6 +54,7 @@ const src = shallowRef<string | File>(
   )}`
 )
 const open = shallowRef(false)
+const rotatable = shallowRef(true)
 const escClose = shallowRef(true)
 const backdropClose = shallowRef(true)
 

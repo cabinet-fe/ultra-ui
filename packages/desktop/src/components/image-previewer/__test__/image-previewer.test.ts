@@ -25,6 +25,7 @@ function mountPreviewer({ props, bindOpen = true }: MountOptions = {}) {
   const opened = ref(true)
   const onClose = vi.fn()
   const onZoomChange = vi.fn()
+  const onRotateChange = vi.fn()
   const onError = vi.fn()
   const app = createApp({
     render() {
@@ -36,6 +37,7 @@ function mountPreviewer({ props, bindOpen = true }: MountOptions = {}) {
           : {}),
         onClose,
         onZoomChange,
+        onRotateChange,
         onError
       })
     }
@@ -47,6 +49,7 @@ function mountPreviewer({ props, bindOpen = true }: MountOptions = {}) {
     opened,
     onClose,
     onZoomChange,
+    onRotateChange,
     onError,
     unmount() {
       app.unmount()
@@ -67,6 +70,17 @@ function stageScale(): number {
   const m = stage()!.style.transform.match(/scale\(([\d.]+)\)/)
   if (!m) throw new Error(`无法解析 transform: ${stage()!.style.transform}`)
   return Number(m[1])
+}
+
+function imageRotation(): number {
+  const transform = stage()!.querySelector<HTMLImageElement>('img')!.style.transform
+  const m = transform.match(/rotate\((-?[\d.]+)deg\)/)
+  if (!m) throw new Error(`无法解析 img transform: ${transform}`)
+  return Number(m[1])
+}
+
+function press(key: string) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key }))
 }
 
 /** happy-dom 的 WheelEvent 不携带 clientX / clientY，用 MouseEvent 模拟并补按键与 deltaY */
@@ -242,6 +256,125 @@ describe('UImagePreviewer 缩放与平移', () => {
     // 抬手后回到可平移光标态
     expect(el.classList.contains('is-dragging')).toBe(false)
     unmount()
+  })
+})
+
+describe('UImagePreviewer 旋转', () => {
+  it('左右按钮按 90° 连续旋转（270 → 360 续转不回头）并发出 rotate-change', async () => {
+    const { onRotateChange, unmount } = mountPreviewer()
+    await flush()
+
+    root()!.querySelector<HTMLElement>('[aria-label="向右旋转"]')!.click()
+    await nextTick()
+    expect(imageRotation()).toBe(90)
+    expect(onRotateChange).toHaveBeenLastCalledWith(90)
+
+    root()!.querySelector<HTMLElement>('[aria-label="向左旋转"]')!.click()
+    await nextTick()
+    expect(imageRotation()).toBe(0)
+    expect(onRotateChange).toHaveBeenLastCalledWith(0)
+
+    root()!.querySelector<HTMLElement>('[aria-label="向左旋转"]')!.click()
+    await nextTick()
+    expect(imageRotation()).toBe(-90)
+
+    // 270° 后再右旋是 360°（连续角度），不会反向绕回 0°
+    const rotateRight = root()!.querySelector<HTMLElement>('[aria-label="向右旋转"]')!
+    for (let i = 0; i < 5; i++) rotateRight.click()
+    await nextTick()
+    expect(imageRotation()).toBe(360)
+    expect(onRotateChange).toHaveBeenLastCalledWith(360)
+    unmount()
+  })
+
+  it('重置视图一并归零缩放、平移与旋转', async () => {
+    const { onRotateChange, unmount } = mountPreviewer()
+    await flush()
+
+    root()!.querySelector<HTMLElement>('[aria-label="向右旋转"]')!.click()
+    stage()!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await nextTick()
+    expect(imageRotation()).toBe(90)
+    expect(stageScale()).toBe(2)
+
+    // 再次双击只把缩放切回 100%，不清空已有旋转角度
+    stage()!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await nextTick()
+    expect(stageScale()).toBe(1)
+    expect(imageRotation()).toBe(90)
+
+    stage()!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await nextTick()
+    root()!.querySelector<HTMLElement>('.u-image-previewer__zoom-value')!.click()
+    await nextTick()
+    expect(imageRotation()).toBe(0)
+    expect(stageScale()).toBe(1)
+    expect(onRotateChange).toHaveBeenLastCalledWith(0)
+    unmount()
+  })
+
+  it('r / R 快捷键分别右旋 / 左旋，0 复位缩放与角度', async () => {
+    const { unmount } = mountPreviewer()
+    await flush()
+
+    press('r')
+    await nextTick()
+    expect(imageRotation()).toBe(90)
+
+    press('R')
+    await nextTick()
+    expect(imageRotation()).toBe(0)
+
+    press('r')
+    press('=')
+    await nextTick()
+    expect(imageRotation()).toBe(90)
+    expect(stageScale()).toBeCloseTo(1.1, 10)
+
+    press('0')
+    await nextTick()
+    expect(imageRotation()).toBe(0)
+    expect(stageScale()).toBe(1)
+    unmount()
+  })
+
+  it('rotatable 为 false 时隐藏旋转按钮且快捷键失效', async () => {
+    const { onRotateChange, unmount } = mountPreviewer({ props: { rotatable: false } })
+    await flush()
+
+    expect(root()!.querySelector('[aria-label="向右旋转"]')).toBeNull()
+    expect(root()!.querySelector('[aria-label="向左旋转"]')).toBeNull()
+
+    press('r')
+    press('R')
+    await nextTick()
+    expect(imageRotation()).toBe(0)
+    expect(onRotateChange).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it('切换 src 时旋转角度归零并发出 rotate-change(0)', async () => {
+    const src = ref<string>('https://example.com/a.png')
+    const onRotateChange = vi.fn()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({
+      render: () => h(UImagePreviewer, { src: src.value, open: true, onRotateChange })
+    })
+    app.mount(host)
+    await flush()
+
+    press('r')
+    await nextTick()
+    expect(imageRotation()).toBe(90)
+
+    src.value = 'https://example.com/b.png'
+    await flush()
+    expect(imageRotation()).toBe(0)
+    expect(onRotateChange).toHaveBeenLastCalledWith(0)
+
+    app.unmount()
+    host.remove()
   })
 })
 

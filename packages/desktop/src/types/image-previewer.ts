@@ -22,6 +22,8 @@ export interface ImagePreviewerProps {
   closeOnClickBackdrop?: boolean
   /** lightbox 模式按 Esc 是否关闭，默认 true */
   closeOnEsc?: boolean
+  /** 是否允许旋转（工具栏左/右 90° 按钮与 R / Shift+R 快捷键），默认 true */
+  rotatable?: boolean
 }
 
 export interface ImagePreviewerEmits {
@@ -30,6 +32,8 @@ export interface ImagePreviewerEmits {
   (e: 'close'): void
   /** 缩放级别变化（工具按钮 / 滚轮 / 双击 / expose 方法） */
   (e: 'zoom-change', level: number): void
+  /** 旋转角度变化（连续 90° 倍数，不取模；复位与切图回到 0） */
+  (e: 'rotate-change', angle: number): void
   (e: 'error', err: unknown): void
 }
 
@@ -37,8 +41,11 @@ export interface _ImagePreviewerExposed {
   /** 放大一级（ZOOM_STEP 步进，收敛在 [ZOOM_MIN, ZOOM_MAX]） */
   zoomIn: () => void
   zoomOut: () => void
-  /** 重置到 100%（平移偏移一并归零） */
+  /** 重置到 100%（平移偏移与旋转角度一并归零） */
   resetZoom: () => void
+  /** 向左旋转 90°（连续角度，不取模） */
+  rotateLeft: () => void
+  rotateRight: () => void
 }
 
 /** 图片预览组件暴露的属性和方法(组件外部使用, 引用的值会被自动解构) */

@@ -4,105 +4,140 @@
 /**
  * 文件查看器样式
  *
- * 画布与模态均跟随主题：内嵌与模态共用同一套主题表面（bg-color.bottom 做画布底、
- * bg-color.middle 做顶部微亮渐变），模态仅以全屏接管 + 入场动画表达层级，与 dialog
- * 的遮罩/表面策略保持一致。纸面（图片/PDF/OFD/DOCX 页面）始终恒白，不随主题切换，
- * 其色值收敛到下方文件头变量块（待 styles 包扩充深色中性阶 token 后可替换）。
+ * 画布优先工作台：内嵌与浮层共用点阵画布、纸面投影、单行顶栏与悬浮控制台。
+ * 纸面（图片 / PDF / OFD / DOCX 页面）始终恒白，不随主题切换；pink / violet
+ * 暂无对应色板，收敛到 --u-fv-accent-rgb 统一供徽标与侧栏胶囊复用。
  */
 
+$kind-accents: (
+  image: var(--u-color-info-rgb),
+  video: (
+    219,
+    39,
+    119
+  ),
+  pdf: var(--u-color-danger-rgb),
+  sheet: var(--u-color-success-rgb),
+  docx: var(--u-color-primary-rgb),
+  ofd: (
+    124,
+    58,
+    237
+  ),
+  text: var(--u-text-color-second-rgb)
+);
+
 @include m.b(file-viewer) {
-  // ── 恒定亮面：纸面的恒白表面及墨色（画布随主题的配对设计）──
   --u-file-viewer-light-surface: #fff;
   --u-file-viewer-light-ink: #222;
-
-  // ── kind badge 彩色：pink/violet 无对应色板 token（包内仅 primary/success/warning/danger/info），
-  //    待 styles 包扩充色板后收敛 ──
-  --u-file-viewer-kind-video: #db2777;
-  --u-file-viewer-kind-video-border: rgba(219, 39, 119, 0.28);
-  --u-file-viewer-kind-video-bg: rgba(219, 39, 119, 0.1);
-  --u-file-viewer-kind-ofd: #7c3aed;
-  --u-file-viewer-kind-ofd-border: rgba(124, 58, 237, 0.28);
-  --u-file-viewer-kind-ofd-bg: rgba(124, 58, 237, 0.1);
+  --u-fv-accent-rgb: var(--u-text-color-second-rgb);
 
   position: relative;
   display: flex;
   width: 100%;
   height: 100%;
-  min-height: 520px;
+  min-height: 360px;
+  overflow: hidden;
   color: fn.use-var(text-color, main);
   background: fn.use-var(bg-color, top);
-  border: 1px solid fn.use-var(border, color);
-  border-radius: 8px;
-  overflow: hidden;
-  // 大尺寸查看器面板按浮层级投影处理
-  box-shadow: fn.use-var(shadow, lg);
+  border: 1px solid fn.color-a(border, 70, color);
+  border-radius: fn.use-var(radius, large);
+  box-shadow: fn.use-var(shadow, sm);
 
-  @include m.e(inner) {
-    display: contents;
+  &:focus {
+    outline: none;
   }
 
+  // ── 模态 / 内嵌全屏：桌面端悬浮工作台框架 ──
   @include m.is(modal) {
     position: fixed;
     inset: 0;
     z-index: 2000;
     display: flex;
     align-items: stretch;
-    justify-content: stretch;
-    padding: 0;
+    padding: 16px;
     min-height: 0;
     max-height: none;
+    overflow: visible;
+    outline: none;
     background: transparent;
     border: none;
     border-radius: 0;
-    overflow: visible;
-    outline: none;
     box-shadow: none;
   }
 
-  &.is-modal &__backdrop {
+  @include m.e(backdrop) {
     position: absolute;
     inset: 0;
-    // 全屏接管的主题底色：侧栏与舞台均不透明，遮罩只作为兜底表面（与 dialog 表面策略一致）
-    background: fn.use-var(bg-color, bottom);
+    background: fn.color-a(bg-color, 56, black);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    @include m.dark {
+      background: fn.color-a(bg-color, 72, black);
+    }
   }
 
-  &.is-modal &__sidebar,
-  &.is-modal &__stage {
+  @include m.e(inner) {
     position: relative;
-    z-index: 1;
-    pointer-events: auto;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
   }
 
+  &.is-modal &__inner {
+    border: 1px solid fn.color-a(border, 65, color);
+    border-radius: 14px;
+    background: fn.use-var(bg-color, top);
+    box-shadow: fn.use-var(shadow, lg);
+    animation: u-file-viewer-rise 220ms fn.use-var(transition, ease-out);
+  }
+
+  @include m.e(sidebar-mask) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: fn.color-a(bg-color, 40, black);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+
+  // ── 侧栏：外层宽度过渡，内层固定宽度避免折叠时列表换行抖动 ──
   @include m.e(sidebar) {
+    flex-shrink: 0;
+    width: var(--u-fv-sidebar-w, 260px);
+    min-height: 0;
+    overflow: hidden;
+    transition: width fn.use-var(transition, normal) fn.use-var(transition, ease-out);
+    &.is-collapsed {
+      width: 0;
+    }
+  }
+
+  @include m.e(sidebar-panel) {
     display: flex;
     flex-direction: column;
-    flex-shrink: 0;
-    min-width: 220px;
-    max-width: 380px;
+    width: var(--u-fv-sidebar-w, 260px);
+    height: 100%;
     min-height: 0;
-    background:
-      linear-gradient(180deg, fn.color-a(text-color, 4, white), transparent 34%),
-      fn.use-var(bg-color, middle);
-    border-right: 1px solid fn.use-var(border, color);
+    background: fn.use-var(bg-color, middle);
+    border-right: 1px solid fn.color-a(border, 60, color);
   }
 
   @include m.e(sidebar-head) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 14px 12px 6px;
+    flex-shrink: 0;
+    gap: 8px;
+    padding: 10px 12px 4px;
     color: fn.use-var(text-color, title);
-  }
-
-  @include m.e(sidebar-title) {
     font-size: 12px;
-    font-weight: 620;
-    line-height: 1.2;
+    font-weight: 600;
   }
 
   @include m.e(sidebar-count) {
-    flex-shrink: 0;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: fn.use-var(text-color, second);
@@ -111,157 +146,90 @@
   @include m.e(list) {
     flex: 1;
     min-height: 0;
-    padding: 4px 8px 12px;
-  }
-
-  @include m.e(list-empty) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 48px 0;
-    color: fn.use-var(text-color, second);
+    padding: 2px 8px 12px;
   }
 
   @include m.e(item) {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    padding: 7px 8px 7px 14px;
+    gap: 10px;
+    min-height: 40px;
     margin: 0;
+    padding: 6px 10px;
     border-radius: 8px;
+    list-style: none;
     cursor: pointer;
     transition:
       background fn.use-var(transition, fast) fn.use-var(transition, ease),
-      color fn.use-var(transition, fast) fn.use-var(transition, ease),
-      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
-
-    &::before {
-      position: absolute;
-      left: 4px;
-      top: 10px;
-      bottom: 10px;
-      width: 2px;
-      border-radius: 999px;
-      background: fn.use-var(color, primary);
-      content: '';
-      opacity: 0;
-      transform: scaleY(0.45);
-      transition:
-        opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
-        transform fn.use-var(transition, fast) fn.use-var(transition, ease);
-    }
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:hover {
       background: fn.use-var(bg-color, hover);
     }
 
-    &:active {
-      transform: translateY(1px);
-    }
-
     @include m.is(active) {
-      background: fn.color-a(color, 8, primary);
-
-      &::before {
-        opacity: 1;
-        transform: scaleY(1);
-      }
+      background: fn.color-a(color, 10, primary);
     }
+  }
+
+  &__item.is-active &__item-name {
+    font-weight: 600;
   }
 
   @include m.e(item-meta) {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
   }
 
   @include m.e(item-name) {
     color: fn.use-var(text-color, title);
-    font-size: 13px;
-    font-weight: 520;
+    font-size: 12.5px;
+    font-weight: 500;
     line-height: 1.35;
-
     @include m.ellipsis;
   }
 
   @include m.e(item-size) {
-    font-size: 11px;
-    line-height: 1;
     color: fn.use-var(text-color, second);
-  }
-
-  @include m.e(item-kind) {
-    flex-shrink: 0;
-    min-width: 30px;
-    color: fn.use-var(text-color, placeholder);
-    font-size: 10px;
-    font-weight: 720;
+    font-size: 10.5px;
     line-height: 1;
-    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
+  // ── 类型色：顶栏徽标与侧栏胶囊共用一套 RGB 变量 ──
   @include m.e(badge) {
-    --u-file-viewer-kind: #{fn.use-var(text-color, second)};
-    --u-file-viewer-kind-border: #{fn.color-a(text-color, 28, second)};
-    --u-file-viewer-kind-bg: #{fn.color-a(text-color, 10, second)};
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 40px;
-    height: 26px;
-    border: 1px solid var(--u-file-viewer-kind-border);
-    border-radius: 7px;
-    color: var(--u-file-viewer-kind);
-    background: var(--u-file-viewer-kind-bg);
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid rgba(var(--u-fv-accent-rgb), 0.22);
+    border-radius: 5px;
+    color: rgb(var(--u-fv-accent-rgb));
+    background: rgba(var(--u-fv-accent-rgb), 0.11);
     font-size: 10px;
-    font-weight: 760;
+    font-weight: 700;
     line-height: 1;
   }
 
-  // image 用 info、pdf 用 danger、docx 用 primary、sheet 用 success：与色板 token 同色相
-  @include m.em(badge, image) {
-    --u-file-viewer-kind: #{fn.use-var(color, info)};
-    --u-file-viewer-kind-border: #{fn.color-a(color, 28, info)};
-    --u-file-viewer-kind-bg: #{fn.color-a(color, 10, info)};
+  @include m.e(item-kind) {
+    min-width: 34px;
+    padding: 0 5px;
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
   }
 
-  @include m.em(badge, video) {
-    --u-file-viewer-kind: var(--u-file-viewer-kind-video);
-    --u-file-viewer-kind-border: var(--u-file-viewer-kind-video-border);
-    --u-file-viewer-kind-bg: var(--u-file-viewer-kind-video-bg);
+  @each $kind, $rgb in $kind-accents {
+    @include m.em(badge, $kind) {
+      --u-fv-accent-rgb: #{$rgb};
+    }
   }
 
-  @include m.em(badge, pdf) {
-    --u-file-viewer-kind: #{fn.use-var(color, danger)};
-    --u-file-viewer-kind-border: #{fn.color-a(color, 28, danger)};
-    --u-file-viewer-kind-bg: #{fn.color-a(color, 10, danger)};
-  }
-
-  @include m.em(badge, sheet) {
-    --u-file-viewer-kind: #{fn.use-var(color, success)};
-    --u-file-viewer-kind-border: #{fn.color-a(color, 28, success)};
-    --u-file-viewer-kind-bg: #{fn.color-a(color, 10, success)};
-  }
-
-  @include m.em(badge, docx) {
-    --u-file-viewer-kind: #{fn.use-var(color, primary)};
-    --u-file-viewer-kind-border: #{fn.color-a(color, 28, primary)};
-    --u-file-viewer-kind-bg: #{fn.color-a(color, 10, primary)};
-  }
-
-  // text 徽章即中性灰默认态（text-color.second），与 --u-file-viewer-kind 系列默认值一致，无需单独分支
-  @include m.em(badge, ofd) {
-    --u-file-viewer-kind: var(--u-file-viewer-kind-ofd);
-    --u-file-viewer-kind-border: var(--u-file-viewer-kind-ofd-border);
-    --u-file-viewer-kind-bg: var(--u-file-viewer-kind-ofd-bg);
-  }
-
+  // ── 极简单行顶栏 ──
   @include m.e(stage) {
     display: flex;
     flex: 1;
@@ -271,198 +239,145 @@
     background: fn.use-var(bg-color, top);
   }
 
-  @include m.e(stage-head) {
+  @include m.e(head) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    min-height: 58px;
-    padding: 10px 14px 10px 16px;
-    background:
-      linear-gradient(180deg, fn.color-a(text-color, 4, white), transparent), fn.use-var(bg-color, top);
-    border-bottom: 1px solid fn.use-var(border, color);
     flex-shrink: 0;
+    gap: 12px;
+    height: 46px;
+    padding: 0 12px;
+    background: fn.use-var(bg-color, top);
+    border-bottom: 1px solid fn.color-a(border, 60, color);
   }
 
-  @include m.e(stage-title) {
+  @include m.e(head-main) {
     display: flex;
     align-items: center;
+    gap: 8px;
     min-width: 0;
-    gap: 12px;
   }
 
-  @include m.e(stage-copy) {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    gap: 5px;
-  }
-
-  @include m.e(stage-name) {
+  @include m.e(name) {
     color: fn.use-var(text-color, title);
-    font-size: 14px;
-    font-weight: 650;
-    line-height: 1.25;
-
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
     @include m.ellipsis;
   }
 
-  @include m.e(stage-sub) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
+  @include m.e(size) {
+    flex-shrink: 0;
     color: fn.use-var(text-color, second);
     font-size: 12px;
-    line-height: 1;
-
-    span + span {
-      position: relative;
-      padding-left: 8px;
-
-      &::before {
-        position: absolute;
-        left: 0;
-        top: 50%;
-        width: 2px;
-        height: 2px;
-        border-radius: 50%;
-        background: currentColor;
-        opacity: 0.55;
-        content: '';
-        transform: translateY(-50%);
-      }
-    }
+    font-variant-numeric: tabular-nums;
   }
 
-  @include m.e(stage-actions) {
+  @include m.e(head-actions) {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     flex-shrink: 0;
-    flex-wrap: wrap;
-    gap: 8px;
+    gap: 2px;
   }
 
-  @include m.e(action-group) {
+  @include m.e(nav) {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    height: 34px;
-    padding: 2px;
-    border: 1px solid fn.color-a(border, 86, color);
-    border-radius: 10px;
-    background: fn.use-var(bg-color, middle);
-    // 顶部内侧发丝高光，让按钮组有一点胶囊体积感
-    box-shadow: 0 1px 0 fn.color-a(text-color, 4, white) inset;
+    gap: 1px;
+    padding: 0 2px;
+    border-radius: 7px;
+    background: fn.color-a(text-color, 5, main);
   }
 
-  @include m.e(action) {
+  &__nav &__icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  @include m.e(nav-index) {
+    min-width: 38px;
+    color: fn.use-var(text-color, second);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  @include m.e(icon) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
     color: fn.use-var(text-color, second);
-    font-size: 12px;
-    line-height: 1;
+    background: transparent;
     cursor: pointer;
     transition:
-      background fn.use-var(transition, fast) fn.use-var(transition, ease),
-      border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
       color fn.use-var(transition, fast) fn.use-var(transition, ease),
-      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
+      background fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:not(:disabled):hover {
       color: fn.use-var(color, primary);
       background: fn.color-a(color, 10, primary);
     }
-
-    &:not(:disabled):active {
-      transform: translateY(1px);
-    }
-
     &:disabled {
-      opacity: 0.38;
+      opacity: 0.35;
       cursor: not-allowed;
     }
-
     &:focus-visible {
       box-shadow: fn.use-var(focus-ring);
     }
-  }
-
-  @include m.em(action, icon) {
-    width: 30px;
-    padding: 0;
-  }
-
-  @include m.em(action, primary) {
-    color: fn.use-var(color, on-primary);
-    background: fn.use-var(color, primary);
-    border-color: fn.use-var(color, primary);
-
-    &:not(:disabled):hover {
-      color: fn.use-var(color, on-primary);
-      background: fn.use-var(color, primary);
-      background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
+    @include m.is(active) {
+      color: fn.use-var(color, primary);
+      background: fn.color-a(color, 10, primary);
     }
   }
 
-  @include m.e(zoom-value) {
-    min-width: 48px;
-    color: fn.use-var(text-color, title);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    user-select: none;
-  }
-
+  // ── 点阵画布 + 纸面投影 ──
   @include m.e(body) {
     position: relative;
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    // 顶部微亮的径向渐变给画布一点纵深，画布底用 bg-color 最深一档与纸面拉开层次
-    background:
-      radial-gradient(120% 80% at 50% 0%, fn.use-var(bg-color, middle), transparent 62%),
-      fn.use-var(bg-color, bottom);
+    background-color: fn.use-var(bg-color, bottom);
+    background-image: radial-gradient(fn.color-a(text-color, 10, second) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  @include m.e(viewport, video, text, pdf, ofd, docx, sheet) {
+    position: absolute;
+    inset: 0;
   }
 
   @include m.e(viewport) {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
   }
 
   @include m.e(empty) {
-    width: 100%;
-    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    height: 100%;
     color: fn.use-var(text-color, second);
   }
 
-  // 图片预览基础视觉由 UImagePreviewer（components/image-previewer）自带；
-  // 本类经 file-viewer previewer 适配层落到预览面上，仅保留模态模式的间距 / 圆角覆盖
+  &__image img {
+    border-radius: 4px;
+    box-shadow: fn.use-var(shadow, lg);
+  }
+
   &.is-modal &__image {
     padding: clamp(18px, 4vw, 64px);
-
-    img {
-      border-radius: 4px;
-    }
   }
 
   @include m.e(video) {
-    position: absolute;
-    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -476,13 +391,11 @@
   }
 
   &.is-modal &__video {
-    background: transparent;
+    background: fn.color-a(bg-color, 70, black);
   }
 
   @include m.e(text) {
-    position: absolute;
-    inset: 0;
-    // 透明继承 __body 的主题画布底色
+    background: fn.use-var(bg-color, top);
   }
 
   @include m.e(text-pre) {
@@ -491,34 +404,28 @@
     padding: 22px 26px;
     color: fn.use-var(text-color, main);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12.5px;
-    line-height: 1.65;
+    font-size: 13px;
+    line-height: 1.7;
     tab-size: 2;
     white-space: pre;
   }
 
   @include m.e(pdf) {
-    position: absolute;
-    inset: 0;
     overflow: hidden;
   }
 
-  @include m.e(pdf-viewport) {
+  @include m.e(pdf-viewport, ofd-scroll) {
     position: relative;
     width: 100%;
     height: 100%;
-    // pdfjs 方案的滚动容器：原生滚动 + 隐藏滚动条（pointer capture 拖拽平移见 pdf-previewer）
     overflow: auto;
-    background: transparent;
     cursor: grab;
+    scrollbar-width: none;
 
     &.is-panning {
       cursor: grabbing;
       user-select: none;
     }
-
-    // 隐藏原生滚动条
-    scrollbar-width: none;
 
     &::-webkit-scrollbar {
       width: 0;
@@ -526,52 +433,18 @@
     }
   }
 
-  @include m.e(pdf-page) {
-    margin: 28px auto;
+  @include m.e(pdf-page, ofd-page, docx-doc) {
+    color: var(--u-file-viewer-light-ink);
     background: var(--u-file-viewer-light-surface);
-
-    // 物理分辨率与 CSS 尺寸解耦：canvas 固定铺满占位块（超限降采样时由 CSS 拉伸）
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: fn.use-var(shadow, lg);
   }
 
-  &.is-modal &__pdf-page {
-    margin: clamp(24px, 3vw, 44px) auto;
-  }
-
-  // 加载失败的错误态，视觉与 loading 一致（覆盖整个画布的居中提示），文案用 danger 语义色
-  @include m.e(pdf-failed) {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: fn.use-var(color, danger);
-    background: fn.color-a(bg-color, 70, bottom);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    font-size: 13px;
-    pointer-events: none;
-  }
-
-  @include m.e(ofd) {
-    position: absolute;
-    inset: 0;
-  }
-
-  @include m.e(ofd-scroll) {
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-  }
-
-  @include m.e(ofd-page) {
+  @include m.e(pdf-page, ofd-page) {
     margin: 28px auto;
-    background: var(--u-file-viewer-light-surface);
 
+    canvas,
     svg {
       display: block;
       width: 100%;
@@ -579,14 +452,9 @@
     }
   }
 
+  &.is-modal &__pdf-page,
   &.is-modal &__ofd-page {
     margin: clamp(24px, 3vw, 44px) auto;
-  }
-
-  @include m.e(docx) {
-    position: absolute;
-    inset: 0;
-    background: transparent;
   }
 
   @include m.e(docx-body) {
@@ -594,46 +462,35 @@
     padding: clamp(22px, 3vw, 44px);
   }
 
-  @include m.e(docx-doc) {
-    margin: 0 auto;
-    color: var(--u-file-viewer-light-ink);
-    background: var(--u-file-viewer-light-surface);
-  }
-
   &.is-modal &__docx-body {
     padding: clamp(24px, 4vw, 64px);
   }
 
   @include m.e(sheet) {
-    position: absolute;
-    inset: 0;
     display: flex;
     flex-direction: column;
     background: fn.use-var(bg-color, top);
   }
 
   @include m.e(sheet-note) {
+    flex-shrink: 0;
     padding: 8px 16px;
     color: fn.use-var(text-color, second);
     background: fn.use-var(bg-color, top);
-    border-bottom: 1px solid fn.use-var(border, color);
+    border-bottom: 1px solid fn.color-a(border, 60, color);
     font-size: 12px;
     line-height: 1.4;
-    flex-shrink: 0;
   }
 
   @include m.e(sheet-tabs) {
     display: flex;
-    gap: 6px;
-    padding: 9px 12px;
-    // 表签条位于预览区下方，分隔线朝上
-    border-top: 1px solid fn.use-var(border, color);
-    background: fn.use-var(bg-color, top);
     flex-shrink: 0;
+    gap: 6px;
+    padding: 6px 12px;
     overflow-x: auto;
-    // 表签条横向滚动时隐藏原生滚动条，保持胶囊观感
+    background: fn.use-var(bg-color, top);
+    border-top: 1px solid fn.color-a(border, 65, color);
     scrollbar-width: none;
-
     &::-webkit-scrollbar {
       width: 0;
       height: 0;
@@ -642,35 +499,27 @@
 
   @include m.e(sheet-tab) {
     flex-shrink: 0;
-    height: 28px;
-    padding: 0 12px;
+    height: 26px;
+    padding: 0 10px;
     border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
+    border-radius: 999px;
     color: fn.use-var(text-color, second);
+    background: transparent;
     font-size: 12px;
     cursor: pointer;
     transition:
       background fn.use-var(transition, fast) fn.use-var(transition, ease),
-      border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
-      color fn.use-var(transition, fast) fn.use-var(transition, ease),
-      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:hover {
-      background: fn.use-var(bg-color, hover);
       color: fn.use-var(text-color, main);
+      background: fn.use-var(bg-color, hover);
     }
-
-    &:active {
-      transform: translateY(1px);
-    }
-
     @include m.is(active) {
       color: fn.use-var(color, primary);
       background: fn.color-a(color, 11, primary);
       border-color: fn.color-a(color, 22, primary);
     }
-
     &:focus-visible {
       box-shadow: fn.use-var(focus-ring);
     }
@@ -682,76 +531,99 @@
     overflow: hidden;
   }
 
-  @include m.e(loading) {
+  @include m.e(loading, pdf-failed) {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: fn.use-var(text-color, second);
     background: fn.color-a(bg-color, 70, bottom);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     font-size: 13px;
-    letter-spacing: 0.02em;
     pointer-events: none;
   }
 
+  @include m.e(pdf-failed) {
+    color: fn.use-var(color, danger);
+  }
+
+  @include m.e(loading) {
+    gap: 8px;
+    color: fn.use-var(text-color, second);
+    letter-spacing: 0.02em;
+
+    &::before {
+      width: 15px;
+      height: 15px;
+      border: 2px solid fn.use-var(border, color);
+      border-top-color: fn.use-var(color, primary);
+      border-radius: 50%;
+      content: '';
+      animation: u-file-viewer-spin 0.8s linear infinite;
+    }
+  }
+
   @media (max-width: 720px) {
-    @include m.is-not(modal) {
-      flex-direction: column;
+    @include m.is(modal) {
+      padding: 0;
     }
 
-    &.is-modal {
-      flex-direction: column;
+    &.is-modal &__inner {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
     }
 
     @include m.e(sidebar) {
-      width: 100% !important;
-      max-width: none;
-      height: 164px;
-      border-right: none;
-      border-bottom: 1px solid fn.use-var(border, color);
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 3;
+      width: var(--u-fv-sidebar-w, 260px);
+      transform: translateX(0);
+      transition: transform fn.use-var(transition, normal) fn.use-var(transition, ease-out);
+      &.is-collapsed {
+        width: var(--u-fv-sidebar-w, 260px);
+        transform: translateX(-100%);
+      }
     }
 
-    @include m.e(stage-head) {
-      align-items: flex-start;
-      flex-direction: column;
+    @include m.e(sidebar-panel) {
+      box-shadow: fn.use-var(shadow, lg);
+      @include m.glass-surface;
     }
 
-    @include m.e(stage-actions) {
-      justify-content: flex-start;
-      width: 100%;
+    @include m.e(head) {
+      gap: 8px;
+      padding: 0 8px;
     }
   }
 }
 
-.u-file-viewer-fade-enter-active,
+// 切文件：out-in 下保留安全生命周期，动效改为更干脆的淡入 + 微缩放
+.u-file-viewer-fade-enter-active {
+  transition:
+    opacity 150ms fn.use-var(transition, ease-out),
+    transform 150ms fn.use-var(transition, ease-out);
+}
+
 .u-file-viewer-fade-leave-active {
   transition:
-    opacity fn.use-var(transition, normal) fn.use-var(transition, ease),
-    transform fn.use-var(transition, normal) fn.use-var(transition, ease);
+    opacity 90ms fn.use-var(transition, ease),
+    transform 90ms fn.use-var(transition, ease);
 }
 
 .u-file-viewer-fade-enter-from,
 .u-file-viewer-fade-leave-to {
   opacity: 0;
-  transform: translateY(6px);
+  transform: scale(0.992);
 }
 
 .u-file-viewer-modal-enter-active,
 .u-file-viewer-modal-leave-active {
-  transition: opacity fn.use-var(transition, normal) fn.use-var(transition, ease);
-  will-change: opacity;
-}
-
-// 打开时舞台自下而上轻微上浮，与背景淡入配合出纵深（参考 Drive / flyfish file-viewer 的入场）
-.u-file-viewer-modal-enter-active .u-file-viewer__stage {
-  transition: transform fn.use-var(transition, normal) fn.use-var(transition, ease);
-}
-
-.u-file-viewer-modal-enter-from .u-file-viewer__stage {
-  transform: translateY(10px) scale(0.99);
+  transition: opacity fn.use-var(transition, normal) fn.use-var(transition, ease-out);
 }
 
 .u-file-viewer-modal-leave-active {
@@ -761,4 +633,17 @@
 .u-file-viewer-modal-enter-from,
 .u-file-viewer-modal-leave-to {
   opacity: 0;
+}
+
+@keyframes u-file-viewer-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+}
+
+@keyframes u-file-viewer-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
