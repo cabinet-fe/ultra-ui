@@ -83,7 +83,4 @@ const theme: Theme = {
   nav: { variant: 'dark' }
 }
 
-export const dopaminePopTheme = createTheme(theme, {
-  series: 'light',
-  loadFonts: () => import('../font-loaders/dopamine-pop')
-})
+export const dopaminePopTheme = createTheme(theme, { series: 'light' })

@@ -81,7 +81,4 @@ const theme: Theme = {
   nav: { variant: 'dark' }
 }
 
-export const noirAtelierTheme = createTheme(theme, {
-  series: 'dark',
-  loadFonts: () => import('../font-loaders/noir-atelier')
-})
+export const noirAtelierTheme = createTheme(theme, { series: 'dark' })

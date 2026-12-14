@@ -7,6 +7,7 @@ import {
   resolveNavSidebarDecls,
   type NavSidebarVariant
 } from './component-css-vars'
+import { fontLoaders } from './font-loaders'
 import { isGlobalGlassEnabled } from './glass-state'
 import { colorToRgbString, hexWithAlpha, isHexColor, mixColor, parseColorToRgb } from './helper'
 import type { Theme } from './type'
@@ -107,6 +108,13 @@ const SKIP_ROOT_KEYS = new Set(['nav', 'breakpoint'])
 
 /** 同一 loader 只执行一次，派生主题/重复 render 不重复触发动态 import */
 const loadedFontLoaders = new WeakSet<() => Promise<unknown>>()
+
+function requestFont(load: () => Promise<unknown>): void {
+  if (loadedFontLoaders.has(load)) return
+  loadedFontLoaders.add(load)
+  void load().catch(() => loadedFontLoaders.delete(load))
+}
+
 const SKIP_SHADOW_KEYS = new Set(['x', 'y', 'blur', 'spread'])
 
 export class UITheme {
@@ -137,11 +145,21 @@ export class UITheme {
     }
   }
 
-  /** 触发当前主题字体按需加载；失败静默，回落到字体栈中的系统字体 */
+  /** 显式 loader 优先。主题编辑器会原地换栈，按当前字族解析才能跟随切换。 */
   ensureFonts(): void {
-    if (!this.loadFonts || loadedFontLoaders.has(this.loadFonts)) return
-    loadedFontLoaders.add(this.loadFonts)
-    void this.loadFonts().catch(() => {})
+    if (this.loadFonts) return requestFont(this.loadFonts)
+    const theme = this.theme
+    for (const stack of [
+      theme['font-family'],
+      theme['font-family-display'],
+      theme['font-family-label']
+    ]) {
+      if (!stack) continue
+      for (const part of stack.split(',')) {
+        const name = part.trim().replace(/^['"]|['"]$/g, '')
+        if (Object.hasOwn(fontLoaders, name)) requestFont(fontLoaders[name]!)
+      }
+    }
   }
 
   private scheduleRender(): void {

@@ -81,7 +81,4 @@ const theme: Theme = {
   nav: { variant: 'light' }
 }
 
-export const inkWashTheme = createTheme(theme, {
-  series: 'light',
-  loadFonts: () => import('../font-loaders/ink-wash')
-})
+export const inkWashTheme = createTheme(theme, { series: 'light' })

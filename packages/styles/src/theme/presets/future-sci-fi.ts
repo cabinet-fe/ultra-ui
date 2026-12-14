@@ -82,7 +82,4 @@ const theme: Theme = {
   nav: { variant: 'dark' }
 }
 
-export const futureSciFiTheme = createTheme(theme, {
-  series: 'dark',
-  loadFonts: () => import('../font-loaders/future-sci-fi')
-})
+export const futureSciFiTheme = createTheme(theme, { series: 'dark' })

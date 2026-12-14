@@ -83,7 +83,4 @@ const theme: Theme = {
   nav: { variant: 'light' }
 }
 
-export const milkySoftTheme = createTheme(theme, {
-  series: 'light',
-  loadFonts: () => import('../font-loaders/milky-soft')
-})
+export const milkySoftTheme = createTheme(theme, { series: 'light' })

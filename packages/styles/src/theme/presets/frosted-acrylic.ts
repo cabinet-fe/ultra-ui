@@ -89,7 +89,4 @@ const theme: Theme = {
   nav: { variant: 'light' }
 }
 
-export const frostedAcrylicTheme = createTheme(theme, {
-  series: 'light',
-  loadFonts: () => import('../font-loaders/frosted-acrylic')
-})
+export const frostedAcrylicTheme = createTheme(theme, { series: 'light' })

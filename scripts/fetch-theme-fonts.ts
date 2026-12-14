@@ -7,14 +7,15 @@
  * - 每个字体族输出 `packages/styles/fonts/<slug>.css` + `packages/styles/fonts/<slug>/*.woff2`
  * - CSS 内 `font-family` 统一改成设计文档约定的名称（如 `DM Sans Variable`）
  *
- * 用法：`bun run scripts/fetch-theme-fonts.ts`
+ * 用法：`bun run fonts:gen [slug ...]`，传 --check 离线校验字体索引。
  */
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..')
 const FONTS_DIR = join(REPO_ROOT, 'packages/styles/fonts')
+const FONT_INDEX = join(REPO_ROOT, 'packages/styles/src/theme/font-loaders.ts')
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 
@@ -27,6 +28,9 @@ interface FontSpec {
 }
 
 const FONTS: readonly FontSpec[] = [
+  { slug: 'cinzel', family: 'Cinzel Variable', query: 'wght@400..900' },
+  { slug: 'manrope', family: 'Manrope Variable', query: 'wght@200..800' },
+  { slug: 'fraunces', family: 'Fraunces Variable', query: 'ital,wght@0,100..900;1,100..900' },
   { slug: 'instrument-serif', family: 'Instrument Serif', query: 'ital@0;1' },
   {
     slug: 'dm-sans',
@@ -157,13 +161,16 @@ async function downloadFonts(spec: FontSpec): Promise<void> {
     (match) => match[1]!
   )
   const uniqueUrls = [...new Set(urls)]
+  if (!uniqueUrls.length) throw new Error(`${spec.family} 未返回 woff2 字体`)
   const localNames = new Map<string, string>()
 
   await mapWithConcurrency(uniqueUrls, 8, async (url) => {
     const filename = `${spec.slug}-${String(localNames.size + 1).padStart(3, '0')}.woff2`
     localNames.set(url, filename)
     const response = await fetchWithRetry(url, undefined, 5)
-    await writeFile(join(dir, filename), Buffer.from(await response.arrayBuffer()))
+    const data = Buffer.from(await response.arrayBuffer())
+    if (data.toString('ascii', 0, 4) !== 'wOF2') throw new Error(`${filename} 不是有效的 woff2`)
+    await writeFile(join(dir, filename), data)
   })
 
   let output = css.replace(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.woff2)\)/g, (_raw, url) => {
@@ -176,11 +183,34 @@ async function downloadFonts(spec: FontSpec): Promise<void> {
   console.log(`[fetch-theme-fonts] ${spec.family}: ${uniqueUrls.length} 个 woff2`)
 }
 
+function fontIndex(): string {
+  const entries = FONTS.map(
+    ({ family, slug }) => `  '${family}': () => import('../../fonts/${slug}.css')`
+  )
+  return [
+    '// 由 bun run fonts:gen 生成。静态导入路径供打包器按字族拆分。',
+    'export const fontLoaders: Record<string, () => Promise<unknown>> = {',
+    entries.join(',\n'),
+    '}',
+    ''
+  ].join('\n')
+}
+
 async function main(): Promise<void> {
+  const names = new Set(process.argv.slice(2))
+  if (names.has('--check')) {
+    if ((await readFile(FONT_INDEX, 'utf8')) !== fontIndex()) {
+      throw new Error('字体索引与 FONTS 不一致，请运行 bun run fonts:gen <slug>')
+    }
+    return
+  }
+  const selected = FONTS.filter((spec) => !names.size || names.has(spec.slug))
+  if (names.size && names.size !== selected.length) throw new Error('存在未注册的字体 slug')
   await mkdir(FONTS_DIR, { recursive: true })
-  for (const spec of FONTS) {
+  for (const spec of selected) {
     await downloadFonts(spec)
   }
+  await writeFile(FONT_INDEX, fontIndex())
   console.log('[fetch-theme-fonts] 完成')
 }
 

@@ -81,7 +81,4 @@ const theme: Theme = {
   nav: { variant: 'dark' }
 }
 
-export const midnightVinylTheme = createTheme(theme, {
-  series: 'dark',
-  loadFonts: () => import('../font-loaders/midnight-vinyl')
-})
+export const midnightVinylTheme = createTheme(theme, { series: 'dark' })

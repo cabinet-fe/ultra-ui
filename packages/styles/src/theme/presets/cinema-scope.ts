@@ -81,7 +81,4 @@ const theme: Theme = {
   nav: { variant: 'dark' }
 }
 
-export const cinemaScopeTheme = createTheme(theme, {
-  series: 'dark',
-  loadFonts: () => import('../font-loaders/cinema-scope')
-})
+export const cinemaScopeTheme = createTheme(theme, { series: 'dark' })

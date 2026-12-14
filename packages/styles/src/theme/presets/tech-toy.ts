@@ -81,7 +81,4 @@ const theme: Theme = {
   nav: { variant: 'dark' }
 }
 
-export const techToyTheme = createTheme(theme, {
-  series: 'dark',
-  loadFonts: () => import('../font-loaders/tech-toy')
-})
+export const techToyTheme = createTheme(theme, { series: 'dark' })

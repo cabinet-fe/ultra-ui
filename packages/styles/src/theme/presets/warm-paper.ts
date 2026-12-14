@@ -81,7 +81,4 @@ const theme: Theme = {
   nav: { variant: 'light' }
 }
 
-export const warmPaperTheme = createTheme(theme, {
-  series: 'light',
-  loadFonts: () => import('../font-loaders/warm-paper')
-})
+export const warmPaperTheme = createTheme(theme, { series: 'light' })

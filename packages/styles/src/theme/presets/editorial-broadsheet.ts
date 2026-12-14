@@ -83,7 +83,4 @@ const theme: Theme = {
   nav: { variant: 'light' }
 }
 
-export const editorialBroadsheetTheme = createTheme(theme, {
-  series: 'light',
-  loadFonts: () => import('../font-loaders/editorial-broadsheet')
-})
+export const editorialBroadsheetTheme = createTheme(theme, { series: 'light' })
