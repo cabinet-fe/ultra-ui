@@ -123,12 +123,16 @@ bun run build
 ultra-ui/
 ├── packages/
 │   ├── desktop/      # @veltra/desktop 桌面端组件库
+│   ├── mobile/       # @veltra/mobile 移动端组件库
+│   ├── sheet/        # @veltra/sheet Vue 电子表格编辑器
+│   ├── ai/           # @veltra/ai AI 对话组件与状态机
+│   ├── ofd-core/     # @veltra/ofd-core 零依赖 OFD 解析渲染内核（private，打包进 desktop）
 │   ├── compositions/ # @veltra/compositions 组合式函数
 │   ├── directives/   # @veltra/directives 自定义指令
 │   ├── styles/       # @veltra/styles 样式与主题
 │   ├── icons/        # @veltra/icons SVG 图标组件
 │   └── utils/        # @veltra/utils 工具函数与共享类型
-├── playground/       # 统一预览（Desktop 组件 + Icons）
+├── playground/       # 统一预览（Desktop / Mobile / Icons / AI / Sheet）与本地参考服务
 ```
 
 ## 💻 脚本命令

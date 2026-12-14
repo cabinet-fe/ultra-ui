@@ -45,7 +45,7 @@ useDnD({
 
 - **dependencies**：`@floating-ui/dom`、`@formkit/drag-and-drop`（`use-dnd` 重导出其 Vue 适配层与核心 API，下游应统一从本包导入，不要自行安装 `@formkit/drag-and-drop`）
 - **peer**：`@cat-kit/core`、`@cat-kit/fe`、`@veltra/utils`、`vue`
-- **被依赖**：`@veltra/styles`（theme）、`@veltra/desktop`
+- **被依赖**：`@veltra/styles`（theme）、`@veltra/desktop`、`@veltra/mobile`、`@veltra/ai`
 
 ## 验证
 

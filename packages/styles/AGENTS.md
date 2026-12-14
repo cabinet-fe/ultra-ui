@@ -27,6 +27,7 @@ src/
 | `@veltra/styles/transitions` | 全部过渡样式                                                              |
 | `@veltra/styles/animations`  | 全部动画工具类                                                            |
 | `@veltra/styles/theme`       | 主题 preset 与 `loadTheme`                                                |
+| `@veltra/styles/fonts/*.css` | 主题按需加载的本地字体 CSS（随 `dist/fonts/` 发布）                       |
 | `@veltra/styles/*`           | SCSS partial（sass export）/ 单个样式                                     |
 | `@veltra/styles/*.css`       | 单个过渡/动画样式（`.css` → dist 产物，`veltra-dev`/`sass` → `.scss` 源） |
 
@@ -64,7 +65,7 @@ src/
 ## 依赖
 
 - **peer**：`@cat-kit/core`、`@veltra/compositions`、`@veltra/utils`、`vue`
-- **被依赖**：`@veltra/directives`、`@veltra/desktop`、`playground`
+- **被依赖**：`@veltra/directives`、`@veltra/desktop`、`@veltra/mobile`、`@veltra/ai`、`@veltra/sheet`、`playground`
 
 ## sideEffects
 

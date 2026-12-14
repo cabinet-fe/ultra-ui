@@ -23,9 +23,9 @@ ultra-ui/
 ├── playground/               # 预览应用 + 参考服务
 │   ├── src/                  # desktop / mobile / icons / ai / sheet 演示页
 │   └── server/               # 填报存取 + DeepSeek 代理 + AI 建模内存库（同端口 7799）
-├── scripts/                  # 发版与发布范围解析、样式跟随校验、DESIGN.md 生成与校验、变更范围测试、git 本地配置
+├── scripts/                  # 发版与发布范围解析、样式跟随校验、DESIGN.md 生成与校验、主题字体拉取、变更范围测试、git 本地配置
 ├── agent-docs/               # 面向 docs-mcp 的检索文档，docs-gen 技能撰写与其内置脚本推送
-├── .agents/                  # Agent 文档与工程脚本
+├── .agents/                  # Agent 项目文档与本地技能
 ├── .changeset/               # 版本策略与 changeset 文件
 └── vite.config.ts            # monorepo 级 test / lint / fmt / run / staged
 ```
@@ -45,7 +45,7 @@ ultra-ui/
 | icons        | `packages/icons`        | SVG → Vue 图标                                                                                            | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                                                                                                         |
 | mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                          | `src/index.ts`                                                                                                                                             |
 | playground   | `playground`            | 预览 SPA（desktop / mobile 演示）+ 填报/AI 参考实现                                                       | `src/main.ts`、`playground/server/dev.ts`                                                                                                                  |
-| scripts      | `scripts`               | 样式跟随校验、DESIGN.md 生成与校验、本地/公开发版与发布范围解析、tarball 校验、git 本地配置、变更范围测试 | `check-component-styles.ts`、`generate-design-docs.ts`、`release.ts`、`release-public.ts`、`verify-release-tarballs.ts`、`setup-git.ts`、`test-changed.ts` |
+| scripts      | `scripts`               | 样式跟随校验、DESIGN.md 生成与校验、主题字体拉取、本地/公开发版与发布范围解析、tarball 校验、git 本地配置、变更范围测试 | `check-component-styles.ts`、`generate-design-docs.ts`、`fetch-theme-fonts.ts`、`release.ts`、`release-public.ts`、`verify-release-tarballs.ts`、`setup-git.ts`、`test-changed.ts` |
 | agent-docs   | `agent-docs`            | 面向 docs-mcp 的检索文档，docs-gen 技能撰写、按技能内推送脚本上传                                         | `index.md`、`design.md`、各包目录 `*.md`                                                                                                                   |
 
 ## 依赖
@@ -71,6 +71,7 @@ graph TD
   compositions --> catkit
   styles --> compositions
   styles --> utils
+  styles --> catkit
   directives --> styles
   directives --> utils
   desktop --> utils
@@ -86,7 +87,7 @@ graph TD
   sheet --> icons
   sheet --> styles
   sheet --> utils
-  sheet --> compositions
+  sheet --> catkit
   ai --> desktop
   ai --> icons
   ai --> styles
@@ -104,11 +105,12 @@ graph TD
   playground --> sheet
   playground --> infTable
   agentDocs -.-> desktop
+  agentDocs -.-> mobile
   agentDocs -.-> ai
   agentDocs -.-> sheet
 ```
 
-虚线：生成/文档依赖（skill、agent-docs）。
+虚线：生成/文档依赖（`agent-docs/` 覆盖全部公开包，图中仅示意主要上层包）。
 
 ## 关键路径
 

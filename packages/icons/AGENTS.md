@@ -31,10 +31,10 @@ bun run icons:rename
 bun run icons:format
 bun run icons:gen
 bun run icons:build-vue   # vp pack
-bun run build             # icons:gen + icons:build-vue
+vp run build              # icons:gen + icons:build-vue（定义在 vite.config.ts run.tasks.build）
 ```
 
-`normal.ts`、`colorful.ts`、`vue/` 勿手改；新增 SVG 后跑 `bun run build`。
+`normal.ts`、`colorful.ts`、`vue/` 勿手改；新增 SVG 后在包内跑 `vp run build`（或在仓库根跑 `vp run -F @veltra/icons build`）。
 
 ## 依赖
 
@@ -50,5 +50,5 @@ bun run build             # icons:gen + icons:build-vue
 ```bash
 bun run lint
 vp run -F @veltra/icons build
-bun run build
+bun run build    # 仓库根全仓构建
 ```

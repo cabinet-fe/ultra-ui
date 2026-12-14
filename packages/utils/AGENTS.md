@@ -21,6 +21,7 @@ src/
 | ---------------------- | -------------------------- |
 | `@veltra/utils`        | 工具函数 + 共享 + 类型聚合 |
 | `@veltra/utils/shared` | 共享常量                   |
+| `@veltra/utils/types`  | 公共类型定义               |
 
 ## BEM + SCSS
 
@@ -48,7 +49,7 @@ src/
 ## 依赖
 
 - **peer**：`@cat-kit/core`、`vue`
-- **被依赖**：compositions、directives、styles、desktop
+- **被依赖**：compositions、directives、styles、desktop、mobile、sheet、ai
 
 ## 验证
 
