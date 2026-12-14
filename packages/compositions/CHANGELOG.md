@@ -1,5 +1,11 @@
 # @veltra/compositions
 
+## 2.8.2
+
+### Patch Changes
+
+- f8077db: 修复 `UKanban` 跨列拖拽时卡片重复与视图冻结异常。
+
 ## 2.8.1
 
 No changes in this release.

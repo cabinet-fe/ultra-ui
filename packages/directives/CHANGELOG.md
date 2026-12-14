@@ -1,5 +1,9 @@
 # @veltra/directives
 
+## 2.8.2
+
+No changes in this release.
+
 ## 2.8.1
 
 No changes in this release.
