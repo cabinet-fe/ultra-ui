@@ -7,6 +7,7 @@ import {
   resolveNavSidebarDecls,
   type NavSidebarVariant
 } from './component-css-vars'
+import { solidForegrounds } from './contrast'
 import { fontLoaders } from './font-loaders'
 import { isGlobalGlassEnabled } from './glass-state'
 import { colorToRgbString, hexWithAlpha, isHexColor, mixColor, parseColorToRgb } from './helper'
@@ -24,7 +25,7 @@ export interface UIThemeOptions {
   reactive?: boolean
   /** 主题所属系列，默认 'light' */
   series?: ThemeSeries
-  /** 按需加载主题字体（`loadTheme` 时触发，动态 import 字体 CSS） */
+  /** 自定义字体加载器，提供时替代默认的按字族加载 */
   loadFonts?: () => Promise<unknown>
 }
 
@@ -268,7 +269,6 @@ export class UITheme {
         ? theme['focus-ring-danger']
         : `0 0 0 3px rgba(var(--u-color-danger-rgb), ${ringAlpha})`
 
-    const onPrimary = theme.color.onPrimary || 'var(--u-text-color-white)'
     const primaryText =
       this.series === 'dark' && parseColorToRgb(theme.color.primary)
         ? mixColor(theme.color.primary, '#ffffff', 0.3)
@@ -306,7 +306,7 @@ export class UITheme {
     return [
       `--u-focus-ring: ${focusRing}`,
       `--u-focus-ring-danger: ${focusRingDanger}`,
-      `--u-color-on-primary: ${onPrimary}`,
+      ...solidForegrounds(theme, this.series),
       `--u-color-primary-text: ${primaryText}`,
       `--u-bg-color-selected: ${selectedBg}`,
       `--u-bg-color-row-stripe: ${rowStripeBg}`,

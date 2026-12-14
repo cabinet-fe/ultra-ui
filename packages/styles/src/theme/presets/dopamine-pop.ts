@@ -5,7 +5,7 @@ import type { Theme } from '../type'
 const theme: Theme = {
   color: {
     primary: '#D6155F',
-    success: '#1D8A4E',
+    success: '#1C874C',
     warning: '#C2450C',
     danger: '#C92E1C',
     info: '#1E4BFF',

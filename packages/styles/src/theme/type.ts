@@ -10,7 +10,7 @@ export type Theme = {
     info: string
     disabled: string
     default: string
-    /** 主色实底上的前景色（默认回落 `text-color.white`） */
+    /** 主色实底上的前景色（默认按不透明主色的对比度选取，无法解析时使用 `text-color.white`） */
     onPrimary?: string
   }
   bg: {

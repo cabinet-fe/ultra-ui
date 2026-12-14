@@ -246,7 +246,7 @@ export const THEME_SECTIONS: ThemeSection[] = [
         layout: 'color',
         fields: [
           baseColor('主要色', ['color', 'primary']),
-          baseColor('主色前景', ['color', 'onPrimary'], { fallback: 'var(--u-text-color-white)' }),
+          baseColor('主色前景', ['color', 'onPrimary']),
           baseColor('成功色', ['color', 'success']),
           baseColor('警告色', ['color', 'warning']),
           baseColor('危险色', ['color', 'danger']),

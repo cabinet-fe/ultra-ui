@@ -106,7 +106,7 @@ $root-name: button;
 
       &:where(:not(.is-disabled):not(.is-loading):not(.is-plain):not(.is-text)):hover {
         background-color: fn.component-var(button, #{$type}-hover-bg, fn.use-var(color, $type));
-        background-image: var(--btn-hover-overlay);
+        background-image: fn.component-var(button, #{$type}-hover-overlay, var(--btn-hover-overlay));
         border-color: fn.component-var(button, #{$type}-hover-border, fn.use-var(color, $type));
         color: fn.component-var(
           button,

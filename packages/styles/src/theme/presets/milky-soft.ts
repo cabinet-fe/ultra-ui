@@ -8,7 +8,7 @@ const theme: Theme = {
     success: '#4D7A5E',
     warning: '#94621A',
     danger: '#BD3A3A',
-    info: '#4C7E8C',
+    info: '#4B7C8A',
     disabled: '#EBDCD4',
     default: '#EBDCD4',
     onPrimary: '#FFFDFB'

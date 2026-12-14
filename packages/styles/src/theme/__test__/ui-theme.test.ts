@@ -1,43 +1,25 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { themePresets } from '../catalog'
 import { navSidebarTokens, navSurfaceTokens, navSurfaceTone } from '../component-css-vars'
+import { contrastRatio } from '../contrast'
+import { fontLoaders } from '../font-loaders'
 import { colorToRgbString, mixColor, parseColorToRgb } from '../helper'
 import {
   cinemaScopeTheme,
-  darkTheme,
   dopaminePopTheme,
   editorialBroadsheetTheme,
   frostedAcrylicTheme,
-  futureSciFiTheme,
-  inkWashTheme,
   lightTheme,
-  midnightVinylTheme,
   milkySoftTheme,
-  noirAtelierTheme,
-  techToyTheme,
   warmPaperTheme
 } from '../presets'
 import { UITheme } from '../ui-theme'
 
-const ALL_PRESETS = [
-  lightTheme,
-  darkTheme,
-  warmPaperTheme,
-  milkySoftTheme,
-  dopaminePopTheme,
-  inkWashTheme,
-  frostedAcrylicTheme,
-  editorialBroadsheetTheme,
-  cinemaScopeTheme,
-  techToyTheme,
-  futureSciFiTheme,
-  midnightVinylTheme,
-  noirAtelierTheme
-]
-
-const NEW_PRESETS = ALL_PRESETS.slice(2)
+const ALL_PRESETS = themePresets.map(({ theme }) => theme)
+const STYLED_PRESETS = themePresets.filter(({ value, theme }) => value !== theme.series)
 
 const EXPECTED_RGB_VARS = [
   '--u-color-primary-rgb',
@@ -125,24 +107,74 @@ describe('UITheme', () => {
     expect(el.dataset.theme).toBe('light')
   })
 
-  it('all presets carry the expected series', () => {
-    expect(ALL_PRESETS.map((preset) => preset.series)).toEqual([
-      'light',
-      'dark',
-      'light',
-      'light',
-      'light',
-      'light',
-      'light',
-      'light',
-      'dark',
-      'dark',
-      'dark',
-      'dark',
-      'dark'
-    ])
+  it('keeps stable unique preset ids and inherits the base series', () => {
+    expect(new Set(themePresets.map(({ value }) => value)).size).toBe(themePresets.length)
+    expect(themePresets.find(({ value }) => value === 'light')?.theme.series).toBe('light')
+    expect(themePresets.find(({ value }) => value === 'dark')?.theme.series).toBe('dark')
     expect(warmPaperTheme.new({}).series).toBe('light')
     expect(warmPaperTheme.new({}, { series: 'dark' }).series).toBe('dark')
+  })
+
+  it.each(themePresets)('$value 实心按钮常态、悬停态对比度均不低于 4.5', ({ theme: preset }) => {
+    const theme = preset.theme
+    const dark = preset.series === 'dark'
+    const vars = new Map(
+      preset.themeToDeclarationList(theme).map((line) => {
+        const [key, value] = line.split(': ')
+        return [key!, value!] as const
+      })
+    )
+    function resolve(value: string): string {
+      return value.replace(/^var\((--u-[\w-]+)\)$/, (_, key) => vars.get(key)!)
+    }
+    for (const tone of ['primary', 'success', 'warning', 'danger', 'info'] as const) {
+      const prefix = '--u-button-' + tone
+      const ink = resolve(vars.get(prefix + '-text-color') ?? vars.get('--u-color-on-primary')!)
+      const bg = theme.color[tone]
+      const hoverInk = resolve(vars.get(prefix + '-hover-color') ?? ink)
+      const overlay = vars.get(prefix + '-hover-overlay')
+      const lighten = overlay ? overlay.includes('--u-text-color-white-rgb') : dark
+      const hoverBg = mixColor(
+        resolve(vars.get(prefix + '-hover-bg') ?? bg),
+        lighten ? theme['text-color'].white : theme.bg.color.black,
+        lighten ? 0.1 : 0.08
+      )
+      expect(contrastRatio(ink, bg), tone).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(hoverInk, hoverBg), tone + ' hover').toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('悬停叠色不应让显式深色文字失去对比度', () => {
+    const theme = lightTheme.new({
+      color: { success: '#1D8A4E' },
+      button: { 'success-text-color': 'var(--u-bg-color-black)' }
+    })
+    const decls = theme.themeToDeclarationList(theme.theme)
+    expect(decls).toContain('--u-button-success-text-color: var(--u-bg-color-black)')
+    expect(decls.find((line) => line.startsWith('--u-button-success-hover-overlay:'))).toContain(
+      '--u-text-color-white-rgb'
+    )
+    const custom = theme.new({ button: { 'success-hover-overlay': 'none' } })
+    expect(custom.themeToDeclarationList(custom.theme)).toContain(
+      '--u-button-success-hover-overlay: none'
+    )
+  })
+
+  it('派生主题尊重显式前景和无法静态解析的颜色', () => {
+    expect(contrastRatio('#000', '#fff')).toBe(21)
+    expect(contrastRatio('#0008', '#fff')).toBeUndefined()
+    const custom = lightTheme.new({
+      color: { primary: '#fff', onPrimary: '#ddd', success: '#fff', info: 'var(--brand)' },
+      button: { 'success-text-color': '#ccc' }
+    })
+    const decls = custom.themeToDeclarationList(custom.theme)
+    expect(decls).toContain('--u-color-on-primary: #ddd')
+    expect(decls).toContain('--u-button-success-text-color: #ccc')
+    expect(decls.some((line) => line.startsWith('--u-button-info-text-color:'))).toBe(false)
+    const auto = lightTheme.new({ color: { primary: 'rgb(255 255 255)' } })
+    expect(auto.themeToDeclarationList(auto.theme)).toContain(
+      '--u-color-on-primary: var(--u-bg-color-black)'
+    )
   })
 
   it('new() does not mutate caller customTheme object', () => {
@@ -155,7 +187,7 @@ describe('UITheme', () => {
   })
 
   it('keeps per-theme fonts, weights and rounded control overrides', () => {
-    for (const preset of NEW_PRESETS) {
+    for (const { theme: preset } of STYLED_PRESETS) {
       const decls = preset.themeToDeclarationList(preset.theme)
       const map = new Map(decls.map((d) => [d.split(':')[0]!.trim(), d.split(':')[1]!.trim()]))
       expect(map.get('--u-font-family')).toBeTruthy()
@@ -507,6 +539,29 @@ describe('UITheme', () => {
           .themeToDeclarationList(preset.theme)
           .some((d) => d.startsWith('--u-button-default-bg:'))
       ).toBe(false)
+    }
+  })
+
+  it('派生主题按当前字体栈加载本地字体，重复字族只加载一次', () => {
+    const cinzel = vi.spyOn(fontLoaders, 'Cinzel Variable').mockResolvedValue(undefined)
+    const fraunces = vi.spyOn(fontLoaders, 'Fraunces Variable').mockResolvedValue(undefined)
+    const manrope = vi.spyOn(fontLoaders, 'Manrope Variable').mockResolvedValue(undefined)
+    try {
+      const custom = lightTheme.new({
+        'font-family': "'Manrope Variable', sans-serif",
+        'font-family-label': 'Manrope Variable',
+        'font-family-display': '"Cinzel Variable", serif'
+      })
+      custom.ensureFonts()
+      expect(cinzel).toHaveBeenCalledOnce()
+      expect(fraunces).not.toHaveBeenCalled()
+      custom.theme['font-family-display'] = 'Fraunces Variable'
+      custom.ensureFonts()
+      custom.new().ensureFonts()
+      expect(fraunces).toHaveBeenCalledOnce()
+      expect(manrope).toHaveBeenCalledOnce()
+    } finally {
+      vi.restoreAllMocks()
     }
   })
 
