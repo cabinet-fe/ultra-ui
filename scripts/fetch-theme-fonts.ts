@@ -10,7 +10,7 @@
  * 用法：`bun run fonts:gen [slug ...]`，传 --check 离线校验字体索引。
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..')
@@ -185,7 +185,8 @@ async function downloadFonts(spec: FontSpec): Promise<void> {
 
 function fontIndex(): string {
   const entries = FONTS.map(
-    ({ family, slug }) => `  '${family}': () => import('../../fonts/${slug}.css')`
+    ({ family, slug }) =>
+      `  ${family.includes(' ') ? "'" + family + "'" : family}: () => import('@veltra/styles/fonts/${slug}.css')`
   )
   return [
     '// 由 bun run fonts:gen 生成。静态导入路径供打包器按字族拆分。',
@@ -202,14 +203,23 @@ async function main(): Promise<void> {
     if ((await readFile(FONT_INDEX, 'utf8')) !== fontIndex()) {
       throw new Error('字体索引与 FONTS 不一致，请运行 bun run fonts:gen <slug>')
     }
+    await mapWithConcurrency(FONTS, 4, async ({ slug, family }) => {
+      const css = await readFile(join(FONTS_DIR, slug + '.css'), 'utf8')
+      const urls = [...css.matchAll(/url\(([^)]+)\)/g)]
+      if (!css.includes(`font-family: '${family}'`) || !urls.length) {
+        throw new Error(`字体声明不完整：${slug}.css`)
+      }
+      await mapWithConcurrency(urls, 8, async ([, url]) => {
+        if (!url?.startsWith('./' + slug + '/')) throw new Error('字体应使用本地路径：' + url)
+        await access(join(FONTS_DIR, url))
+      })
+    })
     return
   }
   const selected = FONTS.filter((spec) => !names.size || names.has(spec.slug))
   if (names.size && names.size !== selected.length) throw new Error('存在未注册的字体 slug')
   await mkdir(FONTS_DIR, { recursive: true })
-  for (const spec of selected) {
-    await downloadFonts(spec)
-  }
+  await mapWithConcurrency(selected, 1, downloadFonts)
   await writeFile(FONT_INDEX, fontIndex())
   console.log('[fetch-theme-fonts] 完成')
 }

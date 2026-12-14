@@ -1,5 +1,0 @@
-import '../../../fonts/outfit.css'
-import '../../../fonts/plus-jakarta-sans.css'
-import '../../../fonts/geist.css'
-import '../../../fonts/geist-mono.css'
-import '../../../fonts/noto-sans-sc.css'

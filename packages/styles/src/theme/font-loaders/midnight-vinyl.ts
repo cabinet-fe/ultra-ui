@@ -1,5 +1,0 @@
-import '../../../fonts/alegreya.css'
-import '../../../fonts/karla.css'
-import '../../../fonts/chivo-mono.css'
-import '../../../fonts/noto-serif-sc.css'
-import '../../../fonts/noto-sans-sc.css'

@@ -33,7 +33,13 @@ export default defineConfig({
       // Remove to preserve subpath imports as written (the new default).
       // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
       resolveDepSubpath: true,
-      neverBundle: ['@veltra/utils', '@cat-kit/core', 'vue', '@veltra/compositions']
+      neverBundle: [
+        '@veltra/utils',
+        '@cat-kit/core',
+        'vue',
+        '@veltra/compositions',
+        /^@veltra\/styles\/fonts\//
+      ]
     },
     dts: true,
     css: {
