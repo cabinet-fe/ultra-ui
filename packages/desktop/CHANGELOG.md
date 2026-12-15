@@ -1,5 +1,12 @@
 # @veltra/desktop
 
+## 2.8.4
+
+### Patch Changes
+
+- 052df9a: 变更 `@veltra/desktop` 的 `@codemirror/*` 依赖为外置运行时依赖，移除内联打包与路径重定向。
+- 052df9a: 修复 `UFileViewer` 在过冲动画主题下列表项与操作按钮的背景色过渡闪烁，并补充列表项垂直间距。
+
 ## 2.8.3
 
 ### Patch Changes
