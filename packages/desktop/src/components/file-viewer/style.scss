@@ -159,16 +159,19 @@ $kind-accents: (
     border-radius: 8px;
     list-style: none;
     cursor: pointer;
-    transition:
-      background fn.use-var(transition, fast) fn.use-var(transition, ease),
-      color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    // 颜色过渡不走主题 ease，避免多巴胺 / 奶泡等过冲曲线（y > 1）在透明→实色插值时过曝闪烁
+    transition: background-color fn.use-var(transition, fast) ease;
+
+    & + & {
+      margin-top: 4px;
+    }
 
     &:hover {
-      background: fn.use-var(bg-color, hover);
+      background-color: fn.use-var(bg-color, hover);
     }
 
     @include m.is(active) {
-      background: fn.color-a(color, 10, primary);
+      background-color: fn.color-a(color, 10, primary);
     }
   }
 
@@ -316,8 +319,8 @@ $kind-accents: (
     background: transparent;
     cursor: pointer;
     transition:
-      color fn.use-var(transition, fast) fn.use-var(transition, ease),
-      background fn.use-var(transition, fast) fn.use-var(transition, ease);
+      color fn.use-var(transition, fast) ease,
+      background-color fn.use-var(transition, fast) ease;
 
     &:not(:disabled):hover {
       color: fn.use-var(color, primary);
@@ -508,12 +511,12 @@ $kind-accents: (
     font-size: 12px;
     cursor: pointer;
     transition:
-      background fn.use-var(transition, fast) fn.use-var(transition, ease),
-      color fn.use-var(transition, fast) fn.use-var(transition, ease);
+      background-color fn.use-var(transition, fast) ease,
+      color fn.use-var(transition, fast) ease;
 
     &:hover {
       color: fn.use-var(text-color, main);
-      background: fn.use-var(bg-color, hover);
+      background-color: fn.use-var(bg-color, hover);
     }
     @include m.is(active) {
       color: fn.use-var(color, primary);

@@ -72,13 +72,12 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
   - worker 侧 `previewers/pdf-worker-wrapper.ts` 首条 import polyfill，再内联 `pdfjs-dist/build/pdf.worker.mjs`；第二份 pack 配置打成单一产物 `dist/components/file-viewer/previewers/pdf-worker-wrapper.js`，`pdf-previewer.vue` 用 `new Worker(new URL(...))` 相对路径加载，随 dist 分发、**不依赖 CDN**（企业离线环境不可达）。
   - `cmaps/` / `standard_fonts/` / `wasm/` 由 `copy-pdfjs-assets` 插件在构建期拷到产物同级。使用方经 `pdfResourceUrl` 指向该目录（需与 dist 同源）即可启用中文 CMap、标准字体与 ICC 色彩空间。
   - `jbig2.wasm` / `openjpeg.wasm` 由 `inlinePdfjsWasm` 插件编为内联 base64 的懒加载 JS chunk（`dist/.../pdf-wasm-*.js`），经默认的 `BuiltinPdfBinaryDataFactory` 按需提供，未配置 `pdfResourceUrl` 也能渲染 JBIG2 / CCITT Fax / JPEG2000 图像；chunk 首条 import 为 `pdf-polyfill`。源码态（veltra-dev / playground）走 `?url` + `fetch`。
-- **`@veltra/ofd-core` 打包进产物**：仅 OFD 预览用，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装。
-- **`dist/node_modules/.bun/**` 与 `dist/packages/ofd-core/**` 是运行时依赖产物，禁止当垃圾清理**：`alwaysBundle` 命中后 rolldown 会把被 bundle 的源码按相对路径落盘，`dist/components/code-editor/**` 与 `dist/components/file-viewer/previewers/ofd-previewer.js` 直接以 `../../../node_modules/.bun/...` / `../../../packages/ofd-core/dist/...` 引用它们，删掉即 runtime 404。
-- **`@codemirror/*` 打包进产物**：版本统一在根 `catalog`（根与 desktop devDependencies 都写 `catalog:`，desktop 内声明仅为源码类型解析），下游无需安装，避免多实例冲突。
+- **`@veltra/ofd-core` 打包进产物**：仅 OFD 预览用，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装；产物落在 `dist/ofd-core/**`，由 `ofd-previewer.vue.js` 相对路径引用，禁止当垃圾清理。
+- **`@codemirror/*` 作为外部依赖**：版本统一在根 `catalog` 锁精确版本，`desktop` 声明在 `dependencies`（`catalog:`）并经 `neverBundle` 外置，避免 `unbundle` 内联出 `dist/node_modules/` 产物，也防止范围版本导致版本不对齐。
 - **升级 codemirror 必须整族一起升**：各包互相 `^6.x`，只要有一包抬高了对 `@codemirror/state` 等核心包的下限而 catalog 里还是旧版，就会出现两份实例（`catalog` 不改写第三方声明）。此时正确做法是升核心包，**不要用 `overrides` 压制**。
 - **UCodeEditor 语言包按需加载**：`components/code-editor/lang-loaders.ts` 注册 `import()` loader，切 `lang` 时动态加载。
-  - 官方语言包：根 `catalog` 加 `@codemirror/lang-xxx`（最新版）→ `types/code-editor.ts` 扩 `CodeEditorLang` → `lang-loaders.ts` 加 loader。
-  - legacy-modes（bash / powershell）：`catalog` 加 `@codemirror/legacy-modes`（精确版）→ `langs/<name>/` 用 `StreamLanguage.define` 包装 → 同上两步注册。
+  - 官方语言包：根 `catalog` 加 `@codemirror/lang-xxx`（最新精确版）→ `desktop` `dependencies` 引用 `catalog:` → `types/code-editor.ts` 扩 `CodeEditorLang` → `lang-loaders.ts` 加 loader。
+  - legacy-modes（bash / powershell）：`catalog` 加 `@codemirror/legacy-modes`（最新精确版）→ `desktop` `dependencies` 引用 `catalog:` → `langs/<name>/` 用 `StreamLanguage.define` 包装 → 同上两步注册。
   - 自定义语言：放 `components/code-editor/langs/<name>/`，只改 `CodeEditorLang` + `lang-loaders.ts`，无需改 `package.json` / `catalog`。
 
 ## 验证
