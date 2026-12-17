@@ -41,7 +41,8 @@
     gap: fn.use-var(gap, small);
     padding: fn.use-var(gap, small);
     overflow: hidden;
-    background-color: fn.use-var(bg-color, bottom);
+    // 列容器始终使用不透明实底，避免半透明主题下透出页面内容
+    background-color: rgb(var(--u-bg-color-bottom-rgb));
     border-radius: fn.use-var(radius, default);
     box-sizing: border-box;
   }
@@ -109,7 +110,8 @@
     @include m.flex($align: flex-start);
     gap: fn.use-var(gap, small);
     padding: fn.use-var(gap, small);
-    background-color: fn.use-var(bg-color, top);
+    // 卡面与 UCard 一致走毛玻璃表面：半透明底叠加模糊，关闭/降级时回落不透明实底
+    @include m.glass-surface;
     border-radius: fn.use-var(radius, default);
     box-shadow: fn.use-var(shadow, sm);
     font-size: fn.use-var(font-size-main, default);
