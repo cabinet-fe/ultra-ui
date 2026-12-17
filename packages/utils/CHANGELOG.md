@@ -1,5 +1,9 @@
 # @veltra/utils
 
+## 2.8.5
+
+No changes in this release.
+
 ## 2.8.4
 
 No changes in this release.
