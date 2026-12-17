@@ -42,14 +42,6 @@ $root-name: dialog;
   flex-wrap: nowrap;
   overflow: hidden;
 
-  &.fade-scale-enter-active,
-  &.fade-scale-leave-active,
-  &.spring-enter-active,
-  &.spring-leave-active {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
   @include m.size using ($size) {
     --u-dialog-px: calc(#{fn.use-var(gap, $size)} * 2);
     --u-dialog-py: calc(#{fn.use-var(gap, $size)} * 1.5);

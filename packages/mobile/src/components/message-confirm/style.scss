@@ -107,11 +107,6 @@ $root-name: message-confirm;
   transition-duration: fn.use-var(transition, normal);
   transition-timing-function: fn.use-var(transition, ease);
   transition-property: opacity;
-
-  @include m.bem($root-name, box) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 .#{$root-name}-enter-from,

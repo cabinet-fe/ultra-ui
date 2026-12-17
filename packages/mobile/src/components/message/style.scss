@@ -103,8 +103,6 @@ $root-name: message;
 .#{$root-name}-move,
 .#{$root-name}-enter-active,
 .#{$root-name}-leave-active {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   transition:
     opacity fn.use-var(transition, normal) fn.use-var(transition, ease),
     transform fn.use-var(transition, normal) fn.use-var(transition, ease);

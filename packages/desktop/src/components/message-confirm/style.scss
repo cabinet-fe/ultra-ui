@@ -116,11 +116,6 @@ $motion-ease: fn.use-var(transition, ease-out);
   transition-duration: $enter-duration;
   transition-timing-function: $motion-ease;
   transition-property: opacity;
-
-  @include m.bem($root-name, box) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 /* 出场更快：根 / mask / box（含 scale、translate）一起缩短 */
