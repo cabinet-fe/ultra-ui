@@ -1,6 +1,6 @@
 import { o } from '@cat-kit/core'
 import { bem, type BEM } from '@veltra/utils'
-import { useSlots, watch, type Ref } from 'vue'
+import { useSlots, type Ref } from 'vue'
 
 import type {
   TableColumnRenderContext,
@@ -74,16 +74,22 @@ export function useTable(options: Options): UseTableReturn {
 
   const cellCls = cls.e('cell')
 
-  const getCommonClassName = (column: ColumnNode): string => {
+  const getCommonClassName = (column: ColumnNode, left: boolean, right: boolean): string => {
     const classList: string[] = [cellCls]
 
-    leftFixed.value && column.isLastFixed && classList.push(bem.is('last-fixed'))
+    left && column.isLastFixed && classList.push(bem.is('last-fixed'))
 
-    rightFixed.value && column.isFirstFixed && classList.push(bem.is('first-fixed'))
+    right && column.isFirstFixed && classList.push(bem.is('first-fixed'))
 
     if (column.fixed) {
       classList.push(bem.is('fixed-' + column.fixed))
     }
+
+    const textEllipsis = column.textEllipsis ?? props.textEllipsis === true
+    if (textEllipsis) {
+      classList.push(bem.is('ellipsis'))
+    }
+
     return classList.join(' ')
   }
 
@@ -91,47 +97,39 @@ export function useTable(options: Options): UseTableReturn {
    * B1: 单元格类名按 ColumnNode 身份缓存。
    *
    * 对同一列，类名只取决于 (column.fixed, column.isLastFixed, column.isFirstFixed,
-   * column.align, leftFixed, rightFixed)。其中前四个绑定在 ColumnNode 实例上，
-   * 后两个在 leftFixed/rightFixed 变化时失效缓存即可。用 WeakMap 以 ColumnNode
-   * 为键可避免字符串 key 的拼接/哈希开销，且列树重建时节点随 GC 自动释放。
+   * column.align, column.textEllipsis, leftFixed, rightFixed, props.textEllipsis)。
+   * 其中前五个绑定在 ColumnNode 实例上或随列配置读取，其余三个共 8 种组合，
+   * 用 8 槽位 WeakMap 按位索引，避免滚动/开关切换时清缓存与 render flush 顺序竞态；
+   * 节点随列树重建由 GC 自动释放。
    */
-  let cellClassCache = new WeakMap<ColumnNode, string>()
-  let headerCellClassCache = new WeakMap<ColumnNode, string>()
+  const createClassCaches = (): WeakMap<ColumnNode, string>[] =>
+    Array.from({ length: 8 }, () => new WeakMap<ColumnNode, string>())
 
-  watch([leftFixed, rightFixed], () => {
-    cellClassCache = new WeakMap()
-    headerCellClassCache = new WeakMap()
-  })
+  const cellClassCaches = createClassCaches()
+  const headerCellClassCaches = createClassCaches()
 
-  /**
-   * B2: 即便缓存命中也需读取 `leftFixed` / `rightFixed`，将其登记为调用方
-   * render effect 的响应式依赖。
-   *
-   * 否则横向滚动时虽然 `watch` 已经清空缓存，但已渲染的单元格没有任何依赖
-   * 把这两个 ref 串联到自己的 render，导致 `is-last-fixed` / `is-first-fixed`
-   * 阴影 class 不会被刷新——只有垂直滚动让虚拟列表新挂载行时（render 首次
-   * 命中空缓存读到最新值）才能看到阴影。
-   *
-   * 父级 `useTable` 的 watch effect id 早于子 `TableRow` 的 render effect，
-   * 同一 flush 周期中缓存会先被清空，再轮到 render 重跑读到最新值。
-   */
+  const classCacheMask = (left: boolean, right: boolean): number =>
+    (left ? 1 : 0) | (right ? 2 : 0) | (props.textEllipsis ? 4 : 0)
+
   const getCellClass = (column: ColumnNode): string => {
-    void leftFixed.value
-    void rightFixed.value
-    const cached = cellClassCache.get(column)
+    const left = leftFixed.value
+    const right = rightFixed.value
+    const cache = cellClassCaches[classCacheMask(left, right)]!
+    const cached = cache.get(column)
     if (cached !== undefined) return cached
-    const result = getCommonClassName(column) + ` ${bem.is(column.align)}`
-    cellClassCache.set(column, result)
+    const result = getCommonClassName(column, left, right) + ` ${bem.is(column.align)}`
+    cache.set(column, result)
     return result
   }
 
   const getHeaderCellClass = (column: ColumnNode): string => {
-    void leftFixed.value
-    void rightFixed.value
-    const cached = headerCellClassCache.get(column)
+    const left = leftFixed.value
+    const right = rightFixed.value
+    const cache = headerCellClassCaches[classCacheMask(left, right)]!
+    const cached = cache.get(column)
     if (cached !== undefined) return cached
-    const result = getCommonClassName(column) + ` ${bem.is(column.headerAlign)}`
-    headerCellClassCache.set(column, result)
+    const result = getCommonClassName(column, left, right) + ` ${bem.is(column.headerAlign)}`
+    cache.set(column, result)
     return result
   }
 

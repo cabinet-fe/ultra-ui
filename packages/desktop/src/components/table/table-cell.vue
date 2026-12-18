@@ -6,13 +6,20 @@
     :colspan="colspan"
     v-if="rowspan !== 0 && colspan !== 0"
   >
-    <slot />
+    <div :class="contentCls">
+      <slot />
+    </div>
   </td>
 </template>
 
+<script lang="ts">
+import { bem, withUnit } from '@veltra/utils'
+
+const contentCls = bem('table').e('cell-content')
+</script>
+
 <script lang="ts" setup>
 import './style'
-import { withUnit } from '@veltra/utils'
 import { computed } from 'vue'
 
 defineOptions({ name: 'UTableCell' })

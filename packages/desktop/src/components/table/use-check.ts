@@ -237,6 +237,7 @@ export function useCheck(options: Options): UseCheckReturned {
       align: 'center',
       fixed: 'left',
       resizable: false,
+      textEllipsis: false,
       nameRender() {
         const checkboxNode = createVNode(UCheckbox, {
           modelValue: allChecked.value,
@@ -286,6 +287,7 @@ export function useCheck(options: Options): UseCheckReturned {
       width,
       align: 'center',
       fixed: 'left',
+      textEllipsis: false,
       nameRender(_ctx) {
         if (!props.tree) {
           return '单选'

@@ -5,8 +5,7 @@
       cls.m(size),
       bem.is('border', border),
       bem.is('has-foot', hasFoot && !virtualEnabled),
-      bem.is('all-expanded', allExpanded),
-      bem.is('text-ellipsis', textEllipsis)
+      bem.is('all-expanded', allExpanded)
     ]"
     ref="scrollRef"
     :content-class="cls.e('content')"
@@ -64,7 +63,7 @@
 
     <!-- 单元格文本溢出提示：整表仅一个实例，由 useCellTip 按需驱动 -->
     <u-tip
-      v-if="textEllipsis"
+      v-if="hasEllipsis"
       :visible="cellTipVisible"
       :trigger-dom="cellTipTrigger"
       :content="cellTipContent"
@@ -163,6 +162,10 @@ const columnConfig = useColumns({
 
 const { leafColumns } = columnConfig
 
+const hasEllipsis = computed(
+  () => props.textEllipsis === true || leafColumns.value.some((col) => col.textEllipsis === true)
+)
+
 /**
  * 是否渲染表脚（与 table-foot 的 tfoot v-if 条件保持一致）。
  * 表脚自带 border-top 作为表体/表脚分隔线，因此表体末行不再画下边框，
@@ -196,8 +199,9 @@ const {
   handleMouseover: handleCellMouseover,
   handleMouseleave: handleCellMouseleave
 } = useCellTip({
-  cellSelector: `.${cls.e('cell')}`,
-  enabled: () => props.textEllipsis === true,
+  cellSelector: `.${cls.e('cell')}.${bem.is('ellipsis')}`,
+  contentSelector: `.${cls.e('cell-content')}`,
+  enabled: () => hasEllipsis.value,
   // 快速掠过表格时不打扰，停留片刻才提示
   delay: 200
 })

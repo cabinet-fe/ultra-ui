@@ -3,6 +3,8 @@ import { defineComponent, inject, type DefineComponent } from 'vue'
 
 import { TableDIKey, TableResizeKey } from './di'
 
+const contentCls = bem('table').e('cell-content')
+
 const TableHead: DefineComponent = defineComponent({
   name: 'TableHead',
   setup() {
@@ -31,7 +33,7 @@ const TableHead: DefineComponent = defineComponent({
                   right: withUnit(column.style.right, 'px')
                 }}
               >
-                {getHeaderSlotsNode({ column })}
+                <div class={contentCls}>{getHeaderSlotsNode({ column })}</div>
 
                 {column.isLeaf && column.resizable ? (
                   <span

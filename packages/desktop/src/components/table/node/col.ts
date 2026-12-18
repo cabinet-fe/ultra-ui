@@ -104,23 +104,22 @@ export class ColumnNode extends TreeNode<TableColumn, ColumnNode> {
   }
 
   get fixed(): 'left' | 'right' | undefined {
-    if (this.depth > 0) return
+    if (this.depth > 0 || this.data.children?.length) return
     return this.data.fixed
   }
   set fixed(val) {
     this.data.fixed = val
   }
 
-  get isLastFixed(): boolean {
-    return this.data.isLastFixed ?? false
-  }
-
-  get isFirstFixed(): boolean {
-    return this.data.isFirstFixed ?? false
-  }
+  isLastFixed = false
+  isFirstFixed = false
 
   get resizable(): boolean {
     return this.data.resizable ?? true
+  }
+
+  get textEllipsis(): boolean | undefined {
+    return this.data.textEllipsis
   }
 
   /**

@@ -47,6 +47,11 @@ export interface TableColumn {
   children?: TableColumn[]
   summary?: boolean | ((ctx: TableSummaryContext) => RenderReturn)
   resizable?: boolean
+  /**
+   * 文本单行省略与溢出提示
+   * @description 未指定时继承表格 textEllipsis；true 单列开启，false 在整表开启时单列关闭
+   */
+  textEllipsis?: boolean
   [key: string]: any
 }
 
@@ -142,6 +147,7 @@ export interface TableColumnNode extends TreeNode<TableColumn> {
   isLastFixed: boolean
   isFirstFixed: boolean
   style: Record<string, number>
+  textEllipsis: boolean | undefined
 }
 
 export interface TableColumnRenderContext {

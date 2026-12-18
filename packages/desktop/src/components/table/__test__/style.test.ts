@@ -56,4 +56,34 @@ describe('UTable 样式', () => {
       'background-color': 'var(--u-table-hover-bg, var(--u-bg-color-row-hover))'
     })
   })
+
+  it('is-ellipsis 裁剪内容层，不裁剪单元格与固定列阴影伪元素', () => {
+    expect(declarations('.u-table.is-text-ellipsis .u-table__cell-content')).toBeUndefined()
+    expect(declarations('.u-table__cell.is-ellipsis > .u-table__cell-content')).toMatchObject({
+      overflow: 'hidden',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap'
+    })
+    expect(declarations('.u-table__cell')).toMatchObject({ overflow: 'visible' })
+    expect(declarations('.u-table__cell')?.overflow).not.toBe('hidden')
+
+    expect(declarations('.u-table__cell.is-fixed-left::after')).toMatchObject({
+      'box-shadow':
+        '10px 0 10px -8px var(--u-table-fixed-shadow-color, var(--table-fixed-shadow-color)) inset'
+    })
+    expect(declarations('.u-table__cell.is-fixed-right::before')).toMatchObject({
+      'box-shadow':
+        '-10px 0 10px -8px var(--u-table-fixed-shadow-color, var(--table-fixed-shadow-color)) inset'
+    })
+    expect(css).not.toContain('linear-gradient')
+  })
+
+  it('固定列阴影变量在亮暗主题下分别提供可见透明度', () => {
+    expect(declarations('.u-table')).toMatchObject({
+      '--table-fixed-shadow-color': 'rgba(var(--u-shadow-color-rgb), 0.16)'
+    })
+    expect(declarations('html[data-theme=dark] .u-table')).toMatchObject({
+      '--table-fixed-shadow-color': 'rgba(var(--u-shadow-color-rgb), 0.45)'
+    })
+  })
 })

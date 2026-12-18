@@ -1,4 +1,4 @@
-import { Forest, dfs, last } from '@cat-kit/core'
+import { Forest, dfs } from '@cat-kit/core'
 import { ArrowRight } from '@veltra/icons/normal'
 import { type BEM } from '@veltra/utils'
 import { computed, createVNode, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue'
@@ -60,6 +60,7 @@ export function useColumns(options: Options): ColumnConfig {
         minWidth: 60,
         align: 'center',
         fixed: 'left',
+        textEllipsis: false,
         render({ row }) {
           return row.index + 1
         }
@@ -97,9 +98,9 @@ export function useColumns(options: Options): ColumnConfig {
       const fixedOnRight: TableColumn[] = []
 
       columns?.forEach((column) => {
-        if (!column.fixed || column.children) {
-          column.fixed = undefined
-          return unfixed.push(column)
+        if (!column.fixed || column.children?.length) {
+          unfixed.push(column)
+          return
         }
         if (column.fixed === 'left') {
           fixedOnLeft.push(column)
@@ -107,13 +108,6 @@ export function useColumns(options: Options): ColumnConfig {
           fixedOnRight.push(column)
         }
       })
-
-      if (last(fixedOnLeft)) {
-        last(fixedOnLeft)!.isLastFixed = true
-      }
-      if (fixedOnRight[0]) {
-        fixedOnRight[0].isFirstFixed = true
-      }
 
       const sortedColumns = [...fixedOnLeft, ...unfixed, ...fixedOnRight]
 
@@ -147,6 +141,18 @@ export function useColumns(options: Options): ColumnConfig {
           return new ColumnNode(data, index, depth, parent)
         }
       })
+
+      let lastLeftFixed: ColumnNode | undefined
+      let firstRightFixed: ColumnNode | undefined
+      for (const node of result.roots) {
+        if (node.fixed === 'left') {
+          lastLeftFixed = node
+        } else if (node.fixed === 'right' && !firstRightFixed) {
+          firstRightFixed = node
+        }
+      }
+      if (lastLeftFixed) lastLeftFixed.isLastFixed = true
+      if (firstRightFixed) firstRightFixed.isFirstFixed = true
 
       columnForest.value = result
     },

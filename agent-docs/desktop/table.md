@@ -146,6 +146,8 @@ export interface TableColumn {
   summary?: boolean | ((ctx: TableSummaryContext) => RenderReturn)
   /** 是否可拖拽调整列宽，默认 true */
   resizable?: boolean
+  /** 文本单行省略与溢出提示；未指定时继承表格 textEllipsis，true 单列开启，false 单列关闭 */
+  textEllipsis?: boolean
   [key: string]: any
 }
 
@@ -217,7 +219,7 @@ export interface TableProps {
   expandable?: boolean
   /** 树形模式下默认展开全部节点 */
   defaultExpandAll?: boolean
-  /** 文本溢出省略；悬浮被截断的单元格时弹出完整文本 */
+  /** 文本溢出省略；仅对纯文本且实际被截断的单元格悬浮时弹出完整文本 */
   textEllipsis?: boolean
 }
 
@@ -266,47 +268,48 @@ export function defineTableColumns(
 
 ## 参数说明
 
-| 参数               | 类型                                         | 默认        | 必填 | 约束                                                                                                            |
-| ------------------ | -------------------------------------------- | ----------- | :--: | --------------------------------------------------------------------------------------------------------------- |
-| `data`             | `Record<string, any>[]`                      | —           |  否  | 空数组或 `undefined` 时渲染默认空态（UEmpty），可用 `#empty` 插槽覆盖                                           |
-| `columns`          | `TableColumn[]`                              | —           |  是  | 渲染顺序按数组顺序；`fixed` 列排在两侧                                                                          |
-| `rowKey`           | `string`                                     | —           |  否  | 未设置时内部用自增 uid 标识行；使用 `checked` / `selected` 受控绑定时必须设置，否则选中状态无法与外部同步       |
-| `checkable`        | `boolean`                                    | `false`     |  否  | 多选列固定左侧，宽 60（`size` 为 `'large'` 时 80）；勾选带子行的节点时联动勾选全部子行                          |
-| `selectable`       | `boolean`                                    | `false`     |  否  | 单选列固定左侧；与 `checkable` 同时设置时仅 `selectable` 生效                                                   |
-| `checked`          | `Record<string, any>[]`                      | —           |  否  | `v-model:checked`；数组元素是原始行数据，必须能通过 `rowKey` 匹配到行                                           |
-| `selected`         | `Record<string, any>`                        | —           |  否  | `v-model:selected`；约束同 `checked`                                                                            |
-| `showIndex`        | `boolean`                                    | `false`     |  否  | 序号列显示 `row.index + 1`                                                                                      |
-| `size`             | `'small' \| 'default' \| 'large'`            | `'default'` |  否  | —                                                                                                               |
-| `tree`             | `boolean \| string`                          | `false`     |  否  | 传字符串时该字符串为子节点字段名；默认子节点字段 `'children'`                                                   |
-| `expandable`       | `boolean`                                    | `false`     |  否  | 仅非树形模式有效；展开内容写在 `#row:expand` 插槽                                                               |
-| `defaultExpandAll` | `boolean`                                    | `false`     |  否  | 仅树形模式的初始展开状态生效                                                                                    |
-| `stripe`           | `boolean`                                    | `true`      |  否  | —                                                                                                               |
-| `border`           | `boolean`                                    | `false`     |  否  | —                                                                                                               |
-| `virtualThreshold` | `number`                                     | `80`        |  否  | 行高按 41px 估算并实测校正；设为 `0` 表示始终虚拟滚动                                                           |
-| `highlightCurrent` | `boolean`                                    | `false`     |  否  | 未绑定 `v-model:current` 时也可高亮点击行                                                                       |
-| `current`          | `TableRow`                                   | —           |  否  | `v-model:current`；值来自 `row-click` / `update:current` 的行节点                                               |
-| `mergeCell`        | `(ctx) => { rowspan, colspan } \| undefined` | —           |  否  | 返回 `{ rowspan, colspan }` 按跨度渲染；`rowspan` 或 `colspan` 为 `0` 时隐藏该单元格；返回 `undefined` 正常渲染 |
-| `slots`            | `Readonly<Slots>`                            | —           |  否  | 仅函数式组件包裹 `UTable` 时使用，传 `$slots`                                                                   |
-| `textEllipsis`     | `boolean`                                    | `false`     |  否  | 单元格文本单行省略；悬浮被截断的单元格时弹出完整文本（整表仅一个 tip 实例，延迟 200ms 显示，滚动即收起）        |
+| 参数               | 类型                                         | 默认        | 必填 | 约束                                                                                                                                                                                                              |
+| ------------------ | -------------------------------------------- | ----------- | :--: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`             | `Record<string, any>[]`                      | —           |  否  | 空数组或 `undefined` 时渲染默认空态（UEmpty），可用 `#empty` 插槽覆盖                                                                                                                                             |
+| `columns`          | `TableColumn[]`                              | —           |  是  | 渲染顺序按数组顺序；`fixed` 列排在两侧                                                                                                                                                                            |
+| `rowKey`           | `string`                                     | —           |  否  | 未设置时内部用自增 uid 标识行；使用 `checked` / `selected` 受控绑定时必须设置，否则选中状态无法与外部同步                                                                                                         |
+| `checkable`        | `boolean`                                    | `false`     |  否  | 多选列固定左侧，宽 60（`size` 为 `'large'` 时 80）；勾选带子行的节点时联动勾选全部子行                                                                                                                            |
+| `selectable`       | `boolean`                                    | `false`     |  否  | 单选列固定左侧；与 `checkable` 同时设置时仅 `selectable` 生效                                                                                                                                                     |
+| `checked`          | `Record<string, any>[]`                      | —           |  否  | `v-model:checked`；数组元素是原始行数据，必须能通过 `rowKey` 匹配到行                                                                                                                                             |
+| `selected`         | `Record<string, any>`                        | —           |  否  | `v-model:selected`；约束同 `checked`                                                                                                                                                                              |
+| `showIndex`        | `boolean`                                    | `false`     |  否  | 序号列显示 `row.index + 1`                                                                                                                                                                                        |
+| `size`             | `'small' \| 'default' \| 'large'`            | `'default'` |  否  | —                                                                                                                                                                                                                 |
+| `tree`             | `boolean \| string`                          | `false`     |  否  | 传字符串时该字符串为子节点字段名；默认子节点字段 `'children'`                                                                                                                                                     |
+| `expandable`       | `boolean`                                    | `false`     |  否  | 仅非树形模式有效；展开内容写在 `#row:expand` 插槽                                                                                                                                                                 |
+| `defaultExpandAll` | `boolean`                                    | `false`     |  否  | 仅树形模式的初始展开状态生效                                                                                                                                                                                      |
+| `stripe`           | `boolean`                                    | `true`      |  否  | —                                                                                                                                                                                                                 |
+| `border`           | `boolean`                                    | `false`     |  否  | —                                                                                                                                                                                                                 |
+| `virtualThreshold` | `number`                                     | `80`        |  否  | 行高按 41px 估算并实测校正；设为 `0` 表示始终虚拟滚动                                                                                                                                                             |
+| `highlightCurrent` | `boolean`                                    | `false`     |  否  | 未绑定 `v-model:current` 时也可高亮点击行                                                                                                                                                                         |
+| `current`          | `TableRow`                                   | —           |  否  | `v-model:current`；值来自 `row-click` / `update:current` 的行节点                                                                                                                                                 |
+| `mergeCell`        | `(ctx) => { rowspan, colspan } \| undefined` | —           |  否  | 返回 `{ rowspan, colspan }` 按跨度渲染；`rowspan` 或 `colspan` 为 `0` 时隐藏该单元格；返回 `undefined` 正常渲染                                                                                                   |
+| `slots`            | `Readonly<Slots>`                            | —           |  否  | 仅函数式组件包裹 `UTable` 时使用，传 `$slots`                                                                                                                                                                     |
+| `textEllipsis`     | `boolean`                                    | `false`     |  否  | 单元格文本单行省略；仅对纯文本且实际被截断（`scrollWidth > clientWidth`）的单元格悬浮弹出完整文本，按钮/标签/图形等非纯文本自动忽略；列级 `textEllipsis` 可覆盖。整表仅一个 tip 实例，延迟 200ms 显示，滚动即收起 |
 
 ### TableColumn 列定义
 
-| 属性          | 类型                                              | 默认            | 必填 | 约束                                                                                                       |
-| ------------- | ------------------------------------------------- | --------------- | :--: | ---------------------------------------------------------------------------------------------------------- |
-| `key`         | `string`                                          | —               |  是  | 唯一；单元格按 `rowData[key]` 取值                                                                         |
-| `name`        | `string`                                          | —               |  是  | 表头文字                                                                                                   |
-| `width`       | `number`                                          | —               |  否  | 显式设置后不参与剩余宽度均分；拖拽调宽后锁定为显式宽度                                                     |
-| `minWidth`    | `number`                                          | `100`（叶子列） |  否  | `width` 小于 `minWidth` 时按 `minWidth` 渲染                                                               |
-| `fixed`       | `'left' \| 'right'`                               | —               |  否  | 仅顶层列生效，嵌套表头（有 `children`）的列设置无效；固定列未设 `width` 时只按 `minWidth` 占位、不参与均分 |
-| `align`       | `'left' \| 'center' \| 'right'`                   | `'left'`        |  否  | —                                                                                                          |
-| `headerAlign` | `'left' \| 'center' \| 'right'`                   | 取 `align`      |  否  | —                                                                                                          |
-| `style`       | `TableColumnStyle`                                | —               |  否  | 表体/表尾单元格 inline 样式；仅支持 `color`、`fontSize`（数字 `fontSize` 自动加 `px`）                     |
-| `headerStyle` | `TableColumnStyle`                                | 取 `style`      |  否  | 表头单元格 inline 样式；回退规则同 `headerAlign`                                                           |
-| `render`      | `(ctx: TableColumnRenderContext) => RenderReturn` | —               |  否  | 优先级：`render` > `#column:{key}` 插槽 > 直接显示 `val`                                                   |
-| `nameRender`  | `(ctx: { column }) => RenderReturn`               | —               |  否  | 优先级：`nameRender` > `#header:{key}` 插槽 > `name`                                                       |
-| `children`    | `TableColumn[]`                                   | —               |  否  | 非空时渲染多级表头                                                                                         |
-| `summary`     | `boolean \| (ctx) => RenderReturn`                | —               |  否  | `true` 时对当前可见行求和；任一叶子列设置后渲染表尾合计行，首列显示「合计:」                               |
-| `resizable`   | `boolean`                                         | `true`          |  否  | 表头出现拖拽手柄，拖拽后 `width` 被锁定                                                                    |
+| 属性           | 类型                                              | 默认                    | 必填 | 约束                                                                                                       |
+| -------------- | ------------------------------------------------- | ----------------------- | :--: | ---------------------------------------------------------------------------------------------------------- |
+| `key`          | `string`                                          | —                       |  是  | 唯一；单元格按 `rowData[key]` 取值                                                                         |
+| `name`         | `string`                                          | —                       |  是  | 表头文字                                                                                                   |
+| `width`        | `number`                                          | —                       |  否  | 显式设置后不参与剩余宽度均分；拖拽调宽后锁定为显式宽度                                                     |
+| `minWidth`     | `number`                                          | `100`（叶子列）         |  否  | `width` 小于 `minWidth` 时按 `minWidth` 渲染                                                               |
+| `fixed`        | `'left' \| 'right'`                               | —                       |  否  | 仅顶层列生效，嵌套表头（有 `children`）的列设置无效；固定列未设 `width` 时只按 `minWidth` 占位、不参与均分 |
+| `align`        | `'left' \| 'center' \| 'right'`                   | `'left'`                |  否  | —                                                                                                          |
+| `headerAlign`  | `'left' \| 'center' \| 'right'`                   | 取 `align`              |  否  | —                                                                                                          |
+| `style`        | `TableColumnStyle`                                | —                       |  否  | 表体/表尾单元格 inline 样式；仅支持 `color`、`fontSize`（数字 `fontSize` 自动加 `px`）                     |
+| `headerStyle`  | `TableColumnStyle`                                | 取 `style`              |  否  | 表头单元格 inline 样式；回退规则同 `headerAlign`                                                           |
+| `render`       | `(ctx: TableColumnRenderContext) => RenderReturn` | —                       |  否  | 优先级：`render` > `#column:{key}` 插槽 > 直接显示 `val`                                                   |
+| `nameRender`   | `(ctx: { column }) => RenderReturn`               | —                       |  否  | 优先级：`nameRender` > `#header:{key}` 插槽 > `name`                                                       |
+| `children`     | `TableColumn[]`                                   | —                       |  否  | 非空时渲染多级表头                                                                                         |
+| `summary`      | `boolean \| (ctx) => RenderReturn`                | —                       |  否  | `true` 时对当前可见行求和；任一叶子列设置后渲染表尾合计行，首列显示「合计:」                               |
+| `resizable`    | `boolean`                                         | `true`                  |  否  | 表头出现拖拽手柄，拖拽后 `width` 被锁定                                                                    |
+| `textEllipsis` | `boolean`                                         | 继承表格 `textEllipsis` |  否  | `true` 单列开启文本省略与溢出提示；`false` 在整表开启时单列关闭；内置多选/单选/序号列恒为 `false`          |
 
 ### 插槽
 
@@ -352,9 +355,9 @@ tableRef.value?.el // => HTMLElement | undefined，UTable 外层 UScroll 包裹�
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UTable, defineTableColumns } from '@veltra/desktop'
 import type { TableColumnRenderContext } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const checked = ref<Record<string, any>[]>([])
 
@@ -454,8 +457,8 @@ const data = [
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { UPaginator, UTable, defineTableColumns } from '@veltra/desktop'
+import { computed, ref } from 'vue'
 
 const columns = defineTableColumns([{ key: 'name', name: '名称', minWidth: 150 }])
 
@@ -500,6 +503,7 @@ const pagedData = computed(() => {
 > - `mergeCell` 被合并覆盖的单元格必须返回 `{ rowspan: 0, colspan: 0 }` 隐藏；返回 `undefined` 会正常渲染，导致列错位。
 > - `tree` 与 `expandable` 互斥：`expandable` 仅在非树形模式有效；`defaultExpandAll` 仅树形模式的初始展开生效。
 > - 数据替换时行数变化比例达到 50%（`|Δlen| / max(新旧行数) ≥ 0.5`）会自动滚回顶部；行内增删几条不会滚动复位。
+> - `textEllipsis` 只在单元格为纯文本且真实截断时弹出提示；按钮、`UTag`、SVG、图形等自定义单元格自动忽略。可用列级 `textEllipsis: true / false` 覆盖整表配置，内置多选/单选/序号列默认关闭。
 > - 纵向滚动与虚拟滚动要求容器有显式高度（如 `style="height: 500px"`），否则表格随内容撑开、不出现滚动。
 > - `render` 函数返回 VNode 时用到的组件（如 `h(UTag)`）必须显式 import，否则运行时报 `ReferenceError: UTag is not defined`；样式随 import 自动加载。
 

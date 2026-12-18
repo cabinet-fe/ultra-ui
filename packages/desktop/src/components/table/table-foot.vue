@@ -10,7 +10,7 @@
           left: withUnit(leafColumns[0].style.left, 'px')
         }"
       >
-        合计:
+        <div :class="contentCls">合计:</div>
       </td>
       <td
         v-for="column of leafColumns.slice(1)"
@@ -22,17 +22,24 @@
           left: withUnit(column.style.left, 'px')
         }"
       >
-        <u-node-render :content="getColumnSummaryNode(column)" />
+        <div :class="contentCls">
+          <u-node-render :content="getColumnSummaryNode(column)" />
+        </div>
       </td>
     </tr>
     <slot />
   </tfoot>
 </template>
 
+<script lang="ts">
+import { bem, withUnit, type RenderReturn } from '@veltra/utils'
+
+const contentCls = bem('table').e('cell-content')
+</script>
+
 <script lang="ts" setup>
 import './style'
 import { $n } from '@cat-kit/core'
-import { withUnit, type RenderReturn } from '@veltra/utils'
 import { computed, inject } from 'vue'
 
 import { UNodeRender } from '../node-render'

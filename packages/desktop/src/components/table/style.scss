@@ -21,7 +21,8 @@ $fixed-shadow-size: 10px;
   width: $fixed-shadow-size;
   height: 100%;
   pointer-events: none;
-  box-shadow: $offset 0 $fixed-shadow-size (-$fixed-shadow-size) fn.use-var(shadow-color) inset;
+  box-shadow: $offset 0 $fixed-shadow-size (-($fixed-shadow-size - 2px))
+    fn.component-var(table, fixed-shadow-color, var(--table-fixed-shadow-color)) inset;
   opacity: 0;
   transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
 }
@@ -30,6 +31,7 @@ $fixed-shadow-size: 10px;
   --table-header-color: #{fn.use-var(text-color, title)};
   --table-stripe-color: inherit;
   --table-hover-color: inherit;
+  --table-fixed-shadow-color: #{fn.alpha(shadow-color, 0.16)};
   width: 100%;
   position: relative;
   border: $table-border;
@@ -41,6 +43,7 @@ $fixed-shadow-size: 10px;
     --table-header-color: #{fn.use-var(text-color, main)};
     --table-stripe-color: #{fn.use-var(text-color, main)};
     --table-hover-color: #{fn.use-var(text-color, title)};
+    --table-fixed-shadow-color: #{fn.alpha(shadow-color, 0.45)};
   }
 
   @include m.size using ($size) {
@@ -244,6 +247,7 @@ $fixed-shadow-size: 10px;
 
     position: relative;
     line-height: 1;
+    overflow: visible;
 
     @each $position in (left, center, right) {
       @include m.is($position) {
@@ -279,17 +283,19 @@ $fixed-shadow-size: 10px;
         }
       }
     }
+
+    @include m.is(ellipsis) {
+      & > {
+        @include m.bem($root-name, cell-content) {
+          @include m.ellipsis;
+        }
+      }
+    }
   }
 
   @include m.e(resizer) {
     position: absolute;
     visibility: hidden;
-  }
-
-  @include m.is(text-ellipsis) {
-    @include m.bem($root-name, cell) {
-      @include m.ellipsis;
-    }
   }
 }
 
