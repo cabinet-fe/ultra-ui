@@ -17,6 +17,8 @@ $root-name: scroll;
     overflow: auto;
     height: 100%;
     flex-grow: 1;
+    // 隔离内容区层叠上下文，避免表格表头/表脚等内部 z-index 覆盖滚动条
+    isolation: isolate;
 
     // 隐藏滚动条
     scrollbar-width: none;
