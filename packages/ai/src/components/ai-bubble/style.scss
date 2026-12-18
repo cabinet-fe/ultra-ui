@@ -39,7 +39,7 @@ $root-name: ai-bubble;
   // 选择器带 .u-ai-bubble 前缀，特异性高于库默认，不依赖 CSS 加载顺序
   //（产物里 markstream-vue/index.css 仍排在我们的 css 之后）。
   .markstream-vue {
-    --ms-text-body: 13px;
+    --ms-text-body: #{fn.use-var(font-size-assist, large)};
     --ms-leading-body: 1.6;
     --ms-text-h1: 1.55em;
     --ms-text-h2: 1.35em;
@@ -153,7 +153,7 @@ $root-name: ai-bubble;
       // 字号 / 行高 / 字体是库写死的内联字面量，只能 !important 压制；
       // 排版密度与 tool-data 等宽区一致
       font-family: #{shared.$mono-font} !important;
-      font-size: 12.5px !important;
+      font-size: #{fn.use-var(font-size-assist, large)} !important;
       line-height: 1.65 !important;
     }
 
@@ -258,7 +258,7 @@ $root-name: ai-bubble;
   @include m.e(status) {
     margin-top: fn.use-var(gap, small);
     color: fn.use-var(text-color, second);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   @include m.e(actions) {
@@ -271,7 +271,7 @@ $root-name: ai-bubble;
   @include m.e(duration) {
     align-self: center;
     color: fn.use-var(text-color, assist);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
     font-variant-numeric: tabular-nums;
   }
 }

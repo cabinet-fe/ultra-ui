@@ -31,7 +31,7 @@ $root-name: ai-model-picker;
 
   @include m.e(trigger-arrow) {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, assist);
   }
 }
@@ -78,13 +78,13 @@ $root-name: ai-model-picker;
   #{fn.bem($root-name, 'option-check')} {
     flex-shrink: 0;
     margin-left: auto;
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     color: fn.use-var(color, primary);
   }
 
   #{fn.bem($root-name, 'option-desc')} {
     margin-top: 2px;
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, assist);
   }
 }

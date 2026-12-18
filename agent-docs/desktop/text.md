@@ -85,15 +85,15 @@ export interface TextExposed {}
 | `italic`    | `boolean`                                                             | `false`     |  否  | `font-style: italic`                                                                         |
 | `highlight` | `string \| string[]`                                                  | —           |  否  | 不区分大小写、全局匹配；关键词先去首尾空格，空字符串被过滤；正则元字符自动转义，按原文写即可 |
 
-`as` 五档预设（源码 `style.scss` 固定值）：
+`as` 五档预设（走主题字号 token，下表为默认主题回落值）：
 
-| 预设         | 字号 | 字重 | 颜色 token                   |
-| ------------ | ---- | ---- | ---------------------------- |
-| `main-title` | 18px | 600  | `--u-text-color-title`       |
-| `title`      | 16px | 600  | `--u-text-color-main`        |
-| `sub-title`  | 16px | 500  | `--u-text-color-placeholder` |
-| `content`    | 14px | 300  | `--u-text-color-second`      |
-| `additional` | 12px | 300  | `--u-text-color-assist`      |
+| 预设         | 字号 token（默认）                    | 字重 | 颜色 token                   |
+| ------------ | ------------------------------------- | ---- | ---------------------------- |
+| `main-title` | `--u-font-size-title-large`（18px）   | 600  | `--u-text-color-title`       |
+| `title`      | `--u-font-size-title-default`（16px） | 600  | `--u-text-color-main`        |
+| `sub-title`  | `--u-font-size-title-small`（14px）   | 500  | `--u-text-color-placeholder` |
+| `content`    | `--u-font-size-main-default`（14px）  | 300  | `--u-text-color-second`      |
+| `additional` | `--u-font-size-assist-default`（12px）| 300  | `--u-text-color-assist`      |
 
 ## 方法与事件
 

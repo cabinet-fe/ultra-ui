@@ -51,7 +51,7 @@ $root-name: tag;
   @include m.size using ($size) {
     $tag-height: fn.component-var(tag, #{$size}, map.get(vars.$tag-heights, $size));
     height: $tag-height;
-    font-size: fn.use-var(font-size-main, $size);
+    font-size: fn.use-var(font-size-assist, $size);
     padding: 0 fn.use-var(gap, $size);
     border-radius: fn.component-var(tag, radius, fn.use-var(radius, $size));
 

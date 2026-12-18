@@ -196,7 +196,7 @@ $root-name: dual-nav;
   }
 
   @include m.e(app-fallback) {
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     font-weight: 600;
     line-height: 1;
   }

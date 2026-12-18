@@ -9,6 +9,8 @@ $indent-width: 20px;
 
 @include m.b($root-name) {
   @include m.size using ($size) {
+    font-size: fn.use-var(font-size-main, $size);
+
     @include m.bem($root-name, node-content) {
       border-radius: fn.use-var(radius, $size);
       padding: fn.use-var(gap, $size);

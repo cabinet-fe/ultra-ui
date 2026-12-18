@@ -101,11 +101,14 @@ describe('UFormItem 样式', () => {
       expect(declarations('.u-form-item__label.is-required::after')).toBeUndefined()
     })
 
-    it('错误位外高与行高', () => {
-      expect(declarations('.u-form-item__error')).toMatchObject({
-        height: 'calc(var(--u-font-size-main-default) + 4px)',
-        'line-height': 'calc(var(--u-font-size-main-default) + 2px)'
-      })
+    it('错误位外高与行高随 size 联动', () => {
+      for (const size of ['small', 'default', 'large']) {
+        expect(declarations(`.u-form-item--${size} .u-form-item__error`)).toMatchObject({
+          height: `calc(var(--u-font-size-main-${size}) + 4px)`,
+          'line-height': `calc(var(--u-font-size-main-${size}) + 2px)`,
+          'font-size': `var(--u-font-size-assist-${size})`
+        })
+      }
     })
   })
 

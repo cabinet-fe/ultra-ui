@@ -165,7 +165,7 @@ loadTheme()
 | `--u-font-weight-title` / `--u-font-weight-body`          | 组件回落到 `600` / `400` |
 | `--u-font-size-title-{size}`                              | 14 / 16 / 18px     |
 | `--u-font-size-main-{size}`                               | 12 / 14 / 16px     |
-| `--u-font-size-assist-{size}`                             | 12 / 12 / 14px     |
+| `--u-font-size-assist-{size}`                             | 11 / 12 / 13px     |
 
 ### 动效组
 

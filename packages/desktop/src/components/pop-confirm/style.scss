@@ -18,7 +18,7 @@ $root-name: pop-confirm;
   }
 
   @include m.size using ($size) {
-    font-size: fn.use-var('font-size', main, $size);
+    font-size: fn.use-var(font-size-main, $size);
     margin-bottom: fn.use-var(gap, $size);
   }
 

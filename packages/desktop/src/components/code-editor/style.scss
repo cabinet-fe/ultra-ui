@@ -6,7 +6,7 @@ $root-name: code-editor;
 @include m.b($root-name) {
   --u-code-editor-default-lines: 8;
   --u-code-editor-line-height: 1.6;
-  --u-code-editor-font-size: 13px;
+  --u-code-editor-font-size: #{fn.use-var(font-size-assist, large)};
   --u-code-editor-padding-block: 6px;
   --u-code-editor-bg: #{fn.use-var(bg, color, top)};
   --u-code-editor-fg: #{fn.use-var(text-color, main)};
@@ -53,14 +53,14 @@ $root-name: code-editor;
   }
 
   @include m.e(lang-label) {
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: var(--u-code-editor-gutter-fg);
     user-select: none;
   }
 
   @include m.e(btn-zoom, btn-close) {
     cursor: pointer;
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     color: var(--u-code-editor-gutter-fg);
     transition:
       color fn.use-var(transition, fast) fn.use-var(transition, ease),

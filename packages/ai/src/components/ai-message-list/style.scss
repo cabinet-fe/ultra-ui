@@ -68,7 +68,7 @@ $root-name: ai-message-list;
     border-radius: fn.use-var(radius, large);
     background-color: fn.use-var(bg-color, top);
     color: fn.use-var(text-color, second);
-    font-size: 13px;
+    font-size: fn.use-var(font-size-main, default);
     text-align: left;
     cursor: pointer;
     transition:
@@ -118,7 +118,7 @@ $root-name: ai-message-list;
   @include m.e(working) {
     @include m.flex(flex, flex-start, center);
     gap: fn.use-var(gap, small);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   // 工作计时 / 收尾停留期间的总用时（字号继承 __working）
@@ -142,7 +142,7 @@ $root-name: ai-message-list;
     border-radius: 50%;
     background-color: fn.use-var(bg-color, top);
     color: fn.use-var(text-color, second);
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     box-shadow: fn.use-var(shadow);
     cursor: pointer;
     transition: color 0.15s ease;

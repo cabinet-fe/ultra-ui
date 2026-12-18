@@ -83,7 +83,7 @@ $root-name: expression-editor;
 
   // 编辑器上方的 `@` 使用提示（空内容时显示），位于边框盒之外
   @include m.e(hint) {
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, placeholder);
     user-select: none;
     margin-bottom: 4px;
@@ -105,7 +105,7 @@ $root-name: expression-editor;
       padding: 1px 4px;
       border: fn.use-var(border);
       border-radius: fn.use-var(radius, small);
-      font-size: 11px;
+      font-size: fn.use-var(font-size-assist, small);
       line-height: 1.4;
       text-align: center;
       color: fn.use-var(text-color, second);
@@ -142,7 +142,7 @@ $root-name: expression-editor;
     padding: 0 8px;
     height: 22px;
     line-height: 1;
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.component-var(expression-editor, chip-color, fn.use-var(color, primary-text));
     background-color: fn.component-var(
       expression-editor,
@@ -254,7 +254,7 @@ $root-name: expression-editor;
   @include m.e(item-expand) {
     flex-shrink: 0;
     color: fn.use-var(text-color, placeholder);
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     // 扩大点击热区：u-icon 是固定 1em 盒（全局 border-box），padding 会把 svg 挤成 0 宽，
     // 这里改回 content-box 让字形保持原尺寸，再用负 margin 抵消布局占位
     box-sizing: content-box;
@@ -290,7 +290,7 @@ $root-name: expression-editor;
     gap: 4px 12px;
     padding: 6px 10px;
     border-top: fn.use-var(border);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, placeholder);
     user-select: none;
 
@@ -310,7 +310,7 @@ $root-name: expression-editor;
     padding: 6px 8px;
     background-color: fn.use-var(bg-surface, middle);
     border-bottom: fn.use-var(border);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, second);
   }
 
@@ -344,7 +344,7 @@ $root-name: expression-editor;
   }
 
   @include m.e(breadcrumb-separator) {
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, placeholder);
   }
 
@@ -354,7 +354,7 @@ $root-name: expression-editor;
     border-left: fn.use-var(border);
     padding: 8px 12px;
     background-color: fn.use-var(bg-surface, middle);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   @include m.e(path-preview-title) {

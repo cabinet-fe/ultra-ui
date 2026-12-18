@@ -106,6 +106,8 @@ $root-name: select;
 
   @include m.e(panel) {
     @include m.size using ($size) {
+      font-size: fn.use-var(font-size-main, $size);
+
       @include m.bem($root-name, options) {
         padding: fn.use-var(gap, $size);
       }

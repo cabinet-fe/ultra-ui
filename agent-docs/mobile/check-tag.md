@@ -82,7 +82,7 @@ export type CheckTagExposed = {}
 
 插槽：默认插槽放标签文案。暴露：`CheckTagExposed` 为空对象，无可用方法或属性。
 
-选中态类名为 `is-checked`（完整选择器 `.um-check-tag.is-checked`）。组件没有 `size` 属性：固定 `min-height` / `min-width` 44px、`padding: 0 14px`，字号继承页面默认。
+选中态类名为 `is-checked`（完整选择器 `.um-check-tag.is-checked`）。组件没有 `size` 属性：固定 `min-height` / `min-width` 44px、`padding: 0 14px`，字号取 `--um-font-size-secondary`（14px）。
 
 样式形态（取主题 token）：
 

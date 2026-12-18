@@ -35,7 +35,7 @@ $line-ratio: 1.6;
   @include m.e(icon) {
     flex-shrink: 0;
     height: calc(#{fn.use-var(font-size-main, default)} * #{$line-ratio});
-    font-size: fn.use-var(font-size, main, large);
+    font-size: fn.use-var(font-size-title, default);
   }
 
   @include m.e(content) {
@@ -50,7 +50,7 @@ $line-ratio: 1.6;
   @include m.e(description) {
     margin-top: fn.use-var(gap, small);
     color: fn.use-var(text-color, second);
-    font-size: fn.use-var(font-size, main, small);
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   @include m.e(close) {

@@ -87,7 +87,7 @@ $root-name: batch-edit;
     flex-shrink: 0;
     color: var(--tone-color);
     background-color: var(--tone-bg);
-    font-size: 16px;
+    font-size: fn.use-var(font-size-title, default);
     transition:
       color 0.2s ease,
       background-color 0.2s ease;
@@ -144,7 +144,7 @@ $root-name: batch-edit;
   }
 
   @include m.e(form-hint) {
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, placeholder);
     flex: 1 1 auto;
     min-width: 0;
@@ -162,7 +162,7 @@ $root-name: batch-edit;
       min-width: 18px;
       padding: 1px 5px;
       margin: 0 1px;
-      font-size: 11px;
+      font-size: fn.use-var(font-size-assist, small);
       font-family:
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
         monospace;

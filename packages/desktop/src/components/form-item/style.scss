@@ -9,12 +9,20 @@ $root-name: form-item;
   @include m.flex(inline-flex, $align: flex-start);
 
   @include m.size using ($size) {
+    font-size: fn.use-var(font-size-main, $size);
+
     @include m.bem($root-name, label) {
       min-height: fn.use-var(form-component-height, $size);
     }
 
     @include m.bem($root-name, content) {
       min-height: fn.use-var(form-component-height, $size);
+    }
+
+    @include m.bem($root-name, error) {
+      font-size: fn.use-var(font-size-assist, $size);
+      height: calc(#{fn.use-var(font-size-main, $size)} + 4px);
+      line-height: calc(#{fn.use-var(font-size-main, $size)} + 2px);
     }
   }
 
@@ -85,11 +93,7 @@ $root-name: form-item;
 
   @include m.e(error) {
     width: 100%;
-    height: calc(#{fn.use-var(font-size-main, default)} + 4px);
-    line-height: calc(#{fn.use-var(font-size-main, default)} + 2px);
     overflow: hidden;
-    color: fn.use-var(text-color, main);
-    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(color, danger);
 
     @include m.ellipsis;

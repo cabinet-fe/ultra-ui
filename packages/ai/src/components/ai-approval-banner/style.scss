@@ -28,7 +28,7 @@ $root-name: ai-approval-banner;
   @include m.e(reason) {
     margin-top: 4px;
     color: fn.use-var(text-color, assist);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   @include m.e(actions) {

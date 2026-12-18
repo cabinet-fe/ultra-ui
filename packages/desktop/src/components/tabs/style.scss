@@ -172,7 +172,7 @@ $active-shadow: fn.use-var(shadow, sm);
     color: fn.use-var(text-color, second);
     cursor: pointer;
     border-radius: fn.use-var(radius, default);
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     line-height: 1;
     transition:
       width 0.18s ease,
@@ -267,6 +267,8 @@ $active-shadow: fn.use-var(shadow, sm);
   }
 
   @include m.size using ($size) {
+    font-size: fn.use-var(font-size-main, $size);
+
     @include m.bem(tabs-bar, item) {
       height: calc(fn.use-var(form-component-height, $size) - 4px);
       padding: 0 fn.use-var(gap, $size);

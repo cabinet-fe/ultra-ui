@@ -5,8 +5,11 @@ $root-name: condition-editor;
 $connector-width: 56px;
 
 @include m.b($root-name) {
-  font-size: 13px;
   color: fn.use-var(text-color, main);
+
+  @include m.size using ($size) {
+    font-size: fn.use-var(font-size-main, $size);
+  }
 
   // ─── 分组（根 / 嵌套） ─────────────────────────────
   @include m.e(group) {
@@ -52,7 +55,7 @@ $connector-width: 56px;
     justify-content: center;
     padding: 8px;
     color: fn.use-var(text-color, assist);
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   @include m.e(group-empty-tip) {
@@ -69,7 +72,7 @@ $connector-width: 56px;
     justify-content: center;
     margin-top: 2px;
     border-radius: fn.use-var(radius, small);
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     font-weight: 600;
     letter-spacing: 0.5px;
     cursor: pointer;
@@ -115,7 +118,7 @@ $connector-width: 56px;
     justify-content: center;
     margin-top: 2px;
     border-radius: fn.use-var(radius, small);
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     font-weight: 600;
     letter-spacing: 0.5px;
     color: fn.use-var(text-color, assist);
@@ -142,7 +145,7 @@ $connector-width: 56px;
     border-radius: fn.use-var(radius, small);
     background-color: transparent;
     color: fn.use-var(color, primary);
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     cursor: pointer;
     transition:
       background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
@@ -201,7 +204,7 @@ $connector-width: 56px;
     padding: 0 10px;
     border: 1px solid fn.use-var(border, muted-color);
     border-radius: fn.use-var(radius, small);
-    font-size: 13px;
+    font-size: inherit;
     color: fn.use-var(text-color, main);
     background-color: fn.use-var(bg-color, top);
     outline: none;
@@ -227,7 +230,7 @@ $connector-width: 56px;
   }
 
   @include m.e(value-empty) {
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, assist);
     padding: 0 8px;
   }
@@ -240,7 +243,7 @@ $connector-width: 56px;
     max-width: 100%;
     padding: 0 8px 0 10px;
     height: 24px;
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(color, primary-text);
     background-color: fn.color-a(color, 10, primary);
     border: 1px solid fn.color-a(color, 30, primary);
@@ -274,7 +277,7 @@ $connector-width: 56px;
     justify-content: center;
     width: 14px;
     height: 14px;
-    font-size: 10px;
+    font-size: fn.use-var(font-size-assist, small);
     line-height: 1;
     color: inherit;
     opacity: 0.7;
@@ -307,7 +310,7 @@ $connector-width: 56px;
     color: fn.use-var(text-color, assist);
     border-radius: fn.use-var(radius, small);
     cursor: pointer;
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     transition:
       color fn.use-var(transition, fast) fn.use-var(transition, ease),
       background-color fn.use-var(transition, fast) fn.use-var(transition, ease),

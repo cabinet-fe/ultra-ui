@@ -21,7 +21,7 @@
     margin-top: 2px;
     color: fn.use-var(text-color, second);
     line-height: 1.4;
-    font-size: fn.use-var(font-size, assist, default);
+    font-size: fn.use-var(font-size-assist, default);
 
     // 色板无只读文本态，副本缩到文字高度，避免 32px 大色块撑高说明行
     #{fn.bem(palette)} {

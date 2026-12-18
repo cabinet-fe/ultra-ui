@@ -7,6 +7,7 @@ $root-name: progress;
 
 @include m.b($root-name) {
   $bar-height: 1.3em;
+  font-size: fn.use-var(font-size-main, default);
 
   @include m.e(bar-wrap) {
     position: relative;
@@ -29,6 +30,7 @@ $root-name: progress;
   // 填充段再叠一层白色并按进度裁剪，进度很小时文本不会被填充条裁掉，跨边界处自然分色
   @include m.e(text) {
     height: 100%;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, main);
     @include m.flex($justify: center);
   }

@@ -6,7 +6,7 @@ $root-name: rate;
 @include m.b($root-name) {
   @include m.flex(inline-flex, flex-start, center);
   gap: fn.use-var(gap, small);
-  font-size: fn.use-var(font-size, main, large);
+  font-size: fn.use-var(font-size-main, large);
   vertical-align: middle;
   outline: none;
   border-radius: fn.use-var(radius, small);

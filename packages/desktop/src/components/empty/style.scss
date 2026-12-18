@@ -6,6 +6,7 @@
 $root-name: empty;
 
 @include m.b($root-name) {
+  font-size: fn.use-var(font-size-main, default);
   color: fn.use-var(text-color, assist);
   text-align: center;
   display: inline-block;

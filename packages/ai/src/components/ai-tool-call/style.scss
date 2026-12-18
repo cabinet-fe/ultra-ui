@@ -32,7 +32,7 @@ $root-name: ai-tool-call;
 
   @include m.e(status) {
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: fn.use-var(font-size-assist, large);
     @include shared.tool-status-color;
   }
 

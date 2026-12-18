@@ -10,6 +10,7 @@
   vertical-align: middle;
   height: 24px;
   padding: 0 9px;
+  font-size: fn.use-var(font-size-assist, default);
   color: fn.use-var(text-color, main);
   border: 1px solid fn.use-var(color-primary);
   border-radius: fn.use-var(radius-default);

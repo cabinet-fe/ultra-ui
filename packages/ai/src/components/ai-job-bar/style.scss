@@ -47,7 +47,7 @@ $root-name: ai-job-bar;
 
   @include m.e(icon) {
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: fn.use-var(font-size-assist, large);
     color: fn.use-var(text-color, second);
   }
 

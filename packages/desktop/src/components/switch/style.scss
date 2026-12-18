@@ -71,6 +71,7 @@ $root-name: switch;
   // 尺寸样式
   @include m.size using ($size) {
     $height: fn.component-var(switch, height-#{$size}, map.get($switch-heights, $size));
+    font-size: fn.use-var(font-size-main, $size);
 
     @include m.bem($root-name, button) {
       height: $height;

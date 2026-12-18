@@ -16,6 +16,7 @@
   padding: 0 t.use-var('spacing-md');
 
   color: fn.use-var(text-color, main);
+  font-size: t.use-var('font-size-secondary');
   border: 1px solid fn.use-var(color, primary);
   border-radius: t.control-radius(default);
   background-color: fn.color-a(color, 10, primary);

@@ -33,7 +33,7 @@ $root-name: ai-reasoning-picker;
 
   @include m.e(trigger-arrow) {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, assist);
   }
 }
@@ -71,7 +71,7 @@ $root-name: ai-reasoning-picker;
 
   #{fn.bem($root-name, 'check')} {
     flex-shrink: 0;
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     color: fn.use-var(color, primary);
   }
 }

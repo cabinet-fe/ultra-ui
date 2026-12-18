@@ -9,6 +9,7 @@ html {
   font-weight: var(--u-font-weight-body, 400);
   color: fn.use-var(text-color, main);
   line-height: 1.5;
+  font-size: fn.use-var(font-size-main, default);
 
   @each $size in vars.$sizes {
     &.#{$size} {

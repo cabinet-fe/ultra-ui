@@ -70,7 +70,7 @@
     border-radius: fn.use-var(radius, large);
     background-color: fn.color-a(color, 11, primary);
     color: fn.use-var(color, primary);
-    font-size: fn.use-var(font-size-main, small);
+    font-size: fn.use-var(font-size-assist, default);
     line-height: 18px;
     text-align: center;
   }

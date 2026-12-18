@@ -7,6 +7,7 @@ $root-name: calendar;
 
 @include m.b($root-name) {
   width: 100%;
+  font-size: fn.use-var(font-size-main, default);
 
   @include m.e(header) {
     height: 32px;

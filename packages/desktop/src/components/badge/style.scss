@@ -100,7 +100,7 @@ $root-name: badge;
   }
 
   @include m.size using ($size) {
-    font-size: fn.use-var('font-size', assist, $size);
+    font-size: fn.use-var(font-size-assist, $size);
 
     @if ($size ==small) {
       height: 16px;

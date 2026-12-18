@@ -103,7 +103,7 @@ $root-name: dialog;
     height: 28px;
     border-radius: 50%;
     color: fn.use-var(text-color, second);
-    font-size: 16px;
+    font-size: fn.use-var(font-size-title, default);
     cursor: pointer;
     transition:
       color fn.use-var(transition, fast) fn.use-var(transition, ease),

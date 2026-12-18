@@ -50,7 +50,7 @@ export const lightTheme: UITheme = new UITheme(
 
     'font-size-main': defineBySize({ small: 12, default: 14, large: 16 }),
 
-    'font-size-assist': defineBySize({ small: 12, default: 12, large: 14 }),
+    'font-size-assist': defineBySize({ small: 11, default: 12, large: 13 }),
 
     shadow: {
       color: '#00000014',

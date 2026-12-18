@@ -76,7 +76,7 @@ $root-name: ai-question-card;
     @include m.flex(flex, center, center);
     background-color: fn.color-a(color, 11, primary);
     color: fn.use-var(color, primary);
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     font-variant-numeric: tabular-nums;
   }
 
@@ -87,7 +87,7 @@ $root-name: ai-question-card;
     border-radius: fn.use-var(radius, small);
     background-color: fn.color-a(color, 11, primary);
     color: fn.use-var(color, primary);
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     font-weight: 500;
     line-height: 1.65;
   }
@@ -142,7 +142,7 @@ $root-name: ai-question-card;
     border-radius: fn.use-var(radius, small);
     background-color: fn.use-var(bg-color, middle);
     color: fn.use-var(text-color, second);
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     @include m.flex(flex, center, center);
@@ -174,7 +174,7 @@ $root-name: ai-question-card;
 
   @include m.e(opt-desc) {
     color: fn.use-var(text-color, assist);
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     line-height: 1.45;
   }
 
@@ -216,7 +216,7 @@ $root-name: ai-question-card;
   @include m.e(enter-hint) {
     flex-shrink: 0;
     color: fn.use-var(color, primary);
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
   }
 
   @include m.e(actions) {
@@ -237,7 +237,7 @@ $root-name: ai-question-card;
 
   @include m.e(head-icon) {
     color: fn.use-var(color, primary);
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
   }
 
   @include m.e(result) {

@@ -40,7 +40,7 @@ $root-name: descriptions;
   }
 
   @include m.size using ($size) {
-    font-size: fn.use-var(font-size, main, $size);
+    font-size: fn.use-var(font-size-main, $size);
 
     #{fn.bem($root-name, header)} {
       font-size: fn.use-var(font-size-title, $size);

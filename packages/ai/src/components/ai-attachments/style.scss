@@ -32,7 +32,7 @@ $root-name: ai-attachments;
     border-radius: fn.use-var(radius, small);
     background-color: fn.color-a(color, 11, primary);
     color: fn.use-var(color, primary);
-    font-size: 10px;
+    font-size: fn.use-var(font-size-assist, small);
     font-weight: 600;
     line-height: 24px;
     text-align: center;
@@ -57,7 +57,7 @@ $root-name: ai-attachments;
   }
 
   @include m.e(size) {
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     color: fn.use-var(text-color, assist);
     line-height: 1.2;
   }
@@ -72,7 +72,7 @@ $root-name: ai-attachments;
     background-color: fn.color-a(shadow, 52, color);
     color: fn.use-var(text-color, white);
     cursor: pointer;
-    font-size: 11px;
+    font-size: fn.use-var(font-size-assist, small);
     @include m.flex(inline-flex, center, center);
   }
 

@@ -45,9 +45,10 @@ $fixed-shadow-size: 10px;
 
   @include m.size using ($size) {
     border-radius: fn.use-var(radius, $size);
+    font-size: fn.use-var(font-size-main, $size);
 
     @include m.bem($root-name, expand-toggle) {
-      font-size: fn.use-var(font-size, main, $size);
+      font-size: fn.use-var(font-size-main, $size);
     }
 
     @include m.bem($root-name, cell) {

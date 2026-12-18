@@ -25,6 +25,14 @@ $root-name: rich-text-editor;
 
   @include m.size using ($size) {
     border-radius: fn.use-var(radius, $size);
+
+    @include m.bem($root-name, editable) {
+      font-size: fn.use-var(font-size-main, $size);
+    }
+
+    @include m.bem($root-name, placeholder) {
+      font-size: fn.use-var(font-size-main, $size);
+    }
   }
 
   // ==================
@@ -113,7 +121,7 @@ $root-name: rich-text-editor;
     border-radius: 4px;
     background-color: transparent;
     color: fn.use-var(text-color, main);
-    font-size: 13px;
+    font-size: fn.use-var(font-size-main, default);
     cursor: pointer;
     outline: none;
     transition:
@@ -154,7 +162,7 @@ $root-name: rich-text-editor;
     padding: 12px 16px;
     min-height: 150px;
     outline: none;
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     line-height: 1.6;
     color: fn.use-var(text-color, main);
     word-break: break-word;
@@ -170,7 +178,7 @@ $root-name: rich-text-editor;
     left: 16px;
     color: fn.use-var(text-color, placeholder);
     pointer-events: none;
-    font-size: 14px;
+    font-size: fn.use-var(font-size-main, default);
     line-height: 1.6;
     user-select: none;
   }
@@ -202,7 +210,7 @@ $root-name: rich-text-editor;
   }
 
   @include m.e(link-label) {
-    font-size: fn.use-var(font-size, main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, second);
   }
 
@@ -214,7 +222,7 @@ $root-name: rich-text-editor;
     border-radius: fn.use-var(radius, small);
     background-color: fn.use-var(bg-color, top);
     color: fn.use-var(text-color, main);
-    font-size: fn.use-var(font-size, main, small);
+    font-size: fn.use-var(font-size-main, small);
     outline: none;
     transition: border-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
@@ -241,7 +249,7 @@ $root-name: rich-text-editor;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: fn.use-var(font-size, main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, second);
     cursor: pointer;
 
@@ -252,7 +260,7 @@ $root-name: rich-text-editor;
 
   @include m.e(link-error) {
     margin: 0;
-    font-size: fn.use-var(font-size, main, small);
+    font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(color, danger);
   }
 
@@ -273,7 +281,7 @@ $root-name: rich-text-editor;
     border-radius: fn.use-var(radius, small);
     background-color: transparent;
     color: fn.use-var(text-color, main);
-    font-size: fn.use-var(font-size, main, small);
+    font-size: fn.use-var(font-size-main, small);
     cursor: pointer;
     transition:
       border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
@@ -472,7 +480,7 @@ $root-name: rich-text-editor;
 // Code block
 .u-rte-code-block {
   font-family: 'Menlo', 'Consolas', 'Monaco', monospace;
-  font-size: 13px;
+  font-size: 0.9em;
   line-height: 1.6;
   background-color: fn.use-var(bg-color, middle);
   border: 1px solid fn.use-var(border-color);

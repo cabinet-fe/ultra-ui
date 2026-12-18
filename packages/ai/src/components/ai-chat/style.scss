@@ -99,7 +99,7 @@ $root-name: ai-chat;
   @include m.e(clear) {
     color: fn.use-var(text-color, assist);
     cursor: pointer;
-    font-size: 18px;
+    font-size: fn.use-var(font-size-title, large);
 
     &:hover {
       color: fn.use-var(color, danger);

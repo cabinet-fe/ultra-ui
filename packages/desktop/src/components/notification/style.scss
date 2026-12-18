@@ -49,12 +49,12 @@ $stack-positions: (
       text-align: left;
 
       &--title {
-        font-size: fn.use-var('font-size', title, $size);
+        font-size: fn.use-var(font-size-title, $size);
         font-weight: bold;
       }
 
       &--message {
-        font-size: fn.use-var('font-size', main, $size);
+        font-size: fn.use-var(font-size-main, $size);
       }
 
       &--button {

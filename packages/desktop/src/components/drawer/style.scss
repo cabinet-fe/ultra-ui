@@ -65,6 +65,7 @@ $direction-map: (
     flex: 1;
     overflow: auto;
     padding: fn.use-var(gap, default);
+    font-size: fn.use-var(font-size-main, default);
   }
 
   @include m.is(right, left) {

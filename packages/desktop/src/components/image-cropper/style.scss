@@ -41,7 +41,7 @@ $root-name: image-cropper;
     border-radius: calc(#{fn.use-var(radius, small)} - 2px);
     background: transparent;
     color: fn.use-var(text-color, second);
-    font-size: 12px;
+    font-size: fn.use-var(font-size-assist, default);
     line-height: 1;
     cursor: pointer;
     transition:
