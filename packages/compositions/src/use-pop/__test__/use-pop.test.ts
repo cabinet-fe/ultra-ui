@@ -54,7 +54,7 @@ function mountPop() {
   apps.push(app)
 
   const arrow = host.querySelector<HTMLElement>('.arrow')!
-  return { update, arrow }
+  return { update, arrow, content: arrow.parentElement! }
 }
 
 beforeEach(() => {
@@ -101,5 +101,48 @@ describe('usePop 箭头定位', () => {
 
     expect(arrow.style.top).toBe('3px')
     expect(arrow.style.right).toBe('-5px')
+  })
+
+  it('computePosition 执行前先写入箭头宽高', async () => {
+    const { update, arrow } = mountPop()
+    let sizeBeforeCompute: { width: string; height: string } | undefined
+
+    computePositionMock.mockImplementationOnce(async () => {
+      sizeBeforeCompute = { width: arrow.style.width, height: arrow.style.height }
+      return position('top', { x: 0 })
+    })
+
+    await update()
+
+    expect(sizeBeforeCompute).toEqual({ width: '10px', height: '10px' })
+  })
+
+  it('箭头的 padding 计入气泡圆角与 45° 旋转探出量', async () => {
+    const { update, content } = mountPop()
+    content.style.borderTopLeftRadius = '12px'
+    content.style.borderBottomRightRadius = '8px'
+
+    await update()
+
+    const options = computePositionMock.mock.calls[0]![2] as {
+      middleware: { name?: string; options?: { padding?: number } }[]
+    }
+    const arrowMiddleware = options.middleware.find((item) => item.name === 'arrow')
+    expect(arrowMiddleware?.options?.padding).toBe(15)
+  })
+
+  it('placement 翻转后清空旧轴向内联偏移', async () => {
+    computePositionMock.mockResolvedValue(position('top', { x: 0 }))
+    const { update, arrow } = mountPop()
+    await update()
+    expect(arrow.style.bottom).toBe('-5px')
+
+    computePositionMock.mockResolvedValue(position('bottom', { x: 0 }))
+    await update()
+
+    expect(arrow.style.top).toBe('-5px')
+    expect(arrow.style.bottom).toBe('')
+    expect(arrow.style.left).toBe('0px')
+    expect(arrow.style.right).toBe('')
   })
 })

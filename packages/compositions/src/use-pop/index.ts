@@ -63,6 +63,20 @@ export function usePop(options: Options): PopResult {
     return isRef(value) ? value.value : value
   }
 
+  function getArrowPadding(contentEl: HTMLElement, size: number) {
+    const style = getComputedStyle(contentEl)
+    const cornerRadius = Math.max(
+      ...[
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius
+      ].map((radius) => Number.parseFloat(radius) || 0)
+    )
+    const overhang = Math.ceil((size * (Math.SQRT2 - 1)) / 2)
+    return Math.ceil(cornerRadius) + overhang
+  }
+
   async function update(callbackOnPop = false) {
     const triggerEl = triggerRef.value
     const contentEl = contentRef.value
@@ -73,10 +87,19 @@ export function usePop(options: Options): PopResult {
 
     onBeforeUpdate?.(triggerEl, contentEl)
 
-    const middleware = [offset(arrowRef?.value ? arrowSize : 6), flip(), shift()]
+    const size = `${arrowSize}px`
+    const arrowEl = arrowRef?.value
 
-    if (arrowRef?.value) {
-      middleware.push(arrow({ element: arrowRef.value }))
+    // floating-ui 的 arrow 中间件会在 computePosition 内读取箭头尺寸，
+    // 必须提前写入宽高，否则首次测量为 0 导致偏移与边界计算失真
+    if (arrowEl) {
+      setStyles(arrowEl, { width: size, height: size })
+    }
+
+    const middleware = [offset(arrowEl ? arrowSize : 6), flip(), shift()]
+
+    if (arrowEl) {
+      middleware.push(arrow({ element: arrowEl, padding: getArrowPadding(contentEl, arrowSize) }))
     }
 
     const _direction = getMaybeRefValue(direction) ?? 'top'
@@ -94,19 +117,20 @@ export function usePop(options: Options): PopResult {
     callbackOnPop && onPop?.(position)
     onAfterUpdate?.(position)
 
-    if (middlewareData.arrow) {
+    if (middlewareData.arrow && arrowEl) {
       const { x: arrowX, y: arrowY } = middlewareData.arrow
 
       const arrowPlacement =
         arrowPlacementDict[placement.split('-')[0]! as keyof typeof arrowPlacementDict]
-      const size = `${arrowSize}px`
       const arrowRadius = arrowSize / 2
 
-      setStyles(arrowRef!.value!, {
+      setStyles(arrowEl, {
         width: size,
         height: size,
-        // floating-ui 返回的已是箭头边缘偏移（内部已扣过箭头尺寸），直接用；
-        // 未出现的一轴写空串，清掉翻转 placement 后遗留的内联值
+        // 先清空四方向，避免复用浮层翻转 placement 后残留旧轴向偏移；
+        // floating-ui 返回的已是箭头边缘偏移（内部已扣过箭头尺寸），直接用
+        right: '',
+        bottom: '',
         left: arrowX != null ? `${arrowX}px` : '',
         top: arrowY != null ? `${arrowY}px` : '',
         [arrowPlacement]: `-${arrowRadius}px`

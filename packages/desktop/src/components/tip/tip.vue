@@ -201,7 +201,7 @@ const { update, popperContainerId } = usePop({
   onTriggerPositionChange() {
     close()
   },
-  onPop(position) {
+  onAfterUpdate(position) {
     const side = position.placement.split('-')[0] as TipSide
     if (side === 'top' || side === 'bottom' || side === 'left' || side === 'right') {
       placementSide.value = side
