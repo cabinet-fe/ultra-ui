@@ -34,14 +34,14 @@
         "unplugin-vue-jsx": "^0.10.0",
         "vite-plus": "catalog:",
         "vue": "catalog:",
-        "vue-tsc": "~3.4.2",
+        "vue-tsc": "~3.4.3",
       },
     },
     "packages/ai": {
       "name": "@veltra/ai",
       "version": "2.8.4",
       "dependencies": {
-        "markstream-vue": "^2.0.38",
+        "markstream-vue": "^2.0.39",
       },
       "peerDependencies": {
         "@cat-kit/core": "catalog:",
@@ -205,7 +205,7 @@
         "pdf-fontkit": "^1.8.9",
         "pdf-lib": "^1.17.1",
         "vue": "catalog:",
-        "vue-router": "^5.7.2",
+        "vue-router": "^5.7.5",
       },
       "devDependencies": {
         "@hono/node-server": "^2.1.13",
@@ -747,13 +747,13 @@
 
     "@voidzero-dev/vite-plus-win32-x64-msvc": ["@voidzero-dev/vite-plus-win32-x64-msvc@1.11.0", "https://mirrors.tencent.com/npm/@voidzero-dev/vite-plus-win32-x64-msvc/-/vite-plus-win32-x64-msvc-1.11.0.tgz", { "os": "win32", "cpu": "x64" }, "sha512-IC1vDZQpN/Qu8/WCQ87Qu0pf0wsb3//iltelz6fNo8kP0fRA58xwiaRKeWyoSmsh7NxgH9ZG0e+y9I/Su+iOqQ=="],
 
-    "@volar/language-core": ["@volar/language-core@2.4.33", "https://mirrors.tencent.com/npm/@volar/language-core/-/language-core-2.4.33.tgz", { "dependencies": { "@volar/source-map": "2.4.33" } }, "sha512-L9ca3VBXO/2kmch+W9DZScEPbtRgHMG1bI+ok9an6bRrV3faaLZMO6pv+H65VHkO2DGWXeRMu+06kl6TYrm7DA=="],
+    "@volar/language-core": ["@volar/language-core@2.4.34", "https://mirrors.tencent.com/npm/@volar/language-core/-/language-core-2.4.34.tgz", { "dependencies": { "@volar/source-map": "2.4.34" } }, "sha512-Em1hlNRBcOVei+aVKP0YA6XFDxdLItzhfPnGsGKVSqH1ReGzWxhRYbSHkwyFY9fXwU5YVGquVxclkaRnG+Z5Uw=="],
 
-    "@volar/language-service": ["@volar/language-service@2.4.33", "https://mirrors.tencent.com/npm/@volar/language-service/-/language-service-2.4.33.tgz", { "dependencies": { "@volar/language-core": "2.4.33", "vscode-languageserver-protocol": "^3.17.5", "vscode-languageserver-textdocument": "^1.0.11", "vscode-uri": "^3.0.8" }, "peerDependencies": { "typescript": "<7" }, "optionalPeers": ["typescript"] }, "sha512-efPlcF4VtcrPtj7XhhnNSF0eXfdowo2Kw/vLMD9Hn71dQzaWi/hNsLQ9vChZyMV7dK74jnL2jU9vtD/vkDslBw=="],
+    "@volar/language-service": ["@volar/language-service@2.4.34", "https://mirrors.tencent.com/npm/@volar/language-service/-/language-service-2.4.34.tgz", { "dependencies": { "@volar/language-core": "2.4.34", "vscode-languageserver-protocol": "^3.17.5", "vscode-languageserver-textdocument": "^1.0.11", "vscode-uri": "^3.0.8" }, "peerDependencies": { "typescript": "<7" }, "optionalPeers": ["typescript"] }, "sha512-Stgf8/XK1LAlb8L/3F3PiSjPGMQDPhazAPK2Wf76NzsKqJYTLd95zLs4c/T22gRgtKEQTe6xCS+FBldMOMaDhw=="],
 
-    "@volar/source-map": ["@volar/source-map@2.4.33", "https://mirrors.tencent.com/npm/@volar/source-map/-/source-map-2.4.33.tgz", {}, "sha512-wyixlrG2LrwZ3SdQSMn5MZV4++j5BjD7Q0gxaHW1I3XBjXfMN5Dvs7vQvaJJu5n6+xFi0ruGyZK5sprlcYzCsw=="],
+    "@volar/source-map": ["@volar/source-map@2.4.34", "https://mirrors.tencent.com/npm/@volar/source-map/-/source-map-2.4.34.tgz", {}, "sha512-UA2cdY/GcxSBxSHNKKKRRTxnMbjuLUdn0L5PIYEptWX+kJasHxxirnZa61UMuKINH4dWMP7JbdvrBaHehO0ZRw=="],
 
-    "@volar/typescript": ["@volar/typescript@2.4.33", "https://mirrors.tencent.com/npm/@volar/typescript/-/typescript-2.4.33.tgz", { "dependencies": { "@volar/language-core": "2.4.33", "@volar/language-service": "2.4.33", "path-browserify": "^1.0.1", "vscode-uri": "^3.0.8" }, "peerDependencies": { "typescript": "<7" }, "optionalPeers": ["typescript"] }, "sha512-SIcmP2yg3JHT5E+D1CfXVbC1yZM0l+Hg+KJKPg11Otlh8rjVwZbB3jqCY38l9hA/HacFkdt/6txLGfnewC+dNw=="],
+    "@volar/typescript": ["@volar/typescript@2.4.34", "https://mirrors.tencent.com/npm/@volar/typescript/-/typescript-2.4.34.tgz", { "dependencies": { "@volar/language-core": "2.4.34", "@volar/language-service": "2.4.34", "path-browserify": "^1.0.1", "vscode-uri": "^3.0.8" }, "peerDependencies": { "typescript": "<7" }, "optionalPeers": ["typescript"] }, "sha512-Hl+iIEZERRbDT0ijHujUj8Q0D8puGTFACD7zNvcRkMGtLB/Qdm7I9gCUEUsjbQmu8lskHAV20ok9LpLV0Qt9vQ=="],
 
     "@vue-macros/common": ["@vue-macros/common@3.1.4", "https://mirrors.tencent.com/npm/@vue-macros/common/-/common-3.1.4.tgz", { "dependencies": { "@vue/compiler-sfc": "^3.5.22", "ast-kit": "^2.1.2", "local-pkg": "^1.1.2", "magic-string-ast": "^1.0.2", "unplugin-utils": "^0.3.0" }, "peerDependencies": { "vue": "^2.7.0 || ^3.2.25" }, "optionalPeers": ["vue"] }, "sha512-/5Fv+6DgIcM9ajY05ZmKBv+LMX1M9A0X+IUwDRVdt67ciw8OV9bvG2r34p3RiEadlsQybjhKPRKNXDC8Bp23cw=="],
 
@@ -777,7 +777,7 @@
 
     "@vue/devtools-shared": ["@vue/devtools-shared@8.2.1", "https://mirrors.tencent.com/npm/@vue/devtools-shared/-/devtools-shared-8.2.1.tgz", {}, "sha512-Fkac7lUdGReh6pVOi3AYPRGe82LQqRmAfThW7RRligOAP0ZA/Z1z9XLHDM9dv34pV2HRc79DK8uKPeG2fLnA/g=="],
 
-    "@vue/language-core": ["@vue/language-core@3.4.2", "https://mirrors.tencent.com/npm/@vue/language-core/-/language-core-3.4.2.tgz", { "dependencies": { "@volar/language-core": "2.4.33", "@vue/compiler-dom": "^3.5.0", "@vue/shared": "^3.5.0", "alien-signals": "^3.2.1", "muggle-string": "^0.4.1", "path-browserify": "^1.0.1", "picomatch": "^4.0.4" } }, "sha512-2ocHzQNw92bumdNmGtjSkYar1qSWMMSRWq7pY/7nxrKNUJR1Lr3w8G0LCdmHnoN9W2k5yQTzjTUFkFhyeHS9sw=="],
+    "@vue/language-core": ["@vue/language-core@3.4.3", "https://mirrors.tencent.com/npm/@vue/language-core/-/language-core-3.4.3.tgz", { "dependencies": { "@volar/language-core": "2.4.34", "@vue/compiler-dom": "^3.5.0", "@vue/shared": "^3.5.0", "alien-signals": "^3.2.1", "muggle-string": "^0.4.1", "path-browserify": "^1.0.1", "picomatch": "^4.0.4" } }, "sha512-XfAZ1vbY5zdarKXVrgIqC8QzYsH6Trj9SH3lqEE/XOKx1YQNop26p5ylk8RatqMEhG1APzRX9luHc3dr3GDzfg=="],
 
     "@vue/reactivity": ["@vue/reactivity@3.5.46", "https://mirrors.tencent.com/npm/@vue/reactivity/-/reactivity-3.5.46.tgz", { "dependencies": { "@vue/shared": "3.5.46" } }, "sha512-+FHtYTvGxgFoX3oRs7soz6JHizGv50Q26WJN6PWtXuTLXRfkfUpDUTRuoTA/kiZVVt8NMeMpsPQLh9h++ReUjQ=="],
 
@@ -1049,9 +1049,9 @@
 
     "markdown-it-ts": ["markdown-it-ts@1.1.8", "https://mirrors.tencent.com/npm/markdown-it-ts/-/markdown-it-ts-1.1.8.tgz", { "dependencies": { "entities": "^8.0.0", "linkify-it": "^6.1.0", "mdurl": "^2.1.0", "punycode.js": "^2.3.1" } }, "sha512-8QVim/mINOfv8eE6OT97aM7WYyo+G2P/hAr0tujwEGnAYztG6cJQ0X5B6PqtnjsXjRqDxtQWjWdvrn1DPbgGAw=="],
 
-    "markstream-core": ["markstream-core@2.0.38", "https://mirrors.tencent.com/npm/markstream-core/-/markstream-core-2.0.38.tgz", {}, "sha512-17ZnEOkYeQTJWkWT358cWBJYO00xE32/iv27prBJcu/pEe+dOc8h3N2sGXDITqnXFYyhI408qq7kFhncDLC1nw=="],
+    "markstream-core": ["markstream-core@2.0.39", "https://mirrors.tencent.com/npm/markstream-core/-/markstream-core-2.0.39.tgz", {}, "sha512-xuUhfozhkH1LWA0UpUY7nEkj1zgWFYLvrO8oNnX0gEf0gCUNpcptgxK2z6XdfGv6F/PihbWLWCeuxWYh8TjFhg=="],
 
-    "markstream-vue": ["markstream-vue@2.0.38", "https://mirrors.tencent.com/npm/markstream-vue/-/markstream-vue-2.0.38.tgz", { "dependencies": { "@chenglou/pretext": "^1.0.0", "@floating-ui/dom": "^1.8.0", "markstream-core": "2.0.38", "stream-markdown-parser": "1.2.36" }, "peerDependencies": { "@antv/infographic": "^0.2.3", "@d2lang/d2": ">=0.1.33", "katex": ">=0.16.22", "mermaid": ">=11", "stream-diffs": ">=0.0.5", "vue": ">=3.0.0", "vue-i18n": ">=9" }, "optionalPeers": ["@antv/infographic", "@d2lang/d2", "katex", "mermaid", "stream-diffs", "vue-i18n"] }, "sha512-bfxTH3M6kqKjAYe5gp/iWEqMMzcmKrP8dAOyJqkY246aO63CBfmaRAPbLDluKqVo8btpLE8bw/kFuI6JrDVKHQ=="],
+    "markstream-vue": ["markstream-vue@2.0.39", "https://mirrors.tencent.com/npm/markstream-vue/-/markstream-vue-2.0.39.tgz", { "dependencies": { "@chenglou/pretext": "^1.0.0", "@floating-ui/dom": "^1.8.0", "markstream-core": "2.0.39", "stream-markdown-parser": "1.2.37" }, "peerDependencies": { "@antv/infographic": "^0.2.3", "@d2lang/d2": ">=0.1.33", "katex": ">=0.16.22", "mermaid": ">=11", "stream-diffs": ">=0.0.5", "vue": ">=3.0.0", "vue-i18n": ">=9" }, "optionalPeers": ["@antv/infographic", "@d2lang/d2", "katex", "mermaid", "stream-diffs", "vue-i18n"] }, "sha512-cOTgr3otqk3/5vTJ05CqC/fu6s5S615Ga2WVITZTD7/YPfmVieQWn6S56a0or9Uh4hOI377gieQFxdV3yKimeA=="],
 
     "mdast-util-to-hast": ["mdast-util-to-hast@13.2.2", "https://mirrors.tencent.com/npm/mdast-util-to-hast/-/mdast-util-to-hast-13.2.2.tgz", { "dependencies": { "@types/hast": "^3.0.0", "@types/mdast": "^4.0.0", "@ungap/structured-clone": "^1.0.0", "devlop": "^1.0.0", "micromark-util-sanitize-uri": "^2.0.0", "trim-lines": "^3.0.0", "unist-util-position": "^5.0.0", "unist-util-visit": "^5.0.0", "vfile": "^6.0.0" } }, "sha512-l2pnmOuqs+SGLVpTVXnRLQu5v1AzvDe181404fbXzzqObVxrAnnVxapAP27pUwzLBL/ABIkgUhGlPVU7QSvIFg=="],
 
@@ -1217,7 +1217,7 @@
 
     "std-env": ["std-env@4.3.0", "https://mirrors.tencent.com/npm/std-env/-/std-env-4.3.0.tgz", {}, "sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag=="],
 
-    "stream-markdown-parser": ["stream-markdown-parser@1.2.36", "https://mirrors.tencent.com/npm/stream-markdown-parser/-/stream-markdown-parser-1.2.36.tgz", { "dependencies": { "markdown-it-container": "^4.0.0", "markdown-it-footnote": "^4.0.0", "markdown-it-ins": "^4.0.0", "markdown-it-mark": "^4.0.0", "markdown-it-sup": "^2.0.0", "markdown-it-task-checkbox": "^1.0.6", "markdown-it-ts": "^1.1.8" } }, "sha512-P26RVFdpWeQrd602wirVzcjPNpND0wo4cCX01M68Mu4VKMU3IVos1tLHG/4OqkynGgro+wieQiypKIeAEMMTNg=="],
+    "stream-markdown-parser": ["stream-markdown-parser@1.2.37", "https://mirrors.tencent.com/npm/stream-markdown-parser/-/stream-markdown-parser-1.2.37.tgz", { "dependencies": { "markdown-it-container": "^4.0.0", "markdown-it-footnote": "^4.0.0", "markdown-it-ins": "^4.0.0", "markdown-it-mark": "^4.0.0", "markdown-it-sup": "^2.0.0", "markdown-it-task-checkbox": "^1.0.6", "markdown-it-ts": "^1.1.8" } }, "sha512-NAx2cbgRJWZOPX9ch38yAEkWJgLfz4R33BTbvuoeAxvQ+Cs863CYpt2YotBsEs09AEFprMFw8J4BsG0bKGijNA=="],
 
     "string_decoder": ["string_decoder@1.1.1", "https://mirrors.tencent.com/npm/string_decoder/-/string_decoder-1.1.1.tgz", { "dependencies": { "safe-buffer": "~5.1.0" } }, "sha512-n/ShnvDi6FHbbVfviro+WojiFzv+s8MPMHBczVePfUpDJLwoLT0ht1l4YwBCbi8pJAveEEdnkHyPyTP/mzRfwg=="],
 
@@ -1309,9 +1309,9 @@
 
     "vue": ["vue@3.5.47", "https://mirrors.tencent.com/npm/vue/-/vue-3.5.47.tgz", { "dependencies": { "@vue/compiler-dom": "3.5.47", "@vue/compiler-sfc": "3.5.47", "@vue/runtime-dom": "3.5.47", "@vue/server-renderer": "3.5.47", "@vue/shared": "3.5.47" }, "peerDependencies": { "typescript": "*" }, "optionalPeers": ["typescript"] }, "sha512-eb2WX28Y895u9wSVVDXr5pvipHb3U8wSvYqoT5UUqG5idmNjT169BDnhigOfkEP+zI6nDVnhHqZgrERpJ90M0w=="],
 
-    "vue-router": ["vue-router@5.7.2", "https://mirrors.tencent.com/npm/vue-router/-/vue-router-5.7.2.tgz", { "dependencies": { "@vue-macros/common": "^3.1.4", "@vue/devtools-api": "^8.2.1", "ast-walker-scope": "^0.10.0", "chokidar": "^6.0.0", "confbox": "^0.3.2", "local-pkg": "^2.0.0", "magic-string": "^1.4.5", "mlly": "^1.8.2", "muggle-string": "^1.0.6", "nostics": "^1.4.0", "pathe": "^2.0.3", "picomatch": "^4.0.7", "scule": "^1.3.0", "tinyglobby": "^0.2.17", "unplugin": "^3.7.0", "unplugin-utils": "^0.3.2" }, "peerDependencies": { "@pinia/colada": "^2.0.2", "@vue/compiler-sfc": "^3.5.34 || ^3.6.0-0 || ^4.0.0-0", "pinia": "^3.0.4 || ^4.0.2", "vite": "^7.3.0 || ^8.0.0", "vue": "^3.5.34 || ^3.6.0-0 || ^4.0.0-0" }, "optionalPeers": ["@pinia/colada", "@vue/compiler-sfc", "pinia", "vite"] }, "sha512-U4C7Hm0VnweWPk2D+k0CLxtT60oxSsI5ut5nihEQQbrRJEC1pXos29V8LhD7O9Tm+XM3vWwLG7/jmkrznhdBXw=="],
+    "vue-router": ["vue-router@5.7.5", "https://mirrors.tencent.com/npm/vue-router/-/vue-router-5.7.5.tgz", { "dependencies": { "@vue-macros/common": "^3.1.4", "@vue/devtools-api": "^8.2.1", "ast-walker-scope": "^0.10.0", "chokidar": "^6.0.0", "confbox": "^0.3.2", "local-pkg": "^2.0.0", "magic-string": "^1.4.5", "mlly": "^1.8.2", "muggle-string": "^1.0.6", "nostics": "^1.4.0", "pathe": "^2.0.3", "picomatch": "^4.0.7", "scule": "^1.3.0", "tinyglobby": "^0.2.17", "unplugin": "^3.7.0", "unplugin-utils": "^0.3.2" }, "peerDependencies": { "@pinia/colada": "^2.0.2", "@vue/compiler-sfc": "^3.5.34 || ^3.6.0-0 || ^4.0.0-0", "pinia": "^3.0.4 || ^4.0.2", "vite": "^7.3.0 || ^8.0.0", "vue": "^3.5.34 || ^3.6.0-0 || ^4.0.0-0" }, "optionalPeers": ["@pinia/colada", "@vue/compiler-sfc", "pinia", "vite"] }, "sha512-2YSXFB/NjIGlWH47gca4tnNlxDWJkK7pcFRvHZMCCiBY3oVWQ4Yk6l2DtP22Bw8Qy5ZPVgYS4+04TaOTPsWiVQ=="],
 
-    "vue-tsc": ["vue-tsc@3.4.2", "https://mirrors.tencent.com/npm/vue-tsc/-/vue-tsc-3.4.2.tgz", { "dependencies": { "@volar/typescript": "2.4.33", "@vue/language-core": "3.4.2" }, "peerDependencies": { "typescript": ">=5.0.0" }, "bin": { "vue-tsc": "./bin/vue-tsc.js" } }, "sha512-yP4id+7jiAOdSDa8eSoVEfjIhtnrq9k9f4EgL/NnxfVHuc8cIzAw2niJjwoJ1KZJht1dJUbVN4eWDsT5EZNVnA=="],
+    "vue-tsc": ["vue-tsc@3.4.3", "https://mirrors.tencent.com/npm/vue-tsc/-/vue-tsc-3.4.3.tgz", { "dependencies": { "@volar/typescript": "2.4.34", "@vue/language-core": "3.4.3" }, "peerDependencies": { "typescript": ">=5.0.0" }, "bin": { "vue-tsc": "./bin/vue-tsc.js" } }, "sha512-R7/65dXGOWkfE66xu4QX64KI24GtfNKUvtd718vWNVIMuSl9pqXdbHhBWahsqxEx2TKVOhPxApvme3pVMJqStQ=="],
 
     "w3c-keyname": ["w3c-keyname@2.2.8", "https://mirrors.tencent.com/npm/w3c-keyname/-/w3c-keyname-2.2.8.tgz", {}, "sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ=="],
 

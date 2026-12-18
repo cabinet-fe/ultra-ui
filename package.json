@@ -72,7 +72,7 @@
     "unplugin-vue-jsx": "^0.10.0",
     "vite-plus": "catalog:",
     "vue": "catalog:",
-    "vue-tsc": "~3.4.2"
+    "vue-tsc": "~3.4.3"
   },
   "simple-git-hooks": {
     "commit-msg": "bun cat-cli verify-commit",
