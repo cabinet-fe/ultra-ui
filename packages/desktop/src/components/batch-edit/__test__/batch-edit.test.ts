@@ -251,6 +251,9 @@ describe('UBatchEdit 操作列', () => {
     )
     expect(titles).toEqual(['编辑', '添加子级', '删除', '在上方插入', '在下方插入'])
 
+    const actionCol = host.querySelector<HTMLElement>('colgroup col.right')
+    expect(actionCol?.style.width).toBe('220px')
+
     unmount()
   })
 

@@ -139,7 +139,8 @@ const columns = computed(() => {
     name: '操作',
     key: '__action__',
     align: 'center',
-    width: 180,
+    // 最多 5 个圆形小按钮（部分主题 small 高度 28px）+ 4 条分隔线 + 单元格内边距，预留余量避免换行
+    width: 220,
     fixed: 'right',
     resizable: false
   })
