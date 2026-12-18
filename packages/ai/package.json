@@ -44,7 +44,7 @@
     }
   },
   "dependencies": {
-    "markstream-vue": "^2.0.35"
+    "markstream-vue": "^2.0.38"
   },
   "peerDependencies": {
     "@cat-kit/core": "catalog:",

@@ -29,10 +29,10 @@
     "pdf-fontkit": "^1.8.9",
     "pdf-lib": "^1.17.1",
     "vue": "catalog:",
-    "vue-router": "^5.7.0"
+    "vue-router": "^5.7.2"
   },
   "devDependencies": {
-    "@hono/node-server": "^2.1.11",
-    "hono": "^5.0.1"
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3"
   }
 }

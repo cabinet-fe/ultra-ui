@@ -45,7 +45,7 @@
   "devDependencies": {
     "@cat-kit/cli": "^1.0.6",
     "@cat-kit/tsconfig": "^2.0.1",
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@codemirror/autocomplete": "catalog:",
     "@codemirror/commands": "catalog:",
     "@codemirror/lang-java": "catalog:",
@@ -66,13 +66,13 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitejs/plugin-vue-jsx": "^5.1.7",
     "happy-dom": "^21.0.4",
-    "sass-embedded": "1.109.0",
+    "sass-embedded": "2.1.0",
     "typescript": "^6.0.3",
     "unplugin-vue": "^8.0.1",
     "unplugin-vue-jsx": "^0.10.0",
     "vite-plus": "catalog:",
     "vue": "catalog:",
-    "vue-tsc": "~3.4.1"
+    "vue-tsc": "~3.4.2"
   },
   "simple-git-hooks": {
     "commit-msg": "bun cat-cli verify-commit",
@@ -97,7 +97,7 @@
     "@codemirror/theme-one-dark": "6.1.3",
     "@codemirror/view": "6.44.3",
     "infinitable": "^0.4.0",
-    "vite-plus": "1.10.0",
+    "vite-plus": "1.11.0",
     "vue": "^3.5.47"
   }
 }
