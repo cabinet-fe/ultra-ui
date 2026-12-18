@@ -1,5 +1,12 @@
 # @veltra/mobile
 
+## 1.5.11
+
+### Patch Changes
+
+- f037203: 修复开启毛玻璃主题后 `UDrawer`、`UDialog`、`UMessage`、`UMessageConfirm` 及移动端底部弹层在进出过渡或拖拽瞬间出现背景模糊突兀跳变的问题。
+- f037203: 变更桌面端、移动端、AI 与 Sheet 组件字号统一使用主题 `font-size-*` token，调整默认主题辅助字号 `font-size-assist` 档位为 `11px` / `12px` / `13px`，并使表单错误提示与 `UText` 预设随主题字号联动。
+
 ## 1.5.10
 
 ### Patch Changes

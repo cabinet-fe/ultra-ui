@@ -1,5 +1,12 @@
 # @veltra/ai
 
+## 2.8.5
+
+### Patch Changes
+
+- f037203: 变更桌面端、移动端、AI 与 Sheet 组件字号统一使用主题 `font-size-*` token，调整默认主题辅助字号 `font-size-assist` 档位为 `11px` / `12px` / `13px`，并使表单错误提示与 `UText` 预设随主题字号联动。
+- f037203: 变更 `@veltra/ai` 运行时依赖 `markstream-vue` 版本下限至 `^2.0.39`。
+
 ## 2.8.4
 
 ### Patch Changes
