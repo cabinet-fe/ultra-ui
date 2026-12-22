@@ -17,12 +17,22 @@ $root-name: ai-job-bar;
     @include m.flex(flex, space-between, center);
     width: 100%;
     border: none;
+    border-radius: fn.use-var(radius, small);
     background: none;
     padding: 2px 6px;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-size: inherit;
     font-family: inherit;
     cursor: pointer;
+    transition:
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
+
+    &:hover {
+      color: fn.use-var(text-color, main);
+      background-color: fn.use-var(bg-color, hover);
+    }
   }
 
   @include m.e(chevron) {

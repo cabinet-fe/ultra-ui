@@ -1,42 +1,86 @@
 # @veltra/ai
 
-对话 UI（`UAiChat`）与 UI 无关的 `useChat` 状态机。按 transport 形态接入两种工具来源。
+面向 Vue 3 的 AI 对话能力包：提供开箱即用的 `UAiChat` 壳层、17 个独立可组合的 `UAi*` 组件，以及零 UI 依赖的无头对话核心 `@veltra/ai/chat`。
 
-## 客户端驱动
+## 客户端驱动（OpenAI 兼容）
 
-传入函数型 `ChatTransport`（通常 `createOpenAITransport`）和带 `execute` 的 `ChatTool[]`。前端持有历史，每轮把全量消息发给 OpenAI 兼容 SSE 端点，并在本地执行工具、维护队列与 `needsConfirm`。
+使用 `createOpenAITransport` 对接 OpenAI Responses API（优先）或 `chat/completions`（自动回退），配合 `defineTool` 定义强类型本地工具。助手消息采用有序 `parts` 模型（`text` / `reasoning` / `tool` / `custom`），支持相邻 `parallel: true` 工具并行执行与流式工具参数增量。
 
-```ts
-import { createOpenAITransport, type ChatTool } from '@veltra/ai'
+```vue
+<script setup lang="ts">
+import { UAiChat, createOpenAITransport, defineTool } from '@veltra/ai'
 
 const transport = createOpenAITransport({
-  providers: [{ id: 'openai', label: 'OpenAI', endpoint: '/ai/chat/completions', models: [...] }]
+  providers: [
+    {
+      id: 'proxy',
+      label: '业务代理',
+      endpoint: '/api/ai/v1',
+      models: [{ id: 'gpt-5', label: 'GPT-5', contextWindow: 400000 }]
+    }
+  ],
+  retry: { maxRetries: 2, baseDelayMs: 500 }
 })
 
-const tools: ChatTool[] = [
-  {
-    name: 'ping',
-    description: '探测',
-    parameters: { type: 'object', properties: {} },
-    execute: async () => ({ ok: true })
-  }
-]
+const lookupOrder = defineTool<{ orderId: string }, { status: string }>({
+  name: 'lookupOrder',
+  description: '按订单号查询状态',
+  parallel: true,
+  parameters: {
+    type: 'object',
+    properties: { orderId: { type: 'string' } },
+    required: ['orderId']
+  },
+  execute: async ({ orderId }) => (await fetch(`/api/orders/${orderId}`)).json()
+})
+</script>
+
+<template>
+  <div style="height: 100vh">
+    <UAiChat :transport="transport" :tools="[lookupOrder]" />
+  </div>
+</template>
 ```
 
-已有调用方无需改代码：`ChatTransport` / `ChatTool.execute` 必填签名不变。
+## 纯无头用法（`@veltra/ai/chat`）
 
-## 服务端驱动
-
-传入 `createServerTransport(adapter)`。`adapter` 只做协议翻译（订阅事件流、把 `send` / `cancel` / `respond` / `selectModel` / `fetchHistory` 打到远端）。包内完成 seq 校验、断线补拉、动作去重，再 fold 成消息 / 队列 / 作业。
+自绘 UI 或非组件场景直接从 `@veltra/ai/chat` 导入 `useChat` 与消息辅助函数，不引入任何组件或样式：
 
 ```ts
-import { createServerTransport, type ChatSessionAdapter } from '@veltra/ai'
+import {
+  useChat,
+  createOpenAITransport,
+  getMessageText,
+  getMessageToolCalls
+} from '@veltra/ai/chat'
 
-const transport = createServerTransport(adapter)
+const transport = createOpenAITransport({
+  providers: [{ id: 'proxy', endpoint: '/api/ai/chat/completions', models: [{ id: 'gpt-5' }] }]
+})
+
+const chat = useChat({
+  transport,
+  systemPrompt: '你是业务助手',
+  onError: (err) => console.error(err)
+})
+
+chat.send('你好')
+// 通过辅助函数读取有序 parts 内容：getMessageText(msg) / getMessageToolCalls(msg)
 ```
 
-此模式下 `tools` 只作按 `name` 的可选渲染元信息（`ChatToolMeta`），前端不定义、不执行工具。未注册的工具名走通用工具卡片。
+## 服务端驱动（`createServerTransport`）
+
+状态、工具执行与审批由服务端托管时，实现 `ChatSessionAdapter` 并通过 `createServerTransport(adapter)` 包装。包内自动处理 `seq` 乱序校验、断线 `fetchHistory({ afterSeq })` 补拉、动作去重与 `foldSessionEvent` 状态折叠：
+
+```ts
+import { createServerTransport, defineToolMeta, type ChatSessionAdapter } from '@veltra/ai'
+
+const transport = createServerTransport(adapter satisfies ChatSessionAdapter)
+const tools = [defineToolMeta({ name: 'searchDocs', label: '检索文档' })]
+```
+
+Session 模式下 `tools` 仅作为可选渲染元信息（`ChatToolMeta`），未注册工具名自动走通用工具卡片。
 
 ## 本包不含 bedrock / DSH 桥
 
-不实现、不导出 `createBedrockTransport`。DeepSeek harness（DSH）的 HTTP/WS 与 bedrock 适配由其它仓库提供 `ChatSessionAdapter`。
+不实现、不导出 `createBedrockTransport`。DeepSeek harness（DSH）的 HTTP/WS 与 bedrock 适配由业务仓库提供 `ChatSessionAdapter`。

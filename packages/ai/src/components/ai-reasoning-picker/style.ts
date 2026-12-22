@@ -1,3 +1,5 @@
 import '@veltra/desktop/components/dropdown/style'
 import '@veltra/desktop/components/icon/style'
+import '@veltra/desktop/components/scroll/style'
+import '../_shared/ai-dropdown-select.scss'
 import './style.scss'

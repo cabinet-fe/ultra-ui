@@ -1,7 +1,7 @@
 import type { DeconstructValue } from '@veltra/utils'
 import type { Component } from 'vue'
 
-import type { ChatAttachment } from '../chat/types'
+import type { AiPopoverPlacement } from './common'
 
 /** 上下文拾取器选项 */
 export interface AiContextPickerItem {
@@ -17,7 +17,7 @@ export interface AiContextPickerItem {
   disabled?: boolean
 }
 
-export interface AiContextPickerProps {
+export interface AiContextPickerProps extends AiPopoverPlacement {
   /** 自定义扩展上下文选项 */
   items?: AiContextPickerItem[]
   /** 是否显示本地文件上传入口 */
@@ -28,12 +28,6 @@ export interface AiContextPickerProps {
   accept?: string
   /** 是否允许选择多个文件 */
   multiple?: boolean
-  /** 单个附件最大字节数 */
-  maxAttachmentSize?: number
-  /** 弹出方向 */
-  direction?: 'top' | 'bottom' | 'left' | 'right'
-  /** 对齐方式 */
-  alignment?: 'center' | 'start' | 'end'
   /** 是否禁用 */
   disabled?: boolean
 }
@@ -41,8 +35,6 @@ export interface AiContextPickerProps {
 export interface AiContextPickerEmits {
   /** 选择本地文件后触发（原始 File 列表） */
   (e: 'pick-files', files: File[]): void
-  /** 读取并转换为 ChatAttachment 后触发 */
-  (e: 'add-attachments', attachments: ChatAttachment[]): void
   /** 选中自定义上下文选项时触发 */
   (e: 'select', item: AiContextPickerItem): void
 }

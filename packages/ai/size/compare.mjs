@@ -43,6 +43,12 @@ const scenarios = [
   }
 ]
 
+const headlessScenario = {
+  id: 'chat-headless',
+  binding: 'useChat',
+  entry: "import { useChat } from '@veltra/ai/chat'\n\nexport default useChat\n"
+}
+
 class CheckError extends Error {}
 
 function fail(message) {
@@ -116,15 +122,21 @@ function readPkg(root) {
   const file = join(root, 'packages/ai/package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
   const keys = Object.keys(pkg.exports)
-  const expected = ['.', './style', './*']
-  if (keys.length !== expected.length || expected.some((key) => !keys.includes(key))) {
-    fail(`exports 键应为 .、./style、./*，实际为 ${keys.join('、')}`)
+  const required = ['.', './style', './*']
+  const allowed = new Set([...required, './chat', './*.js'])
+  if (required.some((key) => !keys.includes(key)) || keys.some((key) => !allowed.has(key))) {
+    fail(`exports 键须包含 .、./style、./*（可选 ./chat、./*.js），实际为 ${keys.join('、')}`)
   }
   const importSpec = pkg.exports['.'].import
   if (typeof importSpec !== 'string') fail('主入口 import 条件不是单个文件')
   const aiRoot = realpathSync(join(root, 'packages/ai'))
   const distIndex = realpathSync(resolve(aiRoot, importSpec))
-  return { pkg, distIndex, distDir: dirname(distIndex), aiRoot }
+  const chatSpec = pkg.exports['./chat']?.import
+  const distChatIndex =
+    typeof chatSpec === 'string' && existsSync(resolve(aiRoot, chatSpec))
+      ? realpathSync(resolve(aiRoot, chatSpec))
+      : null
+  return { pkg, distIndex, distChatIndex, distDir: dirname(distIndex), aiRoot }
 }
 
 function walkFiles(dir, out = []) {
@@ -342,7 +354,7 @@ function measureOutput(output) {
   return { js, css, other: 0, total: js + css }
 }
 
-async function buildScenario(aiRoot, distIndex, scenario) {
+async function buildScenario(aiRoot, distIndex, scenario, distChatIndex = null) {
   const root = join(tmpdir(), `ai-slim-build-${scenario.id}-${Math.random().toString(36).slice(2)}`)
   const outDir = join(root, 'out')
   mkdirSync(root, { recursive: true })
@@ -364,6 +376,9 @@ async function buildScenario(aiRoot, distIndex, scenario) {
           resolveId(id) {
             if (isPeer(id)) return { id, external: true }
             if (id === '@veltra/ai') return { id: distIndex, moduleSideEffects: false }
+            if (id === '@veltra/ai/chat' && distChatIndex) {
+              return { id: distChatIndex, moduleSideEffects: false }
+            }
           }
         }
       ],
@@ -392,6 +407,7 @@ async function buildScenario(aiRoot, distIndex, scenario) {
     })
     const outputs = Array.isArray(result) ? result : [result]
     const included = new Map()
+    const externals = new Set()
     let sizes = { js: 0, css: 0, other: 0, total: 0 }
     for (const output of outputs) {
       const measured = measureOutput(output.output)
@@ -402,6 +418,9 @@ async function buildScenario(aiRoot, distIndex, scenario) {
         total: sizes.total + measured.total
       }
       for (const chunk of reachableChunks(output.output)) {
+        for (const dep of [...chunk.imports, ...chunk.dynamicImports]) {
+          if (!dep.startsWith('.') && !dep.startsWith('/')) externals.add(dep)
+        }
         for (const [id, info] of Object.entries(chunk.modules)) {
           if (!info || info.renderedLength <= 0) continue
           const file = normalizeModuleId(id)
@@ -410,7 +429,7 @@ async function buildScenario(aiRoot, distIndex, scenario) {
         }
       }
     }
-    return { sizes, included }
+    return { sizes, included, externals }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -428,8 +447,12 @@ function liveFiles(modules, entry) {
   return live
 }
 
-function deadLogicFiles(modules, distDir, entry) {
+function deadLogicFiles(modules, distDir, entry, extraEntries = []) {
   const live = liveFiles(modules, entry)
+  for (const extra of extraEntries) {
+    if (!extra) continue
+    for (const file of liveFiles(modules, extra)) live.add(file)
+  }
   const stylePath = join(distDir, 'style.js')
   if (existsSync(stylePath)) {
     for (const file of reachableFiles(modules, realpathSync(stylePath))) live.add(file)
@@ -487,6 +510,41 @@ function assertScenario(scenario, baseline, slim) {
   fail(`${scenario.binding}：\n- ${problems.join('\n- ')}`)
 }
 
+function assertHeadlessChat(slim, slimGraph, built) {
+  const problems = []
+  if (built.sizes.css > 0) {
+    problems.push(`纯无头入口产出非零 CSS：${built.sizes.css} B`)
+  }
+  const uiFiles = [...built.included.keys()]
+    .map((file) => relative(slim.distDir, file).replaceAll('\\', '/'))
+    .filter((rel) => rel.startsWith('components/'))
+  if (uiFiles.length > 0) {
+    problems.push(`纯无头入口拉入了 UI 组件文件：${uiFiles.join('、')}`)
+  }
+  const forbiddenExternals = [...built.externals].filter(
+    (dep) =>
+      dep === '@veltra/desktop' ||
+      dep.startsWith('@veltra/desktop/') ||
+      dep === '@veltra/styles' ||
+      dep.startsWith('@veltra/styles/') ||
+      dep === '@veltra/icons' ||
+      dep.startsWith('@veltra/icons/') ||
+      dep === 'smooth-mark' ||
+      dep.startsWith('smooth-mark/')
+  )
+  if (forbiddenExternals.length > 0) {
+    problems.push(`纯无头入口拉入了禁止的 UI 依赖：${forbiddenExternals.join('、')}`)
+  }
+  const leaked = leakedExports(slimGraph, slim.distChatIndex, headlessScenario, built)
+  if (leaked.length > 0) {
+    problems.push(`纯无头入口存在不可达公开导出：${leaked.join('、')}`)
+  }
+  if (problems.length > 0) {
+    fail(`${headlessScenario.id}（@veltra/ai/chat）：\n- ${problems.join('\n- ')}`)
+  }
+  return leaked
+}
+
 async function main() {
   if (!existsSync(vpBin)) fail(`找不到 vp：${vpBin}`)
   const sha = baselineSha()
@@ -499,12 +557,21 @@ async function main() {
     pack(worktree)
     const slim = readPkg(repoRoot)
     const baseline = readPkg(worktree)
+    if (!slim.distChatIndex) {
+      fail('当前 @veltra/ai 缺少 ./chat 子入口产物（dist/chat/index.js）')
+    }
     const slimGraph = loadGraph(slim.distDir)
     const baselineGraph = loadGraph(baseline.distDir)
     const baselineList = await buildScenario(baseline.aiRoot, baseline.distIndex, scenarios[0])
     const baselineTransport = await buildScenario(baseline.aiRoot, baseline.distIndex, scenarios[1])
     const slimList = await buildScenario(slim.aiRoot, slim.distIndex, scenarios[0])
     const slimTransport = await buildScenario(slim.aiRoot, slim.distIndex, scenarios[1])
+    const slimHeadless = await buildScenario(
+      slim.aiRoot,
+      slim.distIndex,
+      headlessScenario,
+      slim.distChatIndex
+    )
     const rows = [
       {
         scenario: scenarios[0],
@@ -529,8 +596,9 @@ async function main() {
         }
       }
     ]
-    const dead = deadLogicFiles(slimGraph, slim.distDir, slim.distIndex).map((file) =>
-      relative(slim.aiRoot, file)
+    const headlessLeaked = assertHeadlessChat(slim, slimGraph, slimHeadless)
+    const dead = deadLogicFiles(slimGraph, slim.distDir, slim.distIndex, [slim.distChatIndex]).map(
+      (file) => relative(slim.aiRoot, file)
     )
     console.log('')
     for (const row of rows) {
@@ -538,6 +606,8 @@ async function main() {
       reportLine('基线  ', row.baseline)
       reportLine('精简后', row.slim)
     }
+    console.log(`${headlessScenario.binding} (@veltra/ai/chat)`)
+    reportLine('无头  ', { sizes: slimHeadless.sizes, leaked: headlessLeaked })
     if (dead.length > 0) {
       console.log('')
       console.log(`未从公开导出或样式入口到达的 dist 文件：\n${dead.join('\n')}`)

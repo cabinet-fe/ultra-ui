@@ -1,0 +1,190 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use '../../_mixins' as shared;
+@use './tokens' as t;
+
+@mixin styles {
+  @include m.e(image-frame) {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+
+    @include m.is(block) {
+      @include t.card(middle);
+      margin: 0.45em 0;
+      overflow: hidden;
+
+      @include m.is(loading) {
+        min-width: 160px;
+        min-height: 96px;
+        #{fn.bem(t.$root-name, image)} {
+          opacity: 0;
+          transform: scale(0.985);
+        }
+      }
+
+      @include m.is(loaded) {
+        #{fn.bem(t.$root-name, image)} {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @include m.is(error) {
+        border-style: dashed;
+        background-color: fn.use-var(bg-color, bottom);
+      }
+
+      &:hover #{fn.bem(t.$root-name, image-zoom)} {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @include m.is(inline) {
+      margin: 0 2px;
+
+      #{fn.bem(t.$root-name, image)} {
+        display: inline-block;
+        vertical-align: middle;
+        border-radius: fn.use-var(radius, small);
+      }
+
+      #{fn.bem(t.$root-name, image-error)} {
+        display: inline;
+        padding: 0 4px;
+      }
+    }
+  }
+
+  @include m.e(image-skeleton) {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      fn.color-a(bg-color, 65, bottom) 25%,
+      fn.color-a(bg-color, 90, top) 50%,
+      fn.color-a(bg-color, 65, bottom) 75%
+    );
+    background-size: 200% 100%;
+    animation: u-ai-md-shimmer 1.4s linear infinite;
+    pointer-events: none;
+  }
+
+  @include m.e(image) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    cursor: zoom-in;
+    transition:
+      opacity t.$t-normal,
+      transform t.$t-normal;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: fn.use-var(focus-ring);
+    }
+  }
+
+  @include m.e(image-zoom) {
+    @include m.flex(flex, center, center);
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: fn.color-a(bg-color, 58, black);
+    color: fn.use-var(text-color, white);
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+    transition:
+      opacity t.$t-fast,
+      transform t.$t-fast;
+  }
+
+  @include m.e(image-caption) {
+    display: block;
+    padding: 6px 10px;
+    border-top: 1px solid fn.color-a(border-color, 60);
+    background-color: fn.use-var(bg-color, middle);
+    color: fn.use-var(text-color, second);
+    font-size: fn.use-var(font-size-assist, default);
+    text-align: center;
+  }
+
+  @include m.e(image-error) {
+    display: block;
+    padding: 12px 16px;
+    color: fn.use-var(text-color, second);
+    font-size: fn.use-var(font-size-assist, default);
+    text-align: center;
+  }
+
+  @include m.e(math-block) {
+    @include t.card(middle);
+    position: relative;
+    overflow: hidden;
+
+    &:hover #{fn.bem(t.$root-name, math-copy)},
+    &:focus-within #{fn.bem(t.$root-name, math-copy)} {
+      opacity: 1;
+    }
+  }
+
+  @include m.e(math-scroll) {
+    padding: 20px 44px 14px;
+    overflow-x: auto;
+    text-align: center;
+    @include t.thin-scrollbar;
+  }
+
+  @include m.e(math-badge) {
+    position: absolute;
+    top: 6px;
+    right: 34px;
+    z-index: 2;
+    padding: 1px 6px;
+    border-radius: fn.use-var(radius, small);
+    background-color: fn.color-a(text-color, 6, second);
+    color: fn.use-var(text-color, second);
+    font-family: #{shared.$mono-font};
+    font-size: fn.use-var(font-size-assist, small);
+    user-select: none;
+  }
+
+  @include m.e(math-copy) {
+    @include t.icon-action-btn;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 2;
+    opacity: 0.55;
+  }
+
+  @include m.e(math-code) {
+    margin: 0;
+    color: fn.use-var(text-color, title);
+    font-family: #{shared.$mono-font};
+    font-size: 0.9em;
+    line-height: 1.6;
+    white-space: pre-wrap;
+
+    code {
+      background: transparent;
+      font: inherit;
+    }
+  }
+
+  @include m.e(math-inline) {
+    padding: 0.08em 0.34em;
+    border: 1px solid fn.color-a(border-color, 65);
+    border-radius: 0.34em;
+    background-color: fn.use-var(bg-color, middle);
+    color: fn.use-var(text-color, title);
+    font-family: #{shared.$mono-font};
+    font-size: 0.9em;
+  }
+}

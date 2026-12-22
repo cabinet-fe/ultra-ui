@@ -1,0 +1,130 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use './mixins' as shared;
+
+$root-name: ai-dropdown-select;
+
+@include m.b($root-name) {
+  @include m.e(trigger) {
+    @include shared.toolbar-trigger;
+    max-width: 220px;
+    color: fn.use-var(text-color, main);
+    transition:
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    &:hover:not(:disabled) {
+      background-color: fn.use-var(bg-color, hover);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: fn.use-var(focus-ring);
+    }
+
+    @include m.is(disabled) {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  @include m.e(trigger-label) {
+    @include m.ellipsis;
+  }
+
+  @include m.e(trigger-arrow) {
+    flex-shrink: 0;
+    font-size: fn.use-var(font-size-assist, default);
+    color: fn.use-var(text-color, second);
+  }
+}
+
+// 面板经 UDropdown Teleport 挂载到 popper 容器，必须在顶层定义
+#{fn.bem($root-name, panel)} {
+  padding: 4px;
+  border: 1px solid fn.use-var(border-color);
+  border-radius: fn.use-var(radius, default);
+  background-color: fn.use-var(bg-color, top);
+  box-shadow: fn.use-var(shadow, sm);
+  user-select: none;
+
+  #{fn.bem($root-name, list-wrap)} {
+    min-width: 0;
+    max-height: 280px;
+  }
+
+  #{fn.bem($root-name, list)} {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    outline: none;
+  }
+
+  #{fn.bem($root-name, option)} {
+    @include m.flex(flex, flex-start, center);
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: fn.use-var(radius, small);
+    color: fn.use-var(text-color, main);
+    cursor: pointer;
+    transition:
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    &:hover,
+    &.is-highlighted {
+      background-color: fn.use-var(bg-color, option-hover);
+    }
+
+    @include m.is(active) {
+      background-color: fn.use-var(bg-color, option-selected);
+
+      #{fn.bem($root-name, option-label)},
+      #{fn.bem($root-name, option-check)} {
+        color: fn.use-var(color, primary-text);
+      }
+
+      #{fn.bem($root-name, option-label)} {
+        font-weight: 600;
+      }
+    }
+
+    @include m.is(disabled) {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+
+  #{fn.bem($root-name, option-icon)} {
+    flex-shrink: 0;
+    color: fn.use-var(text-color, second);
+  }
+
+  #{fn.bem($root-name, option-body)} {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #{fn.bem($root-name, option-head)} {
+    @include m.flex(flex, flex-start, center);
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #{fn.bem($root-name, option-label)} {
+    @include m.ellipsis;
+  }
+
+  #{fn.bem($root-name, option-check)} {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: fn.use-var(font-size-main, default);
+  }
+
+  #{fn.bem($root-name, option-desc)} {
+    margin-top: 2px;
+    font-size: fn.use-var(font-size-assist, default);
+    color: fn.use-var(text-color, second);
+  }
+}

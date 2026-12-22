@@ -297,12 +297,12 @@ createApp(App).mount('#app')
 
 ### ai AI 对话（@veltra/ai）
 
-| 模块                        | 用途                                                                                                                                                                                                                | 文档路径                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| UAiChat                     | 完整对话壳层：流式消息列表、工具调用编排、`createQuestionToolMeta` 提问元信息、清除确认、侧边面板与默认输入栏                                                                                                       | `ai/ai-chat.md`               |
-| UAiComposer 等输入组合件    | 独立输入与控件：`UAiComposer` / `UAiContextPicker` / `UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments`                                                                                 | `ai/ai-composer.md`           |
+| 模块 | 用途 | 文档路径 |
+| --- | --- | --- |
+| UAiChat | 完整对话壳层：有序 `parts` 消息流、`defineTool` / `defineToolMeta`、`createQuestionToolMeta`、统一底部停靠交互、`useChatPanel` / `useQueueEditor`、`DEFAULT_AI_LOCALE` / `resolveLocale`、`DEFAULT_EXTENSIONS` / `sanitizeUrl` / `serializeTableMarkdown`、侧边面板与默认输入栏 | `ai/ai-chat.md` |
+| UAiComposer 等输入组合件 | 独立输入与控件：`UAiComposer`（拖拽上传 / 粘贴 / `enterBehavior`）/ `UAiContextPicker`（纯拾取 `pick-files`）/ `UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments` | `ai/ai-composer.md` |
 | UAiMessageList 等展示编排件 | 独立展示与状态组件：`UAiMessageList` / `UAiBubble` / `UAiStepGroup` / `UAiToolCall` / `UAiReasoning` / `UAiQuestionCard` / `UAiSidePanel` / `UAiMessageQueue` / `UAiJobBar` / `UAiApprovalBanner` / `UAiSessionNav` | `ai/ai-display-components.md` |
-| useChat                     | 无头对话状态机与三种传输层（OpenAI Responses 优先 / chat SSE / 自定义 / 服务端会话）                                                                                                                                | `ai/use-chat.md`              |
+| useChat（`@veltra/ai/chat`） | 纯无头零 UI 依赖对话核心：`useChat(options)`、有序 `parts` 辅助函数、`defineTool` / `defineToolMeta`、并行与流式工具增量、`ChatInteraction` 统一交互、三种传输层（OpenAI Responses 优先 + 重试 / 自定义 / `createServerTransport` 服务端会话） | `ai/use-chat.md` |
 
 ### sheet 电子表格 UI（@veltra/sheet）
 

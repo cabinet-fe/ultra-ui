@@ -1,4 +1,5 @@
 export * from './types'
+export * from './message-helpers'
 export * from './use-chat'
 export * from './transports'
 export * from './session'

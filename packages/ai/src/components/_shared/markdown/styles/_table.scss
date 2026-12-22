@@ -1,0 +1,124 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use './tokens' as t;
+
+@mixin styles {
+  @include m.e(table-card) {
+    @include t.card(top);
+    position: relative;
+    overflow: hidden;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 24px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 2;
+      transition: opacity t.$t-normal;
+    }
+
+    &::before {
+      background: linear-gradient(to right, fn.color-a(shadow-color, 18), transparent);
+      @include m.dark {
+        background: linear-gradient(to right, fn.color-a(bg-color, 64, black), transparent);
+      }
+    }
+
+    &::after {
+      inset: 0 0 0 auto;
+      background: linear-gradient(to left, fn.color-a(shadow-color, 18), transparent);
+      @include m.dark {
+        background: linear-gradient(to left, fn.color-a(bg-color, 64, black), transparent);
+      }
+    }
+
+    @include m.is(scroll-left) {
+      &::before {
+        opacity: 1;
+      }
+    }
+    @include m.is(scroll-right) {
+      &::after {
+        opacity: 1;
+      }
+    }
+
+    &:hover #{fn.bem(t.$root-name, table-tools)},
+    &:focus-within #{fn.bem(t.$root-name, table-tools)} {
+      opacity: 1;
+    }
+  }
+
+  @include m.e(table-tools) {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    z-index: 3;
+    opacity: 0.55;
+    transition: opacity t.$t-fast;
+  }
+
+  @include m.e(table-copy) {
+    @include t.icon-action-btn;
+    border: 1px solid fn.color-a(border-color, 85);
+    background-color: fn.color-a(bg-color, 90, top);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  @include m.e(table-wrap) {
+    overflow-x: auto;
+    @include t.thin-scrollbar;
+  }
+
+  @include m.e(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: fn.use-var(font-size-assist, large);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+
+    th,
+    td {
+      padding: 9px 13px;
+      border-bottom: 1px solid fn.color-a(border-color, 72);
+      font-weight: 400;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th + th,
+    td + td {
+      border-left: 1px solid fn.color-a(border-color, 45);
+    }
+
+    thead th {
+      background-color: fn.use-var(bg-color, middle);
+      color: fn.use-var(text-color, title);
+      font-weight: 600;
+      border-bottom-color: fn.use-var(border-color);
+      vertical-align: middle;
+      white-space: nowrap;
+
+      &:last-child {
+        padding-right: 40px;
+      }
+    }
+
+    tbody tr {
+      transition: background-color t.$t-fast;
+      &:nth-child(2n) {
+        background-color: fn.use-var(bg-color, row-stripe);
+      }
+      &:hover {
+        background-color: fn.use-var(bg-color, row-hover);
+      }
+      &:last-child td {
+        border-bottom: none;
+      }
+    }
+  }
+}

@@ -2,8 +2,7 @@
  * Vendored from bedrock web/src/api（自包含快照，避免测试依赖仓库外绝对路径）。
  * 上游更新时同步此处；依赖面：@veltra/ai 类型 + ./http + ./types。
  */
-import type { ChatSessionAdapter, ChatSessionEvent } from '@veltra/ai'
-
+import type { ChatSessionAdapter, ChatSessionEvent } from '../../../session'
 import { getAccessToken, http } from './http'
 import type { PageResult } from './types'
 
@@ -450,11 +449,13 @@ export function createHarnessSessionAdapter(
         // client, TTL reject) as a resolved frame: close the card, never ask.
         if (permission.resolved) {
           if (activePermissions.delete(permission.requestId)) {
-            emit({
-              type: 'approval/resolved',
-              approvalId: permission.requestId,
-              outcome: permission.resolved
-            })
+            const outcome =
+              permission.resolved === 'reject' || permission.resolved === 'rejected'
+                ? 'rejected'
+                : permission.resolved === 'cancelled'
+                  ? 'cancelled'
+                  : 'approved'
+            emit({ type: 'approval/resolved', approvalId: permission.requestId, outcome })
           }
           return
         }
@@ -708,7 +709,11 @@ export function createHarnessSessionAdapter(
             throw err
         }
         activePermissions.delete(rpcId)
-        emit({ type: 'approval/resolved', approvalId: rpcId, outcome: ok ? 'once' : 'rejected' })
+        emit({
+          type: 'approval/resolved',
+          approvalId: rpcId,
+          outcome: ok ? 'approved' : 'rejected'
+        })
         return
       }
       if (activeQuestionId === rpcId) {

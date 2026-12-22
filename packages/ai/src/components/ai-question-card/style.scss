@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-question-card;
 
@@ -10,14 +11,13 @@ $root-name: ai-question-card;
   flex-direction: column;
   gap: fn.use-var(gap, small);
   padding: fn.use-var(gap, default);
-  border-radius: fn.use-var(radius, large);
-  background-color: fn.use-var(bg-color, top);
-  box-shadow: fn.use-var(shadow, sm);
+  @include shared.floating-card(large);
   font-size: fn.use-var(font-size-main, small);
   outline: none;
 
   .u-ai-tool-call & {
     padding: 0;
+    border: none;
     border-radius: 0;
     background-color: transparent;
     box-shadow: none;
@@ -31,7 +31,7 @@ $root-name: ai-question-card;
 
   @include m.e(progress) {
     @include m.flex(flex, space-between, center);
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 
   @include m.e(dots) {
@@ -42,12 +42,15 @@ $root-name: ai-question-card;
   @include m.e(dot) {
     width: 6px;
     height: 6px;
+    padding: 0;
+    border: none;
     border-radius: 50%;
     background-color: fn.use-var(text-color, placeholder);
     cursor: pointer;
     transition:
-      background-color 0.2s,
-      box-shadow 0.2s;
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
     @include m.is(answered) {
       background-color: fn.use-var(color, primary);
@@ -75,7 +78,7 @@ $root-name: ai-question-card;
     border-radius: fn.use-var(radius, small);
     @include m.flex(flex, center, center);
     background-color: fn.color-a(color, 11, primary);
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
     font-size: fn.use-var(font-size-assist, small);
     font-variant-numeric: tabular-nums;
   }
@@ -86,7 +89,7 @@ $root-name: ai-question-card;
     padding: 0 6px;
     border-radius: fn.use-var(radius, small);
     background-color: fn.color-a(color, 11, primary);
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
     font-size: fn.use-var(font-size-assist, small);
     font-weight: 500;
     line-height: 1.65;
@@ -118,14 +121,11 @@ $root-name: ai-question-card;
     font-family: inherit;
     line-height: 1.5;
     outline: none;
-    transition: background-color 0.15s ease;
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
     &:hover {
       background-color: fn.use-var(bg-color, hover);
-    }
-
-    &:focus-visible {
-      box-shadow: fn.use-var(focus-ring);
     }
 
     @include m.is(selected) {
@@ -133,7 +133,7 @@ $root-name: ai-question-card;
     }
   }
 
-  // 单选序号（1, 2, 3, 4）
+  // 单选序号（1-9）
   @include m.e(num) {
     flex-shrink: 0;
     width: 20px;
@@ -147,8 +147,8 @@ $root-name: ai-question-card;
     font-variant-numeric: tabular-nums;
     @include m.flex(flex, center, center);
     transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     @include m.is(selected) {
       background-color: fn.use-var(color, primary);
@@ -173,7 +173,7 @@ $root-name: ai-question-card;
   }
 
   @include m.e(opt-desc) {
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-size: fn.use-var(font-size-assist, default);
     line-height: 1.45;
   }
@@ -186,7 +186,7 @@ $root-name: ai-question-card;
     border: none;
     border-radius: fn.use-var(radius, default);
     background-color: fn.use-var(bg-color, bottom);
-    transition: background-color 0.15s ease;
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:focus-within {
       background-color: fn.use-var(bg-color, hover);
@@ -215,7 +215,7 @@ $root-name: ai-question-card;
 
   @include m.e(enter-hint) {
     flex-shrink: 0;
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
     font-size: fn.use-var(font-size-assist, small);
   }
 
@@ -231,12 +231,12 @@ $root-name: ai-question-card;
   @include m.e(head) {
     @include m.flex(flex, flex-start, center);
     gap: 6px;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-weight: 500;
   }
 
   @include m.e(head-icon) {
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
     font-size: fn.use-var(font-size-main, default);
   }
 
@@ -262,10 +262,10 @@ $root-name: ai-question-card;
   }
 
   @include m.e(skipped) {
-    color: fn.use-var(text-color, placeholder);
+    color: fn.use-var(text-color, second);
   }
 
   @include m.e(status) {
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 }

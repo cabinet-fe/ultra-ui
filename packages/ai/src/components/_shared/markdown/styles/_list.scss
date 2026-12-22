@@ -1,0 +1,140 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use './tokens' as t;
+
+@mixin styles {
+  $list: fn.bem(t.$root-name, list);
+  $item: fn.bem(t.$root-name, list-item);
+
+  @include m.e(list) {
+    margin: 0.55em 0;
+    padding: 0;
+    list-style: none;
+
+    #{$list} {
+      margin: 0.28em 0 0.14em;
+    }
+
+    &:not(.is-ordered) > #{$item}:not(.is-task) {
+      padding-left: 1.35em;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0.42em;
+        top: calc(#{t.$body-line-height}em / 2);
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background-color: fn.use-var(text-color, second);
+        transform: translateY(-50%);
+        pointer-events: none;
+      }
+    }
+
+    #{$list}:not(.is-ordered) > #{$item}:not(.is-task)::before {
+      border: 1.5px solid fn.use-var(text-color, second);
+      background-color: transparent;
+    }
+
+    #{$list} #{$list}:not(.is-ordered) > #{$item}:not(.is-task)::before {
+      width: 4.5px;
+      height: 4.5px;
+      border: none;
+      border-radius: 1.2px;
+      background-color: fn.color-a(text-color, 72, second);
+    }
+
+    @include m.is(ordered) {
+      counter-reset: u-ai-md-ol var(--u-ai-md-start, 0);
+
+      > #{$item}:not(.is-task) {
+        counter-increment: u-ai-md-ol;
+        padding-left: 1.7em;
+
+        &::before {
+          content: counter(u-ai-md-ol) '.';
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 1.32em;
+          color: fn.use-var(text-color, second);
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+          text-align: right;
+          pointer-events: none;
+        }
+      }
+    }
+
+    @include m.is(tight) {
+      > #{$item} {
+        margin: 0.2em 0;
+        > #{fn.bem(t.$root-name, paragraph)} {
+          margin: 0;
+        }
+      }
+    }
+  }
+
+  @include m.e(list-item) {
+    position: relative;
+    margin: 0.34em 0;
+
+    > :first-child {
+      margin-top: 0;
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    @include m.is(task) {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55em;
+    }
+
+    @include m.is(checked) {
+      > #{fn.bem(t.$root-name, task-box)} {
+        border-color: fn.use-var(color, primary);
+        background-color: fn.use-var(color, primary);
+        color: fn.use-var(color, on-primary);
+      }
+
+      > #{fn.bem(t.$root-name, task-body)} {
+        color: fn.use-var(text-color, second);
+        text-decoration: line-through fn.color-a(text-color, 42, second);
+      }
+    }
+  }
+
+  @include m.e(task-box) {
+    @include m.flex(inline-flex, center, center);
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    margin-top: calc(#{t.$body-line-height}em / 2 - 7.5px);
+    border: 1.5px solid fn.use-var(border, muted-color);
+    border-radius: 4px;
+    background-color: fn.use-var(bg-color, top);
+    transition:
+      background-color t.$t-fast,
+      border-color t.$t-fast;
+  }
+
+  @include m.e(task-check) {
+    width: 11px;
+    height: 11px;
+  }
+
+  @include m.e(task-body) {
+    flex: 1;
+    min-width: 0;
+    > :first-child {
+      margin-top: 0;
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}

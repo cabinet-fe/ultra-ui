@@ -1,5 +1,5 @@
 import '@veltra/desktop/components/button/style'
-import '@veltra/desktop/components/message/style'
+import '@veltra/desktop/components/icon/style'
 import '../ai-attachments/style'
 import '../_shared/markdown/style.scss'
 import './style.scss'

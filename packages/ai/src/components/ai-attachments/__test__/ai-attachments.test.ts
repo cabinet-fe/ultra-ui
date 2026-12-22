@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createApp, h } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 
 import { UAiAttachments } from '..'
 import type { ChatAttachment } from '../../../chat/types'
@@ -42,9 +42,15 @@ function mountAttachments(
 }
 
 const ITEMS: ChatAttachment[] = [
-  { name: 'avatar.png', mimeType: 'image/png', size: 2048, dataUrl: 'data:image/png;base64,AAA' },
-  { name: 'notes.md', mimeType: 'text/markdown', size: 512, dataUrl: '' },
-  { name: 'Makefile', mimeType: 'text/plain', size: 128, dataUrl: '' }
+  {
+    id: 'a1',
+    name: 'avatar.png',
+    mimeType: 'image/png',
+    size: 2048,
+    dataUrl: 'data:image/png;base64,AAA'
+  },
+  { id: 'a2', name: 'notes.md', mimeType: 'text/markdown', size: 512, dataUrl: '' },
+  { id: 'a3', name: 'Makefile', mimeType: 'text/plain', size: 128, dataUrl: '' }
 ]
 
 describe('UAiAttachments', () => {
@@ -75,7 +81,7 @@ describe('UAiAttachments', () => {
     def.unmount()
   })
 
-  it('removable 控制移除按钮并触发 remove 事件，阻止冒泡至 preview', () => {
+  it('removable 渲染语义 button 并触发 remove 事件，阻止冒泡至 preview', () => {
     const onRemove = vi.fn()
     const onPreview = vi.fn()
 
@@ -84,23 +90,68 @@ describe('UAiAttachments', () => {
     readonly.unmount()
 
     const removable = mountAttachments({ items: ITEMS, removable: true, onRemove, onPreview })
-    const removeIcons = removable.host.querySelectorAll<HTMLElement>('.u-ai-attachments__remove')
-    expect(removeIcons).toHaveLength(3)
+    const removeBtns = removable.host.querySelectorAll<HTMLButtonElement>(
+      'button.u-ai-attachments__remove'
+    )
+    expect(removeBtns).toHaveLength(3)
+    expect(removeBtns[1]?.getAttribute('aria-label')).toContain('notes.md')
     expect(removable.host.querySelector('.u-ai-attachments__item.is-removable')).toBeTruthy()
 
-    removeIcons[1]!.click()
+    removeBtns[1]!.click()
     expect(onRemove).toHaveBeenCalledWith(1, ITEMS[1])
     expect(onPreview).not.toHaveBeenCalled()
     removable.unmount()
   })
 
-  it('点击图片触发 preview 事件', () => {
+  it('图片支持点击与键盘 Enter / Space 触发 preview 事件', () => {
     const onPreview = vi.fn()
     const { host, unmount } = mountAttachments({ items: ITEMS, onPreview })
 
-    host.querySelector<HTMLElement>('.u-ai-attachments__image')!.click()
-    expect(onPreview).toHaveBeenCalledWith(ITEMS[0], 0)
+    const img = host.querySelector<HTMLElement>('.u-ai-attachments__image')!
+    expect(img.getAttribute('role')).toBe('button')
+    expect(img.getAttribute('tabindex')).toBe('0')
+
+    img.click()
+    expect(onPreview).toHaveBeenNthCalledWith(1, ITEMS[0], 0)
+
+    img.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(onPreview).toHaveBeenNthCalledWith(2, ITEMS[0], 0)
+
+    img.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+    expect(onPreview).toHaveBeenNthCalledWith(3, ITEMS[0], 0)
     unmount()
+  })
+
+  it('列表 key 优先使用 att.id，删除前项时复用后续图片 DOM 节点', async () => {
+    const list = ref<ChatAttachment[]>([
+      {
+        id: 'img-1',
+        name: 'a.png',
+        mimeType: 'image/png',
+        size: 100,
+        dataUrl: 'data:image/png;base64,1'
+      },
+      {
+        id: 'img-2',
+        name: 'b.png',
+        mimeType: 'image/png',
+        size: 100,
+        dataUrl: 'data:image/png;base64,2'
+      }
+    ])
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({ render: () => h(UAiAttachments, { items: list.value }) })
+    app.mount(host)
+
+    const secondImgBefore = host.querySelectorAll('.u-ai-attachments__image')[1]
+    list.value = [list.value[1]!]
+    await nextTick()
+    const firstImgAfter = host.querySelectorAll('.u-ai-attachments__image')[0]
+    expect(firstImgAfter).toBe(secondImgBefore)
+
+    app.unmount()
+    host.remove()
   })
 
   it('支持 #item 作用域插槽并透传 remove 与 preview 回调', () => {

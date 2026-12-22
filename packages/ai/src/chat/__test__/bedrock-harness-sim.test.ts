@@ -9,22 +9,27 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-vi.mock('./fixtures/bedrock/http', () => {
-  return {
-    getAccessToken: () => 'test-token',
-    http: {
-      get: (...args: unknown[]) => mockHttpGet(...(args as [string, never])),
-      post: (...args: unknown[]) => mockHttpPost(...(args as [string, never]))
-    }
-  }
-})
-
-// eslint-disable-next-line import/first
 import { createFoldState, foldSessionEvent, type ChatFoldState } from '../fold'
-// eslint-disable-next-line import/first
+import { getMessageText } from '../message-helpers'
 import { createServerTransport } from '../session'
-// eslint-disable-next-line import/first
+import type { ChatAssistantMessage, ChatMessage } from '../types'
 import { createHarnessSessionAdapter, type HarnessFrame } from './fixtures/bedrock/harness'
+
+const mockApi = vi.hoisted(() => ({
+  get: async (
+    _path: string,
+    _opts?: { query?: Record<string, unknown> }
+  ): Promise<{ body: unknown }> => ({ body: {} }),
+  post: async (_path: string, _body?: unknown): Promise<{ body: unknown }> => ({ body: {} })
+}))
+
+vi.mock('./fixtures/bedrock/http', () => ({
+  getAccessToken: () => 'test-token',
+  http: {
+    get: (path: string, opts?: { query?: Record<string, unknown> }) => mockApi.get(path, opts),
+    post: (path: string, body?: unknown) => mockApi.post(path, body)
+  }
+}))
 
 type HistoryMessage = {
   id: string
@@ -40,13 +45,6 @@ type HistoryMessage = {
 }
 
 const historyStore: HistoryMessage[] = []
-let mockHttpGet: (
-  path: string,
-  opts?: { query?: Record<string, unknown> }
-) => Promise<{ body: unknown }> = async () => ({ body: {} })
-let mockHttpPost: (path: string, body?: unknown) => Promise<{ body: unknown }> = async () => ({
-  body: {}
-})
 
 function setHistory(list: HistoryMessage[]): void {
   historyStore.length = 0
@@ -93,25 +91,19 @@ class MockWebSocket implements MockSocket {
   }
 }
 
-// ---- message-list 的 turns 分组(照抄 message-list.vue 的段模型) ----
+// ---- message-list 的 turns 分组（基于 v3 parts 段模型） ----
 
-interface ChatMessageLike {
-  id: string
-  role: string
-  content: string
-  status?: string
-  reasoning?: string
-  toolCalls?: unknown[]
-}
-
-const isFinalStatus = (msg?: ChatMessageLike) =>
+const isFinalStatus = (msg?: ChatAssistantMessage) =>
   msg?.status === 'done' || msg?.status === 'error' || msg?.status === 'aborted'
 
 /** 返回 UI 可见结构: 每轮 { user, steps(段) | answer | tail } */
-function uiSnapshot(messages: ChatMessageLike[], running: boolean) {
-  const visible = messages.filter((m) => m.role !== 'tool')
-  const grouped: { key: string; userMsg?: ChatMessageLike; assistants: ChatMessageLike[] }[] = []
-  for (const msg of visible) {
+function uiSnapshot(messages: ChatMessage[], running: boolean) {
+  const grouped: {
+    key: string
+    userMsg?: Extract<ChatMessage, { role: 'user' }>
+    assistants: ChatAssistantMessage[]
+  }[] = []
+  for (const msg of messages) {
     if (msg.role === 'user') {
       grouped.push({ key: msg.id, userMsg: msg, assistants: [] })
       continue
@@ -123,17 +115,18 @@ function uiSnapshot(messages: ChatMessageLike[], running: boolean) {
   let visibleItems = 0
   const parts: string[] = []
   grouped.forEach((turn, index) => {
-    // 按流式顺序切段: 思考/工具归属当前段, 出现文字回答即闭合该段(其后工具落进新段)
-    const segments: { steps: number; answer?: ChatMessageLike }[] = []
-    let current: { steps: number; answer?: ChatMessageLike } = { steps: 0 }
+    const segments: { steps: number; answer?: ChatAssistantMessage }[] = []
+    let current: { steps: number; answer?: ChatAssistantMessage } = { steps: 0 }
     for (const msg of turn.assistants) {
-      if (msg.reasoning) current.steps += 1
-      if (msg.content) {
-        current.answer = msg
-        segments.push(current)
-        current = { steps: 0 }
+      for (const part of msg.parts) {
+        if (part.type === 'reasoning' || part.type === 'tool') {
+          current.steps += 1
+        } else if (part.type === 'text' && part.text) {
+          current.answer = msg
+          segments.push(current)
+          current = { steps: 0 }
+        }
       }
-      current.steps += msg.toolCalls?.length ?? 0
     }
     if (current.steps) segments.push(current)
 
@@ -145,7 +138,6 @@ function uiSnapshot(messages: ChatMessageLike[], running: boolean) {
     segments.forEach((segment, segIndex) => {
       if (segment.steps) {
         visibleItems += 1
-        // 步骤行: 末段未闭合(无回答)且轮次进行中 → live; 否则定格为已完成
         const segLive = live && segIndex === segments.length - 1 && !segment.answer
         parts.push(segLive ? `steps(${segment.steps},live)` : `steps(${segment.steps},已完成)`)
       }
@@ -156,7 +148,7 @@ function uiSnapshot(messages: ChatMessageLike[], running: boolean) {
     })
     if (
       lastMsg &&
-      !lastMsg.content &&
+      !getMessageText(lastMsg) &&
       (lastMsg.status === 'error' || lastMsg.status === 'aborted')
     ) {
       visibleItems += 1
@@ -223,7 +215,6 @@ function toolResult(callId: string): HarnessFrame {
 describe('bedrock harness 会话面板仿真', () => {
   let state: ChatFoldState
   let dispose: (() => void) | undefined
-  let userMsgSeq = 100 // opencode 用户消息历史 id 序列
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -231,13 +222,13 @@ describe('bedrock harness 会话面板仿真', () => {
     serverReplay = null
     seq = 0
     setHistory([])
-    mockHttpGet = async (path: string) => {
+    mockApi.get = async (path: string) => {
       if (path.endsWith('/messages')) {
         return { body: { items: [...historyStore], total_pages: 1 } }
       }
       return { body: {} }
     }
-    mockHttpPost = async () => ({ body: { id: '', admitted_seq: 0 } })
+    mockApi.post = async () => ({ body: { id: '', admitted_seq: 0 } })
     vi.stubGlobal('WebSocket', MockWebSocket as unknown as typeof WebSocket)
   })
 
@@ -266,14 +257,13 @@ describe('bedrock harness 会话面板仿真', () => {
 
   it('场景A: 健康单轮(慢工具+思考) 不应出现状态来回翻转', async () => {
     attach()
-    // 订阅内部 fetchHistory 完成
     await flush()
     const ws = sockets[0]!
     ws.serverConnect()
 
     const flips: string[] = []
     const record = (label: string) => {
-      const snap = uiSnapshot(state.messages as unknown as ChatMessageLike[], state.running)
+      const snap = uiSnapshot(state.messages, state.running)
       flips.push(
         `${label} => running=${snap.running} items=${snap.visibleItems} [${snap.parts.join(', ')}]`
       )
@@ -292,7 +282,6 @@ describe('bedrock harness 会话面板仿真', () => {
     record('step1-reasoning')
     ws.serverPush(durable(toolCall('msg_A', 'call_1'), nextSeq()))
     record('step1-toolcall')
-    // 8s 工具静默期
     await vi.advanceTimersByTimeAsync(8000)
     ws.serverPush(durable(toolResult('call_1'), nextSeq()))
     ws.serverPush(durable(statusFrame('step_ended', { assistantMessageId: 'msg_A' }), nextSeq()))
@@ -343,11 +332,9 @@ describe('bedrock harness 会话面板仿真', () => {
     ])
     record('turn1-end')
 
-    // 桥 2s 后合成 idle
     ws.serverPush(statusFrame('idle'))
     record('idle')
 
-    // 健康路径: idle 前不出现 running=false; 步骤段一旦定格为「已完成」不得翻回 live
     const beforeIdle = flips.slice(0, -1)
     for (const line of beforeIdle) {
       expect(line).not.toMatch(/running=false/)
@@ -369,7 +356,7 @@ describe('bedrock harness 会话面板仿真', () => {
 
     const flips: string[] = []
     const record = (label: string) => {
-      const snap = uiSnapshot(state.messages as unknown as ChatMessageLike[], state.running)
+      const snap = uiSnapshot(state.messages, state.running)
       flips.push(
         `${label} => running=${snap.running} items=${snap.visibleItems} [${snap.parts.join(', ')}]`
       )
@@ -381,7 +368,6 @@ describe('bedrock harness 会话面板仿真', () => {
     ws.serverPush(textDelta('msg_B', '命令输出'))
     record('streaming')
 
-    // 流式中途断线: 历史里已有部分文本(opencode 持久化 text part 的中间快照)
     setHistory([
       { id: 'msg_user', role: 'user', content: [{ type: 'text', text: '跑起来' }] },
       {
@@ -391,12 +377,10 @@ describe('bedrock harness 会话面板仿真', () => {
       }
     ])
     ws.close()
-    // onDisconnect → fetchHistory(历史快照可能落后); 重连退避(翻倍到 2s)
     await vi.advanceTimersByTimeAsync(50)
     record('disconnected(补拉后)')
     await vi.advanceTimersByTimeAsync(2500)
     const ws2 = sockets[1]!
-    // 服务端回放 after 之后无新帧; 直播继续
     serverReplay = () => []
     ws2.serverConnect()
     ws2.serverPush(textDelta('msg_B', '为 slow-done'))
@@ -404,14 +388,11 @@ describe('bedrock harness 会话面板仿真', () => {
     ws2.serverPush(durable(textEnded('msg_B', '命令输出为 slow-done'), nextSeq()))
     record('text-ended')
 
-    const msgB = () =>
-      (state.messages as unknown as ChatMessageLike[]).find((m) => m.id === 'msg_B')
-    // 断线补拉不得把流式消息标记 done(状态不翻转)
+    const msgB = () => state.messages.find((m) => m.id === 'msg_B')
     expect(flips[1]).toMatch(/answer:streaming/)
-    // 重连续流仍为 streaming, 且终态帧落地为 done、内容为全文
     expect(flips[2]).toMatch(/answer:streaming/)
     expect(flips[3]).toMatch(/answer:done/)
-    expect(msgB()?.content).toBe('命令输出为 slow-done')
+    expect(getMessageText(msgB()!)).toBe('命令输出为 slow-done')
   })
 
   it('场景C: 运行中 history 补拉(落后空快照)不得清空直播内容或翻转 done', async () => {
@@ -422,16 +403,12 @@ describe('bedrock harness 会话面板仿真', () => {
     const flips: string[] = []
     const flipsContent: string[] = []
     const record = (label: string) => {
-      const snap = uiSnapshot(state.messages as unknown as ChatMessageLike[], state.running)
+      const snap = uiSnapshot(state.messages, state.running)
       flips.push(
         `${label} => running=${snap.running} items=${snap.visibleItems} [${snap.parts.join(', ')}]`
       )
-      flipsContent.push(
-        String(
-          (state.messages as unknown as ChatMessageLike[]).find((m) => m.id === 'msg_B')?.content ??
-            ''
-        )
-      )
+      const target = state.messages.find((m) => m.id === 'msg_B')
+      flipsContent.push(target ? getMessageText(target) : '')
     }
 
     setHistory([{ id: 'msg_user', role: 'user', content: [{ type: 'text', text: '跑起来' }] }])
@@ -441,7 +418,6 @@ describe('bedrock harness 会话面板仿真', () => {
     ws.serverPush(textDelta('msg_B', '部分'))
     record('live-delta')
 
-    // 模拟运行中一次补拉(onDisconnect 路径), 历史快照落后于直播流
     setHistory([
       { id: 'msg_user', role: 'user', content: [{ type: 'text', text: '跑起来' }] },
       { id: 'msg_B', role: 'assistant', content: [] }
@@ -456,26 +432,22 @@ describe('bedrock harness 会话面板仿真', () => {
     ws2.serverPush(textDelta('msg_B', '文本'))
     record('重连续流')
 
-    const contentAt = (i: number) => flipsContent[i]
     expect(flips[1]).toMatch(/answer:streaming/)
-    expect(contentAt(1)).toBe('部分')
+    expect(flipsContent[1]).toBe('部分')
     expect(flips[2]).toMatch(/answer:streaming/)
-    expect(contentAt(2)).toBe('部分文本')
+    expect(flipsContent[2]).toBe('部分文本')
   })
 
   it('场景D: 挂载早于 prompt 入库时, 合成用户轮次不被 prompt_admitted 重复', async () => {
-    // 空历史挂载(pending 窗口): 合成 initialPrompt 种子
     attach()
     await flush()
     const ws = sockets[0]!
     ws.serverConnect()
     await flush()
 
-    const userTurns = () =>
-      (state.messages as unknown as ChatMessageLike[]).filter((m) => m.role === 'user')
+    const userTurns = () => state.messages.filter((m) => m.role === 'user')
     expect(userTurns()).toHaveLength(1)
 
-    // prompt_admitted 到达(消息已入队但历史仍空): 不得再发第二条用户消息
     ws.serverPush(durable(statusFrame('prompt_admitted', { messageId: 'msg_user' }), nextSeq()))
     ws.serverPush(durable(statusFrame('prompted', { messageId: 'msg_user' }), nextSeq()))
     expect(userTurns()).toHaveLength(1)

@@ -1,0 +1,191 @@
+@use 'sass:list';
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use '../../_mixins' as shared;
+@use './tokens' as t;
+
+// (level: (font-size, line-height, margin-top, margin-bottom, letter-spacing))
+$headings: (
+  h1: (
+    1.46em,
+    1.3,
+    1.05em,
+    0.48em,
+    -0.018em
+  ),
+  h2: (
+    1.26em,
+    1.35,
+    1.1em,
+    0.5em,
+    -0.014em
+  ),
+  h3: (
+    1.12em,
+    1.4,
+    1.05em,
+    0.44em,
+    -0.012em
+  ),
+  h4: (
+    1.02em,
+    1.45,
+    1em,
+    0.36em,
+    -0.012em
+  ),
+  h5: (
+    0.95em,
+    1.5,
+    0.94em,
+    0.32em,
+    -0.012em
+  ),
+  h6: (
+    0.9em,
+    1.5,
+    0.9em,
+    0.3em,
+    -0.012em
+  )
+);
+
+@mixin styles {
+  @include m.e(paragraph) {
+    margin: 0.65em 0;
+  }
+
+  strong,
+  b {
+    font-weight: 600;
+    color: fn.use-var(text-color, title);
+  }
+
+  em,
+  i {
+    font-style: italic;
+  }
+
+  del,
+  s {
+    color: fn.use-var(text-color, second);
+    text-decoration: line-through fn.color-a(text-color, 48, second);
+  }
+
+  @include m.e(heading) {
+    font-weight: 600;
+    color: fn.use-var(text-color, title);
+  }
+
+  @each $tag, $spec in $headings {
+    @include m.e($tag) {
+      margin: list.nth($spec, 3) 0 list.nth($spec, 4);
+      font-size: list.nth($spec, 1);
+      line-height: list.nth($spec, 2);
+      letter-spacing: list.nth($spec, 5);
+    }
+  }
+
+  @include m.e(h6) {
+    color: fn.use-var(text-color, second);
+  }
+
+  #{fn.bem(t.$root-name, hr)} + #{fn.bem(t.$root-name, heading)},
+  #{fn.bem(t.$root-name, heading)} + #{fn.bem(t.$root-name, paragraph)},
+  #{fn.bem(t.$root-name, heading)} + #{fn.bem(t.$root-name, list)} {
+    margin-top: 0;
+  }
+
+  #{fn.bem(t.$root-name, heading)} + #{fn.bem(t.$root-name, heading)} {
+    margin-top: 0.55em;
+  }
+
+  @include m.e(inline-code) {
+    padding: 0.1em 0.38em;
+    border: 1px solid fn.use-var(border-color);
+    border-radius: 0.34em;
+    background-color: fn.color-a(text-color, 5, title);
+    color: fn.use-var(text-color, title);
+    font-family: #{shared.$mono-font};
+    font-size: 0.88em;
+    line-height: 1.35;
+    vertical-align: 0.02em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  @include m.e(link) {
+    color: fn.use-var(color, primary-text);
+    text-decoration: underline 1px fn.color-a(color, 34, primary);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: auto;
+    transition:
+      color t.$t-fast,
+      text-decoration-color t.$t-fast;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-radius: 2px;
+      box-shadow: fn.use-var(focus-ring);
+    }
+  }
+
+  @include m.e(hr) {
+    height: 0;
+    margin: 1.3em 0;
+    border: none;
+    border-top: 1px solid fn.color-a(border-color, 75);
+  }
+
+  @include m.e(blockquote) {
+    margin: 0.85em 0;
+    padding: 0.55em 1em;
+    border-left: 3px solid fn.use-var(border, muted-color);
+    border-radius: 0 fn.use-var(radius, small) fn.use-var(radius, small) 0;
+    background-color: fn.color-a(text-color, 3, title);
+    color: fn.use-var(text-color, second);
+
+    > :first-child {
+      margin-top: 0;
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    #{fn.bem(t.$root-name, blockquote)} {
+      margin: 0.48em 0;
+      padding: 0.42em 0.85em;
+    }
+  }
+
+  @include m.e(html-block) {
+    @include t.card(bottom);
+    padding: fn.use-var(gap, small) fn.use-var(gap, default);
+    border-style: dashed;
+    overflow-x: auto;
+    color: fn.use-var(text-color, second);
+    font-family: #{shared.$mono-font};
+    font-size: 0.88em;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    @include t.thin-scrollbar;
+
+    code {
+      background: transparent;
+      font: inherit;
+    }
+  }
+
+  @include m.e(html-inline) {
+    padding: 0.08em 0.34em;
+    border-radius: 0.34em;
+    background-color: fn.use-var(bg-color, bottom);
+    color: fn.use-var(text-color, second);
+    font-family: #{shared.$mono-font};
+    font-size: 0.88em;
+  }
+}

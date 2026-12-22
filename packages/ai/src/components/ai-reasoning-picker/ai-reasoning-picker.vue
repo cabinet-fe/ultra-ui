@@ -1,81 +1,80 @@
 <template>
-  <UDropdown
+  <AiDropdownSelect
     v-if="levels.length > 1"
-    ref="dropdownRef"
     :class="cls.b"
-    trigger="click"
-    :direction="direction"
-    :alignment="alignment"
-    :disabled="disabled"
-    width="auto"
+    :options
+    :model-value="modelValue"
+    :placeholder
+    :direction
+    :alignment
+    :disabled
     min-width="140px"
-    :content-class="cls.e('panel')"
+    label="推理等级"
+    :panel-class="cls.e('panel')"
+    @select="handleSelect"
   >
-    <template #trigger>
+    <template #trigger="{ visible, selected, listboxId, handleKeyDown }">
       <button
         type="button"
         :class="[cls.e('trigger'), bem.is('disabled', disabled)]"
-        :disabled="disabled"
+        :disabled
         title="推理等级"
+        aria-haspopup="listbox"
+        :aria-expanded="visible"
+        :aria-controls="listboxId"
+        @keydown="handleKeyDown"
       >
-        <span :class="cls.e('trigger-label')">{{ currentLabel }}</span>
+        <span :class="cls.e('trigger-label')">{{ selected?.label ?? placeholder }}</span>
         <UIcon :class="cls.e('trigger-arrow')">
           <ArrowDown />
         </UIcon>
       </button>
     </template>
 
-    <template #content>
-      <div :class="cls.e('list')">
-        <div
-          v-for="level in levels"
-          :key="level.value"
-          :class="[cls.e('option'), bem.is('active', level.value === modelValue)]"
-          @click="handleSelect(level)"
-        >
-          <span>{{ level.label }}</span>
-          <UIcon v-if="level.value === modelValue" :class="cls.e('check')">
-            <Check />
-          </UIcon>
-        </div>
+    <template #option="{ option, active }">
+      <div :class="[cls.e('option'), bem.is('active', active)]">
+        <span :class="cls.e('option-label')">{{ option.label }}</span>
+        <UIcon v-if="active" :class="cls.e('check')">
+          <Check />
+        </UIcon>
       </div>
     </template>
-  </UDropdown>
+  </AiDropdownSelect>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { UDropdown, UIcon } from '@veltra/desktop'
+import { UIcon } from '@veltra/desktop'
 import { ArrowDown, Check } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
-import { computed, useTemplateRef } from 'vue'
+import { computed } from 'vue'
 
-import type { ChatReasoningLevel } from '../../providers'
 import type { AiReasoningPickerEmits, AiReasoningPickerProps } from '../../types'
+import AiDropdownSelect, { type AiDropdownSelectOption } from '../_shared/ai-dropdown-select.vue'
 
 defineOptions({ name: 'UAiReasoningPicker' })
 
-const props = withDefaults(defineProps<AiReasoningPickerProps>(), {
-  placeholder: '推理',
-  direction: 'top',
-  alignment: 'end',
-  disabled: false
-})
+const {
+  levels,
+  modelValue,
+  placeholder = '推理',
+  direction = 'top',
+  alignment = 'end',
+  disabled = false
+} = defineProps<AiReasoningPickerProps>()
 
 const emit = defineEmits<AiReasoningPickerEmits>()
 
 const cls = bem('ai-reasoning-picker')
-const dropdownRef = useTemplateRef('dropdownRef')
 
-const currentLabel = computed(() => {
-  return props.levels.find((level) => level.value === props.modelValue)?.label ?? props.placeholder
-})
+const options = computed<AiDropdownSelectOption[]>(() =>
+  levels.map((level) => ({ value: level.value, label: level.label }))
+)
 
-/** 选中推理等级后更新受控值、触发 change 并关闭面板 */
-const handleSelect = (level: ChatReasoningLevel) => {
-  if (props.disabled) return
-  emit('update:modelValue', level.value)
-  emit('change', level.value, level)
-  dropdownRef.value?.close()
+const handleSelect = (option: AiDropdownSelectOption) => {
+  if (disabled) return
+  const matched = levels.find((level) => level.value === option.value)
+  emit('update:modelValue', option.value)
+  if (matched) emit('change', matched.value, matched)
 }
 </script>

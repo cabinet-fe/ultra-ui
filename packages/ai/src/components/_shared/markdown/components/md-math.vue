@@ -1,35 +1,53 @@
 <template>
-  <div v-if="display" :class="cls.e('math-block')">
+  <div :class="cls.e('math-block')">
     <span :class="cls.e('math-badge')" aria-hidden="true">LaTeX</span>
-    <button
-      type="button"
-      :class="[cls.e('math-copy'), bem.is('copied', copied)]"
-      :title="copied ? '已复制' : '复制公式'"
-      :aria-label="copied ? '已复制' : '复制公式'"
-      @click="copy(value)"
-    >
-      <Transition name="u-ai-md-pop" mode="out-in">
-        <CircleCheck v-if="copied" :class="cls.e('action-icon')" />
-        <Copy v-else :class="cls.e('action-icon')" />
-      </Transition>
-    </button>
+    <MdCopyBtn
+      :get-text="() => value"
+      label="复制公式"
+      :copy-toast="copyToast"
+      :button-class="cls.e('math-copy')"
+    />
     <div :class="cls.e('math-scroll')">
-      <pre :class="cls.e('math-code')"><code>{{ value }}</code></pre>
+      <div v-if="trustedHtml !== null" :class="cls.e('math-rendered')" v-html="trustedHtml" />
+      <div v-else-if="customVNode !== null" :class="cls.e('math-rendered')">
+        <MathView />
+      </div>
+      <pre v-else :class="cls.e('math-code')"><code>{{ value }}</code></pre>
     </div>
   </div>
-  <code v-else :class="cls.e('math-inline')">{{ value }}</code>
 </template>
 
 <script lang="ts" setup>
-import { CircleCheck, Copy } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
+import { computed, type VNodeChild } from 'vue'
 
-import { useCopyFeedback } from '../use-copy-feedback'
+import type { AiMarkdownOptions } from '../../../../types/ai-markdown'
+import { isTrustedHtml } from '../renderers'
+import MdCopyBtn from './md-copy-btn.vue'
 
 defineOptions({ name: 'AiMdMath' })
 
-const { value, display = false } = defineProps<{ value: string; display?: boolean }>()
+const {
+  value,
+  renderMath,
+  copyToast = false
+} = defineProps<{
+  value: string
+  renderMath?: AiMarkdownOptions['renderMath']
+  copyToast?: boolean
+}>()
 
 const cls = bem('ai-md')
-const { copied, copy } = useCopyFeedback()
+
+const rendered = computed(() => renderMath?.(value, true) ?? null)
+
+const trustedHtml = computed(() => (isTrustedHtml(rendered.value) ? rendered.value.html : null))
+
+const customVNode = computed<VNodeChild | null>(() => {
+  const val = rendered.value
+  if (val === null || val === undefined || isTrustedHtml(val)) return null
+  return val
+})
+
+const MathView = () => customVNode.value
 </script>

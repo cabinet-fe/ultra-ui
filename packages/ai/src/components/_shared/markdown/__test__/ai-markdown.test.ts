@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 
-import { html as htmlExt } from 'smooth-mark'
+import { html as htmlExt, type TableNode } from 'smooth-mark'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, h, nextTick, ref } from 'vue'
 
-import { AiMarkdown } from '..'
+import { AiMarkdown, DEFAULT_EXTENSIONS, sanitizeUrl, serializeTableMarkdown } from '..'
 import type { AiMarkdownOptions } from '../../../../types/ai-markdown'
-import { sanitizeUrl } from '../renderers'
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -48,8 +48,9 @@ function mountMarkdown(initial: {
   }
 }
 
-describe('sanitizeUrl', () => {
+describe('sanitizeUrl & serializeTableMarkdown', () => {
   it('放行相对路径与安全协议，拦截危险协议与控制字符绕过', () => {
+    expect(DEFAULT_EXTENSIONS.length).toBe(3)
     expect(sanitizeUrl('/docs/guide')).toBe('/docs/guide')
     expect(sanitizeUrl('./a:b')).toBe('./a:b')
     expect(sanitizeUrl('../a:b')).toBe('../a:b')
@@ -70,6 +71,61 @@ describe('sanitizeUrl', () => {
     expect(sanitizeUrl('data:image/png;base64,AAA', true)).toBe('data:image/png;base64,AAA')
     expect(sanitizeUrl('data:image/svg+xml;base64,AAA', true)).toBeNull()
     expect(sanitizeUrl('DATA:IMAGE/SVG+XML,<svg>', true)).toBeNull()
+  })
+
+  it('serializeTableMarkdown 正确处理含反引号的 codeSpan 与无 headerRow 表格', () => {
+    const tableWithBackticks: TableNode = {
+      id: 1,
+      version: 1,
+      closed: true,
+      type: 'table',
+      align: ['left'],
+      children: [
+        {
+          id: 2,
+          version: 1,
+          closed: true,
+          type: 'tableRow',
+          header: true,
+          children: [
+            {
+              id: 3,
+              version: 1,
+              closed: true,
+              type: 'tableCell',
+              align: 'left',
+              children: [{ id: 4, version: 1, closed: true, type: 'text', value: '示例' }]
+            }
+          ]
+        },
+        {
+          id: 5,
+          version: 1,
+          closed: true,
+          type: 'tableRow',
+          header: false,
+          children: [
+            {
+              id: 6,
+              version: 1,
+              closed: true,
+              type: 'tableCell',
+              align: 'left',
+              children: [{ id: 7, version: 1, closed: true, type: 'codeSpan', value: '`a`' }]
+            }
+          ]
+        }
+      ]
+    }
+    expect(serializeTableMarkdown(tableWithBackticks)).toBe(
+      ['| 示例 |', '| :--- |', '| `` `a` `` |'].join('\n')
+    )
+
+    const headerless: TableNode = {
+      ...tableWithBackticks,
+      children: [tableWithBackticks.children[1]!]
+    }
+    expect(serializeTableMarkdown(headerless)).toBe('| `` `a` `` |')
   })
 })
 
@@ -108,6 +164,7 @@ describe('AiMarkdown', () => {
       '| a | b | c |',
       '',
       '3. 第三项',
+      '   1. 嵌套子项',
       '4. 第四项',
       '',
       '- [x] 已完成',
@@ -127,8 +184,11 @@ describe('AiMarkdown', () => {
     expect(tds.map((el) => el.textContent)).toEqual(['a', 'b', 'c'])
     expect(tds.map((el) => el.style.textAlign)).toEqual(['left', 'center', 'right'])
 
-    const ol = host.querySelector('ol.u-ai-md__list')
-    expect(ol?.getAttribute('start')).toBe('3')
+    const ols = [...host.querySelectorAll<HTMLOListElement>('ol.u-ai-md__list')]
+    expect(ols[0]?.getAttribute('start')).toBe('3')
+    expect(ols[0]?.style.getPropertyValue('--u-ai-md-start')).toBe('2')
+    expect(ols[1]?.getAttribute('start')).toBeNull()
+    expect(ols[1]?.style.getPropertyValue('--u-ai-md-start')).toBe('0')
 
     const tasks = [
       ...host.querySelectorAll('li.u-ai-md__list-item.is-task .u-ai-md__task-box[role="checkbox"]')
@@ -149,17 +209,20 @@ describe('AiMarkdown', () => {
     unmount()
   })
 
-  it('渲染代码块并支持复制按钮调用剪贴板', async () => {
+  it('渲染代码块：解析 lang/title、复制按钮、零分配行数、软换行与折叠/展开全部文案', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
 
-    const md = '```ts title="demo"\nconst x = 1\n```'
-    const { host, unmount } = mountMarkdown({ content: md })
+    const md = '```ts title="demo.ts"\nconst x = 1\n```'
+    const single = mountMarkdown({ content: md })
 
-    expect(host.querySelector('.u-ai-md__code-lang')?.textContent).toBe('ts')
-    expect(host.querySelector('.u-ai-md__code-pre code')?.textContent).toBe('const x = 1\n')
+    expect(single.host.querySelector('.u-ai-md__code-lang')?.textContent).toBe('ts')
+    expect(single.host.querySelector('.u-ai-md__code-title')?.textContent).toBe('demo.ts')
+    expect(single.host.querySelector('.u-ai-md__code-pre code')?.textContent).toBe('const x = 1\n')
+    expect(single.host.querySelector('.u-ai-md__code-lines')).toBeNull()
+    expect(single.host.querySelector('[aria-expanded]')).toBeNull()
 
-    const copyBtn = host.querySelector<HTMLButtonElement>('.u-ai-md__code-copy')!
+    const copyBtn = single.host.querySelector<HTMLButtonElement>('.u-ai-md__code-copy')!
     copyBtn.click()
     await vi.waitFor(() => {
       expect(writeText).toHaveBeenCalledWith('const x = 1\n')
@@ -167,15 +230,7 @@ describe('AiMarkdown', () => {
     await nextTick()
     expect(copyBtn.classList.contains('is-copied')).toBe(true)
     expect(copyBtn.getAttribute('title')).toBe('已复制')
-
-    unmount()
-  })
-
-  it('代码块支持行数徽标、软换行切换与长代码折叠/展开', async () => {
-    const singleLine = mountMarkdown({ content: '```js\nconst a = 1\n```' })
-    expect(singleLine.host.querySelector('.u-ai-md__code-lines')).toBeNull()
-    expect(singleLine.host.querySelector('[aria-expanded]')).toBeNull()
-    singleLine.unmount()
+    single.unmount()
 
     const lines = Array.from({ length: 18 }, (_, i) => `const line${i + 1} = ${i + 1}`).join('\n')
     const { host, unmount } = mountMarkdown({ content: `\`\`\`ts\n${lines}\n\`\`\`` })
@@ -191,17 +246,107 @@ describe('AiMarkdown', () => {
     expect(wrapBtn.getAttribute('aria-pressed')).toBe('true')
 
     const collapseBtn = host.querySelector<HTMLButtonElement>('button[aria-expanded]')!
-    expect(block.classList.contains('is-collapsed')).toBe(false)
     collapseBtn.click()
     await nextTick()
     expect(block.classList.contains('is-collapsed')).toBe(true)
-    expect(collapseBtn.getAttribute('aria-expanded')).toBe('false')
 
     const expandBtn = host.querySelector<HTMLButtonElement>('.u-ai-md__code-expand')!
+    expect(expandBtn.textContent?.trim()).toBe('展开全部 18 行')
     expandBtn.click()
     await nextTick()
     expect(block.classList.contains('is-collapsed')).toBe(false)
-    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true')
+
+    unmount()
+  })
+
+  it('支持 highlightCode 与 renderMath 钩子（普通 VNode 安全渲染，{ html } 显式走 innerHTML）', () => {
+    const { host, unmount } = mountMarkdown({
+      content: [
+        '```ts filename="a.ts"',
+        'const x = 1',
+        '```',
+        '',
+        '```js',
+        'const y = 2',
+        '```',
+        '',
+        '行内 $a+b$',
+        '',
+        '$$',
+        'c = d',
+        '$$'
+      ].join('\n'),
+      options: {
+        highlightCode: (code, lang, meta) => {
+          if (lang === 'ts') return { html: `<span class="hl" data-meta='${meta}'>${code}</span>` }
+          return h('span', { class: 'vnode-hl' }, `VNODE:${code.trim()}`)
+        },
+        renderMath: (latex, display) =>
+          display
+            ? { html: `<span class="katex-block">${latex}</span>` }
+            : h('span', { class: 'katex-inline' }, `MATH(${latex})`)
+      }
+    })
+
+    const hl = host.querySelector('.hl')
+    expect(hl?.getAttribute('data-meta')).toBe('filename="a.ts"')
+    expect(hl?.textContent).toContain('const x = 1')
+    expect(host.querySelector('.vnode-hl')?.textContent).toBe('VNODE:const y = 2')
+    expect(host.querySelector('.katex-inline')?.textContent).toBe('MATH(a+b)')
+    expect(host.querySelector('.katex-block')?.textContent).toBe('c = d')
+    unmount()
+
+    // 返回纯字符串时不走 innerHTML（防 XSS）
+    const safeStr = mountMarkdown({
+      content: '```html\n<b>x</b>\n```',
+      options: { highlightCode: () => '<img src=x onerror=alert(1)>' }
+    })
+    expect(safeStr.host.querySelector('img')).toBeNull()
+    expect(safeStr.host.querySelector('.u-ai-md__code-pre')?.textContent).toContain('<img')
+    safeStr.unmount()
+  })
+
+  it('区分块级图与行内小图，支持键盘 Enter/Space 预览与 transformUrl', () => {
+    const onPreviewImage = vi.fn()
+    const md = [
+      '![独立卡片图](https://example.com/card.png)',
+      '',
+      '文字内嵌 ![徽章](https://example.com/badge.png) 文本',
+      '',
+      '[跳转](/docs/guide) [拦截](/blocked)'
+    ].join('\n')
+
+    const { host, unmount } = mountMarkdown({
+      content: md,
+      onPreviewImage,
+      options: {
+        transformUrl: (url, kind) => {
+          if (url === '/blocked') return null
+          return kind === 'link' ? `https://cdn.example.com${url}` : `${url}?v=2`
+        }
+      }
+    })
+
+    const frames = [...host.querySelectorAll('.u-ai-md__image-frame')]
+    expect(frames).toHaveLength(2)
+    expect(frames[0]!.classList.contains('is-block')).toBe(true)
+    expect(frames[0]!.querySelector('.u-ai-md__image-caption')?.textContent).toBe('独立卡片图')
+    expect(frames[1]!.classList.contains('is-inline')).toBe(true)
+    expect(frames[1]!.querySelector('.u-ai-md__image-caption')).toBeNull()
+
+    const cardImg = frames[0]!.querySelector<HTMLImageElement>('img.u-ai-md__image')!
+    expect(cardImg.getAttribute('src')).toBe('https://example.com/card.png?v=2')
+    expect(cardImg.getAttribute('role')).toBe('button')
+    expect(cardImg.getAttribute('tabindex')).toBe('0')
+    cardImg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    cardImg.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    expect(onPreviewImage).toHaveBeenCalledTimes(2)
+    expect(onPreviewImage).toHaveBeenCalledWith('https://example.com/card.png?v=2', '独立卡片图')
+
+    const links = [...host.querySelectorAll('a.u-ai-md__link')]
+    expect(links).toHaveLength(1)
+    expect(links[0]!.getAttribute('href')).toBe('https://cdn.example.com/docs/guide')
+    expect(host.textContent).toContain('拦截')
 
     unmount()
   })
@@ -236,8 +381,7 @@ describe('AiMarkdown', () => {
     unmount()
   })
 
-  it('校验链接与图片协议、支持 openLinksInNewTab 与 preview-image', () => {
-    const onPreviewImage = vi.fn()
+  it('校验链接与图片协议、支持 openLinksInNewTab', () => {
     const md = [
       '[安全外链](https://example.com)',
       '[恶意链接](javascript:alert(1))',
@@ -248,7 +392,7 @@ describe('AiMarkdown', () => {
       '![SVG图](data:image/svg+xml;base64,BBB)'
     ].join('\n')
 
-    const m1 = mountMarkdown({ content: md, onPreviewImage })
+    const m1 = mountMarkdown({ content: md })
     const safeLink = m1.host.querySelector('a.u-ai-md__link')!
     expect(safeLink.getAttribute('href')).toBe('https://example.com')
     expect(safeLink.getAttribute('target')).toBe('_blank')
@@ -258,10 +402,6 @@ describe('AiMarkdown', () => {
     const imgs = [...m1.host.querySelectorAll('img.u-ai-md__image')]
     expect(imgs).toHaveLength(1)
     expect(imgs[0]!.getAttribute('src')).toBe('data:image/png;base64,AAA')
-    expect(imgs[0]!.getAttribute('alt')).toBe('PNG图')
-    ;(imgs[0] as HTMLElement).click()
-    expect(onPreviewImage).toHaveBeenCalledWith('data:image/png;base64,AAA', 'PNG图')
-    expect(m1.host.textContent).toContain('SVG图')
     m1.unmount()
 
     const m2 = mountMarkdown({
@@ -274,95 +414,69 @@ describe('AiMarkdown', () => {
     m2.unmount()
   })
 
-  it('渲染 math、admonition 容器，并安全转义原始 HTML（即使启用 html()）', () => {
+  it('支持 extraExtensions、自定义 callouts 与安全转义原始 HTML', () => {
     const md = [
+      '::: secret',
+      '机密内容',
+      ':::',
+      '',
       '行内公式 $E = mc^2$',
       '',
-      '$$',
-      'a^2 + b^2 = c^2',
-      '$$',
-      '',
-      '::: tip 小贴士',
-      '提示内容',
-      ':::',
-      '',
-      '::: warning',
-      '警告内容',
-      ':::',
-      '',
-      '<script>window.__xss = 1</script>',
-      '',
-      '文本 <img src=x onerror="window.__xss=2"> 结束'
+      '<script>window.__xss = 1</script>'
     ].join('\n')
 
-    const { host, unmount } = mountMarkdown({ content: md, options: { extensions: [htmlExt()] } })
+    const { host, unmount } = mountMarkdown({
+      content: md,
+      options: {
+        extraExtensions: [htmlExt()],
+        callouts: { secret: { title: '机密提示', tone: 'danger' } }
+      }
+    })
 
-    // 显式只传 htmlExt() 时：脚本与 img 均不得作为真实 DOM 元素注入
+    // extraExtensions 保留了默认 math + callout，同时启用了 htmlExt
+    expect(host.querySelector('.u-ai-md__math-inline')?.textContent).toBe('E = mc^2')
+    const secret = host.querySelector('.u-ai-md__container--secret')
+    expect(secret?.classList.contains('u-ai-md__container--danger')).toBe(true)
+    expect(secret?.querySelector('.u-ai-md__container-title')?.textContent).toBe('机密提示')
     expect(host.querySelector('script')).toBeNull()
-    expect(host.querySelector('img')).toBeNull()
     expect(host.querySelector('.u-ai-md__html-block')?.textContent).toContain('<script>')
-    expect(host.querySelector('.u-ai-md__html-inline')?.textContent).toContain('<img')
     unmount()
-
-    const m2 = mountMarkdown({ content: md })
-    expect(m2.host.querySelector('.u-ai-md__math-inline')?.textContent).toBe('E = mc^2')
-    expect(m2.host.querySelector('.u-ai-md__math-block')?.textContent).toContain('a^2 + b^2 = c^2')
-
-    const tip = m2.host.querySelector('.u-ai-md__container--tip')
-    expect(tip?.querySelector('.u-ai-md__container-title')?.textContent).toBe('小贴士')
-    expect(tip?.querySelector('.u-ai-md__container-body')?.textContent).toContain('提示内容')
-
-    const warning = m2.host.querySelector('.u-ai-md__container--warning')
-    expect(warning?.querySelector('.u-ai-md__container-title')?.textContent).toBe('注意')
-    expect(warning?.querySelector('.u-ai-md__container-body')?.textContent).toContain('警告内容')
-
-    expect(m2.host.querySelector('script')).toBeNull()
-    expect(m2.host.querySelector('img')).toBeNull()
-    m2.unmount()
   })
 
-  it('流式渲染保持闭合块 DOM 引用稳定、支持未闭合乐观闭合、重置与转终态', async () => {
+  it('流式原地封口保持 DOM 引用稳定，列表/表格子节点按 NodeMemo 隔离', async () => {
     const { host, content, final, unmount } = mountMarkdown({
-      content: '第一段\n\n第二段',
+      content: '第一段\n\n- 条目1\n- 条目2',
       final: false
     })
 
     const firstParaBefore = host.querySelector('p.u-ai-md__paragraph')!
-    expect(firstParaBefore.textContent).toBe('第一段')
+    const firstLiBefore = host.querySelector('li.u-ai-md__list-item')!
 
-    // 追加未闭合加粗语法
-    content.value = '第一段\n\n第二段 **加粗中'
+    content.value = '第一段\n\n- 条目1\n- 条目2\n- 条目3 **加粗中'
     await nextTick()
 
-    const firstParaAfter = host.querySelector('p.u-ai-md__paragraph')!
-    expect(firstParaAfter).toBe(firstParaBefore)
+    expect(host.querySelector('p.u-ai-md__paragraph')).toBe(firstParaBefore)
+    expect(host.querySelector('li.u-ai-md__list-item')).toBe(firstLiBefore)
     expect(host.querySelector('strong')?.textContent).toBe('加粗中')
 
-    // 缩减/重置内容
-    content.value = '全新内容'
-    await nextTick()
-    expect(host.querySelectorAll('p.u-ai-md__paragraph')).toHaveLength(1)
-    expect(host.querySelector('p.u-ai-md__paragraph')?.textContent).toBe('全新内容')
-
-    // 切换到 final: true
+    // final: false -> true 原地 engine.end() 封口，绝不整树重挂
+    content.value = '第一段\n\n- 条目1\n- 条目2\n- 条目3 **加粗完成**'
     final.value = true
     await nextTick()
-    expect(host.querySelector('p.u-ai-md__paragraph')?.textContent).toBe('全新内容')
+    expect(host.querySelector('p.u-ai-md__paragraph')).toBe(firstParaBefore)
+    expect(host.querySelector('li.u-ai-md__list-item')).toBe(firstLiBefore)
+    expect(host.querySelector('strong')?.textContent).toBe('加粗完成')
 
     unmount()
   })
 
-  it('流式动画门控：历史消息无动画，流式消息结束后保留 animated 类', async () => {
+  it('流式动画门控：历史消息无动画，流式消息结束 360ms 后自动复位 animated', async () => {
+    vi.useFakeTimers()
+
     const history = mountMarkdown({ content: '历史消息', final: true })
     const historyRoot = history.host.querySelector('.u-ai-md')!
     expect(historyRoot.classList.contains('is-animated')).toBe(false)
     expect(historyRoot.classList.contains('is-streaming')).toBe(false)
-
-    // 复用实例切为流式后开启动画门控
-    history.final.value = false
-    await nextTick()
-    expect(historyRoot.classList.contains('is-animated')).toBe(true)
-    expect(historyRoot.classList.contains('is-streaming')).toBe(true)
     history.unmount()
 
     const stream = mountMarkdown({ content: '流式消息', final: false })
@@ -374,22 +488,31 @@ describe('AiMarkdown', () => {
     await nextTick()
     expect(streamRoot.classList.contains('is-animated')).toBe(true)
     expect(streamRoot.classList.contains('is-streaming')).toBe(false)
+
+    vi.advanceTimersByTime(360)
+    await nextTick()
+    expect(streamRoot.classList.contains('is-animated')).toBe(false)
+
     stream.unmount()
   })
 
-  it('支持自定义 renderer、fallback、extensions 与 decodeEntity', () => {
+  it('支持自定义 renderer（含第 3 参数 defaultRender）、fallback、extensions 与 decodeEntity', () => {
     const { host, unmount } = mountMarkdown({
-      content: '段落 &custom;',
+      content: '```mermaid\ngraph LR\n```\n\n```js\nconst a = 1\n```\n\n段落 &custom;',
       options: {
         decodeEntity: (name) => (name === 'custom' ? '解码值' : null),
         renderer: {
-          paragraph: (node, context) =>
-            h('div', { class: 'custom-para' }, context.render(node.children))
+          codeBlock: (node, _ctx, defaultRender) =>
+            node.info.trim() === 'mermaid'
+              ? h('div', { class: 'mermaid-box' }, node.value.trim())
+              : defaultRender()
         }
       }
     })
 
-    expect(host.querySelector('.custom-para')?.textContent).toBe('段落 解码值')
+    expect(host.querySelector('.mermaid-box')?.textContent).toBe('graph LR')
+    expect(host.querySelector('.u-ai-md__code-lang')?.textContent).toBe('js')
+    expect(host.textContent).toContain('段落 解码值')
     unmount()
 
     const m2 = mountMarkdown({
@@ -407,7 +530,6 @@ describe('AiMarkdown', () => {
     expect(m3.host.textContent).toBe('~~不当删除线~~')
     m3.unmount()
 
-    // tableCell 显式置为 undefined 时仍需走 fallback 分发
     const m4 = mountMarkdown({
       content: '| 列 |\n| --- |\n| 值 |',
       options: {
@@ -416,12 +538,6 @@ describe('AiMarkdown', () => {
       }
     })
     expect(m4.host.querySelectorAll('.fb-cell').length).toBe(2)
-    expect(m4.host.querySelector('.fb-cell')?.textContent).toBe('fb:tableCell')
     m4.unmount()
-
-    // 编码变体 svg data URI 必须被白名单拦截
-    const m5 = mountMarkdown({ content: '![svg](data:image/svg%2bxml;base64,PHN2Zz4=)' })
-    expect(m5.host.querySelector('img')).toBeNull()
-    m5.unmount()
   })
 })

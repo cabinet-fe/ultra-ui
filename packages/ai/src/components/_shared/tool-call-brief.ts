@@ -1,10 +1,9 @@
-import { safeRun } from '@cat-kit/core'
-import { computed, inject, toValue } from 'vue'
-import type { Component, MaybeRefOrGetter } from 'vue'
+import { computed, inject, toValue, type Component, type MaybeRefOrGetter } from 'vue'
 
+import { CALL_TOOL_NAME, SEARCH_TOOLS_NAME } from '../../chat/deferred-tools'
+import { parseToolArgs, parseToolResult } from '../../chat/message-helpers'
 import type { ChatTool, ChatToolCall, ChatToolMeta } from '../../chat/types'
-import { AiChatDIKey } from './di'
-import type { AiChatContext } from './di'
+import { AiChatDIKey, type AiChatContext } from './di'
 import { isSummarizedInHeader, summarizeArguments } from './tool-format'
 import { FALLBACK_TOOL_ICON, resolveToolIcon } from './tool-icons'
 
@@ -24,8 +23,50 @@ export function normalizeToolsMap(
   return map
 }
 
+/** 解析工具调用对应的工具元信息；遇到 `call_tool` 元工具时自动解包到目标延迟工具 */
+export function resolveToolMeta(
+  call: ChatToolCall | undefined,
+  tools?: ToolsMap
+): ChatTool | ChatToolMeta | undefined {
+  if (!call || !tools) return undefined
+  if (call.name === CALL_TOOL_NAME) {
+    const payload = parseToolArgs<{ name?: unknown }>(call.arguments)
+    if (typeof payload?.name === 'string' && tools[payload.name]) {
+      return tools[payload.name]
+    }
+  }
+  return tools[call.name]
+}
+
+/** 解析工具调用的实际业务名（`call_tool` 自动解包目标工具名） */
+export function resolveToolCallName(call: ChatToolCall): string {
+  if (call.name === CALL_TOOL_NAME) {
+    const payload = parseToolArgs<{ name?: unknown }>(call.arguments)
+    if (typeof payload?.name === 'string' && payload.name) return payload.name
+  }
+  return call.name
+}
+
+/** 内置元工具默认中文展示名（未注册进 UI toolMap 时兜底） */
+const META_TOOL_LABELS: Record<string, string> = {
+  [SEARCH_TOOLS_NAME]: '查询工具',
+  [CALL_TOOL_NAME]: '调用工具'
+}
+
+/** 解析工具调用的展示标题：目标工具 label > 元工具默认中文名 > 目标工具名 */
+export function resolveToolLabel(
+  call: ChatToolCall | undefined,
+  tool?: ChatTool | ChatToolMeta
+): string {
+  if (!call) return ''
+  if (tool?.label) return tool.label
+  const targetName = resolveToolCallName(call)
+  return META_TOOL_LABELS[targetName] ?? targetName
+}
+
 /** 头部状态点配色：状态 → status class */
 const STATUS_CLASS: Record<string, string> = {
+  streaming: 'is-active',
   pending: 'is-active',
   running: 'is-active',
   'awaiting-confirm': 'is-warning',
@@ -43,33 +84,37 @@ export function toolStatusClass(status: ChatToolCall['status']): string {
 export const isSettledStatus = (status: ChatToolCall['status']) =>
   status === 'success' || status === 'error' || status === 'rejected'
 
-/** 参数串容错解析：解析失败退回原始串（brief 与展开判定的参数视图共用） */
-const parseLooseArgs = (raw: string | undefined): unknown => {
-  if (!raw) return undefined
-  return safeRun(() => JSON.parse(raw) as unknown, raw)
-}
+/** 活跃判定（streaming / pending / running） */
+export const isActiveStatus = (status: ChatToolCall['status']) =>
+  status === 'streaming' || status === 'pending' || status === 'running'
 
-/** 头部图标：meta.icon > 显式覆盖/宿主覆盖 > 内置名称规则 > 兜底（卡片 / 步骤行 / 侧面板共用） */
+/** 头部图标：meta.icon > 显式/宿主覆盖 > matcher > 内置词元规则 > 兜底 */
 export function resolveToolHeaderIcon(
   call: ChatToolCall,
   tool: ChatTool | ChatToolMeta | undefined,
   toolIcons?: Record<string, Component>,
-  di?: AiChatContext
+  di?: AiChatContext,
+  toolIconMatcher?: (name: string) => Component | undefined
 ): Component {
-  return tool?.icon ?? resolveToolIcon(call.name, toolIcons ?? di?.toolIcons?.value)
+  return (
+    tool?.icon ??
+    resolveToolIcon(
+      call.name,
+      toolIcons ?? di?.toolIcons?.value,
+      toolIconMatcher ?? di?.toolIconMatcher?.value
+    )
+  )
 }
 
 export interface UseToolCallBriefOptions {
   tool?: MaybeRefOrGetter<ChatTool | ChatToolMeta | undefined>
   tools?: MaybeRefOrGetter<(ChatTool | ChatToolMeta)[] | ToolsMap | undefined>
   toolIcons?: MaybeRefOrGetter<Record<string, Component> | undefined>
+  toolIconMatcher?: MaybeRefOrGetter<((name: string) => Component | undefined) | undefined>
 }
 
 /**
- * 工具调用头部摘要的共用视图模型：工具卡片与步骤行共用，
- * 避免图标 / 标题 / 摘要 / 耗时逻辑两处复制。
- * call 允许为 undefined（步骤行当前步是思考时无调用），此时各项取空值。
- * 支持无 AiChatDIKey 注入时通过 options 独立运行。
+ * 工具调用头部摘要与强类型参数/结果的共用视图模型：工具卡片、步骤行与侧边面板共用。
  */
 export function useToolCallBrief(
   call: MaybeRefOrGetter<ChatToolCall | undefined>,
@@ -84,15 +129,22 @@ export function useToolCallBrief(
   const tool = computed(() => {
     const c = current.value
     if (!c) return undefined
-    return toValue(options?.tool) ?? toolsMap.value?.[c.name] ?? di?.tools?.value[c.name]
+    return (
+      toValue(options?.tool) ??
+      resolveToolMeta(c, toolsMap.value) ??
+      resolveToolMeta(c, di?.tools?.value)
+    )
   })
 
   const resolvedToolIcons = computed(() => toValue(options?.toolIcons) ?? di?.toolIcons?.value)
+  const resolvedMatcher = computed(
+    () => toValue(options?.toolIconMatcher) ?? di?.toolIconMatcher?.value
+  )
 
-  /** 进行中（pending/running）：工具名带扫光效果 */
+  /** 进行中（streaming/pending/running）：工具名带扫光效果 */
   const isActive = computed(() => {
     const status = current.value?.status
-    return status === 'pending' || status === 'running'
+    return status ? isActiveStatus(status) : false
   })
 
   const statusClass = computed(() => {
@@ -100,47 +152,64 @@ export function useToolCallBrief(
     return status ? toolStatusClass(status) : ''
   })
 
-  /** 头部图标：meta.icon > 显式/宿主覆盖 > 内置名称规则 > 兜底；状态点走 status class */
+  /** 头部图标 */
   const headerIcon = computed(() => {
     const c = current.value
     return c
-      ? resolveToolHeaderIcon(c, tool.value, resolvedToolIcons.value, di)
+      ? resolveToolHeaderIcon(c, tool.value, resolvedToolIcons.value, di, resolvedMatcher.value)
       : FALLBACK_TOOL_ICON
   })
 
-  /** 头部标题：工具显示名，缺省取工具名（技术标识原样展示，便于对日志） */
-  const toolTitle = computed(() => tool.value?.label ?? current.value?.name ?? '')
+  /** 头部标题：工具显示名，缺省取元工具中文名或工具名 */
+  const toolTitle = computed(() => resolveToolLabel(current.value, tool.value))
 
-  const parsedArguments = computed(() => parseLooseArgs(current.value?.arguments))
+  /** 已解析参数（JSON 不完整时为 undefined，不抛错；`call_tool` 自动解包 arguments） */
+  const parsedArgs = computed(() => {
+    const c = current.value
+    const raw = parseToolArgs<Record<string, unknown>>(c?.arguments)
+    if (c?.name === CALL_TOOL_NAME && raw && typeof raw.name === 'string') {
+      return raw.arguments && typeof raw.arguments === 'object' && !Array.isArray(raw.arguments)
+        ? (raw.arguments as Record<string, unknown>)
+        : undefined
+    }
+    return raw
+  })
 
-  /** 折叠态摘要：取最能说明「这次调用了什么」的参数值 */
-  const summary = computed(() => summarizeArguments(parsedArguments.value))
+  /** 已解析结果（JSON 解析成功返回对象，否则原样字符串） */
+  const parsedResult = computed(() => parseToolResult(current.value?.result))
 
-  return { tool, isActive, statusClass, headerIcon, toolTitle, parsedArguments, summary }
+  /** 折叠态摘要：优先 tool.summarize，其次通用参数摘要 */
+  const summary = computed(() => {
+    const c = current.value
+    if (!c) return ''
+    if (tool.value?.summarize) {
+      const custom = tool.value.summarize(parsedArgs.value, c)
+      if (custom) return custom
+    }
+    return summarizeArguments(parsedArgs.value ?? c.arguments)
+  })
+
+  return { tool, isActive, statusClass, headerIcon, toolTitle, parsedArgs, parsedResult, summary }
 }
 
 /** 展开态 body 是否有内容：自定义渲染 / 参数未被头部摘要覆盖 / 非空结果 / 有视图 */
 export function cardHasBody(
   call: ChatToolCall,
   tool: ChatTool | ChatToolMeta | undefined,
-  options?: { hasCustomSlot?: boolean; di?: AiChatContext }
+  options?: { hasCustomSlot?: boolean; di?: AiChatContext; parsedArgs?: unknown }
 ): boolean {
-  // 面板工具的卡片 body 恒为「查看面板」入口；reply 工具的自定义渲染在回复流，
-  // 卡片 body 只看默认参数/结果视图（展开列表用于回溯过程，不重复渲染卡片）
   const customSlot = options?.hasCustomSlot ?? !!options?.di?.slots?.[`tool-${call.name}`]
   const customInCard = tool?.renderTo !== 'reply' && !!(tool?.render || customSlot)
   if (tool?.renderTo === 'panel' || customInCard) return true
-  if (call.arguments && !isSummarizedInHeader(call.arguments)) return true
+  const argsInput = options?.parsedArgs !== undefined ? options.parsedArgs : call.arguments
+  if (call.arguments && !isSummarizedInHeader(argsInput)) return true
   const resultRaw = call.error ?? call.result
   if (resultRaw != null && resultRaw.trim() !== '') return true
   return call.view != null
 }
 
 /**
- * 进行中的工具调用是否需要用户交互/展示（工具卡片 / 步骤行列表的自动展开条件）：
- * 待确认（卡片默认要求 body 有内容可看）、有内联自定义 body（提问表单等）。
- * options.expandOnConfirm 为 true 时（步骤行）待确认一律视为需要交互——确认按钮在
- * 列表内卡片头上，收起即不可达，这是刻意的语义。
+ * 进行中的工具调用是否需要用户交互/展示（工具卡片 / 步骤行列表的自动展开条件）
  */
 export function toolNeedsInteraction(
   call: ChatToolCall,
@@ -149,17 +218,20 @@ export function toolNeedsInteraction(
     hasCustomSlot?: boolean
     di?: AiChatContext
     expandOnConfirm?: boolean
+    parsedArgs?: unknown
   }
 ): boolean {
-  const tool = options?.tool ?? options?.di?.tools?.value[call.name]
+  const tool = options?.tool ?? resolveToolMeta(call, options?.di?.tools?.value)
   const customSlot = options?.hasCustomSlot ?? !!options?.di?.slots?.[`tool-${call.name}`]
   if (call.status === 'awaiting-confirm') {
     if (options?.expandOnConfirm) return true
-    return cardHasBody(call, tool, { hasCustomSlot: customSlot, di: options?.di })
+    return cardHasBody(call, tool, {
+      hasCustomSlot: customSlot,
+      di: options?.di,
+      parsedArgs: options?.parsedArgs
+    })
   }
-  if (call.status !== 'pending' && call.status !== 'running') return false
-  // panel / reply 工具的自定义渲染都不在卡片 body 内，不构成「内联可见」的展开理由
+  if (!isActiveStatus(call.status)) return false
   const external = tool?.renderTo === 'panel' || tool?.renderTo === 'reply'
-  const hasInlineBody = !external && !!(tool?.render || customSlot)
-  return hasInlineBody
+  return !external && !!(tool?.render || customSlot)
 }

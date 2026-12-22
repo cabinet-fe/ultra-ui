@@ -1,6 +1,6 @@
 ---
 title: UAiMessageList AI 消息展示与编排组件
-description: '@veltra/ai 独立导出的 11 个展示与状态编排组件：UAiMessageList 消息列表、UAiBubble 气泡、UAiStepGroup 步骤行、UAiToolCall 工具卡、UAiReasoning 思考块、UAiQuestionCard 提问卡、UAiSidePanel 侧面板、UAiMessageQueue 队列条、UAiJobBar 作业条、UAiApprovalBanner 审批横幅与 UAiSessionNav 圆点导航。'
+description: "@veltra/ai 独立导出的 11 个展示与状态编排组件：UAiMessageList（支持有序 parts 渲染与编辑重发）、UAiBubble、UAiStepGroup（并行工具摘要）、UAiToolCall、UAiReasoning、UAiQuestionCard、UAiSidePanel、UAiMessageQueue、UAiJobBar、UAiApprovalBanner（统一 ChatApprovalInteraction）与 UAiSessionNav。"
 aliases:
   [
     AiMessageList,
@@ -18,7 +18,6 @@ aliases:
   ]
 keywords:
   [
-    UAiMessageList,
     UAiBubble,
     UAiStepGroup,
     UAiToolCall,
@@ -30,37 +29,42 @@ keywords:
     UAiApprovalBanner,
     UAiSessionNav,
     AiStepItem,
-    AiSessionNavItem,
-    ChatPendingApproval,
+    ChatApprovalInteraction,
     AskQuestionItem,
+    useChatPanel,
+    useQueueEditor,
+    durationMs,
+    toolIconMatcher,
     open-panel,
     preview-image,
-    scrollToLatest,
-    jumpToTurn
+    scrollToLatest
   ]
 ---
 
 # UAiMessageList AI 消息展示与编排组件
 
-`@veltra/ai` 导出 11 个可脱离 `UAiChat` 独立挂载的展示与编排组件，覆盖消息流渲染（`UAiMessageList`、`UAiBubble`、`UAiStepGroup`、`UAiToolCall`、`UAiReasoning`）、交互与侧边工作区（`UAiQuestionCard`、`UAiSidePanel`）以及队列/作业/审批/导航（`UAiMessageQueue`、`UAiJobBar`、`UAiApprovalBanner`、`UAiSessionNav`）。所有组件均可在无 `AiChatDIKey` 注入时仅靠显式 props/emits/slots 完整运行。
+`@veltra/ai` 导出 11 个可脱离 `UAiChat` 独立挂载的展示与编排组件：消息流渲染（`UAiMessageList`、`UAiBubble`、`UAiStepGroup`、`UAiToolCall`、`UAiReasoning`）、交互与侧边工作区（`UAiQuestionCard`、`UAiSidePanel`）以及队列/作业/审批/导航（`UAiMessageQueue`、`UAiJobBar`、`UAiApprovalBanner`、`UAiSessionNav`）。所有组件无 `AiChatDIKey` 注入时仅靠显式 props / emits / slots 即可独立运行，并可配合 `useChatPanel` 与 `useQueueEditor` 复用面板与队列编辑逻辑。
 
 ## 快速上手
 
-前置：应用入口已执行 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`。列表组件根节点 `height: 100%`，父容器必须提供明确高度。
+前置：应用入口已执行 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`。`UAiMessageList` 根节点 `height: 100%`，父容器必须给明确高度。
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UAiMessageList, type ChatMessage } from '@veltra/ai'
+import { ref } from 'vue'
 
 const messages = ref<ChatMessage[]>([
   { id: 'u1', role: 'user', content: '解释一下流式渲染' },
   {
     id: 'a1',
     role: 'assistant',
-    reasoning: '组织简明要点…',
-    content: '流式输出通过增量更新 `content` 字段并结合节流渲染降低重排开销。',
-    status: 'done'
+    status: 'done',
+    durationMs: 1200,
+    parts: [
+      { type: 'reasoning', id: 'r1', text: '组织简明要点。', durationMs: 400 },
+      { type: 'text', id: 't1', text: '流式输出按增量写入 `parts` 并结合 `smooth-mark` 增量引擎渲染。' }
+    ]
   }
 ])
 </script>
@@ -82,13 +86,17 @@ const messages = ref<ChatMessage[]>([
 
 ```ts
 import type {
+  AiLocale,
   AiMarkdownOptions,
   AskQuestionAnswer,
   AskQuestionItem,
+  ChatApprovalInteraction,
+  ChatAssistantMessage,
+  ChatAttachment,
   ChatJob,
   ChatMessage,
-  ChatPendingApproval,
   ChatQueuedMessage,
+  ChatReasoningPart,
   ChatTool,
   ChatToolCall,
   ChatToolMeta
@@ -98,23 +106,25 @@ import type { Component } from 'vue'
 export interface AiMessageListProps {
   messages: ChatMessage[]
   welcome?: string | string[]
-  /** 是否处于生成中，默认 false */
+  /** 默认 false */
   running?: boolean
-  /** 只读模式：禁用欢迎语发送与重新生成操作，默认 false */
+  /** 只读：禁用欢迎语发送、消息编辑与重新生成，默认 false */
   readonly?: boolean
-  /** 是否显示底部常驻欢迎/工作态栏，默认 true */
+  /** 是否显示常驻欢迎/工作态栏，默认 true */
   showWelcome?: boolean
-  /** 是否显示左侧会话轮次导航，默认 true */
+  /** 是否显示会话轮次圆点导航，默认 true */
   showNavigator?: boolean
-  /** 工具定义或元信息（数组或按 name 索引的映射），显式传值优先于 DI */
   tools?: (ChatTool | ChatToolMeta)[] | Record<string, ChatTool | ChatToolMeta | undefined>
   toolIcons?: Record<string, Component>
+  toolIconMatcher?: (name: string) => Component | undefined
+  locale?: Partial<AiLocale>
   rendererProps?: AiMarkdownOptions
 }
 
 export interface AiMessageListEmits {
   (e: 'respond', toolCallId: string, approved: boolean): void
-  (e: 'regenerate'): void
+  (e: 'regenerate', messageId?: string): void
+  (e: 'edit', messageId: string, content: string, attachments?: ChatAttachment[]): void
   (e: 'welcome-click', text: string): void
   (e: 'open-panel', toolCallId: string): void
   (e: 'preview-image', src: string, alt?: string): void
@@ -127,39 +137,41 @@ export interface AiMessageListExposed {
 
 export interface AiBubbleProps {
   message: ChatMessage
-  /** 是否为全局最后一条可见消息，默认 false */
+  /** 指定渲染文本（缺省按 message 推导） */
+  content?: string
+  /** 默认 false */
   isLast?: boolean
-  /** 是否显示底部操作区；未传时仅 assistant 且 isLast 且已终态显示 */
+  /** 是否展示操作区；未传时仅 assistant 终态展示 */
   showActions?: boolean
-  /** 是否显示重新生成按钮，默认 true */
+  /** 是否展示重新生成按钮；未传时跟随 isLast */
   showRegenerate?: boolean
-  /** 本轮用时（ms），非空时在操作区左侧展示「用时 Xs」 */
-  duration?: number
+  /** 是否允许编辑用户消息并重发，默认 false */
+  editable?: boolean
+  /** 本轮总用时（ms） */
+  durationMs?: number
   rendererProps?: AiMarkdownOptions
 }
 
 export interface AiBubbleEmits {
   (e: 'regenerate'): void
+  (e: 'edit', content: string, attachments?: ChatAttachment[]): void
   (e: 'copy', content: string): void
   (e: 'preview-image', src: string, alt?: string): void
 }
 
-export interface AiStepItem {
-  key: string
-  kind: 'reasoning' | 'tool'
-  message: ChatMessage
-  toolCall?: ChatToolCall
-}
+/** 步骤项判别联合 */
+export type AiStepItem =
+  | { key: string; kind: 'reasoning'; part: ChatReasoningPart; message: ChatAssistantMessage }
+  | { key: string; kind: 'tool'; toolCall: ChatToolCall; message: ChatAssistantMessage }
 
 export interface AiStepGroupProps {
   steps: AiStepItem[]
-  /** 是否流式进行中，默认 false */
+  /** 默认 false */
   live?: boolean
-  /** 段末异常终态（仅 'error' | 'aborted' 着危险色） */
   endStatus?: 'error' | 'aborted'
   tools?: (ChatTool | ChatToolMeta)[] | Record<string, ChatTool | ChatToolMeta | undefined>
   toolIcons?: Record<string, Component>
-  /** 未传时默认折叠，仅需要确认或内联 render 时自动展开 */
+  toolIconMatcher?: (name: string) => Component | undefined
   defaultExpanded?: boolean
 }
 
@@ -172,7 +184,7 @@ export interface AiToolCallProps {
   toolCall: ChatToolCall
   tool?: ChatTool | ChatToolMeta
   toolIcons?: Record<string, Component>
-  /** 未传时默认折叠；awaiting-confirm / 内联 render / terminal 自动展开 */
+  toolIconMatcher?: (name: string) => Component | undefined
   defaultExpanded?: boolean
 }
 
@@ -183,21 +195,20 @@ export interface AiToolCallEmits {
 
 export interface AiReasoningProps {
   content: string
-  /** 是否仍在思考中，默认 false */
+  /** 默认 false */
   thinking?: boolean
-  /** 思考耗时（ms）；>= 1000ms 时标题显示耗时 */
-  duration?: number
-  /** 记忆思考耗时的缓存 key（跨折叠卸载保留） */
-  cacheKey?: string
-  /** 是否默认展开，默认 false */
+  /** 思考耗时（ms，由数据层持久化，>= 1000ms 时标题报耗时） */
+  durationMs?: number
+  /** 默认 false */
   defaultExpanded?: boolean
 }
 
 export interface AiQuestionCardProps {
+  /** 提问稳定标识，防止父级重算清空作答草稿 */
+  questionKey?: string
   questions: AskQuestionItem[]
   /** 有值时展示只读已答摘要 */
   answers?: AskQuestionAnswer[]
-  /** answers 为空且 error 非空时展示错误文案 */
   error?: string
 }
 
@@ -209,16 +220,17 @@ export interface AiSidePanelProps {
   toolCall?: ChatToolCall
   tool?: ChatTool | ChatToolMeta
   toolIcons?: Record<string, Component>
+  toolIconMatcher?: (name: string) => Component | undefined
   /** 标题优先级：title > tool.panelTitle > tool.label > toolCall.name */
   title?: string
   icon?: Component
-  /** 全屏受控状态，支持 v-model:fullscreen；切换 toolCall.id 时自动退出全屏 */
+  /** 支持 v-model:fullscreen；切换 toolCall.id 或按 Escape 退出全屏 */
   fullscreen?: boolean
-  /** 是否显示刷新按钮，默认 true */
+  /** 默认 true */
   refreshable?: boolean
-  /** 是否显示全屏按钮，默认 true */
+  /** 默认 true */
   fullscreenable?: boolean
-  /** 是否显示关闭按钮，默认 true */
+  /** 默认 true */
   closable?: boolean
 }
 
@@ -234,8 +246,8 @@ export interface AiSidePanelExposed {
 }
 
 export interface AiMessageQueueProps {
-  /** 待发送队列；空数组时不渲染 */
   queue: ChatQueuedMessage[]
+  /** 默认 false */
   readonly?: boolean
 }
 
@@ -246,21 +258,25 @@ export interface AiMessageQueueEmits {
 }
 
 export interface AiJobBarProps {
-  /** 作业列表；空数组时不渲染 */
   jobs: ChatJob[]
   toolIcons?: Record<string, Component>
-  /** 是否默认展开，默认 true */
+  /** 默认 true */
   defaultExpanded?: boolean
 }
 
 export interface AiApprovalBannerProps {
-  approvals: ChatPendingApproval[]
-  /** 是否仅展示无 callId 的审批项，默认 true */
+  /** 待审批交互列表 */
+  interactions?: ChatApprovalInteraction[]
+  /** interactions 别名 */
+  approvals?: ChatApprovalInteraction[]
+  /** 正在提交响应的交互 id 集合（对应按钮置 loading/disabled） */
+  loadingIds?: Set<string> | string[]
+  /** 是否仅展示未绑定 callId 的审批项，默认 true */
   filterUnlinked?: boolean
 }
 
 export interface AiApprovalBannerEmits {
-  (e: 'respond', rpcId: string, approved: boolean): void
+  (e: 'respond', id: string, approved: boolean): void
 }
 
 export interface AiSessionNavItem {
@@ -273,10 +289,12 @@ export interface AiSessionNavItem {
 export interface AiSessionNavProps {
   items: AiSessionNavItem[]
   activeKey?: string
-  /** 是否可滚动，默认 true */
+  /** 默认 true */
   scrollable?: boolean
-  /** 显示导航的最小轮次数，默认 3；仅 items.length >= minItems && scrollable 时渲染 */
+  /** 显示导航的最小轮次数，默认 3 */
   minItems?: number
+  /** 导航停靠位置，默认 'left' */
+  placement?: 'left' | 'right'
 }
 
 export interface AiSessionNavEmits {
@@ -286,79 +304,88 @@ export interface AiSessionNavEmits {
 
 ## 参数说明
 
-| 组件                | 关键参数与默认/约束                                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UAiMessageList`    | `messages` 必填；`running=false`、`readonly=false`、`showWelcome=true`、`showNavigator=true`；`role === 'tool'` 自动过滤；内部向下 `provide` 合并后的 `tools` / `toolIcons` / `slots` |
-| `UAiBubble`         | `message` 必填；`isLast=false`、`showRegenerate=true`、`showActions=undefined`；`duration` 单位 ms（`<60s` 显示 `Xs`，`>=60s` 显示 `Xm Ys`）                                          |
-| `UAiStepGroup`      | `steps` 必填；`live=false`、`defaultExpanded=undefined`；`endStatus` 仅 `'error' \| 'aborted'` 着危险色，否则显示 `执行了 N 个步骤`                                                   |
-| `UAiToolCall`       | `toolCall` 必填；`defaultExpanded=undefined`；显式传 `defaultExpanded` 后禁用状态驱动自动展开/折叠；`tool.renderTo === 'panel'` 时卡片内仅显示「查看面板」按钮                        |
-| `UAiReasoning`      | `content` 必填；`thinking=false`、`defaultExpanded=false`；展开区限高 `220px` 且流式自动吸底；`<1000ms` 仅显示 `思考过程`                                                             |
-| `UAiQuestionCard`   | `questions` 必填；`answers` 非空切入只读摘要态；支持 `options` 字符串或 `{ label, description }`（剥离 `(推荐)`/`(Recommended)` 生成徽标）、`multiple` 多选与内联输入                 |
-| `UAiSidePanel`      | 全部可选；`refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=undefined`；切换 `toolCall.id` 自动置 `fullscreen` 为 `false`                                       |
-| `UAiMessageQueue`   | `queue` 必填；`readonly=false`（`true` 时隐藏插队/编辑/移除按钮）；空数组不渲染                                                                                                       |
-| `UAiJobBar`         | `jobs` 必填；`defaultExpanded=true`；`status === 'running'` 文字应用 `u-shine` 扫光；空数组不渲染                                                                                     |
-| `UAiApprovalBanner` | `approvals` 必填；`filterUnlinked=true`（仅保留 `!item.callId` 项）；过滤后为空不渲染                                                                                                 |
-| `UAiSessionNav`     | `items` 必填；`scrollable=true`、`minItems=3`；需同时满足 `items.length >= minItems && scrollable` 才渲染                                                                             |
+| 组件 | 必填参数 | 关键默认值与约束 |
+| --- | --- | --- |
+| `UAiMessageList` | `messages` | `running=false`、`readonly=false`、`showWelcome=true`、`showNavigator=true`；按 `ChatAssistantMessage.parts` 顺序渲染，向下 `provide` 合并后的 `tools`/`toolIcons`/`toolIconMatcher`/`locale`/`slots` |
+| `UAiBubble` | `message` | `isLast=false`、`editable=false`、`showActions=undefined`、`showRegenerate=undefined`；`durationMs` 单位 ms（`<60s` 显示 `Xs`，`>=60s` 显示 `Xm Ys`）；用户消息在 `editable: true` 时可原地编辑重发 |
+| `UAiStepGroup` | `steps` | `live=false`、`defaultExpanded=undefined`；多个工具并行活跃时头部自动切换为「正在执行 N 个工具 · …」；`endStatus` 仅 `'error' \| 'aborted'` 着危险色 |
+| `UAiToolCall` | `toolCall` | `defaultExpanded=undefined`；未传 `autoCollapse` 时，自定义卡片内 `render`/插槽保持展开，通用卡片与 `panel` 工具完成后自动折叠；卡片头部直接显示 `toolCall.durationMs` |
+| `UAiReasoning` | `content` | `thinking=false`、`defaultExpanded=false`；展开区限高 `220px` 且流式自动吸底；`durationMs >= 1000` 时标题显示「思考了 …」，亚秒级显示 `locale.thoughtProcess` |
+| `UAiQuestionCard` | `questions` | `answers` 非空切入只读摘要态；支持 `questionKey` 隔离草稿、单选自动跳下一题、多选 `UCheckbox`、`(推荐)` 徽标与键盘快捷键（`1-9` / `Enter` / `←` `→`） |
+| `UAiSidePanel` | 无（全可选） | `refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=false`；切换 `toolCall.id` 或按 `Escape` 自动退出全屏 |
+| `UAiMessageQueue` | `queue` | `readonly=false`（`true` 隐藏操作按钮）；空数组不渲染 |
+| `UAiJobBar` | `jobs` | `defaultExpanded=true`；`status === 'running'` 文字带 `u-shine` 扫光；空数组不渲染 |
+| `UAiApprovalBanner` | 无 | 读取 `interactions ?? approvals ?? []`；`filterUnlinked=true` 时仅保留无 `callId` 项；`loadingIds` 命中时禁用重复点击；过滤为空不渲染 |
+| `UAiSessionNav` | `items` | `scrollable=true`、`minItems=3`、`placement='left'`；需同时满足 `items.length >= minItems && scrollable` 才渲染 |
 
 ## 方法与事件
 
-- **通用 DI 回落规则**：`UAiMessageList`、`UAiStepGroup`、`UAiToolCall`、`UAiBubble`、`UAiSidePanel`、`UAiJobBar` 通过 `inject(AiChatDIKey, undefined)` 读取上下文。`open-panel` 与 `preview-image` 均**先 emit 事件**，仅当父组件未显式绑定该事件监听器时再回落父级 DI 回调，不会重复触发。
-- **`UAiMessageList`**：事件 `respond` / `regenerate` / `welcome-click` / `open-panel` / `preview-image`；插槽 `#welcome`、`#tool-<name>="{ toolCall }"`；Exposed `scrollToLatest()`（异步 `Promise<void>`）、`jumpToTurn(key)`（同步）。
-- **`UAiBubble`**：事件 `regenerate`、`copy(content)`（写入剪贴板成功时触发并弹提示，权限失败弹错误提示）、`preview-image(src, alt?)`；插槽默认 `default="{ message, content, streaming }"`、`#actions="{ message, duration, copied, canCopy, copy, regenerate }"`。
-- **`UAiStepGroup`**：事件 `respond(toolCallId, approved)`、`open-panel(toolCallId)`；插槽默认 `default="{ steps }"`、`#step="{ step, index }"`。
-- **`UAiToolCall`**：事件 `respond(approved)`、`open-panel(toolCallId)`；插槽 `#header-extra="{ toolCall }"`、默认 `default="{ toolCall }"`。
-- **`UAiSidePanel`**：事件 `update:fullscreen`、`refresh`、`close`；插槽 `#header-actions="{ fullscreen, refresh }"`、默认 `default="{ toolCall, refreshKey }"`；Exposed `fullscreen`（布尔值）、`refresh()`（递增 `refreshKey` 强制重建面板主体实例）。
-- **`UAiQuestionCard`**：事件 `submit(answers)`（全部题作答完成点「提交」时派发；点「跳过」则不回答全部问题，立即派发整组 `{ question, answer: '', skipped: true }`；支持非输入聚焦下 `1-9` 选选项、`Enter` 前进/提交、`←`/`→` 切题）。
-- **`UAiMessageQueue` / `UAiApprovalBanner` / `UAiSessionNav`**：分别派发 `start-now` / `edit` / `remove`、`respond(rpcId, approved)`、`jump(key)`；`UAiReasoning` 与 `UAiJobBar` 无自定义事件（`UAiReasoning` 含默认插槽覆盖思考文本）。
+- **`UAiMessageList`**：事件 `respond(toolCallId, approved)` / `regenerate(messageId?)` / `edit(messageId, content, attachments?)` / `welcome-click(text)` / `open-panel(toolCallId)` / `preview-image(src, alt?)`；插槽 `#welcome`、`#tool-<name>="{ toolCall, args, result }"`；Exposed `scrollToLatest(): Promise<void>`、`jumpToTurn(key: string): void`。
+- **`UAiBubble`**：事件 `regenerate()`、`edit(content, attachments?)`、`copy(content)`、`preview-image(src, alt?)`；插槽 `default="{ message, content, streaming }"`、`#actions="{ message, durationMs, copied, canCopy, copy, regenerate }"`、`#actions-append="{ message, copied, canCopy, copy, regenerate }"`。
+- **`UAiStepGroup`**：事件 `respond(toolCallId, approved)`、`open-panel(toolCallId)`；插槽 `#header="{ steps, live, expanded, currentStep, activeTools, settledTitle }"`、`default="{ steps }"`、`#step="{ step, index }"`。
+- **`UAiToolCall`**：事件 `respond(approved)`、`open-panel(toolCallId)`；插槽 `#header-extra="{ toolCall }"`、`default="{ toolCall, args, result }"`。
+- **`UAiSidePanel`**：事件 `update:fullscreen`、`refresh`、`close`；插槽 `#header-actions="{ fullscreen, refresh }"`、`default="{ toolCall, args, result, refreshKey }"`；Exposed `fullscreen`、`refresh()`（重建内部渲染实例）。
+- **`UAiApprovalBanner`**：事件 `respond(id, approved)`；插槽 `default="{ item, loading, approve, reject }"`、`#actions="{ item, loading, approve, reject }"`。
+- **`UAiQuestionCard` / `UAiMessageQueue` / `UAiSessionNav`**：分别派发 `submit(answers)`、`start-now(id)` / `edit(id)` / `remove(id)`、`jump(key)`；`UAiReasoning` 仅提供 `default` 插槽，`UAiJobBar` 无事件与插槽。
 
 ## 典型示例
 
-### 脱离 UAiChat 组合列表、侧边面板与图片预览
+### 脱离 UAiChat 组合列表、useChatPanel 侧边面板与图片预览
 
 ```vue
 <script setup lang="ts">
-import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import {
   UAiMessageList,
   UAiSidePanel,
+  defineToolMeta,
+  useChatPanel,
   type AiMessageListExposed,
-  type ChatMessage,
-  type ChatToolCall,
-  type ChatToolMeta
+  type ChatMessage
 } from '@veltra/ai'
 import { UImagePreviewer, ULayout } from '@veltra/desktop'
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 
 const listRef = useTemplateRef<AiMessageListExposed>('listRef')
-const activeCallId = ref<string | null>('call-1')
 const fullscreen = ref(false)
 const previewOpen = ref(false)
 const previewTarget = shallowRef<{ src: string; alt?: string } | null>(null)
 
-const tools: ChatToolMeta[] = [
-  { name: 'inspectReport', label: '巡检报告', renderTo: 'panel', panelTitle: '系统巡检详情' }
-]
+const inspectTool = defineToolMeta<{ service: string }, { healthy: boolean; latencyMs: number }>({
+  name: 'inspectReport',
+  label: '巡检报告',
+  renderTo: 'panel',
+  panelTitle: (args) => (args?.service ? `巡检 · ${args.service}` : '系统巡检详情')
+})
+
+const tools = [inspectTool]
+const toolMap = computed(() => Object.fromEntries(tools.map((t) => [t.name, t])))
+
 const messages = ref<ChatMessage[]>([
   { id: 'u1', role: 'user', content: '查看服务巡检详情' },
   {
     id: 'a1',
     role: 'assistant',
-    content: '已生成巡检快照，点击卡片「查看面板」可重新打开右侧详情。',
     status: 'done',
-    toolCalls: [
+    parts: [
       {
+        type: 'tool',
         id: 'call-1',
-        name: 'inspectReport',
-        arguments: '{"service":"gateway"}',
-        status: 'success',
-        result: '{"healthy":true,"latencyMs":28}'
-      }
+        toolCall: {
+          id: 'call-1',
+          name: 'inspectReport',
+          arguments: '{"service":"gateway"}',
+          status: 'success',
+          result: '{"healthy":true,"latencyMs":28}',
+          durationMs: 320
+        }
+      },
+      { type: 'text', id: 't1', text: '已生成巡检快照，点击卡片「查看面板」可打开右侧详情。' }
     ]
   }
 ])
 
-const activeCall = computed<ChatToolCall | undefined>(() =>
-  messages.value.flatMap((m) => m.toolCalls ?? []).find((c) => c.id === activeCallId.value)
-)
+// useChatPanel 自动聚焦新出现的 panel 工具并在消息清空时自动关闭
+const { activePanelCall, openPanel, closePanel } = useChatPanel({ messages, toolMap })
 
 const handlePreviewImage = (src: string, alt?: string) => {
   if (!src) return
@@ -370,23 +397,23 @@ const handlePreviewImage = (src: string, alt?: string) => {
 <template>
   <ULayout
     style="position: relative; height: 480px"
-    :cols="activeCall ? ['1fr', '380px'] : ['1fr']"
+    :cols="activePanelCall ? ['1fr', '380px'] : ['1fr']"
     rows="1fr"
-    :resizable="Boolean(activeCall)"
+    :resizable="Boolean(activePanelCall)"
   >
     <UAiMessageList
       ref="listRef"
       :messages="messages"
       :tools="tools"
-      @open-panel="(id) => (activeCallId = id)"
+      @open-panel="openPanel"
       @preview-image="handlePreviewImage"
     />
     <UAiSidePanel
-      v-if="activeCall"
+      v-if="activePanelCall"
       v-model:fullscreen="fullscreen"
-      :tool-call="activeCall"
-      :tool="tools[0]"
-      @close="activeCallId = null"
+      :tool-call="activePanelCall"
+      :tool="toolMap[activePanelCall.name]"
+      @close="closePanel"
     />
     <UImagePreviewer
       v-model:open="previewOpen"
@@ -397,11 +424,10 @@ const handlePreviewImage = (src: string, alt?: string) => {
 </template>
 ```
 
-### 独立使用提问卡、作业条、审批横幅与排队列表
+### 独立使用提问卡、审批横幅、作业条与队列条
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import {
   UAiApprovalBanner,
   UAiJobBar,
@@ -409,31 +435,48 @@ import {
   UAiQuestionCard,
   type AskQuestionAnswer,
   type AskQuestionItem,
+  type ChatApprovalInteraction,
   type ChatJob,
-  type ChatPendingApproval,
   type ChatQueuedMessage
 } from '@veltra/ai'
+import { ref } from 'vue'
 
 const questions: AskQuestionItem[] = [
   { header: '环境', question: '选择目标部署环境', options: ['测试环境 (推荐)', '生产环境'] }
 ]
 const answers = ref<AskQuestionAnswer[]>()
 const jobs = ref<ChatJob[]>([{ id: 'j1', kind: 'bash', label: '构建静态资源', status: 'running' }])
-const approvals = ref<ChatPendingApproval[]>([
-  { approvalId: 'a1', toolName: 'deploy', reason: '发布版本到生产集群', rpcId: 'rpc-1' }
+const interactions = ref<ChatApprovalInteraction[]>([
+  {
+    id: 'rpc-1',
+    kind: 'approval',
+    payload: { approvalId: 'a1', toolName: 'deploy', reason: '发布版本到生产集群' }
+  }
 ])
+const loadingIds = ref<string[]>([])
 const queue = ref<ChatQueuedMessage[]>([{ id: 'q1', content: '发布完成后发送变更摘要' }])
 
-const handleApproval = (rpcId: string, approved: boolean) => {
-  console.log('审批结果：', rpcId, approved)
-  approvals.value = approvals.value.filter((item) => item.rpcId !== rpcId)
+const handleApproval = (id: string, approved: boolean) => {
+  loadingIds.value = [...loadingIds.value, id]
+  console.log('审批结果：', id, approved)
+  interactions.value = interactions.value.filter((item) => item.id !== id)
+  loadingIds.value = loadingIds.value.filter((item) => item !== id)
 }
 </script>
 
 <template>
   <div style="display: flex; flex-direction: column; gap: 10px">
-    <UAiQuestionCard :questions="questions" :answers="answers" @submit="(res) => (answers = res)" />
-    <UAiApprovalBanner :approvals="approvals" @respond="handleApproval" />
+    <UAiQuestionCard
+      question-key="deploy-env"
+      :questions="questions"
+      :answers="answers"
+      @submit="(res) => (answers = res)"
+    />
+    <UAiApprovalBanner
+      :interactions="interactions"
+      :loading-ids="loadingIds"
+      @respond="handleApproval"
+    />
     <UAiJobBar :jobs="jobs" />
     <UAiMessageQueue
       :queue="queue"
@@ -449,8 +492,10 @@ const handleApproval = (rpcId: string, approved: boolean) => {
 
 > [!WARNING]
 >
-> - `UAiSidePanel` 的全屏态（`fullscreen: true`）通过 `position: absolute; inset: 0;` 铺满定位父容器；父容器必须设置 `position: relative` 和明确高度，否则全屏面板会相对外层定位祖先溢出。
-> - `UAiChat` 的 `800px` 居中限宽与负边距滚动条定位属于壳层布局，独立组件默认 `width: 100%`；脱离 `UAiChat` 使用时如需限宽居中需在业务外层自行控制。
-> - 本包**不导出**内部组件 `UAiOrb`、`reply-tool.vue`、`createBuiltinTools` 以及 `_shared` 其余内部工具；3D 粒子球仅作为 `UAiMessageList` 内部吉祥物栏工作，当不需要该栏时传入 `:show-welcome="false"` 即可隐藏。
-> - `UAiMessageList` 自身会向子组件注入合并后的 `AiChatDIKey` 上下文；若直接在外部单独使用 `UAiToolCall` 或 `UAiStepGroup` 且脱离 `UAiMessageList`，需通过 `:tool` / `:tools` 与 `:tool-icons` 显式传入元信息，否则未知工具走通用 `<pre>` 原始数据卡片视图。
-> - `UAiQuestionCard` 的「跳过」是放弃整组提问，不是跳过当前题：点击后立即派发 `submit`，`answers` 每一项都是 `{ question, answer: '', skipped: true }`，此前已作答的内容不保留；存在未作答的题时「提交」不可用，不支持只提交部分作答。
+> - **v3 属性与类型重命名**：
+>   - `UAiBubble` 与 `UAiReasoning` 的耗时属性为 `durationMs`（不再是 `duration`）；`UAiReasoning` 已移除 `cacheKey`，耗时由 `ChatReasoningPart.durationMs` 持久化。
+>   - `UAiApprovalBanner` 数据类型已切换为 `ChatApprovalInteraction[]`（通过 `interactions` 或别名 `approvals` 传入），不再使用已删除的 `ChatPendingApproval`。
+>   - `AiStepItem` 改为判别联合（`kind: 'reasoning'` 携带 `part: ChatReasoningPart`；`kind: 'tool'` 携带 `toolCall: ChatToolCall`）。
+> - **`UAiSidePanel` 全屏定位**：`fullscreen: true` 使用 `position: absolute; inset: 0;` 铺满父容器，外层必须设置 `position: relative` 与明确高度。
+> - **未导出内部组件**：`UAiOrb`、`reply-tool.vue`、`AiMarkdown`、`AskQuestionRender`、`createAskQuestionTool` 均不对外导出；隐藏 `UAiMessageList` 粒子球欢迎栏传入 `:show-welcome="false"`。
+> - **`UAiQuestionCard` 跳过语义**：点击「跳过」放弃整组提问，立即触发 `submit` 且所有项均为 `{ question, answer: '', skipped: true }`；存在未作答题时「提交」不可用。

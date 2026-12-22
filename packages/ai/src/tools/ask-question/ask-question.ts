@@ -1,11 +1,8 @@
-import { safeRun } from '@cat-kit/core'
 import { QuestionFilled } from '@veltra/icons/normal'
-import { computed, defineComponent, h, inject, type Component, type PropType } from 'vue'
+import type { Component } from 'vue'
 
+import { parseToolArgs, parseToolResult } from '../../chat/message-helpers'
 import type { ChatTool, ChatToolCall, ChatToolMeta } from '../../chat/types'
-import { AiChatDIKey } from '../../components/_shared/di'
-import UAiQuestionCard from '../../components/ai-question-card/ai-question-card.vue'
-import { deferAskQuestion, resolveAskQuestion, takeAskQuestionDeferred } from './deferred'
 import type {
   AskQuestionAnswer,
   AskQuestionArgs,
@@ -29,6 +26,23 @@ export interface CreateAskQuestionToolOptions {
   label?: string
   /** 工具图标，默认 QuestionFilled */
   icon?: Component
+  /** 自定义渲染组件（可由组件层装配 UAiQuestionCard 渲染器） */
+  render?: Component
+}
+
+export interface CreateQuestionToolMetaOptions {
+  /** 服务端提问工具名（与 tool/call.name 匹配），默认 'askQuestion' */
+  name?: string
+  /** 工具显示名，默认 '提问' */
+  label?: string
+  /** 工具图标，默认 QuestionFilled */
+  icon?: Component
+  /** 自定义渲染组件 */
+  render?: Component
+  /** 自定义解析工具参数为问题列表（默认兼容 { questions }） */
+  parseQuestions?: (toolCall: ChatToolCall) => AskQuestionItem[]
+  /** 自定义解析工具结果为回答列表（默认兼容 { answers } 或 AskQuestionAnswer[]） */
+  parseAnswers?: (toolCall: ChatToolCall) => AskQuestionAnswer[] | undefined
 }
 
 const DEFAULT_DESCRIPTION =
@@ -78,8 +92,33 @@ const QUESTIONS_SCHEMA: Record<string, unknown> = {
   required: ['questions']
 }
 
-function parseQuestions(toolCall: ChatToolCall): AskQuestionItem[] {
-  const args = safeRun(() => JSON.parse(toolCall.arguments || '{}') as Partial<AskQuestionArgs>)
+const SUMMARY_LIMIT = 60
+
+function clipText(text: string, limit: number): string {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  return flat.length > limit ? `${flat.slice(0, limit)}…` : flat
+}
+
+/** 提取提问参数的首题摘要（用于工具折叠头展示） */
+export function summarizeAskQuestions(args: Partial<AskQuestionArgs> | undefined): string {
+  const questions = args?.questions
+  if (!Array.isArray(questions) || !questions.length) return ''
+  const first = questions[0]
+  if (!first || typeof first !== 'object') return ''
+  const raw =
+    typeof first.question === 'string' && first.question.trim()
+      ? first.question.trim()
+      : typeof first.header === 'string' && first.header.trim()
+        ? first.header.trim()
+        : ''
+  if (!raw) return questions.length > 1 ? `共 ${questions.length} 个问题` : ''
+  const suffix = questions.length > 1 ? ` 等 ${questions.length} 个问题` : ''
+  return clipText(`${raw}${suffix}`, SUMMARY_LIMIT)
+}
+
+/** 从工具调用参数解析问题列表 */
+export function parseAskQuestionItems(toolCall: ChatToolCall): AskQuestionItem[] {
+  const args = parseToolArgs<Partial<AskQuestionArgs>>(toolCall.arguments)
   return Array.isArray(args?.questions) ? args.questions : []
 }
 
@@ -89,115 +128,31 @@ function isAnswerItem(item: unknown): item is AskQuestionAnswer {
   )
 }
 
-function parseAnswers(toolCall: ChatToolCall): AskQuestionAnswer[] | undefined {
+/** 从工具调用结果解析回答列表 */
+export function parseAskQuestionAnswers(toolCall: ChatToolCall): AskQuestionAnswer[] | undefined {
   if (toolCall.status !== 'success' || !toolCall.result) return undefined
-  const result = safeRun(
-    () => JSON.parse(toolCall.result!) as Partial<AskQuestionResult> | unknown[]
-  )
-  if (result == null || typeof result !== 'object') return undefined
-  if (Array.isArray(result)) {
-    const list = result.filter(isAnswerItem)
+  const parsed = parseToolResult<Partial<AskQuestionResult> | unknown[]>(toolCall.result)
+  if (parsed == null || typeof parsed !== 'object') return undefined
+  if (Array.isArray(parsed)) {
+    const list = parsed.filter(isAnswerItem)
     return list.length ? list : undefined
   }
-  return Array.isArray(result.answers) ? result.answers : undefined
+  return Array.isArray(parsed.answers) ? parsed.answers : undefined
 }
-
-function statusError(toolCall: ChatToolCall): string | undefined {
-  if (toolCall.status === 'rejected') return '已取消'
-  if (toolCall.status !== 'error') return undefined
-  const err = toolCall.error ?? ''
-  if (err.includes('Abort') || err.includes('取消')) return '已取消'
-  return err || '提问失败'
-}
-
-export interface CreateQuestionToolMetaOptions {
-  /** 服务端提问工具名（与 tool/call.name 匹配），默认 'askQuestion' */
-  name?: string
-  /** 工具显示名，默认 '提问' */
-  label?: string
-  /** 工具图标，默认 QuestionFilled */
-  icon?: Component
-  /** 自定义解析工具参数为问题列表（默认兼容 { questions }） */
-  parseQuestions?: (toolCall: ChatToolCall) => AskQuestionItem[]
-  /** 自定义解析工具结果为回答列表（默认兼容 { answers } 或 AskQuestionAnswer[]） */
-  parseAnswers?: (toolCall: ChatToolCall) => AskQuestionAnswer[] | undefined
-}
-
-export function createAskQuestionRender(options?: {
-  parseQuestions?: (toolCall: ChatToolCall) => AskQuestionItem[]
-  parseAnswers?: (toolCall: ChatToolCall) => AskQuestionAnswer[] | undefined
-}): Component {
-  const parseQ = options?.parseQuestions ?? parseQuestions
-  const parseA = options?.parseAnswers ?? parseAnswers
-
-  return defineComponent({
-    name: 'AskQuestionRender',
-    props: { toolCall: { type: Object as PropType<ChatToolCall>, required: true } },
-    setup(props) {
-      const di = inject(AiChatDIKey, undefined)
-      const linkedQuestion = computed(() =>
-        di?.pendingQuestion?.value?.callId === props.toolCall.id
-          ? di.pendingQuestion.value
-          : undefined
-      )
-      const questions = computed(() => {
-        if (linkedQuestion.value?.questions.length) return linkedQuestion.value.questions
-        const cached = di?.questionCalls?.value?.[props.toolCall.id]
-        if (cached?.length) return cached
-        return parseQ(props.toolCall)
-      })
-      const answers = computed<AskQuestionAnswer[] | undefined>(() => {
-        if (linkedQuestion.value) return undefined
-        const parsed = parseA(props.toolCall)
-        if (parsed) return parsed
-        const cached = di?.resolvedQuestionAnswers?.value.get(props.toolCall.id)
-        if (cached) return cached
-        if (props.toolCall.status === 'success' && questions.value.length === 1) {
-          const text = props.toolCall.result?.trim()
-          if (text) return [{ question: questions.value[0]!.question, answer: text }]
-        }
-        return undefined
-      })
-      const error = computed(() => {
-        const err = statusError(props.toolCall)
-        if (err) return err
-        if (!linkedQuestion.value && props.toolCall.status === 'success' && answers.value == null) {
-          return props.toolCall.result?.trim() || '已回答'
-        }
-        return undefined
-      })
-      const onSubmit = (value: AskQuestionAnswer[]) => {
-        if (linkedQuestion.value && di?.respondQuestion) {
-          di.respondQuestion(linkedQuestion.value.rpcId, props.toolCall.id, value)
-          return
-        }
-        resolveAskQuestion(props.toolCall.id, { answers: value })
-      }
-      return () =>
-        h(UAiQuestionCard, {
-          questions: questions.value,
-          answers: answers.value,
-          error: error.value,
-          onSubmit
-        })
-    }
-  })
-}
-
-export const AskQuestionRender = createAskQuestionRender()
 
 /**
- * 创建内置提问工具：execute 挂起等待用户在 UI 中作答，提交后结果回灌模型。
- * 通过 `renderTo: 'reply'` 直接在回复流外层渲染，不进步骤容器。
+ * 创建纯无头提问工具：通过 `ctx.requestInteraction` 挂起等待用户在 UI 中作答，
+ * 提交后结果回灌模型；零 `.vue` 组件依赖，渲染器可通过 `options.render` 装配。
  */
 export function createAskQuestionTool(
   options: CreateAskQuestionToolOptions = {}
-): ChatTool<AskQuestionArgs> {
+): ChatTool<AskQuestionArgs, AskQuestionResult> {
   const {
     name = 'askQuestion',
     description = DEFAULT_DESCRIPTION,
     label = '提问',
-    icon = QuestionFilled
+    icon = QuestionFilled,
+    render
   } = options
 
   return {
@@ -206,47 +161,48 @@ export function createAskQuestionTool(
     parameters: QUESTIONS_SCHEMA,
     icon,
     label,
-    render: AskQuestionRender,
+    render,
     renderTo: 'reply',
-    execute: (_args, { toolCall, signal }) =>
-      new Promise<AskQuestionResult>((resolve, reject) => {
-        deferAskQuestion(toolCall.id, { resolve, reject })
-        signal.addEventListener(
-          'abort',
-          () => {
-            // 不依赖 signal.reason（各环境 DOMException 行为不一），统一拒绝为 AbortError
-            const error = new Error('Aborted')
-            error.name = 'AbortError'
-            takeAskQuestionDeferred(toolCall.id)?.reject(error)
-          },
-          { once: true }
-        )
+    summarize: (args) => summarizeAskQuestions(args),
+    async execute(args, ctx) {
+      const questions = Array.isArray(args?.questions) ? args.questions : []
+      const res = await ctx.requestInteraction<AskQuestionAnswer[]>({
+        kind: 'question',
+        callId: ctx.toolCall.id,
+        payload: { questions, callId: ctx.toolCall.id }
       })
+
+      if (!res.ok) {
+        if (ctx.signal.aborted) {
+          const error = new Error('Aborted')
+          error.name = 'AbortError'
+          throw error
+        }
+        return {
+          answers: questions.map(({ question }) => ({ question, answer: '', skipped: true }))
+        }
+      }
+
+      return { answers: Array.isArray(res.value) ? res.value : [] }
+    }
   }
 }
 
 /**
  * 创建服务端 Session 模式下的提问工具渲染元信息（`ChatToolMeta`）：
- * 与客户端内置 `askQuestion` 共用 `UAiQuestionCard` 与 `renderTo: 'reply'` 外层渲染语义，
- * 支持历史回放解析与自定义参数/结果解析。
+ * 纯无头定义，支持传入自定义 `render`（缺省可由组件层装配默认渲染器）。
  */
-export function createQuestionToolMeta(options: CreateQuestionToolMetaOptions = {}): ChatToolMeta {
-  const {
-    name = 'askQuestion',
-    label = '提问',
-    icon = QuestionFilled,
-    parseQuestions: customParseQ,
-    parseAnswers: customParseA
-  } = options
+export function createQuestionToolMeta(
+  options: CreateQuestionToolMetaOptions = {}
+): ChatToolMeta<AskQuestionArgs, AskQuestionResult> {
+  const { name = 'askQuestion', label = '提问', icon = QuestionFilled, render } = options
 
   return {
     name,
     label,
     icon,
+    render,
     renderTo: 'reply',
-    render:
-      customParseQ || customParseA
-        ? createAskQuestionRender({ parseQuestions: customParseQ, parseAnswers: customParseA })
-        : AskQuestionRender
+    summarize: (args) => summarizeAskQuestions(args)
   }
 }

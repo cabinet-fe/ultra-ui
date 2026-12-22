@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-message-queue;
 
@@ -14,7 +15,7 @@ $root-name: ai-message-queue;
 
   @include m.e(head) {
     padding: 2px 6px;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 
   @include m.e(item) {
@@ -22,10 +23,18 @@ $root-name: ai-message-queue;
     gap: 6px;
     padding: 3px 6px;
     border-radius: fn.use-var(radius, small);
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
     &:hover {
       background-color: fn.use-var(bg-color, hover);
     }
+  }
+
+  @include m.e(body) {
+    flex: 1;
+    min-width: 0;
+    @include m.flex(flex, flex-start, center);
+    gap: 6px;
   }
 
   @include m.e(text) {
@@ -35,6 +44,28 @@ $root-name: ai-message-queue;
     color: fn.use-var(text-color, main);
   }
 
+  @include m.e(attachments) {
+    @include m.flex(inline-flex, flex-start, center);
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 1px 6px;
+    border-radius: fn.use-var(radius, small);
+    background-color: fn.use-var(bg-color, bottom);
+    color: fn.use-var(text-color, second);
+    font-size: fn.use-var(font-size-assist, default);
+    flex-shrink: 1;
+  }
+
+  @include m.e(attachments-icon) {
+    flex-shrink: 0;
+    color: fn.use-var(text-color, second);
+  }
+
+  @include m.e(attachments-label) {
+    @include m.ellipsis;
+  }
+
   @include m.e(actions) {
     flex-shrink: 0;
     @include m.flex(flex, flex-start, center);
@@ -42,28 +73,33 @@ $root-name: ai-message-queue;
   }
 
   @include m.e(action) {
-    @include m.flex(flex, flex-start, center);
+    @include m.flex(flex, center, center);
     gap: 2px;
     border: none;
     background: none;
-    padding: 1px 4px;
+    padding: 2px 6px;
     border-radius: fn.use-var(radius, small);
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-size: inherit;
     font-family: inherit;
     white-space: nowrap;
     cursor: pointer;
     transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
     &:hover {
-      color: fn.use-var(color, primary);
+      color: fn.use-var(color, primary-text);
       background-color: fn.color-a(color, 11, primary);
     }
 
     @include m.m(primary) {
-      color: fn.use-var(color, primary);
+      color: fn.use-var(color, primary-text);
+    }
+
+    @include m.m(icon) {
+      @include shared.ghost-icon-btn(22px);
     }
   }
 }

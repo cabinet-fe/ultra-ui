@@ -28,8 +28,19 @@ const MODELS: ChatModel[] = [
 ]
 
 describe('UAiModelPicker', () => {
-  it('支持 v-model 双向绑定、展示 description 与 change(value, model) 事件', async () => {
-    const current = ref<string | undefined>('gpt-4o')
+  it('models 为空时不渲染触发器', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({ render: () => h(UAiModelPicker, { models: [] }) })
+    app.mount(host)
+
+    expect(host.querySelector('.u-ai-model-picker__trigger')).toBeFalsy()
+    app.unmount()
+    host.remove()
+  })
+
+  it('支持 v-model、description、change(value, model) 与键盘导航', async () => {
+    const current = ref<string>('gpt-4o')
     const onChange = vi.fn()
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -39,7 +50,7 @@ describe('UAiModelPicker', () => {
         h(UAiModelPicker, {
           models: MODELS,
           modelValue: current.value,
-          'onUpdate:modelValue': (val: string | undefined) => {
+          'onUpdate:modelValue': (val: string) => {
             current.value = val
           },
           onChange
@@ -49,6 +60,7 @@ describe('UAiModelPicker', () => {
 
     const trigger = host.querySelector<HTMLElement>('.u-ai-model-picker__trigger')!
     expect(trigger.textContent).toContain('GPT-4o')
+    expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
 
     trigger.click()
     await vi.waitFor(() => {
@@ -56,15 +68,20 @@ describe('UAiModelPicker', () => {
     })
 
     const panel = document.body.querySelector('.u-ai-model-picker__panel')!
-    const descs = [...panel.querySelectorAll('.u-ai-model-picker__option-desc')].map(
+    const listbox = panel.querySelector<HTMLElement>('[role="listbox"]')!
+    expect(listbox).toBeTruthy()
+    const descs = [...panel.querySelectorAll('.u-ai-dropdown-select__option-desc')].map(
       (el) => el.textContent
     )
     expect(descs).toEqual(['通用多模态旗舰模型', '轻量推理模型'])
 
-    const options = [...panel.querySelectorAll<HTMLElement>('.u-ai-model-picker__option')]
+    const options = [...panel.querySelectorAll<HTMLElement>('[role="option"]')]
     expect(options[0]?.classList.contains('is-active')).toBe(true)
 
-    options[1]!.querySelector<HTMLElement>('.u-ai-model-picker__option-main')!.click()
+    // 键盘 ArrowDown + Enter 选中第二项
+    listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await nextTick()
+    listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     await nextTick()
 
     expect(current.value).toBe('o3-mini')

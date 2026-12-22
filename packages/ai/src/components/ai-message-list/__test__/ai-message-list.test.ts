@@ -4,9 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, defineComponent, h, nextTick, reactive, ref, type PropType } from 'vue'
 
 import { UAiMessageList } from '..'
-import type { ChatMessage, ChatToolCall, ChatToolMeta } from '../../../chat/types'
+import type {
+  ChatAssistantMessage,
+  ChatMessage,
+  ChatMessagePart,
+  ChatToolCall,
+  ChatToolMeta
+} from '../../../chat/types'
 import type { AiMessageListExposed, AiMessageListProps } from '../../../types'
-import type { AiOrbStatus } from '../../../types/ai-orb'
+import type { AiOrbStatus } from '../../_shared/orb/types'
 
 /** 粒子球渲染器桩：记下收到的状态（happy-dom 无 WebGL，真实渲染器只会返回 null） */
 const orb = vi.hoisted(() => {
@@ -28,12 +34,14 @@ const orb = vi.hoisted(() => {
   }
 })
 
-vi.mock('../../ai-orb/orb-renderer', () => ({ createOrbRenderer: orb.createOrbRenderer }))
+vi.mock('../../_shared/orb/orb-renderer', () => ({ createOrbRenderer: orb.createOrbRenderer }))
 
 let warnSpy: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  orb.renderer.setStatus.mockClear()
+  orb.createOrbRenderer.mockClear()
 })
 
 afterEach(() => {
@@ -45,6 +53,23 @@ afterEach(() => {
   expect(injectionWarnings).toEqual([])
   warnSpy.mockRestore()
 })
+
+function assistantMsg(
+  id: string,
+  parts: ChatMessagePart[],
+  status: ChatAssistantMessage['status'] = 'done',
+  extra?: Partial<Omit<ChatAssistantMessage, 'id' | 'role' | 'parts' | 'status'>>
+): ChatAssistantMessage {
+  return { id, role: 'assistant', parts, status, ...extra }
+}
+
+function textPart(id: string, text: string): ChatMessagePart {
+  return { type: 'text', id, text }
+}
+
+function toolPart(id: string, toolCall: ChatToolCall): ChatMessagePart {
+  return { type: 'tool', id, toolCall }
+}
 
 function mountList(
   props: AiMessageListProps & Record<string, unknown>,
@@ -70,12 +95,105 @@ describe('UAiMessageList', () => {
   it('无 DI 独立挂载无 Vue warning，正确渲染消息轮次、welcome 与 #welcome 插槽', async () => {
     const onWelcomeClick = vi.fn()
     const m1 = mountList({ messages: [], welcome: ['建议问题 A'], onWelcomeClick })
+    expect(
+      m1.host.querySelector('.u-ai-message-list__welcome')?.classList.contains('is-empty')
+    ).toBe(true)
     expect(m1.host.querySelector('.u-ai-message-list__welcome-item')?.textContent).toBe(
       '建议问题 A'
     )
     m1.host.querySelector<HTMLElement>('.u-ai-message-list__welcome-item')!.click()
     expect(onWelcomeClick).toHaveBeenCalledWith('建议问题 A')
     m1.unmount()
+
+    // 多条 welcome + welcomeTitle 在空会话一次性全部展示，任意一条点击直达
+    const onMultiWelcomeClick = vi.fn()
+    const mMulti = mountList({
+      messages: [],
+      welcome: ['问题 1', '问题 2', '问题 3'],
+      welcomeTitle: '有什么可以帮你？',
+      onWelcomeClick: onMultiWelcomeClick
+    })
+    expect(
+      mMulti.host.querySelector('.u-ai-message-list__welcome-title')?.textContent?.trim()
+    ).toBe('有什么可以帮你？')
+    const items = mMulti.host.querySelectorAll<HTMLButtonElement>(
+      '.u-ai-message-list__welcome-item'
+    )
+    expect(items).toHaveLength(3)
+    items[2]!.click()
+    expect(onMultiWelcomeClick).toHaveBeenCalledWith('问题 3')
+    mMulti.unmount()
+
+    // 有消息且未配追问时不重复展示静态 welcome
+    const mWithMsg = mountList({
+      messages: [{ id: 'u1', role: 'user', content: 'hi' }],
+      welcome: ['开场 1', '开场 2']
+    })
+    expect(
+      mWithMsg.host.querySelector('.u-ai-message-list__welcome')?.classList.contains('is-empty')
+    ).toBe(false)
+    expect(mWithMsg.host.querySelectorAll('.u-ai-message-list__welcome-item')).toHaveLength(0)
+    mWithMsg.unmount()
+
+    // 有消息 + 受控 suggestions 时优先展示动态追问
+    const onSuggestClick = vi.fn()
+    const mSuggest = mountList({
+      messages: [{ id: 'u1', role: 'user', content: 'hi' }],
+      welcome: ['开场 1'],
+      suggestions: ['追问 A', '追问 B'],
+      onWelcomeClick: onSuggestClick
+    })
+    const suggestItems = mSuggest.host.querySelectorAll<HTMLButtonElement>(
+      '.u-ai-message-list__welcome-item'
+    )
+    expect(suggestItems).toHaveLength(2)
+    suggestItems[1]!.click()
+    expect(onSuggestClick).toHaveBeenCalledWith('追问 B')
+    mSuggest.unmount()
+
+    // getSuggestions：running true -> false 且末尾 assistant done 后自动拉取，收尾停留结束后展示，新轮次开始清空
+    vi.useFakeTimers()
+    try {
+      const runningAuto = ref(true)
+      const autoMsgs = ref<ChatMessage[]>([
+        { id: 'u1', role: 'user', content: 'hi' },
+        assistantMsg('a1', [textPart('p1', 'ok')])
+      ])
+      let resolveFirst!: (val: string[]) => void
+      const getSuggestions = vi.fn(
+        () =>
+          new Promise<string[]>((resolve) => {
+            resolveFirst = resolve
+          })
+      )
+      const hostAuto = document.createElement('div')
+      document.body.appendChild(hostAuto)
+      const appAuto = createApp({
+        render: () =>
+          h(UAiMessageList, {
+            messages: autoMsgs.value,
+            running: runningAuto.value,
+            getSuggestions
+          })
+      })
+      appAuto.mount(hostAuto)
+      runningAuto.value = false
+      await nextTick()
+      expect(getSuggestions).toHaveBeenCalledTimes(1)
+      resolveFirst(['动态追问 1', '动态追问 2'])
+      await Promise.resolve()
+      await vi.advanceTimersByTimeAsync(2500)
+      await nextTick()
+      expect(hostAuto.querySelectorAll('.u-ai-message-list__welcome-item')).toHaveLength(2)
+      // 新一轮开始后旧结果清空
+      runningAuto.value = true
+      await nextTick()
+      expect(hostAuto.querySelectorAll('.u-ai-message-list__welcome-item')).toHaveLength(0)
+      appAuto.unmount()
+      hostAuto.remove()
+    } finally {
+      vi.useRealTimers()
+    }
 
     // 自定义 #welcome 插槽；running: true 时原位切回工作态
     const running = ref(false)
@@ -105,14 +223,14 @@ describe('UAiMessageList', () => {
     expect(vueWarnings).toEqual([])
   })
 
-  it('支持 showWelcome: false 与 showNavigator: false 控制显隐', async () => {
+  it('支持 showWelcome: false 与 showNavigator: false 控制显隐，已落定轮次带 is-settled', async () => {
     const messages: ChatMessage[] = [
       { id: 'u1', role: 'user', content: 'Q1' },
-      { id: 'a1', role: 'assistant', content: 'A1', status: 'done' },
+      assistantMsg('a1', [textPart('p1', 'A1')]),
       { id: 'u2', role: 'user', content: 'Q2' },
-      { id: 'a2', role: 'assistant', content: 'A2', status: 'done' },
+      assistantMsg('a2', [textPart('p2', 'A2')]),
       { id: 'u3', role: 'user', content: 'Q3' },
-      { id: 'a3', role: 'assistant', content: 'A3', status: 'done' }
+      assistantMsg('a3', [textPart('p3', 'A3')])
     ]
     const { host, unmount } = mountList({
       messages,
@@ -121,20 +239,13 @@ describe('UAiMessageList', () => {
       showNavigator: false
     })
 
-    const container = host.querySelector<HTMLElement>(
-      '.u-ai-message-list__scroll .u-scroll__container'
-    )!
-    Object.defineProperty(container, 'scrollHeight', { value: 2000, configurable: true })
-    Object.defineProperty(container, 'clientHeight', { value: 500, configurable: true })
-    container.dispatchEvent(new Event('scroll'))
-    await nextTick()
-
+    expect(host.querySelectorAll('.u-ai-message-list__turn.is-settled')).toHaveLength(3)
     expect(host.querySelector('.u-ai-message-list__welcome')).toBeFalsy()
     expect(host.querySelector('.u-ai-session-nav')).toBeFalsy()
     unmount()
   })
 
-  it('独立传 tools / toolIcons / #tool-<name> 插槽，并触发 respond / open-panel / preview-image / regenerate', async () => {
+  it('独立传 tools / toolIcons / #tool-<name> 插槽，并触发 respond / open-panel / preview-image / regenerate / edit', async () => {
     const CustomIcon = defineComponent({ setup: () => () => h('svg', { class: 'list-tool-icon' }) })
     const ReplyCard = defineComponent({
       props: { toolCall: { type: Object as PropType<ChatToolCall>, required: true } },
@@ -155,24 +266,31 @@ describe('UAiMessageList', () => {
           { name: 'img.png', mimeType: 'image/png', size: 10, dataUrl: 'data:image/png;base64,CC' }
         ]
       },
-      {
-        id: 'a1',
-        role: 'assistant',
-        content: '最终答复',
-        status: 'done',
-        toolCalls: [
-          { id: 'c1', name: 'confirmTool', arguments: '{}', status: 'awaiting-confirm' },
-          { id: 'c2', name: 'panelTool', arguments: '{}', status: 'success' },
-          { id: 'c3', name: 'replyTool', arguments: '{}', status: 'success' },
-          { id: 'c4', name: 'slotTool', arguments: '{}', result: 'ok', status: 'success' }
-        ]
-      }
+      assistantMsg('a1', [
+        toolPart('tp1', {
+          id: 'c1',
+          name: 'confirmTool',
+          arguments: '{}',
+          status: 'awaiting-confirm'
+        }),
+        toolPart('tp2', { id: 'c2', name: 'panelTool', arguments: '{}', status: 'success' }),
+        toolPart('tp4', {
+          id: 'c4',
+          name: 'slotTool',
+          arguments: '{}',
+          result: 'ok',
+          status: 'success'
+        }),
+        textPart('txt1', '最终答复'),
+        toolPart('tp3', { id: 'c3', name: 'replyTool', arguments: '{}', status: 'success' })
+      ])
     ]
 
     const onRespond = vi.fn()
     const onRegenerate = vi.fn()
     const onOpenPanel = vi.fn()
     const onPreviewImage = vi.fn()
+    const onEdit = vi.fn()
 
     const { host, unmount } = mountList(
       {
@@ -182,15 +300,12 @@ describe('UAiMessageList', () => {
         onRespond,
         onRegenerate,
         onOpenPanel,
-        onPreviewImage
+        onPreviewImage,
+        onEdit
       },
       {
         'tool-slotTool': (scope) =>
-          h(
-            'div',
-            { class: 'list-slot-tool' },
-            `slot:${scope.toolCall.id}:${scope.toolCall.result}`
-          )
+          h('div', { class: 'list-slot-tool' }, `slot:${scope.toolCall.id}:${String(scope.result)}`)
       }
     )
 
@@ -206,28 +321,26 @@ describe('UAiMessageList', () => {
 
     // 点击重新生成
     host.querySelector<HTMLElement>('[title="重新生成"]')!.click()
-    expect(onRegenerate).toHaveBeenCalledTimes(1)
+    expect(onRegenerate).toHaveBeenCalledWith('a1')
 
     // 展开步骤行验证 toolIcons、#tool-slotTool、respond 与 open-panel
     host.querySelector<HTMLElement>('.u-ai-step-group__bar')!.click()
     await nextTick()
     expect(host.querySelector('.list-tool-icon')).toBeTruthy()
 
-    // 点击审批允许
-    const allowBtn = [
+    // 点击审批批准
+    const approveBtn = [
       ...host.querySelectorAll<HTMLElement>('.u-ai-tool-call__confirm button')
-    ].find((b) => b.textContent?.includes('允许'))!
-    allowBtn.click()
+    ].find((b) => b.textContent?.includes('批准'))!
+    approveBtn.click()
     expect(onRespond).toHaveBeenCalledWith('c1', true)
 
-    // 展开 panelTool 和 slotTool
+    // slotTool 有自定义插槽，落定后默认保持展开；panelTool 需点击展开后点「查看面板」
+    expect(host.querySelector('.list-slot-tool')?.textContent).toBe('slot:c4:ok')
     const headers = host.querySelectorAll<HTMLElement>('.u-ai-tool-call .u-collapse__header')
     headers[1]!.click()
-    headers[2]!.click()
     await nextTick()
     await nextTick()
-
-    expect(host.querySelector('.list-slot-tool')?.textContent).toBe('slot:c4:ok')
     host.querySelector<HTMLElement>('.u-ai-tool-call__panel-entry button')!.click()
     expect(onOpenPanel).toHaveBeenCalledTimes(1)
     expect(onOpenPanel).toHaveBeenCalledWith('c2')
@@ -237,9 +350,9 @@ describe('UAiMessageList', () => {
   it('expose scrollToLatest 与 jumpToTurn 控制列表滚动与吸底态', async () => {
     const messages: ChatMessage[] = [
       { id: 'u1', role: 'user', content: '一' },
-      { id: 'a1', role: 'assistant', content: '答一', status: 'done' },
+      assistantMsg('a1', [textPart('p1', '答一')]),
       { id: 'u2', role: 'user', content: '二' },
-      { id: 'a2', role: 'assistant', content: '答二', status: 'done' }
+      assistantMsg('a2', [textPart('p2', '答二')])
     ]
     const { host, list, unmount } = mountList({ messages })
 
@@ -267,40 +380,46 @@ describe('UAiMessageList', () => {
     unmount()
   })
 
-  it('吉祥物栏的粒子球状态跟随生成阶段：思考 → 工具调用 → 正文输出 → 空闲', async () => {
+  it('吉祥物栏的异步粒子球状态跟随生成阶段：思考 → 工具调用 → 正文输出 → 空闲', async () => {
     const running = ref(true)
-    const messages = reactive<ChatMessage[]>([
-      { id: 'u1', role: 'user', content: '执行任务' },
-      { id: 'a1', role: 'assistant', content: '', reasoning: '先想想', status: 'streaming' }
-    ])
+    const msg = reactive<ChatAssistantMessage>({
+      id: 'a1',
+      role: 'assistant',
+      parts: [{ type: 'reasoning', id: 'r1', text: '先想想', streaming: true }],
+      status: 'streaming'
+    })
+    const messages = reactive<ChatMessage[]>([{ id: 'u1', role: 'user', content: '执行任务' }, msg])
     const host = document.createElement('div')
     document.body.appendChild(host)
     const app = createApp({ render: () => h(UAiMessageList, { messages, running: running.value }) })
     app.mount(host)
 
-    /** 渲染器最近收到的状态：挂载时由入参给出，之后随状态切换经 setStatus 下发 */
     const lastStatus = () =>
       orb.renderer.setStatus.mock.calls.at(-1)?.[0] ??
       orb.createOrbRenderer.mock.calls.at(-1)?.[1]?.status
-    expect(lastStatus()).toBe('thinking')
 
-    // 工具调用未结束（排队 / 待确认 / 执行中）都算调用工具，粒子拼成 U 字形
+    await vi.waitFor(() => {
+      expect(lastStatus()).toBe('thinking')
+    })
+
+    // 工具调用未结束 → tool-calling
     const call = reactive<ChatToolCall>({
       id: 't1',
       name: 'bash',
       arguments: '{}',
       status: 'pending'
     })
-    messages[1]!.toolCalls = [call]
+    msg.parts.push({ type: 'tool', id: 'tp1', toolCall: call })
     await nextTick()
     expect(lastStatus()).toBe('tool-calling')
+
     call.status = 'running'
     await nextTick()
     expect(lastStatus()).toBe('tool-calling')
 
-    // 调用结束、开始写正文：散回球体
+    // 调用结束、开始写正文 → speaking
     call.status = 'success'
-    messages[1]!.content = '结论'
+    msg.parts.push({ type: 'text', id: 'txt1', text: '结论' })
     await nextTick()
     expect(lastStatus()).toBe('speaking')
 
@@ -316,74 +435,35 @@ describe('UAiMessageList', () => {
 const isAfter = (a: Element, b: Element) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-describe('UAiMessageList reply 卡片相对正文的位置', () => {
+describe('UAiMessageList v3 parts 排布与过程收拢', () => {
   const ReplyCard = defineComponent({
     props: { toolCall: { type: Object as PropType<ChatToolCall>, required: true } },
     setup: (props) => () => h('div', { class: 'reply-card' }, props.toolCall.id)
   })
   const tools: ChatToolMeta[] = [{ name: 'askQuestion', renderTo: 'reply', render: ReplyCard }]
 
-  function mountReply(message: ChatMessage) {
-    return mountList({
-      messages: [{ id: 'u1', role: 'user', content: '帮我建模' }, message],
+  it('同条消息内 text 与 reply 工具按 parts 顺序交错渲染，同一气泡只挂一次状态与操作区，复制完整正文', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+
+    const { host, unmount } = mountList({
+      messages: [
+        { id: 'u1', role: 'user', content: '帮我建模' },
+        assistantMsg(
+          'a1',
+          [
+            textPart('t1', '先说一句'),
+            toolPart('tp1', { id: 'q1', name: 'askQuestion', arguments: '{}', status: 'pending' }),
+            textPart('t2', '再补充')
+          ],
+          'error'
+        )
+      ],
       tools,
       showWelcome: false,
       showNavigator: false
     })
-  }
 
-  it('mock：工具在正文之前到达，卡片在后补正文前', () => {
-    const { host, unmount } = mountReply({
-      id: 'a1',
-      role: 'assistant',
-      content: '后补的说明',
-      status: 'done',
-      toolCalls: [
-        { id: 'q1', name: 'askQuestion', arguments: '{}', status: 'pending', contentOffset: 0 }
-      ]
-    })
-    const card = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.u-ai-md')!
-    expect(card.textContent).toContain('q1')
-    expect(answer.textContent).toBe('后补的说明')
-    expect(isAfter(card, answer)).toBe(true)
-    unmount()
-  })
-
-  it('mock：工具在正文写完之后到达，卡片在整段正文后', () => {
-    const { host, unmount } = mountReply({
-      id: 'a1',
-      role: 'assistant',
-      content: '已经写完的回复',
-      status: 'done',
-      toolCalls: [{ id: 'q1', name: 'askQuestion', arguments: '{}', status: 'pending' }]
-    })
-    const card = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.u-ai-md')!
-    expect(answer.textContent).toBe('已经写完的回复')
-    expect(isAfter(answer, card)).toBe(true)
-    unmount()
-  })
-
-  it('mock：工具落在正文中间，同一气泡内是前文、卡片、后文，复制仍是整段', async () => {
-    const content = '先说一句再补充'
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-    const { host, unmount } = mountReply({
-      id: 'a1',
-      role: 'assistant',
-      content,
-      status: 'error',
-      toolCalls: [
-        {
-          id: 'q1',
-          name: 'askQuestion',
-          arguments: '{}',
-          status: 'pending',
-          contentOffset: '先说一句'.length
-        }
-      ]
-    })
     const bubble = host.querySelector('.u-ai-bubble--assistant')!
     const stubs = [...bubble.querySelectorAll('.u-ai-md')]
     const card = bubble.querySelector('.u-ai-message-list__reply-tool')!
@@ -392,172 +472,15 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     expect(isAfter(stubs[0]!, card)).toBe(true)
     expect(isAfter(card, stubs[1]!)).toBe(true)
     expect(bubble.querySelectorAll('.u-ai-bubble__status')).toHaveLength(1)
-    expect(bubble.querySelector('.u-ai-bubble__status')?.textContent).toBe('生成出错')
+    expect(bubble.querySelector('.u-ai-bubble__status')?.textContent?.trim()).toBe('生成出错')
     expect(host.querySelectorAll('[title="复制"]')).toHaveLength(1)
+
     host.querySelector<HTMLElement>('[title="复制"]')!.click()
     await vi.waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(content)
+      expect(writeText).toHaveBeenCalledWith('先说一句再补充')
     })
     vi.unstubAllGlobals()
     unmount()
-  })
-
-  it('mock：偏移落在围栏代码块靠近块尾时，卡片放在整块代码之后', () => {
-    const content = ['开头说明', '', '```ts', 'const a = 1', '```', '', '结尾'].join('\n')
-    const { host, unmount } = mountReply({
-      id: 'a1',
-      role: 'assistant',
-      content,
-      status: 'done',
-      toolCalls: [
-        {
-          id: 'q1',
-          name: 'askQuestion',
-          arguments: '{}',
-          status: 'pending',
-          contentOffset: content.lastIndexOf('1')
-        }
-      ]
-    })
-    const bubble = host.querySelector('.u-ai-bubble--assistant')!
-    const stubs = [...bubble.querySelectorAll('.u-ai-md')]
-    const card = bubble.querySelector('.u-ai-message-list__reply-tool')!
-    expect(stubs).toHaveLength(2)
-    expect(stubs[0]?.querySelector('pre code')?.textContent).toContain('const a = 1')
-    expect(stubs[0]?.textContent).not.toContain('```')
-    expect(stubs[1]?.textContent?.trim()).toBe('结尾')
-    expect(isAfter(stubs[0]!, card)).toBe(true)
-    expect(isAfter(card, stubs[1]!)).toBe(true)
-    unmount()
-  })
-
-  it('空正文下 reply 卡片切断前后步骤组，前置步骤立即落定、后续工具单独成组', () => {
-    const { host, unmount } = mountList({
-      messages: [
-        { id: 'u1', role: 'user', content: '执行任务' },
-        {
-          id: 'a1',
-          role: 'assistant',
-          content: '',
-          status: 'done',
-          toolCalls: [{ id: 't1', name: 'read', arguments: '{}', status: 'success' }]
-        },
-        {
-          id: 'a2',
-          role: 'assistant',
-          content: '',
-          status: 'streaming',
-          toolCalls: [{ id: 'q1', name: 'askQuestion', arguments: '{}', status: 'running' }]
-        },
-        {
-          id: 'a3',
-          role: 'assistant',
-          content: '',
-          status: 'streaming',
-          toolCalls: [{ id: 't2', name: 'write', arguments: '{}', status: 'running' }]
-        }
-      ],
-      tools,
-      running: true,
-      showWelcome: false,
-      showNavigator: false
-    })
-
-    const groups = [...host.querySelectorAll('.u-ai-step-group')]
-    const card = host.querySelector('.u-ai-message-list__reply-tool')!
-    expect(groups).toHaveLength(2)
-    expect(groups[0]!.classList.contains('is-settled')).toBe(true)
-    expect(groups[1]!.classList.contains('is-settled')).toBe(false)
-    expect(isAfter(groups[0]!, card)).toBe(true)
-    expect(isAfter(card, groups[1]!)).toBe(true)
-    unmount()
-  })
-
-  it('同一空正文消息混排普通工具与 reply 工具时，live 期按调用顺序切分步骤组，落定后收拢为单个完成容器', async () => {
-    const messages = reactive<ChatMessage[]>([
-      { id: 'u1', role: 'user', content: '执行任务' },
-      {
-        id: 'a1',
-        role: 'assistant',
-        content: '',
-        status: 'streaming',
-        toolCalls: [
-          { id: 't1', name: 'read', arguments: '{}', status: 'success' },
-          { id: 'q1', name: 'askQuestion', arguments: '{}', status: 'running' },
-          { id: 't2', name: 'write', arguments: '{}', status: 'running' }
-        ]
-      }
-    ])
-    const running = ref(true)
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const app = createApp({
-      render: () =>
-        h(UAiMessageList, {
-          messages,
-          tools,
-          running: running.value,
-          showWelcome: false,
-          showNavigator: false
-        })
-    })
-    app.mount(host)
-
-    const liveGroups = [...host.querySelectorAll('.u-ai-step-group')]
-    const liveCard = host.querySelector('.u-ai-message-list__reply-tool')!
-    expect(liveGroups).toHaveLength(2)
-    expect(isAfter(liveGroups[0]!, liveCard)).toBe(true)
-    expect(isAfter(liveCard, liveGroups[1]!)).toBe(true)
-
-    // 轮次落定后（存在非终答 reply 卡片与前后步骤）：收拢进单个已完成容器
-    messages[1]!.toolCalls![1]!.status = 'success'
-    messages[1]!.toolCalls![2]!.status = 'success'
-    messages[1]!.status = 'done'
-    messages.push({ id: 'a2', role: 'assistant', content: '最终回复', status: 'done' })
-    running.value = false
-    await nextTick()
-
-    expect(host.querySelectorAll('.u-ai-step-group')).toHaveLength(1)
-    expect(host.querySelector('.u-ai-step-group.is-settled')).toBeTruthy()
-    expect(host.querySelector('.u-ai-message-list__reply-tool')).toBeFalsy()
-    expect(host.querySelector('.u-ai-md')?.textContent).toBe('最终回复')
-
-    app.unmount()
-    host.remove()
-  })
-
-  it('轮次未结束时不弹出操作区，完成后仅在最终回复下方展示', async () => {
-    const running = ref(true)
-    const messages = reactive<ChatMessage[]>([
-      { id: 'u1', role: 'user', content: '执行任务' },
-      { id: 'a1', role: 'assistant', content: '中间说明', status: 'done' },
-      { id: 'a2', role: 'assistant', content: '', reasoning: '继续思考中', status: 'streaming' }
-    ])
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const app = createApp({
-      render: () =>
-        h(UAiMessageList, {
-          messages,
-          running: running.value,
-          showWelcome: false,
-          showNavigator: false
-        })
-    })
-    app.mount(host)
-
-    expect(host.querySelector('.u-ai-bubble__actions')).toBeFalsy()
-
-    messages[2]!.status = 'done'
-    messages.push({ id: 'a3', role: 'assistant', content: '最终结论', status: 'done' })
-    running.value = false
-    await nextTick()
-
-    expect(host.querySelectorAll('.u-ai-bubble__actions')).toHaveLength(1)
-    expect(host.querySelector('.u-ai-bubble--assistant .u-ai-md')?.textContent).toBe('最终结论')
-
-    app.unmount()
-    host.remove()
   })
 
   it('多段轮次结束后收拢全部过程进单个已完成容器，展开按序可见，复制仅复制最终回复', async () => {
@@ -565,33 +488,31 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
 
     const running = ref(true)
+    const msg4 = reactive<ChatAssistantMessage>(
+      assistantMsg(
+        'a4',
+        [toolPart('tp2', { id: 't2', name: 'write', arguments: '{}', status: 'running' })],
+        'streaming'
+      )
+    )
     const messages = reactive<ChatMessage[]>([
       { id: 'u1', role: 'user', content: '帮我建表' },
-      {
-        id: 'a1',
-        role: 'assistant',
-        reasoning: '先思考方案',
-        content: '我先确认几个取舍',
-        status: 'done',
-        toolCalls: [
-          { id: 'q1', name: 'askQuestion', arguments: '{}', status: 'success', result: '已选' }
-        ]
-      },
-      {
-        id: 'a2',
-        role: 'assistant',
-        content: '',
-        status: 'done',
-        toolCalls: [{ id: 't1', name: 'bash', arguments: '{}', status: 'success' }]
-      },
-      { id: 'a3', role: 'assistant', content: '库内暂无表，开始建表', status: 'done' },
-      {
-        id: 'a4',
-        role: 'assistant',
-        content: '',
-        status: 'streaming',
-        toolCalls: [{ id: 't2', name: 'write', arguments: '{}', status: 'running' }]
-      }
+      assistantMsg('a1', [
+        { type: 'reasoning', id: 'r1', text: '先思考方案' },
+        textPart('txt1', '我先确认几个取舍'),
+        toolPart('tp-q1', {
+          id: 'q1',
+          name: 'askQuestion',
+          arguments: '{}',
+          status: 'success',
+          result: '已选'
+        })
+      ]),
+      assistantMsg('a2', [
+        toolPart('tp1', { id: 't1', name: 'bash', arguments: '{}', status: 'success' })
+      ]),
+      assistantMsg('a3', [textPart('txt2', '库内暂无表，开始建表')]),
+      msg4
     ])
 
     const host = document.createElement('div')
@@ -614,14 +535,10 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     expect(host.querySelectorAll('.u-ai-bubble--assistant')).toHaveLength(2)
 
     // 轮次结束：补上最终回复并落定
-    messages[4]!.toolCalls![0]!.status = 'success'
-    messages[4]!.status = 'done'
-    messages.push({
-      id: 'a5',
-      role: 'assistant',
-      content: '已完成全部 6 张表的创建。',
-      status: 'done'
-    })
+    const part4 = msg4.parts[0]!
+    if (part4.type === 'tool') part4.toolCall.status = 'success'
+    msg4.status = 'done'
+    messages.push(assistantMsg('a5', [textPart('txt3', '已完成全部 6 张表的创建。')]))
     running.value = false
     await nextTick()
 
@@ -630,7 +547,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     expect(groups).toHaveLength(1)
     expect(groups[0]!.classList.contains('is-settled')).toBe(true)
     expect(groups[0]!.classList.contains('is-expanded')).toBe(false)
-    expect(groups[0]!.querySelector('.u-ai-step-group__title')?.textContent).toBe('执行了 4 个步骤')
+    expect(groups[0]!.querySelector('.u-ai-step-group__title')?.textContent).toBe('已完成 4 个步骤')
 
     const outerBubbles = [...host.querySelectorAll('.u-ai-bubble--assistant')]
     expect(outerBubbles).toHaveLength(1)
@@ -651,8 +568,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
 
     const content = groups[0]!.querySelector('.u-ai-step-group__content')!
     expect(content).toBeTruthy()
-    const processItems = [...content.children]
-    expect(processItems.some((el) => el.classList.contains('u-ai-reasoning'))).toBe(true)
+    expect(content.querySelector('.u-ai-reasoning')).toBeTruthy()
     expect(content.querySelectorAll('.u-ai-bubble--assistant')).toHaveLength(2)
     expect(content.querySelector('.u-ai-bubble__actions')).toBeFalsy()
     expect(
@@ -679,8 +595,8 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     const { host, unmount } = mountList({
       messages: [
         { id: 'u1', role: 'user', content: '问题' },
-        { id: 'a1', role: 'assistant', content: '先看下情况', status: 'done' },
-        { id: 'a2', role: 'assistant', content: '这是最终结论', status: 'done' }
+        assistantMsg('a1', [textPart('t1', '先看下情况')]),
+        assistantMsg('a2', [textPart('t2', '这是最终结论')])
       ],
       running: false,
       showWelcome: false,

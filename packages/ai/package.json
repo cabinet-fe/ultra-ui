@@ -16,8 +16,10 @@
   ],
   "type": "module",
   "sideEffects": [
+    "src/style.ts",
     "src/**/style.ts",
     "src/**/*.scss",
+    "dist/style.js",
     "dist/**/style.js",
     "dist/**/*.css"
   ],
@@ -26,6 +28,11 @@
       "types": "./dist/index.d.ts",
       "veltra-dev": "./src/index.ts",
       "import": "./dist/index.js"
+    },
+    "./chat": {
+      "types": "./dist/chat/index.d.ts",
+      "veltra-dev": "./src/chat/index.ts",
+      "import": "./dist/chat/index.js"
     },
     "./style": {
       "types": "./dist/style.d.ts",

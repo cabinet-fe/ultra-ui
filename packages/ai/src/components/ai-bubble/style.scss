@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-bubble;
 
@@ -13,13 +14,69 @@ $root-name: ai-bubble;
     justify-content: flex-end;
   }
 
-  @include m.e(bubble) {
+  @include m.e(user-row) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 6px;
     max-width: 80%;
+  }
+
+  @include m.e(edit-btn) {
+    @include shared.ghost-icon-btn(26px);
+    margin-top: 4px;
+    opacity: 0;
+    transition:
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+  }
+
+  &:hover #{fn.bem($root-name, edit-btn)},
+  &:focus-within #{fn.bem($root-name, edit-btn)} {
+    opacity: 1;
+  }
+
+  @include m.e(bubble) {
     padding: fn.use-var(gap, small) fn.use-var(gap, default);
     border-radius: fn.use-var(radius, large);
-    background-color: fn.color-a(color, 16, primary);
+    background-color: fn.use-var(bg-color, top);
+    border: 1px solid fn.use-var(border-color);
     color: fn.use-var(text-color, main);
     overflow: hidden;
+  }
+
+  @include m.e(editor) {
+    width: 100%;
+    max-width: 80%;
+    padding: fn.use-var(gap, small);
+    @include shared.floating-card(large);
+    display: flex;
+    flex-direction: column;
+    gap: fn.use-var(gap, small);
+    box-sizing: border-box;
+  }
+
+  @include m.e(edit-input) {
+    width: 100%;
+    min-height: 60px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: fn.use-var(radius, small);
+    background: transparent;
+    color: fn.use-var(text-color, main);
+    font-family: inherit;
+    font-size: fn.use-var(font-size-main, default);
+    line-height: 1.55;
+    resize: vertical;
+    box-sizing: border-box;
+    @include shared.focus-visible-ring;
+  }
+
+  @include m.e(edit-actions) {
+    display: flex;
+    justify-content: flex-end;
+    gap: fn.use-var(gap, small);
   }
 
   @include m.e(attachments) {
@@ -35,20 +92,48 @@ $root-name: ai-bubble;
 
   @include m.e(status) {
     margin-top: fn.use-var(gap, small);
+    min-height: 20px;
+    line-height: 20px;
     color: fn.use-var(text-color, second);
     font-size: fn.use-var(font-size-assist, default);
+    word-break: break-word;
+
+    @include m.is(error) {
+      color: fn.use-var(color, danger);
+    }
   }
 
   @include m.e(actions) {
     display: flex;
     flex-wrap: wrap;
-    gap: fn.use-var(gap, small);
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    min-height: 26px;
+    transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    @include m.is(hover-only) {
+      opacity: 0;
+    }
+  }
+
+  &:hover #{fn.bem($root-name, actions)},
+  &:focus-within #{fn.bem($root-name, actions)} {
+    opacity: 1;
+  }
+
+  @include m.e(action-btn) {
+    @include shared.ghost-icon-btn(26px);
+
+    @include m.is(copied) {
+      color: fn.use-var(color, success);
+    }
   }
 
   // 答案操作区前的本轮总用时
   @include m.e(duration) {
-    align-self: center;
-    color: fn.use-var(text-color, assist);
+    margin-right: 4px;
+    color: fn.use-var(text-color, second);
     font-size: fn.use-var(font-size-assist, default);
     font-variant-numeric: tabular-nums;
   }

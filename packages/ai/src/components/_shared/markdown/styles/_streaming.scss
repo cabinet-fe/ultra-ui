@@ -1,0 +1,125 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use './tokens' as t;
+
+@keyframes u-ai-md-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes u-ai-md-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes u-ai-md-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes u-ai-md-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.u-ai-md-pop-enter-active,
+.u-ai-md-pop-leave-active {
+  transition:
+    opacity t.$t-fast,
+    transform t.$t-fast;
+}
+
+.u-ai-md-pop-enter-from,
+.u-ai-md-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+@mixin styles {
+  $p: fn.bem(t.$root-name, paragraph);
+  $h: fn.bem(t.$root-name, heading);
+  $list: fn.bem(t.$root-name, list);
+  $item: fn.bem(t.$root-name, list-item);
+  $task: fn.bem(t.$root-name, task-body);
+
+  @include m.is(animated) {
+    > * {
+      animation: u-ai-md-block-in 320ms fn.use-var(transition, ease-out) both;
+    }
+    #{$item},
+    #{fn.bem(t.$root-name, table)} tbody tr {
+      animation: u-ai-md-item-in 240ms fn.use-var(transition, ease-out) both;
+    }
+  }
+
+  @include m.is(streaming) {
+    > #{$p}:last-child::after,
+    > #{$h}:last-child::after,
+    > #{$list}:last-child > #{$item}:last-child > #{$p}:last-child::after,
+    > #{$list}:last-child > #{$item}:last-child > #{$task} > #{$p}:last-child::after,
+    > #{$list}:last-child > #{$item}:last-child:not(:has(> #{$p}, > #{$task}, > #{$list}))::after {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-left: 5px;
+      border-radius: 50%;
+      background-color: fn.color-a(color, 72, primary);
+      vertical-align: middle;
+      animation: u-ai-md-pulse 1.1s ease-in-out infinite;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-ai-md-pop-enter-active,
+  .u-ai-md-pop-leave-active {
+    transition: none;
+  }
+
+  @include m.b(t.$root-name) {
+    @include m.is(animated) {
+      > *,
+      #{fn.bem(t.$root-name, list-item)},
+      #{fn.bem(t.$root-name, table)} tbody tr {
+        animation: none;
+      }
+    }
+    @include m.is(streaming) {
+      > *::after,
+      #{fn.bem(t.$root-name, list-item)}::after,
+      #{fn.bem(t.$root-name, paragraph)}::after {
+        animation: none;
+      }
+    }
+    #{fn.bem(t.$root-name, image-skeleton)} {
+      animation: none;
+    }
+    #{fn.bem(t.$root-name, image)} {
+      transition: none;
+    }
+  }
+}

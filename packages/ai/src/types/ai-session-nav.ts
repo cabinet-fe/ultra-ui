@@ -19,9 +19,11 @@ export interface AiSessionNavProps {
   scrollable?: boolean
   /** 显示导航的最小轮次数 */
   minItems?: number
+  /** 导航停靠位置，默认 'left' */
+  placement?: 'left' | 'right'
 }
 
 export interface AiSessionNavEmits {
-  /** 点击圆点跳转到指定轮次 */
+  /** 点击刻度线跳转到指定轮次 */
   (e: 'jump', key: string): void
 }

@@ -1,13 +1,29 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
 
-/** 等宽字体栈：仓库无对应 token，按惯例写死（Markdown 代码块 / tool-data 等宽区共用） */
+/** 等宽字体栈：Markdown 代码块 / tool-data 等宽区共用 */
 $mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+/** 悬浮/独立卡片统一样式配方：1px 细描边保障浅底与暗黑模式轮廓清晰 */
+@mixin floating-card($radius: default) {
+  background-color: fn.use-var(bg-color, top);
+  border: 1px solid fn.use-var(border-color);
+  border-radius: fn.use-var(radius, $radius);
+  box-shadow: fn.use-var(shadow, sm);
+}
+
+/** 键盘聚焦可见环 */
+@mixin focus-visible-ring {
+  &:focus-visible {
+    outline: none;
+    box-shadow: fn.use-var(focus-ring);
+  }
+}
 
 /** 状态色图标：panel-icon / step-line-icon / tool-call-status 的 is-* 着色一致 */
 @mixin tool-status-color {
   @include m.is(active) {
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
   }
 
   @include m.is(warning) {
@@ -23,13 +39,13 @@ $mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 }
 
-/** 折叠箭头：reasoning / step-line / job-bar 的 chevron 共用（小号 + 旋转过渡，旋转触发各元素自理） */
+/** 折叠箭头：reasoning / step-line / job-bar 的 chevron 共用 */
 @mixin collapse-chevron {
   font-size: fn.use-var(font-size-assist, default);
-  transition: transform 0.2s;
+  transition: transform fn.use-var(transition, fast) fn.use-var(transition, ease);
 }
 
-/** 工具栏触发器配方：模型 / 推理等级切换按钮共用（配色、hover 反馈与宽度约束各自补） */
+/** 工具栏触发器配方：模型 / 推理等级切换按钮共用 */
 @mixin toolbar-trigger {
   @include m.flex(flex, flex-start, center);
   gap: 4px;
@@ -41,42 +57,76 @@ $mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: inherit;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+    color fn.use-var(transition, fast) fn.use-var(transition, ease);
+  @include focus-visible-ring;
 }
 
-/** 面板头部图标按钮配方：刷新 / 全屏切换 / 关闭共用（尺寸、hover 背景、过渡一致） */
+/** 面板头部图标按钮配方：刷新 / 全屏切换 / 关闭共用（使用可读 text-color-second 满足对比度） */
 @mixin panel-header-btn {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: fn.use-var(radius, small);
+  background: transparent;
   cursor: pointer;
-  color: fn.use-var(text-color, assist);
+  color: fn.use-var(text-color, second);
   transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+    color fn.use-var(transition, fast) fn.use-var(transition, ease),
+    background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
   @include m.flex(flex, center, center);
+  @include focus-visible-ring;
 
   &:hover {
-    color: fn.use-var(text-color, main);
+    color: fn.use-var(text-color, title);
     background-color: fn.use-var(bg-color, hover);
   }
 }
 
-/** 工具数据块（参数 / 结果 / 视图）：浅底圆角等宽文本块，供 tool-call 与 side-panel 复用 */
+/** 轻量化图标动作按钮（气泡操作栏 / 队列操作 / 清除等共用） */
+@mixin ghost-icon-btn($size: 26px) {
+  @include m.flex(flex, center, center);
+  flex-shrink: 0;
+  width: $size;
+  height: $size;
+  padding: 0;
+  border: none;
+  border-radius: fn.use-var(radius, small);
+  background: transparent;
+  color: fn.use-var(text-color, second);
+  cursor: pointer;
+  transition:
+    color fn.use-var(transition, fast) fn.use-var(transition, ease),
+    background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+  @include focus-visible-ring;
+
+  &:hover:not(:disabled) {
+    color: fn.use-var(text-color, title);
+    background-color: fn.use-var(bg-color, hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+/** 工具数据块（参数 / 结果 / 视图）：浅底圆角等宽文本块 */
 @mixin tool-data {
   margin: 0;
-  padding: 4px fn.use-var(gap, small);
+  padding: 6px fn.use-var(gap, small);
   border-radius: fn.use-var(radius, small);
   background-color: fn.use-var(bg-color, bottom);
+  border: 1px solid fn.color-a(border-color, 60);
   color: fn.use-var(text-color, main);
   font-family: $mono-font;
   font-size: fn.use-var(font-size-assist, default);
-  line-height: 1.5;
+  line-height: 1.55;
   white-space: pre-wrap;
-  word-break: break-all;
-  max-height: 200px;
+  word-break: break-word;
+  max-height: 220px;
   overflow: auto;
 
   & + & {

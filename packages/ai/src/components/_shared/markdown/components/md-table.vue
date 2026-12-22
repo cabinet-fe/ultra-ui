@@ -7,18 +7,12 @@
     ]"
   >
     <div :class="cls.e('table-tools')">
-      <button
-        type="button"
-        :class="[cls.e('table-copy'), bem.is('copied', copied)]"
-        :title="copied ? '已复制' : '复制 Markdown 表格'"
-        :aria-label="copied ? '已复制' : '复制 Markdown 表格'"
-        @click="copy(toMarkdown())"
-      >
-        <Transition name="u-ai-md-pop" mode="out-in">
-          <CircleCheck v-if="copied" :class="cls.e('action-icon')" />
-          <Copy v-else :class="cls.e('action-icon')" />
-        </Transition>
-      </button>
+      <MdCopyBtn
+        :get-text="toMarkdown"
+        label="复制 Markdown 表格"
+        :copy-toast="copyToast"
+        :button-class="cls.e('table-copy')"
+      />
     </div>
     <div ref="wrapRef" :class="cls.e('table-wrap')" @scroll.passive="updateScrollState">
       <slot />
@@ -27,19 +21,20 @@
 </template>
 
 <script lang="ts" setup>
-import { CircleCheck, Copy } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 
-import { useCopyFeedback } from '../use-copy-feedback'
+import MdCopyBtn from './md-copy-btn.vue'
 
 defineOptions({ name: 'AiMdTable' })
 
-const { toMarkdown } = defineProps<{ toMarkdown: () => string }>()
+const { toMarkdown, copyToast = false } = defineProps<{
+  toMarkdown: () => string
+  copyToast?: boolean
+}>()
 
 const cls = bem('ai-md')
 const wrapRef = useTemplateRef<HTMLElement>('wrapRef')
-const { copied, copy } = useCopyFeedback()
 
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)

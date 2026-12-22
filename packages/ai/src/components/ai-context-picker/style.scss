@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-context-picker;
 
@@ -17,17 +18,13 @@ $root-name: ai-context-picker;
     font-size: fn.use-var(font-size-main, default);
     cursor: pointer;
     transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
     &:hover:not(:disabled):not(.is-disabled) {
       background-color: fn.use-var(bg-color, hover);
-      color: fn.use-var(color, primary);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: fn.use-var(focus-ring);
+      color: fn.use-var(color, primary-text);
     }
 
     &:disabled,
@@ -41,7 +38,15 @@ $root-name: ai-context-picker;
 // 选项面板经 teleport 挂载到 popper 容器，需写在根块之外的顶层
 #{fn.bem($root-name, panel)} {
   padding: 4px;
+  border: 1px solid fn.use-var(border-color);
+  border-radius: fn.use-var(radius, default);
+  background-color: fn.use-var(bg-color, top);
+  box-shadow: fn.use-var(shadow, sm);
   user-select: none;
+
+  #{fn.bem($root-name, list)} {
+    outline: none;
+  }
 
   .u-file-picker {
     display: block;
@@ -51,17 +56,18 @@ $root-name: ai-context-picker;
     @include m.flex(flex, flex-start, center);
     gap: 8px;
     padding: 6px 10px;
-    border-radius: calc(fn.use-var(radius, default) + 1px);
+    border-radius: fn.use-var(radius, small);
     font-size: fn.use-var(font-size-main, small);
     color: fn.use-var(text-color, main);
     cursor: pointer;
     white-space: nowrap;
     transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
-    &:hover:not(.is-disabled) {
-      background-color: fn.use-var(bg-color, hover);
+    &:hover:not(.is-disabled),
+    &.is-highlighted:not(.is-disabled) {
+      background-color: fn.use-var(bg-color, option-hover);
     }
 
     @include m.is(disabled) {
@@ -90,7 +96,7 @@ $root-name: ai-context-picker;
 
   #{fn.bem($root-name, option-desc)} {
     font-size: fn.use-var(font-size-assist, small);
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     line-height: 1.3;
     white-space: normal;
   }

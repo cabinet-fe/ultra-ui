@@ -1,65 +1,112 @@
 <template>
-  <div :class="[cls.b, cls.m(message.role)]">
+  <div :class="[cls.b, cls.m(message.role), bem.is('editing', editing)]">
     <template v-if="message.role === 'user'">
-      <div :class="cls.e('bubble')">
-        <UAiAttachments
-          v-if="message.attachments?.length"
-          :class="cls.e('attachments')"
-          :items="message.attachments"
-          size="default"
-          @preview="handlePreview"
+      <div v-if="editing" :class="cls.e('editor')">
+        <textarea
+          ref="editInputRef"
+          v-model="editDraft"
+          :class="cls.e('edit-input')"
+          rows="3"
+          @keydown="onEditKeydown"
         />
-        <div v-if="message.content" :class="cls.e('text')">{{ message.content }}</div>
+        <div :class="cls.e('edit-actions')">
+          <UButton size="small" text @click="cancelEdit">取消</UButton>
+          <UButton size="small" type="primary" :disabled="!canSubmitEdit" @click="submitEdit">
+            重发
+          </UButton>
+        </div>
+      </div>
+      <div v-else :class="cls.e('user-row')">
+        <button
+          v-if="editable"
+          type="button"
+          :class="cls.e('edit-btn')"
+          title="编辑"
+          aria-label="编辑"
+          @click="startEdit"
+        >
+          <UIcon><EditPen /></UIcon>
+        </button>
+        <div :class="cls.e('bubble')">
+          <UAiAttachments
+            v-if="message.attachments?.length"
+            :class="cls.e('attachments')"
+            :items="message.attachments"
+            size="default"
+            @preview="handlePreview"
+          />
+          <div v-if="message.content" :class="cls.e('text')">{{ message.content }}</div>
+        </div>
       </div>
     </template>
 
-    <!-- assistant（及非 user）消息：只渲染正文 / 状态 / 操作 -->
+    <!-- assistant 消息：正文 / 状态 / 操作 -->
     <template v-else>
       <slot :message="message" :content="renderedContent" :streaming="isStreaming">
         <AiMarkdown
           v-if="renderedContent || isStreaming"
           :content="renderedContent"
           :final="!isStreaming"
-          :options="rendererProps"
+          :options="resolvedRendererProps"
           @preview-image="emitPreview"
         />
       </slot>
 
-      <div v-if="message.status === 'error'" :class="cls.e('status')">生成出错</div>
+      <div
+        v-if="message.status === 'error'"
+        :class="[cls.e('status'), bem.is('error')]"
+        role="alert"
+      >
+        {{ message.error || '生成出错' }}
+      </div>
       <div v-else-if="message.status === 'aborted'" :class="cls.e('status')">已停止生成</div>
 
-      <div v-if="actionsVisible" :class="cls.e('actions')">
+      <div
+        v-if="actionsVisible"
+        :class="[cls.e('actions'), bem.is('hover-only', actionsHoverOnly)]"
+      >
         <slot
           name="actions"
           :message="message"
-          :duration="duration"
+          :duration-ms="resolvedDurationMs"
           :copied="copied"
           :can-copy="canCopy"
           :copy="handleCopy"
           :regenerate="handleRegenerate"
         >
-          <span v-if="duration != null" :class="cls.e('duration')">
-            用时 {{ formatDuration(duration) }}
+          <span v-if="resolvedDurationMs != null" :class="cls.e('duration')">
+            用时 {{ formatDuration(resolvedDurationMs) }}
           </span>
-          <UButton
-            size="small"
-            plain
-            circle
-            :type="copied ? 'success' : 'primary'"
-            :icon="copied ? CircleCheck : Copy"
+          <button
+            type="button"
+            :class="[cls.e('action-btn'), bem.is('copied', copied)]"
             :disabled="!canCopy"
-            :title="copied ? '已复制' : '复制'"
+            :title="copied ? locale.copied : locale.copy"
+            :aria-label="copied ? locale.copied : locale.copy"
             @click="handleCopy"
-          />
-          <UButton
-            v-if="showRegenerate"
-            size="small"
-            plain
-            circle
-            type="primary"
-            :icon="Refresh"
-            title="重新生成"
+          >
+            <UIcon>
+              <CircleCheck v-if="copied" />
+              <Copy v-else />
+            </UIcon>
+          </button>
+          <button
+            v-if="regenerateVisible"
+            type="button"
+            :class="cls.e('action-btn')"
+            :title="locale.regenerate"
+            :aria-label="locale.regenerate"
             @click="handleRegenerate"
+          >
+            <UIcon><Refresh /></UIcon>
+          </button>
+          <slot
+            name="actions-append"
+            :message="message"
+            :copied="copied"
+            :can-copy="canCopy"
+            :copy="handleCopy"
+            :regenerate="handleRegenerate"
           />
         </slot>
       </div>
@@ -69,99 +116,155 @@
 
 <script lang="ts" setup>
 import './style'
-import { message as toast, UButton } from '@veltra/desktop'
-import { CircleCheck, Copy, Refresh } from '@veltra/icons/normal'
+import { UButton, UIcon } from '@veltra/desktop'
+import { CircleCheck, Copy, EditPen, Refresh } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
-import { computed, getCurrentInstance, inject, onBeforeUnmount, ref } from 'vue'
+import { computed, inject, nextTick, ref, useTemplateRef } from 'vue'
 
+import { getMessageText } from '../../chat/message-helpers'
 import type { ChatAttachment, ChatMessage } from '../../chat/types'
 import type { AiBubbleEmits, AiBubbleProps } from '../../types'
-import { AiChatDIKey } from '../_shared/di'
+import { AiChatDIKey, useAiLocale } from '../_shared/di'
 import { formatDuration } from '../_shared/format-duration'
 import { AiMarkdown } from '../_shared/markdown'
+import { useCopyFeedback } from '../_shared/use-copy-feedback'
 import { useStreamThrottle } from '../_shared/use-stream-throttle'
 import { UAiAttachments } from '../ai-attachments'
 
 defineOptions({ name: 'UAiBubble' })
 
-const props = withDefaults(defineProps<AiBubbleProps>(), {
-  isLast: false,
-  showActions: undefined,
-  showRegenerate: true
-})
+const {
+  message,
+  content,
+  isLast = false,
+  showActions = undefined,
+  showRegenerate = undefined,
+  editable = false,
+  durationMs,
+  rendererProps
+} = defineProps<AiBubbleProps>()
 
 const emit = defineEmits<AiBubbleEmits>()
 
 defineSlots<{
-  default(scope: { message: ChatMessage; content: string; streaming: boolean }): any
+  default(scope: { message: ChatMessage; content: string; streaming: boolean }): unknown
   actions(scope: {
     message: ChatMessage
-    duration?: number
+    durationMs?: number
     copied: boolean
     canCopy: boolean
     copy: () => void
     regenerate: () => void
-  }): any
+  }): unknown
+  'actions-append'(scope: {
+    message: ChatMessage
+    copied: boolean
+    canCopy: boolean
+    copy: () => void
+    regenerate: () => void
+  }): unknown
 }>()
 
 const cls = bem('ai-bubble')
 const di = inject(AiChatDIKey, undefined)
-const instance = getCurrentInstance()
+const locale = useAiLocale()
 
-const isStreaming = computed(() => props.message.status === 'streaming')
+const resolvedRendererProps = computed(() => rendererProps ?? di?.rendererProps?.value)
+
+const isStreaming = computed(() => message.role === 'assistant' && message.status === 'streaming')
+
+const isSettledAssistant = computed(
+  () =>
+    message.role === 'assistant' &&
+    (message.status === 'done' || message.status === 'error' || message.status === 'aborted')
+)
+
+const rawText = computed(() => {
+  if (message.role === 'user') return message.content
+  return content ?? getMessageText(message)
+})
 
 const renderedContent = useStreamThrottle(
-  () => props.message.content,
+  () => rawText.value,
   () => isStreaming.value
 )
 
-const actionsVisible = computed(() => {
-  if (props.showActions !== undefined) return props.showActions
-  return (
-    props.message.role === 'assistant' &&
-    props.isLast &&
-    ['done', 'error', 'aborted'].includes(props.message.status ?? '')
-  )
+const resolvedDurationMs = computed(() => {
+  if (durationMs !== undefined) return durationMs
+  return message.role === 'assistant' ? message.durationMs : undefined
 })
 
-const canCopy = computed(() => !!props.message.content?.trim())
+const actionsVisible = computed(() => {
+  if (showActions !== undefined) return showActions
+  return isSettledAssistant.value
+})
 
-const copied = ref(false)
-let copyTimer: ReturnType<typeof setTimeout> | undefined
+/** 末条或显式 showActions: true 时常显；历史条默认 hover / focus-within 平滑显现 */
+const actionsHoverOnly = computed(() => showActions !== true && !isLast)
+
+/** 重新生成仅末条默认展示；显式传入 showRegenerate 时以显式为准 */
+const regenerateVisible = computed(() => showRegenerate ?? isLast)
+
+const canCopy = computed(() => Boolean(rawText.value.trim()))
+
+const { copied, copy } = useCopyFeedback()
 
 const handleCopy = async () => {
-  const text = props.message.content?.trim()
+  const text = rawText.value.trim()
   if (!text) return
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = true
-    toast.success('已复制到剪贴板')
-    emit('copy', text)
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => {
-      copied.value = false
-    }, 2000)
-  } catch {
-    toast.error('复制失败，请检查浏览器权限')
-  }
+  const ok = await copy(text)
+  if (ok) emit('copy', text)
 }
 
 const handleRegenerate = () => {
   emit('regenerate')
 }
 
-/** 图片预览：优先派发 preview-image 事件；未显式监听时回落 DI 全屏图片预览 */
 const emitPreview = (src: string, alt?: string) => {
   emit('preview-image', src, alt)
-  const vnodeProps = instance?.vnode.props
-  if (!vnodeProps?.onPreviewImage && !vnodeProps?.['onPreview-image']) {
-    di?.previewImage?.(src, alt)
-  }
 }
 
 const handlePreview = (att: ChatAttachment) => {
-  emitPreview(att.dataUrl, att.name)
+  emitPreview(att.previewUrl || att.dataUrl, att.name)
 }
 
-onBeforeUnmount(() => clearTimeout(copyTimer))
+const editing = ref(false)
+const editDraft = ref('')
+const editInputRef = useTemplateRef<HTMLTextAreaElement>('editInputRef')
+
+const canSubmitEdit = computed(() => {
+  if (message.role !== 'user') return false
+  return Boolean(editDraft.value.trim() || message.attachments?.length)
+})
+
+const startEdit = async () => {
+  if (message.role !== 'user') return
+  editDraft.value = message.content
+  editing.value = true
+  await nextTick()
+  editInputRef.value?.focus()
+}
+
+const cancelEdit = () => {
+  editing.value = false
+}
+
+const submitEdit = () => {
+  if (message.role !== 'user' || !canSubmitEdit.value) return
+  const next = editDraft.value.trim()
+  editing.value = false
+  emit('edit', next, message.attachments)
+}
+
+const onEditKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    cancelEdit()
+    return
+  }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+    e.preventDefault()
+    submitEdit()
+  }
+}
 </script>

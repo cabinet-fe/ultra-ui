@@ -1,32 +1,62 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { createFoldState, foldSessionEvent } from '../fold'
+import { getMessageReasoning, getMessageText, getMessageToolCalls } from '../message-helpers'
 import type { ChatSessionEvent } from '../session'
+import type { ChatAssistantMessage, ChatReasoningPart } from '../types'
 
 const foldAll = (events: ChatSessionEvent[]) => events.reduce(foldSessionEvent, createFoldState())
 
-describe('foldSessionEvent', () => {
+describe('foldSessionEvent (v3 parts)', () => {
   it('user/message 按服务端回显追加，不制造本地占位', () => {
     const state = foldAll([{ type: 'user/message', messageId: 'u1', seq: 1, content: '你好' }])
     expect(state.messages).toEqual([{ id: 'u1', role: 'user', content: '你好' }])
   })
 
-  it('assistant/chunk 按 messageId 累积 content 与 reasoning', () => {
-    const state = foldAll([
-      { type: 'assistant/chunk', messageId: 'a1', seq: 1, delta: '你', reasoningDelta: '想' },
-      { type: 'assistant/chunk', messageId: 'a1', seq: 2, delta: '好', reasoningDelta: '一下' }
-    ])
-    expect(state.messages).toHaveLength(1)
-    expect(state.messages[0]).toMatchObject({
-      id: 'a1',
-      role: 'assistant',
-      content: '你好',
-      reasoning: '想一下',
-      status: 'streaming'
+  it('assistant/chunk 按 messageId 累积 text 与 reasoning part，不无意义克隆 projections', () => {
+    const s0 = createFoldState()
+    const s1 = foldSessionEvent(s0, {
+      type: 'assistant/chunk',
+      messageId: 'a1',
+      seq: 1,
+      delta: '',
+      reasoningDelta: '想'
     })
+    const s2 = foldSessionEvent(s1, {
+      type: 'assistant/chunk',
+      messageId: 'a1',
+      seq: 2,
+      delta: '',
+      reasoningDelta: '一下'
+    })
+    const s3 = foldSessionEvent(s2, {
+      type: 'assistant/chunk',
+      messageId: 'a1',
+      seq: 3,
+      delta: '你'
+    })
+    const s4 = foldSessionEvent(s3, {
+      type: 'assistant/chunk',
+      messageId: 'a1',
+      seq: 4,
+      delta: '好'
+    })
+
+    // chunk 路径不无意义重建 projections 对象引用
+    expect(s4.projections).toBe(s0.projections)
+    expect(s4.messages).toHaveLength(1)
+    const msg = s4.messages[0] as ChatAssistantMessage
+    expect(msg.status).toBe('streaming')
+    expect(getMessageReasoning(msg)).toBe('想一下')
+    expect(getMessageText(msg)).toBe('你好')
+    // 正文到达后自动封口思考 part 并计算 durationMs
+    const reasoningPart = msg.parts[0] as ChatReasoningPart
+    expect(reasoningPart.type).toBe('reasoning')
+    expect(reasoningPart.streaming).toBe(false)
+    expect(typeof reasoningPart.durationMs).toBe('number')
   })
 
-  it('assistant/message 定稿内容与状态', () => {
+  it('assistant/message 定稿内容与状态，支持直接传 parts 或兼容平面字段', () => {
     const state = foldAll([
       { type: 'assistant/chunk', messageId: 'a1', seq: 1, delta: '草' },
       {
@@ -37,74 +67,84 @@ describe('foldSessionEvent', () => {
         reasoning: '想完了'
       }
     ])
-    expect(state.messages[0]).toMatchObject({
-      id: 'a1',
-      content: '你好世界',
-      reasoning: '想完了',
-      status: 'done'
-    })
+    const msg = state.messages[0] as ChatAssistantMessage
+    expect(msg.status).toBe('done')
+    expect(getMessageText(msg)).toBe('你好世界')
+    expect(getMessageReasoning(msg)).toBe('想完了')
+
+    const withParts = foldAll([
+      {
+        type: 'assistant/message',
+        messageId: 'a2',
+        seq: 1,
+        parts: [
+          {
+            type: 'reasoning',
+            id: 'r1',
+            text: '思考',
+            streaming: true,
+            startedAt: Date.now() - 50
+          },
+          { type: 'text', id: 't1', text: '正文' }
+        ]
+      }
+    ])
+    const msg2 = withParts.messages[0] as ChatAssistantMessage
+    expect(msg2.status).toBe('done')
+    expect((msg2.parts[0] as ChatReasoningPart).streaming).toBe(false)
+    expect(getMessageText(msg2)).toBe('正文')
   })
 
   it('history 的 assistant/message 不把流式消息降级为 done、不用更短快照覆盖内容', () => {
-    // 断线补拉：直播已流式输出，历史快照落后（甚至为空）
     const lagging = foldAll([
       { type: 'assistant/chunk', messageId: 'a1', seq: 1, delta: '命令输出' },
       { type: 'assistant/message', messageId: 'a1', content: '', history: true }
     ])
-    expect(lagging.messages[0]).toMatchObject({ content: '命令输出', status: 'streaming' })
+    expect((lagging.messages[0] as ChatAssistantMessage).status).toBe('streaming')
+    expect(getMessageText(lagging.messages[0]!)).toBe('命令输出')
 
-    // 断线期间服务端推进更多：历史快照比直播长时采用历史（直播漏了增量）
     const ahead = foldAll([
       { type: 'assistant/chunk', messageId: 'a1', seq: 1, delta: '命令' },
       { type: 'assistant/message', messageId: 'a1', content: '命令输出为 slow-done', history: true }
     ])
-    expect(ahead.messages[0]).toMatchObject({
-      content: '命令输出为 slow-done',
-      status: 'streaming'
-    })
+    expect((ahead.messages[0] as ChatAssistantMessage).status).toBe('streaming')
+    expect(getMessageText(ahead.messages[0]!)).toBe('命令输出为 slow-done')
 
-    // 已终态的消息不受 history 标记影响，正常被历史回放覆盖（首挂载播种路径）
     const seeded = foldAll([
       { type: 'assistant/message', messageId: 'a2', content: '历史答复', history: true }
     ])
-    expect(seeded.messages[0]).toMatchObject({ content: '历史答复', status: 'done' })
+    expect((seeded.messages[0] as ChatAssistantMessage).status).toBe('done')
+    expect(getMessageText(seeded.messages[0]!)).toBe('历史答复')
   })
 
-  it('tool/call 追加 pending 的 ChatToolCall 并保留 view', () => {
+  it('tool/call-delta 流式创建与增量累积，tool/call 定稿为 pending 并保留 parts 顺序', () => {
     const view = { preview: 'ls' }
     const state = foldAll([
-      { type: 'assistant/chunk', messageId: 'a1', seq: 1, delta: '' },
-      { type: 'tool/call', callId: 'c1', name: 'bash', arguments: '{"cmd":"ls"}', seq: 2, view }
-    ])
-    expect(state.messages[0]?.toolCalls).toEqual([
-      {
-        id: 'c1',
-        name: 'bash',
-        arguments: '{"cmd":"ls"}',
-        status: 'pending',
-        view,
-        contentOffset: 0
-      }
-    ])
-  })
-
-  it('tool/call 记下挂载时的正文长度，assistant/message 替换调用表时按 id 保留', () => {
-    const state = foldAll([
       { type: 'assistant/chunk', messageId: 'a1', seq: 1, delta: '先说一句' },
-      { type: 'tool/call', callId: 'c1', name: 'bash', arguments: '{}', seq: 2 },
+      { type: 'tool/call-delta', callId: 'c1', name: 'bash', argumentsDelta: '{"cmd":' },
+      { type: 'tool/call-delta', callId: 'c1', argumentsDelta: '"ls"}' },
+      { type: 'tool/call', callId: 'c1', name: 'bash', arguments: '{"cmd":"ls"}', seq: 2, view },
       {
         type: 'assistant/message',
         messageId: 'a1',
         seq: 3,
         content: '先说一句',
-        toolCalls: [{ id: 'c1', name: 'bash', arguments: '{}', status: 'success' }]
+        toolCalls: [{ id: 'c1', name: 'bash', arguments: '{"cmd":"ls"}', status: 'success' }]
       }
     ])
-    expect(state.messages[0]?.toolCalls?.[0]?.contentOffset).toBe('先说一句'.length)
-    expect(state.messages[0]?.toolCalls?.[0]?.status).toBe('success')
+
+    const msg = state.messages[0] as ChatAssistantMessage
+    expect(msg.parts.map((p) => p.type)).toEqual(['text', 'tool'])
+    expect(getMessageToolCalls(msg)[0]).toMatchObject({
+      id: 'c1',
+      name: 'bash',
+      arguments: '{"cmd":"ls"}',
+      status: 'success',
+      view
+    })
   })
 
-  it('tool/result 按 callId 更新 status / result / error / view', () => {
+  it('tool/result 按 callId 更新 status / result / error / view 与 durationMs', () => {
     const state = foldAll([
       { type: 'tool/call', callId: 'c1', name: 'bash', arguments: '{}', seq: 1, view: { step: 1 } },
       {
@@ -117,40 +157,35 @@ describe('foldSessionEvent', () => {
         view: { step: 2 }
       }
     ])
-    expect(state.messages[0]?.toolCalls?.[0]).toMatchObject({
+    const call = getMessageToolCalls(state.messages[0]!)[0]!
+    expect(call).toMatchObject({
       id: 'c1',
       status: 'error',
       result: 'out',
       error: 'boom',
       view: { step: 2 }
     })
+    expect(typeof call.durationMs).toBe('number')
   })
 
-  it('finish 把无正文的 tool-host 合成消息置 done，普通流式消息不受影响', () => {
-    const state = foldAll([
+  it('无正文工具直接挂进普通 ChatAssistantMessage（无 tool-host: 前缀），finish / error 统一落定终态', () => {
+    const doneState = foldAll([
       { type: 'tool/call', callId: 'c1', name: 'bash', arguments: '{}', seq: 1 },
-      { type: 'assistant/chunk', messageId: 'a1', seq: 2, delta: '正文' },
       { type: 'finish' }
     ])
-    // 无 chunk 跟随的 tool-host 没有自己的终态帧，由 finish 统一落定
-    expect(state.messages.find((m) => m.id === 'tool-host:c1')).toMatchObject({
-      status: 'done',
-      content: '',
-      toolCalls: [{ id: 'c1', status: 'pending' }]
-    })
-    // 有自己 chunk 流的普通 assistant 消息不被 finish 落定
-    expect(state.messages.find((m) => m.id === 'a1')?.status).toBe('streaming')
-  })
+    const doneMsg = doneState.messages[0] as ChatAssistantMessage
+    expect(doneMsg.id.startsWith('tool-host:')).toBe(false)
+    expect(doneMsg.status).toBe('done')
+    expect(getMessageToolCalls(doneMsg)).toHaveLength(1)
 
-  it('error 事件把无正文的 tool-host 合成消息置 error', () => {
-    const state = foldAll([
-      { type: 'tool/call', callId: 'c1', name: 'bash', arguments: '{}', seq: 1 },
+    const errState = foldAll([
+      { type: 'tool/call', callId: 'c2', name: 'bash', arguments: '{}', seq: 1 },
       { type: 'error', code: 'boom', message: '出错了' }
     ])
-    expect(state.messages.find((m) => m.id === 'tool-host:c1')).toMatchObject({
-      status: 'error',
-      content: ''
-    })
+    const errMsg = errState.messages[0] as ChatAssistantMessage
+    expect(errMsg.status).toBe('error')
+    expect(errMsg.error).toBe('出错了')
+    expect(errState.error).toEqual({ code: 'boom', message: '出错了' })
   })
 
   it('新 user 轮的 tool/call 不跨过 user 挂到上一轮 assistant', () => {
@@ -159,8 +194,9 @@ describe('foldSessionEvent', () => {
       { type: 'user/message', messageId: 'u1', seq: 2, content: '再问一次' },
       { type: 'tool/call', callId: 'c2', name: 'bash', arguments: '{}', seq: 3 }
     ])
-    expect(state.messages.find((m) => m.id === 'a1')?.toolCalls).toBeUndefined()
-    expect(state.messages.find((m) => m.id === 'tool-host:c2')?.toolCalls).toEqual([
+    expect(getMessageToolCalls(state.messages[0]!)).toEqual([])
+    expect(state.messages).toHaveLength(3)
+    expect(getMessageToolCalls(state.messages[2]!)).toEqual([
       expect.objectContaining({ id: 'c2', status: 'pending' })
     ])
   })
@@ -179,7 +215,7 @@ describe('foldSessionEvent', () => {
     expect(state.jobs).toEqual([{ id: 'j2', kind: 'web', label: '新作业', status: 'done' }])
   })
 
-  it('projection：tokenUsage 合并、title 取出、其余进 projections', () => {
+  it('projection：tokenUsage 累加、lastRequestUsage 覆写、title 取出、其余进 projections', () => {
     const state = foldAll([
       {
         type: 'projection',
@@ -193,14 +229,22 @@ describe('foldSessionEvent', () => {
         seq: 2,
         value: { promptTokens: 4, completionTokens: 5, totalTokens: 9 }
       },
-      { type: 'projection', key: 'title', seq: 3, value: '会话标题' },
-      { type: 'projection', key: 'extra', seq: 4, value: { n: 1 } }
+      {
+        type: 'projection',
+        key: 'lastRequestUsage',
+        seq: 3,
+        value: { promptTokens: 4, completionTokens: 5, totalTokens: 9 }
+      },
+      { type: 'projection', key: 'title', seq: 4, value: '会话标题' },
+      { type: 'projection', key: 'extra', seq: 5, value: { n: 1 } }
     ])
     expect(state.tokenUsage).toEqual({ promptTokens: 5, completionTokens: 7, totalTokens: 12 })
+    expect(state.lastRequestUsage).toEqual({ promptTokens: 4, completionTokens: 5, totalTokens: 9 })
     expect(state.title).toBe('会话标题')
     expect(state.projections).toEqual({ extra: { n: 1 } })
     expect(state.projections).not.toHaveProperty('title')
     expect(state.projections).not.toHaveProperty('tokenUsage')
+    expect(state.projections).not.toHaveProperty('lastRequestUsage')
   })
 
   it('乱序 seq 不覆盖已应用事件', () => {
@@ -221,34 +265,70 @@ describe('foldSessionEvent', () => {
     expect(skipped.lastSeq).toBe(2)
   })
 
-  it('question/requested 带 callId 记录 questionCalls，cancelled 时仅将未终态调用置为已取消', () => {
+  it('approval 与 question 统一进入 pendingInteractions，resolved 按结果收口', () => {
     const state = foldAll([
-      { type: 'tool/call', callId: 'c1', name: 'ask_user', arguments: '{}', seq: 1 },
+      { type: 'tool/call', callId: 'c1', name: 'rm', arguments: '{}', seq: 1 },
+      {
+        type: 'approval/requested',
+        approvalId: 'ap1',
+        toolName: 'rm',
+        callId: 'c1',
+        rpcId: 'rpc-ap1'
+      },
+      { type: 'tool/call', callId: 'c2', name: 'ask_user', arguments: '{}', seq: 2 },
       {
         type: 'question/requested',
-        rpcId: 'rpc-1',
-        callId: 'c1',
+        rpcId: 'rpc-q1',
+        callId: 'c2',
         questions: [{ question: '选一个', options: ['A', 'B'] }]
-      },
-      { type: 'question/resolved', questionRpcId: 'rpc-1', outcome: 'cancelled' }
+      }
     ])
-    expect(state.pendingQuestion).toBeNull()
-    expect(state.questionCalls.c1).toEqual([{ question: '选一个', options: ['A', 'B'] }])
-    expect(state.messages[0]?.toolCalls?.[0]).toMatchObject({
-      id: 'c1',
+
+    expect(state.pendingInteractions).toHaveLength(2)
+    expect(state.pendingInteractions[0]).toMatchObject({
+      id: 'rpc-ap1',
+      kind: 'approval',
+      callId: 'c1',
+      payload: { approvalId: 'ap1', toolName: 'rm', callId: 'c1' }
+    })
+    expect(state.pendingInteractions[1]).toMatchObject({
+      id: 'rpc-q1',
+      kind: 'question',
+      callId: 'c2'
+    })
+    expect(getMessageToolCalls(state.messages[0]!)[0]?.status).toBe('awaiting-confirm')
+    expect(state.questionCalls.c2).toEqual([{ question: '选一个', options: ['A', 'B'] }])
+
+    const resolved = foldSessionEvent(
+      foldSessionEvent(state, {
+        type: 'approval/resolved',
+        approvalId: 'ap1',
+        outcome: 'rejected'
+      }),
+      { type: 'question/resolved', questionRpcId: 'rpc-q1', outcome: 'cancelled' }
+    )
+    expect(resolved.pendingInteractions).toEqual([])
+    expect(getMessageToolCalls(resolved.messages[0]!)[0]?.status).toBe('rejected')
+    expect(getMessageToolCalls(resolved.messages[0]!)[1]).toMatchObject({
+      id: 'c2',
       status: 'error',
       error: '已取消'
     })
 
     // 已成功落定的工具调用不被晚到的 cancelled 覆盖
     const settled = foldAll([
-      { type: 'tool/call', callId: 'c2', name: 'ask_user', arguments: '{}', seq: 1 },
-      { type: 'question/requested', rpcId: 'rpc-2', callId: 'c2', questions: [{ question: 'Q2' }] },
-      { type: 'tool/result', callId: 'c2', status: 'success', result: 'ok', seq: 2 },
-      { type: 'question/resolved', questionRpcId: 'rpc-2', outcome: 'cancelled' }
+      { type: 'tool/call', callId: 'c3', name: 'ask_user', arguments: '{}', seq: 1 },
+      {
+        type: 'question/requested',
+        rpcId: 'rpc-q2',
+        callId: 'c3',
+        questions: [{ question: 'Q2' }]
+      },
+      { type: 'tool/result', callId: 'c3', status: 'success', result: 'ok', seq: 2 },
+      { type: 'question/resolved', questionRpcId: 'rpc-q2', outcome: 'cancelled' }
     ])
-    expect(settled.messages[0]?.toolCalls?.[0]).toMatchObject({
-      id: 'c2',
+    expect(getMessageToolCalls(settled.messages[0]!)[0]).toMatchObject({
+      id: 'c3',
       status: 'success',
       result: 'ok'
     })

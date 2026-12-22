@@ -1,9 +1,9 @@
 <template>
   <UCollapseItem
     v-model="isExpanded"
-    :class="[cls.b, bem.is(toolCall.status)]"
+    :class="[cls.b, bem.is(toolCall.status), bem.is('empty-body', !hasBody)]"
+    :disabled="!hasBody"
     :destroy-on-collapse="destroyOnCollapse"
-    @change="markUserToggled"
   >
     <template #header>
       <UIcon :class="[cls.e('status'), statusClass]">
@@ -11,35 +11,53 @@
       </UIcon>
       <span :class="[cls.e('name'), isActive && 'u-shine']">{{ toolTitle }}</span>
       <span v-if="summary" :class="cls.e('summary')">{{ summary }}</span>
+      <span v-if="toolCall.durationMs != null" :class="cls.e('duration')">
+        {{ formatDuration(toolCall.durationMs) }}
+      </span>
       <slot name="header-extra" :tool-call="toolCall" />
       <span
-        v-if="toolCall.status === 'awaiting-confirm'"
+        v-if="showInlineConfirm"
         :class="cls.e('confirm')"
         @click.stop
         @keydown.enter.stop
         @keydown.space.stop
       >
-        <UButton size="small" type="primary" @click="emit('respond', true)">允许</UButton>
-        <UButton size="small" text @click="emit('respond', false)">拒绝</UButton>
+        <UButton size="small" type="primary" @click="emit('respond', true)">
+          {{ locale.approve }}
+        </UButton>
+        <UButton size="small" text @click="emit('respond', false)">
+          {{ locale.reject }}
+        </UButton>
+      </span>
+      <span v-else-if="toolCall.status === 'awaiting-confirm'" :class="cls.e('confirm-hint')">
+        待确认
       </span>
     </template>
 
-    <slot :tool-call="toolCall">
-      <div v-if="isPanelTool" :class="cls.e('panel-entry')">
+    <slot v-if="hasBody" :tool-call="toolCall" :args="parsedArgs" :result="parsedResult">
+      <div v-if="isPanel" :class="cls.e('panel-entry')">
         <span :class="cls.e('panel-hint')">内容展示在右侧面板</span>
-        <UButton size="small" text type="primary" @click="handleOpenPanel">查看面板</UButton>
+        <UButton size="small" text type="primary" @click="handleOpenPanel">
+          {{ locale.viewPanel }}
+        </UButton>
       </div>
-      <!-- 自定义渲染：meta.render / tool-<name> 插槽优先于通用工具视图；
+      <!-- 自定义渲染：meta.render / tool-<name> 插槽在全状态优先于通用工具视图；
            reply 工具的自定义渲染在回复流，卡片 body 只留默认参数/结果（展开列表用于回溯过程） -->
-      <component :is="tool.render" v-else-if="tool?.render && !isReplyTool" :tool-call="toolCall" />
-      <component :is="slotBody" v-else-if="slotBody && !isReplyTool && hasResult" />
+      <component
+        :is="tool.render"
+        v-else-if="tool?.render && !isReply"
+        :tool-call="toolCall"
+        :args="parsedArgs"
+        :result="parsedResult"
+      />
+      <component :is="slotBody" v-else-if="slotBody && !isReply" />
       <template v-else>
-        <pre v-if="showParamsSection" :class="cls.e('data')">{{ toolCall.arguments }}</pre>
+        <pre v-if="showParamsSection" :class="cls.e('data')">{{ formattedArgs }}</pre>
         <pre
-          v-if="resultRaw"
+          v-if="formattedResult"
           :class="[cls.e('data'), bem.is('error', toolCall.status === 'error')]"
-          >{{ resultRaw }}</pre>
-        <pre v-if="viewRaw" :class="cls.e('data')">{{ viewRaw }}</pre>
+          >{{ formattedResult }}</pre>
+        <pre v-if="formattedView" :class="cls.e('data')">{{ formattedView }}</pre>
       </template>
     </slot>
   </UCollapseItem>
@@ -49,130 +67,153 @@
 import './style'
 import { UButton, UCollapseItem, UIcon } from '@veltra/desktop'
 import { bem } from '@veltra/utils'
-import { computed, getCurrentInstance, inject, ref, watch } from 'vue'
+import { computed, inject } from 'vue'
 
 import type { ChatToolCall } from '../../chat/types'
 import type { AiToolCallEmits, AiToolCallProps } from '../../types'
-import { AiChatDIKey } from '../_shared/di'
-import { isSettledStatus, toolNeedsInteraction, useToolCallBrief } from '../_shared/tool-call-brief'
-import { isSummarizedInHeader } from '../_shared/tool-format'
+import { AiChatDIKey, useAiLocale } from '../_shared/di'
+import { formatDuration } from '../_shared/format-duration'
+import {
+  cardHasBody,
+  isSettledStatus,
+  toolNeedsInteraction,
+  useToolCallBrief
+} from '../_shared/tool-call-brief'
+import { formatToolData, isSummarizedInHeader } from '../_shared/tool-format'
+import { useAutoDisclosure } from '../_shared/use-auto-disclosure'
 
 defineOptions({ name: 'UAiToolCall' })
 
-const props = withDefaults(defineProps<AiToolCallProps>(), { defaultExpanded: undefined })
+const {
+  toolCall,
+  tool: toolProp,
+  toolIcons,
+  toolIconMatcher,
+  defaultExpanded = undefined
+} = defineProps<AiToolCallProps>()
 
 const emit = defineEmits<AiToolCallEmits>()
 
 const slots = defineSlots<{
   /** 头部附加内容插槽 */
-  'header-extra'(scope: { toolCall: ChatToolCall }): any
+  'header-extra'(scope: { toolCall: ChatToolCall }): unknown
   /** 自定义工具体插槽（传入后替换整个默认 body） */
-  default(scope: { toolCall: ChatToolCall }): any
+  default(scope: {
+    toolCall: ChatToolCall
+    args: Record<string, unknown> | undefined
+    result: unknown
+  }): unknown
 }>()
 
 const cls = bem('ai-tool-call')
 const di = inject(AiChatDIKey, undefined)
-const instance = getCurrentInstance()
+const locale = useAiLocale()
 
-/** 头部摘要共用视图模型（图标/标题/摘要/状态色），与步骤行共享 */
-const { tool, isActive, statusClass, headerIcon, toolTitle, parsedArguments, summary } =
-  useToolCallBrief(() => props.toolCall, {
-    tool: () => props.tool,
-    toolIcons: () => props.toolIcons
+/** 头部摘要与强类型参数/结果共用视图模型（单次 JSON 解析） */
+const { tool, isActive, statusClass, headerIcon, toolTitle, parsedArgs, parsedResult, summary } =
+  useToolCallBrief(() => toolCall, {
+    tool: () => toolProp,
+    toolIcons: () => toolIcons,
+    toolIconMatcher: () => toolIconMatcher
   })
 
-const isExpanded = ref(props.defaultExpanded ?? false)
-/** 用户手动切换过后（或显式传入 defaultExpanded 时），不再随 status 自动展开/折叠 */
-let userToggled = props.defaultExpanded !== undefined
-
-/** UCollapseItem 的 change 仅在用户点击头部时触发（程序化 v-model 变更不触发） */
-const markUserToggled = () => {
-  userToggled = true
-}
-
 /** 面板工具：render 展示在右侧侧边面板，卡片 body 仅保留「查看面板」入口 */
-const isPanelTool = computed(() => tool.value?.renderTo === 'panel')
+const isPanel = computed(() => tool.value?.renderTo === 'panel')
 
 /** reply 工具：render 展示在回复流（消息块），卡片 body 不再重复渲染自定义内容 */
-const isReplyTool = computed(() => tool.value?.renderTo === 'reply')
-
-/** 「UI 即答复」的终结工具（session 元信息无 terminal，恒为 false） */
-const isAnswerTool = computed(() => {
-  const t = tool.value
-  return !!(t && 'terminal' in t && t.terminal)
-})
-
-/** 完成后是否自动折叠：缺省一律折叠；「UI 即答复」的终结工具缺省保持展开 */
-const autoCollapse = computed(() => tool.value?.autoCollapse ?? !isAnswerTool.value)
-
-/** 单标量参数已被头部摘要逐字覆盖（或本身为空），body 不再重复展示参数块 */
-const showParamsSection = computed(() => !isSummarizedInHeader(parsedArguments.value))
-
-const hasResult = computed(() => {
-  return props.toolCall.result != null || props.toolCall.error != null
-})
-
-const resultRaw = computed(
-  () => (props.toolCall.error ?? props.toolCall.result)?.trim() || undefined
-)
-
-/** 服务端下发的 view，直接以原始文本/紧凑 JSON 展示；不得丢弃、不得 throw */
-const viewRaw = computed(() => {
-  const view = props.toolCall.view
-  if (view == null) return undefined
-  if (typeof view === 'string') return view.trim() || undefined
-  try {
-    return JSON.stringify(view)
-  } catch {
-    return String(view)
-  }
-})
-
-/** 使用方通过 tool-<name> 插槽自定义该工具的展示（有结果时替换整个 body） */
-const slotBody = computed(() => {
-  const slot = di?.slots?.[`tool-${props.toolCall.name}`]
-  return slot ? () => slot({ toolCall: props.toolCall }) : undefined
-})
+const isReply = computed(() => tool.value?.renderTo === 'reply')
 
 /** 是否存在自定义插槽（组件默认插槽或宿主注入的 tool-<name> 动态插槽） */
-const hasCustomSlot = computed(() =>
-  Boolean(slots.default || di?.slots?.[`tool-${props.toolCall.name}`])
+const hasCustomSlot = computed(() => Boolean(slots.default || di?.slots?.[`tool-${toolCall.name}`]))
+
+/** 卡片内是否存在自定义展示（自定义 render 或插槽，且非 reply 工具） */
+const hasCustomInCard = computed(
+  () => !isReply.value && Boolean(tool.value?.render || hasCustomSlot.value)
 )
 
-/** 需要用户交互/展示的进行中状态：待确认（有 body 可看时）、有内联自定义 body（提问表单等） */
+/** 完成后是否自动折叠：自定义卡片默认保持展开，panel 工具与通用卡片默认收起 */
+const shouldAutoCollapse = computed(
+  () => tool.value?.autoCollapse ?? (isPanel.value || !hasCustomInCard.value)
+)
+
+/** 展开态是否存在可展示内容；无内容时禁用展开并隐藏箭头 */
+const hasBody = computed(() =>
+  cardHasBody(toolCall, tool.value, {
+    hasCustomSlot: hasCustomSlot.value,
+    di,
+    parsedArgs: parsedArgs.value
+  })
+)
+
+/** 是否在卡片顶部展示内联审批按钮（独立挂载且未被宿主底部停靠承接） */
+const showInlineConfirm = computed(
+  () =>
+    toolCall.status === 'awaiting-confirm' &&
+    !di?.dockInteractions &&
+    !di?.dockedInteractionCallIds?.value.has(toolCall.id)
+)
+
+/** 单标量参数已被头部摘要逐字覆盖（或本身为空），body 不再重复展示参数块 */
+const showParamsSection = computed(
+  () => Boolean(toolCall.arguments) && !isSummarizedInHeader(parsedArgs.value ?? toolCall.arguments)
+)
+
+const formattedArgs = computed(() => formatToolData(toolCall.arguments))
+
+const formattedResult = computed(() => {
+  const raw = toolCall.error ?? toolCall.result
+  if (raw == null || raw.trim() === '') return undefined
+  return formatToolData(raw)
+})
+
+const formattedView = computed(() => {
+  if (toolCall.view == null) return undefined
+  const formatted = formatToolData(toolCall.view)
+  return formatted.trim() ? formatted : undefined
+})
+
+/** 使用方通过 tool-<name> 插槽自定义展示（全状态均优先渲染并透传强类型参数与结果） */
+const slotBody = computed(() => {
+  const slot = di?.slots?.[`tool-${toolCall.name}`]
+  return slot
+    ? () => slot({ toolCall, args: parsedArgs.value, result: parsedResult.value })
+    : undefined
+})
+
+/** 需要用户交互/展示的进行中状态 */
 const needsInteraction = computed(() =>
-  toolNeedsInteraction(props.toolCall, { tool: tool.value, hasCustomSlot: hasCustomSlot.value, di })
+  toolNeedsInteraction(toolCall, {
+    tool: tool.value,
+    hasCustomSlot: hasCustomSlot.value,
+    di,
+    parsedArgs: parsedArgs.value
+  })
 )
 
-/** 终态（成功/失败/拒绝） */
-const isSettled = computed(() => isSettledStatus(props.toolCall.status))
+const isSettled = computed(() => isSettledStatus(toolCall.status))
 
-// 默认折叠（含进行中）；仅交互/答复类自动展开，用户手动切换过后不再自动变化
-watch(
-  [() => props.toolCall.status, autoCollapse, needsInteraction],
-  ([status, shouldAutoCollapse, interaction]) => {
-    if (userToggled) return
-    if (isSettledStatus(status)) {
-      isExpanded.value = !shouldAutoCollapse
-    } else {
-      isExpanded.value = interaction
-    }
-  },
-  { immediate: true }
-)
+const autoExpanded = computed(() => {
+  if (!hasBody.value) return false
+  return isSettled.value ? !shouldAutoCollapse.value : needsInteraction.value
+})
 
-/** 折叠后卸载内容 DOM：仅终态且非面板工具时启用——
- * 进行中/待确认要保留内容状态（确认按钮、表单），面板工具的 body 是「查看面板」入口必须可达 */
-const destroyOnCollapse = computed(() => isSettled.value && !isPanelTool.value)
+const { expanded, setExpanded } = useAutoDisclosure({
+  autoExpanded: () => autoExpanded.value,
+  defaultExpanded: defaultExpanded === undefined ? undefined : defaultExpanded && hasBody.value,
+  resetKey: () => toolCall.id
+})
 
-/** 打开右侧面板：先派发 open-panel 事件；未显式监听时回落 DI openPanel */
-const handleOpenPanel = () => {
-  emit('open-panel', props.toolCall.id)
-  const hasListener = Boolean(
-    instance?.vnode.props?.onOpenPanel ?? instance?.vnode.props?.['onOpen-panel']
-  )
-  if (!hasListener) {
-    di?.openPanel?.(props.toolCall.id)
+const isExpanded = computed({
+  get: () => hasBody.value && expanded.value,
+  set: (v: boolean) => {
+    if (hasBody.value) setExpanded(v)
   }
+})
+
+/** 折叠后卸载内容 DOM：仅终态且非面板工具时启用 */
+const destroyOnCollapse = computed(() => isSettled.value && !isPanel.value)
+
+const handleOpenPanel = () => {
+  emit('open-panel', toolCall.id)
 }
 </script>

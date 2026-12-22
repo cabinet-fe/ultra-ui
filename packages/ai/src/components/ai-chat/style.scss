@@ -1,9 +1,10 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-chat;
 
-/** 主列下方居中限宽容器配方：提问卡 / 审批横幅 / 队列 / 作业条 / 输入区共用 */
+/** 主列下方居中限宽容器配方：交互停靠区 / 队列 / 作业条 / 输入区共用 */
 @mixin bounded-column {
   flex-shrink: 0;
   width: 100%;
@@ -12,6 +13,8 @@ $root-name: ai-chat;
 }
 
 @include m.b($root-name) {
+  container-type: inline-size;
+  container-name: u-ai-chat;
   height: 100%;
   min-height: 0;
   font-size: fn.use-var(font-size-main, default);
@@ -19,7 +22,7 @@ $root-name: ai-chat;
   // 底层背景与卡片（输入区 / 侧面板等 bg-color-top 元素）形成柔和对比，替代分割线
   background-color: fn.use-var(bg-color, bottom);
 
-  // 会话主列（消息列表 + 队列 + 输入区）：内容限宽居中，面板开合时排版不形变
+  // 会话主列（消息列表 + 交互停靠区 + 队列 + 输入区）：内容限宽居中，面板开合时排版不形变
   @include m.e(main) {
     min-width: 0;
     min-height: 0;
@@ -38,12 +41,14 @@ $root-name: ai-chat;
 
     // 列表负边距吃掉主列横向 padding 顶到边缘使滚动条贴右，800px 限宽下沉到内容层与欢迎栏
     > .u-ai-message-list {
+      container-type: inline-size;
+      container-name: u-ai-message-list;
       flex: 1;
       height: auto;
       min-height: 0;
       width: calc(100% + #{fn.use-var(gap, default)} * 2);
       margin: 0 calc(#{fn.use-var(gap, default)} * -1);
-      --u-ai-message-list-nav-left: max(2px, calc(50% - 400px - 22px));
+      --u-ai-message-list-nav-left: max(6px, calc(50% - 400px - 36px));
     }
 
     .u-ai-message-list__content {
@@ -67,13 +72,17 @@ $root-name: ai-chat;
     }
   }
 
-  // session 提问：与输入区同宽卡片
-  @include m.e(session-question) {
+  // 底部统一交互停靠区：单壳限高防叠加挤占消息列表
+  @include m.e(dock) {
     @include bounded-column;
-    margin-bottom: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 45%;
+    overflow-y: auto;
+    margin-bottom: 6px;
   }
 
-  .u-ai-approval-banner,
   .u-ai-message-queue,
   .u-ai-job-bar {
     @include bounded-column;
@@ -88,21 +97,76 @@ $root-name: ai-chat;
   @include m.e(clear-wrap) {
     flex-shrink: 0;
     display: inline-flex;
-    line-height: 0;
 
     @include m.is(disabled) {
-      opacity: 0.4;
       pointer-events: none;
     }
   }
 
   @include m.e(clear) {
-    color: fn.use-var(text-color, assist);
-    cursor: pointer;
-    font-size: fn.use-var(font-size-title, large);
+    @include shared.ghost-icon-btn;
+    font-size: fn.use-var(font-size-title, small);
 
-    &:hover {
+    &:hover:not(:disabled) {
       color: fn.use-var(color, danger);
+    }
+  }
+
+  // 会话区不足以容纳「800px 正文 + 左侧导航轨道」时（如打开右侧面板）：保留导航显示，左侧预留轨道间距避免重叠
+  @include m.e(main) {
+    @container u-ai-message-list (max-width: 883px) {
+      .u-ai-message-list__content {
+        padding-left: 30px;
+      }
+
+      .u-ai-message-list__nav {
+        --u-ai-message-list-nav-left: 4px;
+      }
+    }
+  }
+
+  // 窄容器（< 680px）：收紧留白、隐藏轮次导航、侧边面板降级为右侧浮层抽屉
+  @container u-ai-chat (max-width: 679px) {
+    @include m.e(main) {
+      padding: 0 fn.use-var(gap, small);
+
+      > .u-ai-message-list {
+        width: calc(100% + #{fn.use-var(gap, small)} * 2);
+        margin: 0 calc(#{fn.use-var(gap, small)} * -1);
+      }
+
+      .u-ai-message-list__content {
+        padding: 0 fn.use-var(gap, small);
+      }
+
+      .u-ai-message-list__nav {
+        display: none;
+      }
+    }
+
+    > .u-ai-side-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      width: min(100%, 480px);
+      padding: fn.use-var(gap, small);
+
+      .u-ai-side-panel__card {
+        border: 1px solid fn.use-var(border-color);
+        box-shadow: fn.use-var(shadow, lg);
+      }
+
+      @include m.is(fullscreen) {
+        width: 100%;
+        padding: 0;
+
+        .u-ai-side-panel__card {
+          border: none;
+          box-shadow: none;
+        }
+      }
     }
   }
 }

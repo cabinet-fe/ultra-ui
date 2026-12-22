@@ -1,9 +1,12 @@
+import { Check, CircleClose, InfoFilled, Tips, WarningFilled } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
 import {
   container,
   gfm,
   math,
+  type ImageNode,
   type MarkdownNode,
+  type MarkdownRenderer,
   type ParserExtension,
   type RenderContext,
   type Renderer,
@@ -11,19 +14,38 @@ import {
   type TableNode,
   type TableRowNode
 } from 'smooth-mark'
-import { h, type VNodeChild } from 'vue'
+import { h, type Component, type VNodeChild } from 'vue'
 
-import MdCallout from './components/md-callout.vue'
+import type {
+  AiMarkdownCalloutConfig,
+  AiMarkdownNodeRenderer,
+  AiMarkdownNodeType,
+  AiMarkdownOptions,
+  AiMarkdownRendererMap,
+  AiMarkdownTrustedHtml
+} from '../../../types/ai-markdown'
 import MdCodeBlock from './components/md-code-block.vue'
 import MdImage from './components/md-image.vue'
-import MdListItem from './components/md-list-item.vue'
-import MdList from './components/md-list.vue'
 import MdMath from './components/md-math.vue'
 import MdTable from './components/md-table.vue'
+import { NodeMemo } from './node-memo'
 
 const cls = bem('ai-md')
 
-const ALLOWED_CONTAINERS = new Set(['note', 'info', 'tip', 'warning', 'caution', 'danger', 'error'])
+const BUILTIN_CALLOUTS: Record<
+  string,
+  { title: string; tone: 'info' | 'success' | 'warning' | 'danger'; icon: Component }
+> = {
+  note: { title: '说明', tone: 'info', icon: InfoFilled },
+  info: { title: '信息', tone: 'info', icon: InfoFilled },
+  tip: { title: '提示', tone: 'success', icon: Tips },
+  warning: { title: '注意', tone: 'warning', icon: WarningFilled },
+  caution: { title: '谨慎', tone: 'warning', icon: WarningFilled },
+  danger: { title: '危险', tone: 'danger', icon: CircleClose },
+  error: { title: '错误', tone: 'danger', icon: CircleClose }
+}
+
+const ALLOWED_CONTAINERS = new Set(Object.keys(BUILTIN_CALLOUTS))
 
 /** 默认启用的 smooth-mark 语法扩展集合（默认不启用 raw html）。 */
 export const DEFAULT_EXTENSIONS: readonly ParserExtension[] = [
@@ -31,6 +53,44 @@ export const DEFAULT_EXTENSIONS: readonly ParserExtension[] = [
   math(),
   container({ validateName: (name) => ALLOWED_CONTAINERS.has(name) })
 ]
+
+/** 根据 options 组合生效扩展：支持 extensions 全量覆盖、extraExtensions 增量追加与自定义 callouts 名称注册 */
+export function resolveMarkdownExtensions(
+  options?: Pick<AiMarkdownOptions, 'extensions' | 'extraExtensions' | 'callouts'>
+): readonly ParserExtension[] {
+  if (options?.extensions) return options.extensions
+
+  const customCallouts = options?.callouts
+  const hasExtraCalloutNames =
+    !!customCallouts && Object.keys(customCallouts).some((name) => !ALLOWED_CONTAINERS.has(name))
+
+  const base = hasExtraCalloutNames
+    ? [
+        gfm(),
+        math(),
+        container({
+          validateName: (name) =>
+            ALLOWED_CONTAINERS.has(name) ||
+            (!!customCallouts && Object.hasOwn(customCallouts, name))
+        })
+      ]
+    : DEFAULT_EXTENSIONS
+
+  if (options?.extraExtensions?.length) {
+    return [...base, ...options.extraExtensions]
+  }
+  return base
+}
+
+/** 判定自定义钩子返回是否为显式声明安全的 `{ html: string }` 对象 */
+export function isTrustedHtml(value: unknown): value is AiMarkdownTrustedHtml {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'html' in value &&
+    typeof (value as AiMarkdownTrustedHtml).html === 'string'
+  )
+}
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
 
@@ -46,11 +106,6 @@ function stripControlAndWhitespace(input: string): string {
   return result.toLowerCase()
 }
 
-/**
- * 校验并过滤 Markdown URL，拦截 `javascript:`、`vbscript:`、`data:text/html` 等危险协议。
- * - 放行相对路径（无 scheme）以及 `http:` / `https:` / `mailto:` / `tel:`。
- * - `allowDataImage` 为 `true` 时额外放行 `data:image/`（拒绝 `data:image/svg+xml`）。
- */
 const SAFE_DATA_IMAGE_RE =
   /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp|apng|x-icon|vnd\.microsoft\.icon)[;,]/
 
@@ -88,6 +143,23 @@ function collectPlainText(nodes: readonly MarkdownNode[]): string {
   return result
 }
 
+/** 按 CommonMark 规范为含反引号的行内代码动态加长定界符 */
+function formatCodeSpan(value: string): string {
+  let maxRun = 0
+  let run = 0
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) === 96) {
+      run++
+      if (run > maxRun) maxRun = run
+    } else {
+      run = 0
+    }
+  }
+  const fence = '`'.repeat(maxRun + 1)
+  const pad = value.startsWith('`') || value.endsWith('`') ? ' ' : ''
+  return `${fence}${pad}${value}${pad}${fence}`
+}
+
 /** 把行内 AST 还原为 Markdown 文本，供表格复制生成标准 GFM 语法。 */
 function serializeInlineMarkdown(nodes: readonly MarkdownNode[]): string {
   let out = ''
@@ -106,7 +178,7 @@ function serializeInlineMarkdown(nodes: readonly MarkdownNode[]): string {
         out += `~~${serializeInlineMarkdown(node.children)}~~`
         break
       case 'codeSpan':
-        out += `\`${node.value}\``
+        out += formatCodeSpan(node.value)
         break
       case 'break':
         out += '<br>'
@@ -149,7 +221,7 @@ function formatAlignDelimiter(align: TableNode['align'][number]): string {
   return '---'
 }
 
-/** 按 GFM 语法序列化表格节点，保留对齐分隔行与单元格内 Markdown 格式。 */
+/** 按 GFM 语法序列化表格节点，保留对齐分隔行与单元格内 Markdown 格式；无表头时不输出孤立分隔行。 */
 export function serializeTableMarkdown(node: TableNode): string {
   const headerRow = node.children.find((row) => row.header)
   const bodyRows = node.children.filter((row) => !row.header)
@@ -171,12 +243,26 @@ export function serializeTableMarkdown(node: TableNode): string {
   }
 
   const lines: string[] = []
-  if (headerRow) lines.push(formatRow(headerRow))
-  lines.push(
-    `| ${Array.from({ length: colCount }, (_, i) => formatAlignDelimiter(node.align[i] ?? null)).join(' | ')} |`
-  )
+  if (headerRow) {
+    lines.push(formatRow(headerRow))
+    lines.push(
+      `| ${Array.from({ length: colCount }, (_, i) => formatAlignDelimiter(node.align[i] ?? null)).join(' | ')} |`
+    )
+  }
   for (const row of bodyRows) lines.push(formatRow(row))
   return lines.join('\n')
+}
+
+function parseCodeInfo(info: string): { lang: string; meta: string; title: string } {
+  const trimmed = info.trim()
+  if (!trimmed) return { lang: '', meta: '', title: '' }
+  const spaceIdx = trimmed.search(/\s/)
+  if (spaceIdx === -1) return { lang: trimmed, meta: '', title: '' }
+  const lang = trimmed.slice(0, spaceIdx)
+  const meta = trimmed.slice(spaceIdx + 1).trim()
+  const titleMatch = /(?:^|\s)title=(?:"([^"]+)"|'([^']+)'|(\S+))/.exec(meta)
+  const title = titleMatch ? (titleMatch[1] ?? titleMatch[2] ?? titleMatch[3] ?? '') : ''
+  return { lang, meta, title }
 }
 
 function renderTableCell(
@@ -194,13 +280,63 @@ function renderTableCell(
 export interface DefaultRendererOptions {
   openLinksInNewTab: boolean
   onPreviewImage: (src: string, alt?: string) => void
-  customRenderer?: Partial<Renderer<VNodeChild>>
+  /** 获取所属 MarkdownRenderer 实例，用于 list/table/blockquote/container 子节点 NodeMemo 隔离 */
+  getRenderer?: () => MarkdownRenderer<VNodeChild> | undefined
+  customRenderer?: AiMarkdownRendererMap
+  highlightCode?: AiMarkdownOptions['highlightCode']
+  renderMath?: AiMarkdownOptions['renderMath']
+  transformUrl?: AiMarkdownOptions['transformUrl']
+  callouts?: Record<string, AiMarkdownCalloutConfig>
+  copyToast?: boolean
 }
 
-/** 构建覆盖 smooth-mark 全部 24 种节点的默认 Vue VNode 渲染表，并与 `customRenderer` 合并。 */
+/** 构建覆盖 smooth-mark 全部 24 种节点的默认 Vue VNode 渲染表，并与 `customRenderer` 组合（支持第 3 参数 defaultRender）。 */
 export function createDefaultRenderer(options: DefaultRendererOptions): Renderer<VNodeChild> {
-  const { openLinksInNewTab, onPreviewImage, customRenderer } = options
+  const {
+    openLinksInNewTab,
+    onPreviewImage,
+    getRenderer,
+    customRenderer,
+    highlightCode,
+    renderMath,
+    transformUrl,
+    callouts,
+    copyToast = false
+  } = options
   const linkAttrs = openLinksInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : undefined
+
+  const resolveSafeUrl = (raw: string, kind: 'link' | 'image'): string | null => {
+    const safe = sanitizeUrl(raw, kind === 'image')
+    if (!safe) return null
+    if (!transformUrl) return safe
+    const transformed = transformUrl(safe, kind)
+    if (!transformed) return null
+    return sanitizeUrl(transformed, kind === 'image')
+  }
+
+  const renderMemoChildren = (
+    nodes: readonly MarkdownNode[],
+    context: RenderContext<VNodeChild>
+  ): VNodeChild[] => {
+    const mdRenderer = getRenderer?.()
+    if (!mdRenderer) return context.render(nodes)
+    return nodes.map((child) =>
+      h(NodeMemo, { key: child.id, node: child, version: child.version, renderer: mdRenderer })
+    )
+  }
+
+  const renderImageNode = (node: ImageNode, block: boolean): VNodeChild => {
+    const alt = collectPlainText(node.children)
+    const safeSrc = resolveSafeUrl(node.destination, 'image')
+    if (!safeSrc) return h('span', alt)
+    return h(MdImage, {
+      src: safeSrc,
+      alt: alt || undefined,
+      title: node.title ?? undefined,
+      block,
+      onPreview: onPreviewImage
+    })
+  }
 
   const defaults: Renderer<VNodeChild> = {
     text: (node) => node.value,
@@ -210,7 +346,7 @@ export function createDefaultRenderer(options: DefaultRendererOptions): Renderer
     codeSpan: (node) => h('code', { class: cls.e('inline-code') }, node.value),
     break: () => h('br'),
     link: (node, context) => {
-      const safeHref = sanitizeUrl(node.destination)
+      const safeHref = resolveSafeUrl(node.destination, 'link')
       if (!safeHref) return h('span', context.render(node.children))
       return h(
         'a',
@@ -219,23 +355,24 @@ export function createDefaultRenderer(options: DefaultRendererOptions): Renderer
       )
     },
     autolink: (node) => {
-      const safeHref = sanitizeUrl(node.destination)
+      const safeHref = resolveSafeUrl(node.destination, 'link')
       if (!safeHref) return h('span', node.value)
       return h('a', { class: cls.e('link'), href: safeHref, ...linkAttrs }, node.value)
     },
-    image: (node) => {
-      const alt = collectPlainText(node.children)
-      const safeSrc = sanitizeUrl(node.destination, true)
-      if (!safeSrc) return h('span', alt)
-      return h(MdImage, {
-        src: safeSrc,
-        alt: alt || undefined,
-        title: node.title ?? undefined,
-        onPreview: onPreviewImage
-      })
+    image: (node) => renderImageNode(node, false),
+    paragraph: (node, context) => {
+      // 段落仅含单张图片时以块级卡片形态展示；若宿主自定义了 image 渲染器仍走标准分发
+      if (
+        node.children.length === 1 &&
+        node.children[0]!.type === 'image' &&
+        (!customRenderer || !Object.hasOwn(customRenderer, 'image'))
+      ) {
+        return h('p', { class: [cls.e('paragraph'), bem.is('media')] }, [
+          renderImageNode(node.children[0]!, true)
+        ])
+      }
+      return h('p', { class: cls.e('paragraph') }, context.render(node.children))
     },
-    paragraph: (node, context) =>
-      h('p', { class: cls.e('paragraph') }, context.render(node.children)),
     heading: (node, context) =>
       h(
         `h${node.level}`,
@@ -243,15 +380,27 @@ export function createDefaultRenderer(options: DefaultRendererOptions): Renderer
         context.render(node.children)
       ),
     codeBlock: (node) => {
-      const lang = node.info.trim().split(/\s+/)[0] ?? ''
-      return h(MdCodeBlock, { code: node.value, lang })
+      const { lang, meta, title } = parseCodeInfo(node.info)
+      return h(MdCodeBlock, { code: node.value, lang, meta, title, highlightCode, copyToast })
     },
     thematicBreak: () => h('hr', { class: cls.e('hr') }),
     // 默认安全转义文本展示，绝不使用 innerHTML
     htmlBlock: (node) => h('pre', { class: cls.e('html-block') }, h('code', node.value)),
     htmlInline: (node) => h('code', { class: cls.e('html-inline') }, node.value),
-    mathBlock: (node) => h(MdMath, { value: node.value, display: true }),
-    mathInline: (node) => h(MdMath, { value: node.value, display: false }),
+    mathBlock: (node) => h(MdMath, { value: node.value, renderMath, copyToast }),
+    // 行内公式直接走轻量 VNode（或 renderMath 钩子），不挂载独立 Vue 组件与剪贴板状态
+    mathInline: (node) => {
+      if (renderMath) {
+        const custom = renderMath(node.value, false)
+        if (custom !== null && custom !== undefined) {
+          if (isTrustedHtml(custom)) {
+            return h('span', { class: cls.e('math-inline'), innerHTML: custom.html })
+          }
+          return h('span', { class: cls.e('math-inline') }, custom)
+        }
+      }
+      return h('code', { class: cls.e('math-inline') }, node.value)
+    },
     table: (node, context) => {
       const headerRows: TableRowNode[] = []
       const bodyRows: TableRowNode[] = []
@@ -260,18 +409,15 @@ export function createDefaultRenderer(options: DefaultRendererOptions): Renderer
         else bodyRows.push(row)
       }
       const sections: VNodeChild[] = []
-      if (headerRows.length) sections.push(h('thead', context.render(headerRows)))
-      if (bodyRows.length) sections.push(h('tbody', context.render(bodyRows)))
+      if (headerRows.length) sections.push(h('thead', renderMemoChildren(headerRows, context)))
+      if (bodyRows.length) sections.push(h('tbody', renderMemoChildren(bodyRows, context)))
       return h(
         MdTable,
-        { toMarkdown: () => serializeTableMarkdown(node) },
+        { toMarkdown: () => serializeTableMarkdown(node), copyToast },
         { default: () => h('table', { class: cls.e('table') }, sections) }
       )
     },
     tableRow: (node, context) => {
-      // 宿主显式声明 tableCell（含置为 undefined 走 fallback）时走标准分发；
-      // 否则直接按 row.header 区分 th / td。TableCellNode 无 header 字段，
-      // 宿主覆写 tableCell 且需区分 th/td 时应同时覆写 tableRow。
       if (customRenderer && Object.hasOwn(customRenderer, 'tableCell')) {
         return h('tr', context.render(node.children))
       }
@@ -282,26 +428,72 @@ export function createDefaultRenderer(options: DefaultRendererOptions): Renderer
     },
     tableCell: (node, context) => renderTableCell(node, false, context),
     blockquote: (node, context) =>
-      h('blockquote', { class: cls.e('blockquote') }, context.render(node.children)),
-    container: (node, context) =>
-      h(
-        MdCallout,
-        { name: node.name, title: node.title },
-        { default: () => context.render(node.children) }
-      ),
+      h('blockquote', { class: cls.e('blockquote') }, renderMemoChildren(node.children, context)),
+    container: (node, context) => {
+      const custom = callouts?.[node.name]
+      const builtin = BUILTIN_CALLOUTS[node.name]
+      const tone = custom?.tone ?? builtin?.tone ?? 'info'
+      const icon = custom?.icon ?? builtin?.icon ?? InfoFilled
+      const displayTitle = node.title || custom?.title || builtin?.title || node.name.toUpperCase()
+      const toneClass = tone !== node.name ? cls.em('container', tone) : undefined
+      return h('div', { class: [cls.e('container'), cls.em('container', node.name), toneClass] }, [
+        h('div', { class: cls.e('container-title') }, [
+          h(icon, { class: cls.e('container-icon') }),
+          h('span', displayTitle)
+        ]),
+        h('div', { class: cls.e('container-body') }, renderMemoChildren(node.children, context))
+      ])
+    },
     list: (node, context) =>
       h(
-        MdList,
+        node.ordered ? 'ol' : 'ul',
         {
-          ordered: node.ordered,
           start: node.ordered && node.start !== 1 ? node.start : undefined,
-          tight: node.tight
+          class: [cls.e('list'), bem.is('ordered', node.ordered), bem.is('tight', node.tight)],
+          style: node.ordered ? { '--u-ai-md-start': String(node.start - 1) } : undefined
         },
-        { default: () => context.render(node.children) }
+        renderMemoChildren(node.children, context)
       ),
-    listItem: (node, context) =>
-      h(MdListItem, { checked: node.checked }, { default: () => context.render(node.children) })
+    listItem: (node, context) => {
+      const children = renderMemoChildren(node.children, context)
+      if (node.checked === null) {
+        return h('li', { class: cls.e('list-item') }, children)
+      }
+      return h(
+        'li',
+        { class: [cls.e('list-item'), bem.is('task'), bem.is('checked', !!node.checked)] },
+        [
+          h(
+            'span',
+            {
+              class: cls.e('task-box'),
+              role: 'checkbox',
+              'aria-checked': node.checked,
+              'aria-disabled': 'true'
+            },
+            node.checked ? h(Check, { class: cls.e('task-check') }) : undefined
+          ),
+          h('div', { class: cls.e('task-body') }, children)
+        ]
+      )
+    }
   }
 
-  return customRenderer ? { ...defaults, ...customRenderer } : defaults
+  if (!customRenderer) return defaults
+
+  const merged: Record<string, unknown> = { ...defaults }
+  for (const key of Object.keys(customRenderer) as AiMarkdownNodeType[]) {
+    const customFn = customRenderer[key]
+    if (customFn === undefined) {
+      merged[key] = undefined
+      continue
+    }
+    const defaultFn = defaults[key] as (
+      node: MarkdownNode,
+      context: RenderContext<VNodeChild>
+    ) => VNodeChild
+    merged[key] = (node: MarkdownNode, context: RenderContext<VNodeChild>) =>
+      (customFn as AiMarkdownNodeRenderer)(node as never, context, () => defaultFn(node, context))
+  }
+  return merged as Renderer<VNodeChild>
 }

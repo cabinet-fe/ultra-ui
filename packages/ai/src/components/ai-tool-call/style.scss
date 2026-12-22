@@ -30,6 +30,20 @@ $root-name: ai-tool-call;
     line-height: 1.5;
   }
 
+  // 无 body 时禁止展开、隐藏折叠箭头，保持正常不透明度而非禁用态灰显
+  &.u-collapse__item.is-empty-body {
+    opacity: 1;
+
+    .u-collapse__header {
+      cursor: default;
+      color: fn.use-var(text-color, main);
+    }
+
+    .u-collapse__icon {
+      display: none;
+    }
+  }
+
   @include m.e(status) {
     flex-shrink: 0;
     font-size: fn.use-var(font-size-assist, large);
@@ -46,13 +60,26 @@ $root-name: ai-tool-call;
     flex: 1;
     min-width: 0;
     @include m.ellipsis;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
+  }
+
+  @include m.e(duration) {
+    flex-shrink: 0;
+    color: fn.use-var(text-color, second);
+    font-size: fn.use-var(font-size-assist, default);
+    font-variant-numeric: tabular-nums;
   }
 
   @include m.e(confirm) {
     flex-shrink: 0;
     @include m.flex(flex, flex-start, center);
     gap: 4px;
+  }
+
+  @include m.e(confirm-hint) {
+    flex-shrink: 0;
+    color: fn.use-var(color, warning);
+    font-size: fn.use-var(font-size-assist, default);
   }
 
   // 面板工具卡片内的「查看面板」入口
@@ -62,7 +89,7 @@ $root-name: ai-tool-call;
   }
 
   @include m.e(panel-hint) {
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 
   // 工具数据块（参数 / 结果 / 视图）：浅底圆角等宽文本块

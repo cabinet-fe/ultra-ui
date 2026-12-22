@@ -5,19 +5,17 @@
 $root-name: ai-reasoning-picker;
 
 @include m.b($root-name) {
+  min-width: 0;
+
   @include m.e(trigger) {
     @include shared.toolbar-trigger;
     flex-shrink: 0;
-    color: fn.use-var(text-color, assist);
+    min-width: 0;
+    color: fn.use-var(text-color, second);
 
     &:hover:not(:disabled) {
       background-color: fn.use-var(bg-color, hover);
       color: fn.use-var(text-color, main);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: fn.use-var(focus-ring);
     }
 
     @include m.is(disabled) {
@@ -27,51 +25,42 @@ $root-name: ai-reasoning-picker;
   }
 
   @include m.e(trigger-label) {
-    @include m.ellipsis;
+    min-width: 0;
     max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   @include m.e(trigger-arrow) {
     flex-shrink: 0;
     font-size: fn.use-var(font-size-assist, default);
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 }
 
-// 推理等级选择面板经 teleport 挂载到 popper 容器，不处于 .u-ai-reasoning-picker 内，需顶层定义
-#{fn.bem($root-name, 'panel')} {
-  padding: 4px;
-  user-select: none;
-
-  #{fn.bem($root-name, 'list')} {
-    display: flex;
-    flex-direction: column;
-  }
-
-  #{fn.bem($root-name, 'option')} {
+// 推理等级选项内嵌于 AiDropdownSelect 面板，经 teleport 挂载到 popper 容器，需顶层定义
+#{fn.bem($root-name, panel)} {
+  #{fn.bem($root-name, option)} {
     @include m.flex(flex, space-between, center);
     gap: 12px;
-    padding: 6px 8px;
-    border-radius: calc(fn.use-var(radius, default) + 1px);
+    width: 100%;
+    min-width: 0;
     font-size: fn.use-var(font-size-main, small);
-    color: fn.use-var(text-color, main);
-    cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
-
-    &:hover {
-      background-color: fn.use-var(bg-color, hover);
-    }
 
     @include m.is(active) {
-      color: fn.use-var(color, primary);
+      color: fn.use-var(color, primary-text);
+      font-weight: 600;
     }
   }
 
-  #{fn.bem($root-name, 'check')} {
+  #{fn.bem($root-name, option-label)} {
+    @include m.ellipsis;
+  }
+
+  #{fn.bem($root-name, check)} {
     flex-shrink: 0;
     font-size: fn.use-var(font-size-main, default);
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
   }
 }

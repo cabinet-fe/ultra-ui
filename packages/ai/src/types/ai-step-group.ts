@@ -1,18 +1,33 @@
 import type { Component } from 'vue'
 
-import type { ChatMessage, ChatTool, ChatToolCall, ChatToolMeta } from '../chat/types'
+import type {
+  ChatAssistantMessage,
+  ChatReasoningPart,
+  ChatTool,
+  ChatToolCall,
+  ChatToolMeta
+} from '../chat/types'
 
-/** 步骤项：一次思考过程或一次工具调用 */
-export interface AiStepItem {
-  /** 唯一 key */
-  key: string
-  /** 步骤类型 */
-  kind: 'reasoning' | 'tool'
-  /** 所属消息 */
-  message: ChatMessage
-  /** kind 为 'tool' 时的工具调用对象 */
-  toolCall?: ChatToolCall
-}
+/** 步骤项判别联合：一次思考过程或一次工具调用 */
+export type AiStepItem =
+  | {
+      /** 唯一 key */
+      key: string
+      kind: 'reasoning'
+      /** 思考片段 */
+      part: ChatReasoningPart
+      /** 所属助手消息 */
+      message: ChatAssistantMessage
+    }
+  | {
+      /** 唯一 key */
+      key: string
+      kind: 'tool'
+      /** 工具调用对象 */
+      toolCall: ChatToolCall
+      /** 所属助手消息 */
+      message: ChatAssistantMessage
+    }
 
 export interface AiStepGroupProps {
   /** 本段全部步骤列表 */
@@ -25,6 +40,8 @@ export interface AiStepGroupProps {
   tools?: (ChatTool | ChatToolMeta)[] | Record<string, ChatTool | ChatToolMeta | undefined>
   /** 按工具名覆写图标 */
   toolIcons?: Record<string, Component>
+  /** 自定义工具名到图标的匹配器 */
+  toolIconMatcher?: (name: string) => Component | undefined
   /** 是否默认展开步骤列表 */
   defaultExpanded?: boolean
 }

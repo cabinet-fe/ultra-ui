@@ -10,6 +10,8 @@ export interface AiSidePanelProps {
   tool?: ChatTool | ChatToolMeta
   /** 按工具名覆写图标 */
   toolIcons?: Record<string, Component>
+  /** 自定义工具名到图标的匹配器 */
+  toolIconMatcher?: (name: string) => Component | undefined
   /** 自定义面板标题（优先级高于 tool.panelTitle） */
   title?: string
   /** 自定义面板图标（优先级高于 tool.icon / toolIcons） */

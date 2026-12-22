@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-message-list;
 
@@ -25,46 +26,137 @@ $root-name: ai-message-list;
     box-sizing: border-box;
   }
 
+  // 对话轮次容器：轮次间留足呼吸感，已落定轮次启用 content-visibility 降低长会话布局开销
+  @include m.e(turn) {
+    & + & {
+      margin-top: fn.use-var(gap, default);
+    }
+
+    @include m.is(settled) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 120px;
+    }
+  }
+
   // 会话导航：贴列表左缘垂直居中，支持通过 CSS 变量调整左侧偏移
   @include m.e(nav) {
     position: absolute;
     top: 50%;
-    left: var(--u-ai-message-list-nav-left, 2px);
+    left: var(--u-ai-message-list-nav-left, 6px);
     transform: translateY(-50%);
     z-index: 2;
   }
 
-  // 吉祥物常驻栏：固定在滚动容器外、列表底部；高度锁 48px（球 + 欢迎语或工作态）
+  // 吉祥物常驻栏：固定在滚动容器外、列表底部；工作态与有消息态锁 48px，空会话展开为欢迎标题 + 卡片网格
   @include m.e(welcome) {
     flex-shrink: 0;
     width: 100%;
     box-sizing: border-box;
-    height: 48px;
+    min-height: 48px;
     padding: 0 fn.use-var(gap, default);
     @include m.flex(flex, flex-start, center);
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
+
+    @include m.is(empty) {
+      padding-top: fn.use-var(gap, large);
+      padding-bottom: fn.use-var(gap, large);
+      justify-content: center;
+
+      .u-ai-message-list__welcome-inner {
+        flex-direction: column;
+        align-items: center;
+        gap: fn.use-var(gap, default);
+      }
+
+      .u-ai-message-list__welcome-items {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: fn.use-var(gap, small);
+        margin-top: fn.use-var(gap, small);
+        overflow: visible;
+        padding-right: 0;
+        mask-image: none;
+
+        @include m.is(single) {
+          display: flex;
+          justify-content: center;
+        }
+      }
+
+      .u-ai-message-list__welcome-item {
+        justify-content: space-between;
+        padding: 12px fn.use-var(gap, default);
+        border-radius: fn.use-var(radius, large);
+        line-height: 1.5;
+
+        &:hover:not(:disabled) {
+          box-shadow: fn.use-var(shadow, sm);
+
+          .u-ai-message-list__welcome-item-arrow {
+            opacity: 1;
+            color: fn.use-var(color, primary-text);
+            transform: translateX(2px);
+          }
+        }
+      }
+
+      .u-ai-message-list__welcome-item-text {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+      }
+    }
   }
 
   @include m.e(welcome-inner) {
-    // 固定锚点：球钉在左侧不动，文本气泡只向右延展
+    // 固定锚点：有消息/工作态下球钉在左侧不动，内容只向右延展
     @include m.flex(flex, flex-start, center);
     gap: fn.use-var(gap, default);
     width: 100%;
+    min-width: 0;
   }
 
-  @include m.e(welcome-item-wrap) {
+  @include m.e(welcome-title) {
+    font-size: fn.use-var(font-size-title, large);
+    font-weight: 600;
+    color: fn.use-var(text-color, main);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  // 有消息后的动态追问：单行横向滚动，隐藏滚动条并用右缘渐隐提示可横滑
+  @include m.e(welcome-items) {
     flex: 1;
     min-width: 0;
-    height: 48px;
     display: flex;
     align-items: center;
+    gap: fn.use-var(gap, small);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 16px 4px 0;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    @include m.is(single) {
+      padding-right: 0;
+      mask-image: none;
+    }
   }
 
   @include m.e(welcome-item) {
+    flex-shrink: 0;
     max-width: 100%;
-    @include m.ellipsis;
+    display: inline-flex;
+    align-items: center;
+    gap: fn.use-var(gap, small);
     padding: fn.use-var(gap, small) fn.use-var(gap, default);
-    border: none;
+    border: 1px solid fn.use-var(border-color);
     border-radius: fn.use-var(radius, large);
     background-color: fn.use-var(bg-color, top);
     color: fn.use-var(text-color, second);
@@ -72,46 +164,59 @@ $root-name: ai-message-list;
     text-align: left;
     cursor: pointer;
     transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
-    &:hover {
-      color: fn.use-var(color, primary);
-      background-color: fn.color-a(color, 11, primary);
+    &:hover:not(:disabled) {
+      color: fn.use-var(color, primary-text);
+      border-color: fn.color-a(color, 35, primary);
+      background-color: fn.color-a(color, 10, primary);
     }
 
     &:disabled {
       cursor: default;
       color: fn.use-var(text-color, second);
-
-      &:hover {
-        color: fn.use-var(text-color, second);
-        background-color: fn.use-var(bg-color, top);
-      }
     }
   }
 
-  // 欢迎语逐条轮换的切换过渡
-  @include m.em(welcome, 'swap-enter-active') {
+  @include m.e(welcome-item-text) {
+    min-width: 0;
+    @include m.ellipsis;
+  }
+
+  @include m.e(welcome-item-arrow) {
+    flex-shrink: 0;
+    opacity: 0.45;
     transition:
-      opacity 0.18s ease,
-      transform 0.18s ease;
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
-  @include m.em(welcome, 'swap-leave-active') {
+  // 动态追问淡入淡出
+  @include m.em(welcome, 'fade-enter-active') {
     transition:
-      opacity 0.12s ease,
-      transform 0.12s ease;
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
-  @include m.em(welcome, 'swap-enter-from') {
-    opacity: 0;
-    transform: translateY(6px);
+  @include m.em(welcome, 'fade-leave-active') {
+    transition:
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
-  @include m.em(welcome, 'swap-leave-to') {
+  @include m.em(welcome, 'fade-enter-from') {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(4px);
+  }
+
+  @include m.em(welcome, 'fade-leave-to') {
+    opacity: 0;
+    transform: translateY(4px);
   }
 
   // 工作态指示（与空闲欢迎语同处一栏，待在原位不进消息列表）
@@ -123,7 +228,7 @@ $root-name: ai-message-list;
 
   // 工作计时 / 收尾停留期间的总用时（字号继承 __working）
   @include m.e(working-time) {
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-variant-numeric: tabular-nums;
   }
 
@@ -138,30 +243,32 @@ $root-name: ai-message-list;
     height: 28px;
     padding: 0;
     @include m.flex(flex, center, center);
-    border: none;
+    @include shared.floating-card(default);
     border-radius: 50%;
-    background-color: fn.use-var(bg-color, top);
     color: fn.use-var(text-color, second);
     font-size: fn.use-var(font-size-main, default);
-    box-shadow: fn.use-var(shadow);
     cursor: pointer;
-    transition: color 0.15s ease;
+    transition:
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      border-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
     &:hover {
-      color: fn.use-var(color, primary);
+      color: fn.use-var(color, primary-text);
+      border-color: fn.color-a(color, 40, primary);
     }
   }
 
   @include m.em(to-latest, 'fade-enter-active') {
     transition:
-      opacity 0.15s ease,
-      transform 0.15s ease;
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
   @include m.em(to-latest, 'fade-leave-active') {
     transition:
-      opacity 0.1s ease,
-      transform 0.1s ease;
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease),
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
   &__to-latest--fade-enter-from,
@@ -170,9 +277,13 @@ $root-name: ai-message-list;
     transform: translateX(-50%) translateY(4px);
   }
 
-  // reply 工具的回复流卡片容器：与消息同层的横向留白
+  // reply 工具的回复流卡片容器：与消息同层的横向留白（提问在底部停靠时为空节点，隐藏留白）
   @include m.e(reply-tool) {
     padding: 4px fn.use-var(gap, default);
+
+    &:empty {
+      display: none;
+    }
   }
 
   // 收拢进已完成容器后的过程气泡与 reply 卡片：与容器左竖线齐平，避免叠加横向内边距

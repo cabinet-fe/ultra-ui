@@ -1,74 +1,252 @@
-import { useModel } from '@veltra/compositions'
-import { reactive, ref, watch, type Ref } from 'vue'
+import {
+  computed,
+  getCurrentScope,
+  isReadonly,
+  isRef,
+  onScopeDispose,
+  reactive,
+  ref,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Ref
+} from 'vue'
 
+import type { ChatModelOption } from '../providers'
 import type { AskQuestionItem } from '../tools/ask-question/types'
-import type { AiChatEmits, AiChatProps } from '../types'
-import type { ChatPendingApproval, ChatPendingQuestion } from './fold'
+import { CALL_TOOL_NAME, createDeferredMetaTools, resolveCallToolTarget } from './deferred-tools'
+import {
+  addTokenUsage,
+  createAssistantMessage,
+  createUserMessage,
+  serializeResult,
+  uid
+} from './message-helpers'
 import { isServerTransport, type ChatSessionTransport } from './session'
 import type {
+  ChatAssistantMessage,
   ChatAttachment,
+  ChatInteraction,
+  ChatInteractionRequest,
+  ChatInteractionResolution,
   ChatJob,
   ChatMessage,
   ChatQueuedMessage,
+  ChatReasoningPart,
+  ChatTextPart,
   ChatTokenUsage,
   ChatTool,
-  ChatToolCall
+  ChatToolCall,
+  ChatToolMeta,
+  ChatToolPart,
+  ChatTransport,
+  ChatUserMessage
 } from './types'
-import { addTokenUsage, resolveTools, serializeResult } from './use-chat-helpers'
 import { createSessionRuntime } from './use-chat-session'
 
-interface UseChatOptions {
-  props: AiChatProps
-  emit: AiChatEmits
+export interface UseChatOptions {
+  /** 传输层（函数型 ChatTransport 或服务端 ChatSessionTransport） */
+  transport: MaybeRefOrGetter<ChatTransport | ChatSessionTransport | undefined>
+  /** 用户提供的工具定义或渲染元信息 */
+  tools?: MaybeRefOrGetter<(ChatTool | ChatToolMeta)[] | undefined>
+  /** 可选内置工具（同名时优先于 tools；由壳层按需注入，useChat 自身零 UI 依赖） */
+  builtinTools?: MaybeRefOrGetter<ChatTool[] | undefined>
+  /** 系统提示词 */
+  systemPrompt?: MaybeRefOrGetter<string | undefined>
+  /** 单次发送最大工具调用轮次，默认 10 */
+  maxToolRounds?: MaybeRefOrGetter<number | undefined>
+  /** 外部消息状态（传可写 Ref 双向绑定；传只读 Ref / getter / 数组则初始化并单向同步） */
+  messages?: Ref<ChatMessage[]> | MaybeRefOrGetter<ChatMessage[] | undefined>
+  /** 可选模型列表（未传时自动回落至 transport.models） */
+  models?: MaybeRefOrGetter<ChatModelOption[] | undefined>
+  /** 当前模型 id（传可写 Ref 双向绑定） */
+  model?: Ref<string | undefined> | MaybeRefOrGetter<string | undefined>
+  /** 当前推理等级（传可写 Ref 双向绑定） */
+  reasoningLevel?: Ref<string | undefined> | MaybeRefOrGetter<string | undefined>
+  onSend?: (message: ChatUserMessage) => void
+  onFinish?: (message: ChatAssistantMessage) => void
+  onError?: (error: Error) => void
+  onToolCall?: (toolCall: ChatToolCall) => void
 }
 
-const uid = () => {
-  return typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+export interface UseChatReturn {
+  messages: Ref<ChatMessage[]>
+  models: ComputedRef<ChatModelOption[]>
+  model: Ref<string | undefined>
+  reasoningLevel: Ref<string | undefined>
+  running: Ref<boolean>
+  error: Ref<Error | null>
+  queue: Ref<ChatQueuedMessage[]>
+  jobs: Ref<ChatJob[]>
+  tokenUsage: Ref<ChatTokenUsage | null>
+  lastTurnUsage: Ref<ChatTokenUsage | null>
+  lastRequestUsage: Ref<ChatTokenUsage | null>
+  projections: Ref<Record<string, unknown>>
+  title: Ref<string | null>
+  pendingInteractions: Ref<ChatInteraction[]>
+  questionCalls: Ref<Record<string, AskQuestionItem[]>>
+  send: (content: string, attachments?: ChatAttachment[]) => void
+  abort: () => void
+  regenerate: (messageId?: string) => void
+  editAndResend: (messageId: string, content: string, attachments?: ChatAttachment[]) => void
+  clear: () => void
+  respondInteraction: (id: string, ok: boolean, value?: unknown) => void
+  respondToolCall: (toolCallId: string, approved: boolean) => void
+  enqueue: (content: string, attachments?: ChatAttachment[], beforeId?: string) => ChatQueuedMessage
+  startQueued: (id: string) => void
+  removeQueued: (id: string) => ChatQueuedMessage | undefined
+}
+
+interface ToolExecutionBatch {
+  parallel: boolean
+  calls: ChatToolCall[]
+}
+
+function isWritableRef<T>(value: unknown): value is Ref<T> {
+  return isRef(value) && !isReadonly(value)
 }
 
 /**
- * AI 对话核心状态机：消息管理、流式追加、工具调用循环编排。
- * 与 UI 解耦，ai-chat.vue 只负责渲染与交互转发。
- * 函数型 transport 注入内置工具；session transport 不注入、不执行客户端工具。
+ * 解析 transport 入参。
+ * ChatTransport 本身是接受 `(request, handlers)` 的函数，不能直接交给 Vue `toValue`
+ * （否则会把传输函数当成 0 参 getter 立即执行）；仅把 0 参且未挂载 `models` 的函数视为 getter。
  */
-export function useChat(options: UseChatOptions) {
-  const { props, emit } = options
+function resolveTransport(
+  source: MaybeRefOrGetter<ChatTransport | ChatSessionTransport | undefined>
+): ChatTransport | ChatSessionTransport | undefined {
+  if (isRef(source)) return source.value
+  if (typeof source === 'function') {
+    if (source.length > 0 || 'models' in source) {
+      return source as ChatTransport
+    }
+    return (source as () => ChatTransport | ChatSessionTransport | undefined)()
+  }
+  return source
+}
 
-  const messages = useModel({
-    props,
-    propName: 'messages',
-    emit,
-    local: true,
-    defaultValue: []
-  }) as Ref<ChatMessage[]>
+function resolveWritableRef<T>(
+  source: Ref<T> | MaybeRefOrGetter<T | undefined> | undefined,
+  fallback: T
+): Ref<T> {
+  if (isWritableRef<T>(source)) return source
+  const initial = source !== undefined ? toValue(source) : undefined
+  const state = ref(initial !== undefined ? initial : fallback) as Ref<T>
+  if (source !== undefined && (isRef(source) || typeof source === 'function')) {
+    watch(
+      () => toValue(source),
+      (val) => {
+        if (val !== undefined) state.value = val
+      }
+    )
+  }
+  return state
+}
 
-  const model = useModel({ props, propName: 'model', emit, local: true }) as Ref<string | undefined>
+function createAbortError(): Error {
+  const error = new Error('Aborted')
+  error.name = 'AbortError'
+  return error
+}
 
-  const reasoningLevel = useModel({ props, propName: 'reasoningLevel', emit, local: true }) as Ref<
-    string | undefined
-  >
+function sealAssistantReasoning(assistant: ChatAssistantMessage): void {
+  const now = Date.now()
+  for (const part of assistant.parts) {
+    if (part.type === 'reasoning' && part.streaming) {
+      part.streaming = false
+      if (part.durationMs == null && part.startedAt != null) {
+        part.durationMs = Math.max(0, now - part.startedAt)
+      }
+    }
+  }
+}
+
+/** 按相邻连续 parallel: true 分组，保持非并行工具串行与结果确定性 */
+function groupToolCallBatches(calls: ChatToolCall[], tools: ChatTool[]): ToolExecutionBatch[] {
+  const toolMap = new Map(tools.map((t) => [t.name, t]))
+  const batches: ToolExecutionBatch[] = []
+  for (const call of calls) {
+    const isParallel = Boolean(toolMap.get(call.name)?.parallel)
+    const prev = batches[batches.length - 1]
+    if (isParallel && prev?.parallel) {
+      prev.calls.push(call)
+    } else {
+      batches.push({ parallel: isParallel, calls: [call] })
+    }
+  }
+  return batches
+}
+
+/** 构造被省略历史工具输出的精简占位提示 */
+function formatOmittedToolResult(call: ChatToolCall): string {
+  const size = call.result?.length ?? 0
+  return `[已省略工具 "${call.name}" 的历史输出（约 ${size} 字符）以节省上下文；如需最新结果请重新调用]`
+}
+
+/**
+ * 浅克隆历史消息中标记为 `omitFromHistory` 的成功工具结果（不修改响应式消息列表）。
+ * 仅作用于已完成的历史轮次，当前轮次工具循环仍可看到完整结果。
+ */
+function omitHistoryToolResults(history: ChatMessage[], allTools: ChatTool[]): ChatMessage[] {
+  const omittedNames = new Set(allTools.filter((t) => t.omitFromHistory).map((t) => t.name))
+  return history.map((msg) => {
+    if (msg.role !== 'assistant') return msg
+    let changed = false
+    const nextParts = msg.parts.map((part) => {
+      if (part.type !== 'tool') return part
+      const call = part.toolCall
+      if (
+        call.status !== 'success' ||
+        call.result === undefined ||
+        (!call.omitFromHistory && !omittedNames.has(call.name))
+      ) {
+        return part
+      }
+      changed = true
+      return { ...part, toolCall: { ...call, result: formatOmittedToolResult(call) } }
+    })
+    return changed ? { ...msg, parts: nextParts } : msg
+  })
+}
+
+/**
+ * 纯无头 AI 对话核心 composable：消息时间线、流式增量、混合并/串行工具编排、
+ * 统一 Human-in-the-Loop 交互队列与双 transport（Client / Session）分流。
+ */
+export function useChat(options: UseChatOptions): UseChatReturn {
+  const messages = resolveWritableRef<ChatMessage[]>(options.messages, [])
+  const model = resolveWritableRef<string | undefined>(options.model, undefined)
+  const reasoningLevel = resolveWritableRef<string | undefined>(options.reasoningLevel, undefined)
+
+  /** 可选模型列表：显式 models 优先，缺省回落至 transport.models */
+  const models = computed<ChatModelOption[]>(() => {
+    const explicit = toValue(options.models)
+    if (explicit?.length) return explicit
+    const t = resolveTransport(options.transport)
+    if (t && typeof t === 'function' && 'models' in t && Array.isArray(t.models)) {
+      return t.models as ChatModelOption[]
+    }
+    return []
+  })
 
   /** 是否正在生成中（含工具执行与多轮循环） */
   const running = ref(false)
-
+  /** 最近一次错误（开启新一轮或清空时重置） */
+  const error = ref<Error | null>(null)
   /** 待发送队列：会话进行中提交的新消息按序排队，收尾后先进先出自动接续 */
   const queue = ref<ChatQueuedMessage[]>([])
-
   /** 当前会话累计 token；从未收到 usage 时为 null */
   const tokenUsage = ref<ChatTokenUsage | null>(null)
   /** 最近一轮用户对话（含工具多轮请求）的 token；该轮无 usage 时为 null */
   const lastTurnUsage = ref<ChatTokenUsage | null>(null)
   /** 最近一次单次请求的 token（未跨轮累计），其 totalTokens 近似当前上下文占用 */
   const lastRequestUsage = ref<ChatTokenUsage | null>(null)
-
   /** session 下由 jobs/snapshot 整体替换；函数 transport 保持空数组 */
   const jobs = ref<ChatJob[]>([])
   const projections = ref<Record<string, unknown>>({})
   const title = ref<string | null>(null)
-  const pendingApprovals = ref<ChatPendingApproval[]>([])
-  const pendingQuestion = ref<ChatPendingQuestion | null>(null)
+  /** 统一挂起交互队列（审批 / 提问 / 自定义；客户端与 Session 同构） */
+  const pendingInteractions = ref<ChatInteraction[]>([])
   const questionCalls = ref<Record<string, AskQuestionItem[]>>({})
 
   const sessionRuntime = createSessionRuntime({
@@ -76,20 +254,25 @@ export function useChat(options: UseChatOptions) {
     queue,
     jobs,
     tokenUsage,
+    lastRequestUsage,
     projections,
     title,
     running,
-    pendingApprovals,
-    pendingQuestion,
-    questionCalls
+    pendingInteractions,
+    questionCalls,
+    error,
+    onFinish: options.onFinish,
+    onError: options.onError
   })
 
-  const session = (): ChatSessionTransport | null =>
-    isServerTransport(props.transport) ? props.transport : null
+  const session = (): ChatSessionTransport | null => {
+    const t = resolveTransport(options.transport)
+    return isServerTransport(t) ? t : null
+  }
 
   let abortController: AbortController | null = null
-  /** needsConfirm 工具的挂起确认器，key 为 toolCallId */
-  const confirmResolvers = new Map<string, (approved: boolean) => void>()
+  /** 客户端挂起交互响应器，key 为 interaction.id */
+  const interactionResolvers = new Map<string, (res: ChatInteractionResolution) => void>()
   /** 当前会话是否自然完成（finish）；决定收尾后是否自动消耗队列 */
   let finishedNaturally = false
   /** startQueued 触发的中断需要在收尾后立即接续队首 */
@@ -97,7 +280,7 @@ export function useChat(options: UseChatOptions) {
 
   /** 按当前模型校正推理等级（无 levels 则清空；值不合法则落到默认/首项） */
   const syncReasoningForModel = (modelId: string | undefined) => {
-    const option = props.models?.find((m) => m.id === modelId)
+    const option = models.value.find((m) => m.id === modelId)
     if (!option?.reasoningLevels?.length) {
       if (reasoningLevel.value !== undefined) {
         reasoningLevel.value = undefined
@@ -110,11 +293,11 @@ export function useChat(options: UseChatOptions) {
   }
 
   watch(
-    () => [props.models, model.value] as const,
-    ([models, current]) => {
-      if (!models?.length) return
-      if (!current || !models.some((m) => m.id === current)) {
-        model.value = models[0]!.id
+    () => [models.value, model.value] as const,
+    ([list, current]) => {
+      if (!list.length) return
+      if (!current || !list.some((m) => m.id === current)) {
+        model.value = list[0]!.id
         return
       }
       syncReasoningForModel(current)
@@ -124,7 +307,7 @@ export function useChat(options: UseChatOptions) {
 
   // session：open + fetchHistory 播种；更换或卸载时 disposer
   watch(
-    () => props.transport,
+    () => resolveTransport(options.transport),
     (transport, _prev, onCleanup) => {
       if (!isServerTransport(transport)) return
       sessionRuntime.attach(transport, onCleanup)
@@ -135,26 +318,80 @@ export function useChat(options: UseChatOptions) {
   watch(model, (modelId) => {
     const current = session()
     if (!sessionRuntime.opened || !current || !modelId) return
-    const option = props.models?.find((m) => m.id === modelId)
+    const option = models.value.find((m) => m.id === modelId)
     if (!option) return
     void current.selectModel(option.providerId, modelId)
   })
 
-  /**
-   * 向父组件同步消息快照（流式 delta 过于频繁，不同步，只在关键节点同步）。
-   * 必须经 setter 赋值触发 emit，而非直接 emit 切片：setter 让本地数组与下发的
-   * 快照保持同一引用，受控父级（v-model:messages）把快照回写到 props 时，
-   * useModel 同步回来的仍是这个数组（流式期间新增的 assistant 占位已 push 在其上）；
-   * 若直接 emit 切片，本地数组与快照是两个对象，回显的旧快照会把本地新增的消息冲掉。
-   */
+  /** 合并内置工具与用户工具（同名内置优先，仅保留可执行 ChatTool） */
+  const resolveActiveTools = (): ChatTool[] => {
+    const builtins = toValue(options.builtinTools) ?? []
+    const userTools = (toValue(options.tools) ?? []).filter(
+      (t): t is ChatTool => typeof (t as ChatTool).execute === 'function'
+    )
+    if (!builtins.length) return userTools
+    const builtinNames = new Set(builtins.map((t) => t.name))
+    return [...builtins, ...userTools.filter((t) => !builtinNames.has(t.name))]
+  }
+
+  /** 将活跃工具拆分为顶层固定暴露工具与延迟工具（存在延迟工具时自动挂载固定元工具） */
+  const partitionTools = (allTools: ChatTool[]) => {
+    const deferredTools: ChatTool[] = []
+    const eagerTools: ChatTool[] = []
+    for (const tool of allTools) {
+      if (tool.defer) deferredTools.push(tool)
+      else eagerTools.push(tool)
+    }
+    const exposedTools = deferredTools.length
+      ? [...eagerTools, ...createDeferredMetaTools(deferredTools)]
+      : eagerTools
+    return { exposedTools, deferredTools }
+  }
+
+  /** 向外部受控 ref 同步消息快照 */
   const snapshot = () => {
     messages.value = messages.value.slice()
   }
 
-  /**
-   * 发送一条用户消息。会话进行中时进入待发送队列（不丢失），
-   * 会话自然结束后按 FIFO 自动接续；空闲时立即开始新会话。
-   */
+  /** 注册一条客户端挂起交互并等待响应或中止 */
+  const requestInteraction = <TResult = unknown>(
+    req: ChatInteractionRequest,
+    signal: AbortSignal
+  ): Promise<ChatInteractionResolution<TResult>> => {
+    if (signal.aborted) return Promise.resolve({ ok: false })
+
+    const id = req.id ?? uid()
+    const interaction: ChatInteraction =
+      req.kind === 'custom'
+        ? {
+            id,
+            kind: 'custom',
+            callId: req.callId,
+            customKind: req.customKind,
+            payload: req.payload
+          }
+        : req.kind === 'approval'
+          ? { id, kind: 'approval', callId: req.callId, payload: req.payload }
+          : { id, kind: 'question', callId: req.callId, payload: req.payload }
+
+    pendingInteractions.value = [...pendingInteractions.value, interaction]
+
+    return new Promise<ChatInteractionResolution<TResult>>((resolve) => {
+      let settled = false
+      const finish = (res: ChatInteractionResolution<TResult>) => {
+        if (settled) return
+        settled = true
+        interactionResolvers.delete(id)
+        signal.removeEventListener('abort', onAbort)
+        pendingInteractions.value = pendingInteractions.value.filter((i) => i.id !== id)
+        resolve(res)
+      }
+      const onAbort = () => finish({ ok: false })
+      interactionResolvers.set(id, (res) => finish(res as ChatInteractionResolution<TResult>))
+      signal.addEventListener('abort', onAbort, { once: true })
+    })
+  }
+
   const send = (content: string, attachments?: ChatAttachment[]) => {
     if (!content.trim() && !attachments?.length) return
     const current = session()
@@ -165,10 +402,6 @@ export function useChat(options: UseChatOptions) {
     enqueue(content, attachments)
   }
 
-  /**
-   * 向队列插入一条消息；beforeId 指定插到某条之前（缺省追加到尾部）。
-   * 空闲时立即消耗队首（保持先来先发的合理顺序）。
-   */
   const enqueue = (
     content: string,
     attachments?: ChatAttachment[],
@@ -191,7 +424,6 @@ export function useChat(options: UseChatOptions) {
     if (next) startUserTurn(next.content, next.attachments)
   }
 
-  /** 立即执行队列中的某条：中断当前会话，该条插队为下一条（其余保持原顺序） */
   const startQueued = (id: string) => {
     if (session()) return
     const item = removeQueued(id)
@@ -202,13 +434,11 @@ export function useChat(options: UseChatOptions) {
       return
     }
 
-    // 插回队首并中断当前会话，收尾逻辑会自动接上它
     queue.value.unshift(item)
     resumeAfterAbort = true
     abort()
   }
 
-  /** 从队列移除某条（返回被移除项；编辑场景由 UI 取回内容） */
   const removeQueued = (id: string): ChatQueuedMessage | undefined => {
     if (session()) return undefined
     const index = queue.value.findIndex((item) => item.id === id)
@@ -218,70 +448,84 @@ export function useChat(options: UseChatOptions) {
   }
 
   const startUserTurn = (content: string, attachments?: ChatAttachment[]) => {
-    const message = reactive<ChatMessage>({ id: uid(), role: 'user', content, attachments })
+    const message = reactive<ChatUserMessage>(createUserMessage(content, attachments))
     messages.value.push(message)
     snapshot()
-    emit('send', message)
+    options.onSend?.(message)
 
     void runConversation()
   }
 
-  const createAbortError = () => {
-    const error = new Error('Aborted')
-    error.name = 'AbortError'
-    return error
-  }
-
-  const appendToolResultMessage = (toolCallId: string, content: string) => {
-    messages.value.push(reactive<ChatMessage>({ id: uid(), role: 'tool', toolCallId, content }))
-  }
-
-  /** 将已中止轮次的 assistant 消息与未落定工具调用统一收口为终态 */
-  const settleAbortedAssistant = (assistant: ChatMessage) => {
+  /** 将已中止轮次的助手消息与未落定工具调用统一收口为终态 */
+  const settleAbortedAssistant = (assistant: ChatAssistantMessage, turnStartedAt: number) => {
+    sealAssistantReasoning(assistant)
     assistant.status = 'aborted'
-    for (const call of assistant.toolCalls ?? []) {
+    assistant.durationMs = Math.max(0, Date.now() - turnStartedAt)
+    for (const part of assistant.parts) {
+      if (part.type !== 'tool') continue
+      const call = part.toolCall
       if (
+        call.status === 'streaming' ||
         call.status === 'pending' ||
         call.status === 'running' ||
         call.status === 'awaiting-confirm'
       ) {
         call.status = 'error'
         call.error = 'Aborted'
-      }
-      if (!messages.value.some((m) => m.role === 'tool' && m.toolCallId === call.id)) {
-        appendToolResultMessage(call.id, 'Error: Aborted')
+        if (call.startedAt != null && call.durationMs == null) {
+          call.durationMs = Math.max(0, Date.now() - call.startedAt)
+        }
       }
     }
   }
 
-  /** 执行单个工具调用（含确认门控），结果以 tool 消息追加 */
+  /** 执行单个工具调用（含 call_tool 路由、审批确认门控与 abort 竞速） */
   const executeToolCall = async (
     toolCall: ChatToolCall,
     signal: AbortSignal,
-    tools: ChatTool[]
-  ) => {
-    const appendToolMessage = (content: string) => appendToolResultMessage(toolCall.id, content)
-
-    const tool = tools.find((t) => t.name === toolCall.name)
+    exposedTools: ChatTool[],
+    deferredTools: ChatTool[]
+  ): Promise<ChatTool | undefined> => {
+    let tool = exposedTools.find((t) => t.name === toolCall.name)
+    let parsedArgs: unknown
 
     if (!tool) {
       toolCall.status = 'error'
       toolCall.error = `未找到名为 "${toolCall.name}" 的工具`
-      appendToolMessage(`Error: tool "${toolCall.name}" is not available.`)
       return
+    }
+
+    if (tool.name === CALL_TOOL_NAME && deferredTools.length > 0) {
+      const resolved = resolveCallToolTarget(toolCall, deferredTools)
+      if (!resolved.ok) {
+        toolCall.status = 'error'
+        toolCall.error = resolved.error
+        return
+      }
+      tool = resolved.tool
+      parsedArgs = resolved.args
     }
 
     if (tool.needsConfirm) {
       toolCall.status = 'awaiting-confirm'
-      const approved = await new Promise<boolean>((resolve) => {
-        confirmResolvers.set(toolCall.id, resolve)
-        signal.addEventListener('abort', () => resolve(false), { once: true })
-      })
-      confirmResolvers.delete(toolCall.id)
+      const res = await requestInteraction(
+        {
+          kind: 'approval',
+          callId: toolCall.id,
+          payload: { approvalId: toolCall.id, toolName: tool.name, callId: toolCall.id }
+        },
+        signal
+      )
 
-      if (!approved) {
+      if (signal.aborted) {
+        toolCall.status = 'error'
+        toolCall.error = 'Aborted'
+        return
+      }
+
+      if (!res.ok) {
         toolCall.status = 'rejected'
-        appendToolMessage(`The user rejected the execution of tool "${toolCall.name}".`)
+        toolCall.error = `The user rejected the execution of tool "${tool.name}".`
         return
       }
     }
@@ -289,16 +533,23 @@ export function useChat(options: UseChatOptions) {
     if (signal.aborted) {
       toolCall.status = 'error'
       toolCall.error = 'Aborted'
-      appendToolMessage('Error: Aborted')
       return
     }
 
     toolCall.status = 'running'
+    const startedAt = Date.now()
+    toolCall.startedAt = startedAt
     let onAbort: (() => void) | undefined
+
     try {
-      const args = toolCall.arguments ? JSON.parse(toolCall.arguments) : {}
-      // 与 abort 信号竞速：即便工具实现未透传 signal（如慢请求挂起），点击停止也能立即脱困
-      const resultPromise = Promise.resolve(tool.execute(args, { toolCall, signal }))
+      const args = parsedArgs ?? (toolCall.arguments ? JSON.parse(toolCall.arguments) : {})
+      const resultPromise = Promise.resolve(
+        tool.execute(args, {
+          toolCall,
+          signal,
+          requestInteraction: (req) => requestInteraction(req, signal)
+        })
+      )
       const abortPromise = new Promise<never>((_, reject) => {
         if (signal.aborted) {
           reject(createAbortError())
@@ -311,41 +562,47 @@ export function useChat(options: UseChatOptions) {
       if (signal.aborted) throw createAbortError()
       toolCall.status = 'success'
       toolCall.result = serializeResult(result)
-      appendToolMessage(toolCall.result)
-    } catch (error) {
+      if (tool.omitFromHistory) toolCall.omitFromHistory = true
+      return tool
+    } catch (err) {
       if (signal.aborted) {
         toolCall.status = 'error'
         toolCall.error = 'Aborted'
-        appendToolMessage('Error: Aborted')
         return
       }
       toolCall.status = 'error'
-      toolCall.error = error instanceof Error ? error.message : String(error)
-      appendToolMessage(`Error: ${toolCall.error}`)
+      toolCall.error = err instanceof Error ? err.message : String(err)
+      return
     } finally {
+      toolCall.durationMs = Math.max(0, Date.now() - startedAt)
       if (onAbort) signal.removeEventListener('abort', onAbort)
     }
   }
 
-  /** 对话主循环入口：生成 → 工具执行 → 再生成，直至模型不再调用工具 */
+  /** 对话主循环入口：一轮用户对话产出一条 ChatAssistantMessage，跨多轮工具持续追加 parts */
   const runConversation = async () => {
-    if (!props.transport) return
+    const transport = resolveTransport(options.transport)
+    if (typeof transport !== 'function') return
 
     running.value = true
+    error.value = null
     finishedNaturally = false
     lastTurnUsage.value = null
+
     const controller = new AbortController()
     abortController = controller
+    const turnStartedAt = Date.now()
+    const assistant = reactive<ChatAssistantMessage>(createAssistantMessage([], 'streaming'))
+    messages.value.push(assistant)
+    snapshot()
 
     try {
-      await runRound(controller, 0)
+      await runRound(controller, assistant, turnStartedAt, 0)
     } finally {
       running.value = false
       abortController = null
       snapshot()
 
-      // 队列接续：自然完成或 startQueued 中断插队时自动发下一条；
-      // 手动停止 / 出错时保留队列，交由用户处置
       const shouldResume = finishedNaturally || resumeAfterAbort
       finishedNaturally = false
       resumeAfterAbort = false
@@ -353,50 +610,106 @@ export function useChat(options: UseChatOptions) {
     }
   }
 
-  /** 单轮生成；存在工具调用时执行后递归进入下一轮（递归避免 await-in-loop） */
-  const runRound = async (controller: AbortController, depth: number): Promise<void> => {
-    const transport = props.transport
+  /** 单轮生成；存在工具调用时按 parallel/串行分组执行后递归进入下一轮 */
+  const runRound = async (
+    controller: AbortController,
+    assistant: ChatAssistantMessage,
+    turnStartedAt: number,
+    depth: number
+  ): Promise<void> => {
+    const transport = resolveTransport(options.transport)
     if (typeof transport !== 'function') return
     const { signal } = controller
-    const tools = resolveTools(props.tools as ChatTool[] | undefined)
-
-    const assistant = reactive<ChatMessage>({
-      id: uid(),
-      role: 'assistant',
-      content: '',
-      status: 'streaming',
-      toolCalls: []
-    })
-    messages.value.push(assistant)
+    const activeTools = resolveActiveTools()
+    const { exposedTools: tools, deferredTools } = partitionTools(activeTools)
+    const historyMessages = omitHistoryToolResults(messages.value.slice(0, -1), activeTools)
+    const requestMessages =
+      depth === 0
+        ? historyMessages
+        : [...historyMessages, messages.value[messages.value.length - 1]!]
+    const roundToolCalls: ChatToolCall[] = []
 
     let requestError: Error | null = null
 
     try {
       await transport(
         {
-          // 排除刚追加的 assistant 占位消息
-          messages: messages.value.slice(0, -1),
-          systemPrompt: props.systemPrompt,
+          // 首轮排除当前空占位 assistant；后续工具轮保留当前 assistant 完整工具结果，仅省略历史轮次的大输出工具
+          messages: requestMessages,
+          systemPrompt: toValue(options.systemPrompt),
           tools,
           model: model.value,
           reasoningLevel: reasoningLevel.value,
           signal
         },
         {
-          onTextDelta: (delta) => {
-            assistant.content += delta
-          },
           onReasoningDelta: (delta) => {
-            assistant.reasoning = (assistant.reasoning ?? '') + delta
+            if (!delta) return
+            const lastPart = assistant.parts[assistant.parts.length - 1]
+            if (lastPart?.type === 'reasoning' && lastPart.streaming) {
+              lastPart.text += delta
+            } else {
+              assistant.parts.push(
+                reactive<ChatReasoningPart>({
+                  type: 'reasoning',
+                  id: uid(),
+                  text: delta,
+                  streaming: true,
+                  startedAt: Date.now()
+                })
+              )
+            }
+          },
+          onTextDelta: (delta) => {
+            if (!delta) return
+            sealAssistantReasoning(assistant)
+            const lastPart = assistant.parts[assistant.parts.length - 1]
+            if (lastPart?.type === 'text') {
+              lastPart.text += delta
+            } else {
+              assistant.parts.push(reactive<ChatTextPart>({ type: 'text', id: uid(), text: delta }))
+            }
+          },
+          onToolCallDelta: (delta) => {
+            sealAssistantReasoning(assistant)
+            const existingPart = assistant.parts.find(
+              (p): p is ChatToolPart => p.type === 'tool' && p.toolCall.id === delta.id
+            )
+            if (existingPart) {
+              if (delta.name) existingPart.toolCall.name = delta.name
+              if (delta.argumentsDelta) existingPart.toolCall.arguments += delta.argumentsDelta
+            } else {
+              const toolCall = reactive<ChatToolCall>({
+                id: delta.id,
+                name: delta.name ?? '',
+                arguments: delta.argumentsDelta,
+                status: 'streaming'
+              })
+              assistant.parts.push(reactive<ChatToolPart>({ type: 'tool', id: delta.id, toolCall }))
+            }
           },
           onToolCall: (call) => {
-            const toolCall = reactive<ChatToolCall>({
-              ...call,
-              status: 'pending',
-              contentOffset: assistant.content.length
-            })
-            assistant.toolCalls!.push(toolCall)
-            emit('tool-call', toolCall)
+            sealAssistantReasoning(assistant)
+            const existingPart = assistant.parts.find(
+              (p): p is ChatToolPart => p.type === 'tool' && p.toolCall.id === call.id
+            )
+            let toolCall: ChatToolCall
+            if (existingPart) {
+              toolCall = existingPart.toolCall
+              toolCall.name = call.name
+              toolCall.arguments = call.arguments
+              toolCall.status = 'pending'
+            } else {
+              toolCall = reactive<ChatToolCall>({
+                id: call.id,
+                name: call.name,
+                arguments: call.arguments,
+                status: 'pending'
+              })
+              assistant.parts.push(reactive<ChatToolPart>({ type: 'tool', id: call.id, toolCall }))
+            }
+            roundToolCalls.push(toolCall)
+            options.onToolCall?.(toolCall)
           },
           onUsage: (usage) => {
             lastRequestUsage.value = usage
@@ -405,72 +718,89 @@ export function useChat(options: UseChatOptions) {
               : usage
             tokenUsage.value = tokenUsage.value ? addTokenUsage(tokenUsage.value, usage) : usage
           },
-          onError: (error) => {
-            requestError = error
+          onError: (err) => {
+            requestError = err
           }
         }
       )
-    } catch (error) {
-      requestError = error instanceof Error ? error : new Error(String(error))
+    } catch (err) {
+      requestError = err instanceof Error ? err : new Error(String(err))
     }
 
+    sealAssistantReasoning(assistant)
+
     if (signal.aborted) {
-      settleAbortedAssistant(assistant)
+      settleAbortedAssistant(assistant, turnStartedAt)
       return
     }
 
     if (requestError) {
       assistant.status = 'error'
-      emit('error', requestError)
+      assistant.error = requestError.message
+      assistant.durationMs = Math.max(0, Date.now() - turnStartedAt)
+      error.value = requestError
+      options.onError?.(requestError)
       return
     }
 
-    assistant.status = 'done'
-
-    const toolCalls = assistant.toolCalls ?? []
-    if (!toolCalls.length) {
-      completeAsFinish(assistant)
+    if (!roundToolCalls.length) {
+      completeAsFinish(assistant, turnStartedAt)
       return
     }
 
-    // 工具串行执行（保持结果消息与调用顺序一致），用 Promise 链避免 await-in-loop
-    await toolCalls.reduce<Promise<void>>(
-      (prev, toolCall) =>
-        prev.then(() => (signal.aborted ? undefined : executeToolCall(toolCall, signal, tools))),
+    // 相邻 parallel: true 工具并行执行，普通工具串行执行；Promise 链避免 await-in-loop
+    const executedTools = new Map<string, ChatTool>()
+    const runSingleCall = async (call: ChatToolCall) => {
+      const resolved = await executeToolCall(call, signal, tools, deferredTools)
+      if (resolved) executedTools.set(call.id, resolved)
+    }
+    const batches = groupToolCallBatches(roundToolCalls, tools)
+    await batches.reduce<Promise<void>>(
+      (prev, batch) =>
+        prev.then(async () => {
+          if (signal.aborted) return
+          if (batch.parallel && batch.calls.length > 1) {
+            await Promise.all(batch.calls.map(runSingleCall))
+          } else {
+            await runSingleCall(batch.calls[0]!)
+          }
+        }),
       Promise.resolve()
     )
     snapshot()
 
     if (signal.aborted) {
-      settleAbortedAssistant(assistant)
+      settleAbortedAssistant(assistant, turnStartedAt)
       return
     }
 
     // 终结工具执行成功：工具 UI 即最终答复，不再回灌模型生成文字
-    const hitTerminal = toolCalls.some(
-      (call) => call.status === 'success' && tools.some((t) => t.name === call.name && t.terminal)
+    const hitTerminal = roundToolCalls.some(
+      (call) => call.status === 'success' && executedTools.get(call.id)?.terminal
     )
     if (hitTerminal) {
-      completeAsFinish(assistant)
+      completeAsFinish(assistant, turnStartedAt)
       return
     }
 
-    // 达到最大轮次上限：停止继续请求，防止模型失控循环调用工具
-    if (depth + 1 >= (props.maxToolRounds ?? 10)) {
-      completeAsFinish(assistant)
+    const maxRounds = toValue(options.maxToolRounds) ?? 10
+    if (depth + 1 >= maxRounds) {
+      completeAsFinish(assistant, turnStartedAt)
       return
     }
 
-    return runRound(controller, depth + 1)
+    return runRound(controller, assistant, turnStartedAt, depth + 1)
   }
 
   /** 标记本轮对话自然完成（收尾后据此自动消耗待发送队列） */
-  const completeAsFinish = (assistant: ChatMessage) => {
+  const completeAsFinish = (assistant: ChatAssistantMessage, turnStartedAt: number) => {
+    assistant.status = 'done'
+    assistant.durationMs = Math.max(0, Date.now() - turnStartedAt)
     finishedNaturally = true
-    emit('finish', assistant)
+    options.onFinish?.(assistant)
   }
 
-  /** 中断当前生成，挂起的工具确认按拒绝处理 */
+  /** 中断当前生成，挂起的交互按取消处理 */
   const abort = () => {
     const current = session()
     if (current) {
@@ -480,63 +810,116 @@ export function useChat(options: UseChatOptions) {
     abortController?.abort()
   }
 
-  /** 响应 needsConfirm 工具的用户确认；session 下按 callId 找到 rpcId 后 respond */
-  const respondToolCall = (toolCallId: string, approved: boolean) => {
+  /** 统一响应挂起的交互（审批 / 提问 / 自定义），客户端与 Session 同构 */
+  const respondInteraction = (id: string, ok: boolean, value?: unknown) => {
     const current = session()
     if (current) {
-      const pending = pendingApprovals.value.find((a) => a.callId === toolCallId)
-      if (pending) void current.respond(pending.rpcId, approved)
+      void current.respond(id, ok, value)
       return
     }
-    confirmResolvers.get(toolCallId)?.(approved)
+    interactionResolvers.get(id)?.({ ok, value })
   }
 
-  const respondSession = (rpcId: string, ok: boolean, value?: unknown) => {
-    const current = session()
-    if (current) void current.respond(rpcId, ok, value)
+  /** 便捷方法：按 toolCallId 响应审批类交互 */
+  const respondToolCall = (toolCallId: string, approved: boolean) => {
+    const hit = pendingInteractions.value.find(
+      (i) => i.kind === 'approval' && i.callId === toolCallId
+    )
+    if (hit) {
+      respondInteraction(hit.id, approved)
+    }
   }
 
-  /** 重新生成：移除最后一条用户消息之后的所有消息，重新跑对话循环 */
-  const regenerate = () => {
+  /** 重新生成指定消息（支持传入用户或助手 messageId；缺省重新生成末轮） */
+  const regenerate = (messageId?: string) => {
     if (session() || running.value) return
 
     const list = messages.value
-    let lastUserIndex = -1
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i]?.role === 'user') {
-        lastUserIndex = i
-        break
-      }
-    }
-    if (lastUserIndex === -1 || lastUserIndex === list.length - 1) return
+    let targetUserIndex = -1
 
-    messages.value = list.slice(0, lastUserIndex + 1)
-    snapshot()
+    if (messageId) {
+      const idx = list.findIndex((m) => m.id === messageId)
+      if (idx === -1) return
+      if (list[idx]!.role === 'user') {
+        targetUserIndex = idx
+      } else {
+        for (let i = idx - 1; i >= 0; i--) {
+          if (list[i]?.role === 'user') {
+            targetUserIndex = i
+            break
+          }
+        }
+      }
+    } else {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i]?.role === 'user') {
+          targetUserIndex = i
+          break
+        }
+      }
+      if (targetUserIndex === list.length - 1) return
+    }
+
+    if (targetUserIndex === -1) return
+
+    messages.value = list.slice(0, targetUserIndex + 1)
     void runConversation()
   }
 
-  /** 清空消息、待发送队列与 token 统计，生成中则先中断 */
+  /** 编辑指定用户消息并截断其后历史重新发送 */
+  const editAndResend = (messageId: string, content: string, attachments?: ChatAttachment[]) => {
+    if (session() || running.value) return
+
+    const list = messages.value
+    const idx = list.findIndex((m) => m.id === messageId && m.role === 'user')
+    if (idx === -1) return
+
+    const existing = list[idx] as ChatUserMessage
+    const nextAttachments = attachments !== undefined ? attachments : existing.attachments
+    if (!content.trim() && !nextAttachments?.length) return
+
+    const updated = reactive<ChatUserMessage>({
+      ...existing,
+      content,
+      ...(nextAttachments?.length ? { attachments: nextAttachments } : { attachments: undefined })
+    })
+
+    messages.value = [...list.slice(0, idx), updated]
+    options.onSend?.(updated)
+    void runConversation()
+  }
+
+  /** 清空消息、待发送队列、错误与 token 统计，生成中则先中断 */
   const clear = () => {
     if (session()) {
       sessionRuntime.resetLocal()
       lastTurnUsage.value = null
       lastRequestUsage.value = null
+      error.value = null
       return
     }
     abort()
     queue.value = []
     messages.value = []
+    pendingInteractions.value = []
     tokenUsage.value = null
     lastTurnUsage.value = null
     lastRequestUsage.value = null
-    snapshot()
+    error.value = null
+  }
+
+  // 作用域销毁时自动中断进行中的流与挂起交互
+  if (getCurrentScope()) {
+    onScopeDispose(() => abort())
   }
 
   return {
     messages,
+    models,
     model,
     reasoningLevel,
     running,
+    error,
     queue,
     jobs,
     tokenUsage,
@@ -544,15 +927,15 @@ export function useChat(options: UseChatOptions) {
     lastRequestUsage,
     projections,
     title,
-    pendingApprovals,
-    pendingQuestion,
+    pendingInteractions,
     questionCalls,
     send,
     abort,
     regenerate,
+    editAndResend,
     clear,
+    respondInteraction,
     respondToolCall,
-    respondSession,
     enqueue,
     startQueued,
     removeQueued

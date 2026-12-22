@@ -20,6 +20,10 @@ export interface AiOrbProps {
   size?: number
   /** 生命状态，默认 idle */
   status?: AiOrbStatus
+  /** 是否可交互（缺省按是否绑定 @click 自动判定），可交互时附加按钮语义与键盘触发 */
+  interactive?: boolean
+  /** 可交互态的无障碍标签 */
+  label?: string
 }
 
 export interface AiOrbEmits {

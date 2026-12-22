@@ -49,8 +49,21 @@ function mountComposer(
 }
 
 const sampleAttachments: ChatAttachment[] = [
-  { name: 'pic.png', mimeType: 'image/png', size: 120, dataUrl: 'data:image/png;base64,AAA' },
-  { name: 'readme.md', mimeType: 'text/markdown', size: 64, dataUrl: '', textContent: '# hi' }
+  {
+    id: 'att-1',
+    name: 'pic.png',
+    mimeType: 'image/png',
+    size: 120,
+    dataUrl: 'data:image/png;base64,AAA'
+  },
+  {
+    id: 'att-2',
+    name: 'readme.md',
+    mimeType: 'text/markdown',
+    size: 64,
+    dataUrl: '',
+    textContent: '# hi'
+  }
 ]
 
 describe('UAiComposer', () => {
@@ -58,7 +71,9 @@ describe('UAiComposer', () => {
     const { host, unmount } = mountComposer()
 
     expect(host.querySelector('.u-ai-composer')).toBeTruthy()
-    expect(host.querySelector('textarea.u-ai-composer__input')).toBeTruthy()
+    const textarea = host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
+    expect(textarea).toBeTruthy()
+    expect(textarea.getAttribute('aria-label')).toBeTruthy()
     expect(host.querySelector('.u-ai-chat__clear')).toBeFalsy()
     expect(host.querySelector('.u-ai-context-picker')).toBeFalsy()
     expect(host.querySelector('.u-ai-model-picker')).toBeFalsy()
@@ -71,9 +86,10 @@ describe('UAiComposer', () => {
     unmount()
   })
 
-  it('支持自定义 #header、#attachments、#toolbar-left、#toolbar-right 与 #action 插槽', async () => {
+  it('支持自定义 #header、#attachments、#toolbar-left(含 addFiles)、#toolbar-right 与 #action 插槽', async () => {
     const onSend = vi.fn()
     const onAbort = vi.fn()
+    let leftScopeAddFiles: ((files: File[]) => Promise<void>) | undefined
     const { host, unmount } = mountComposer(
       { modelValue: '草稿', attachments: [...sampleAttachments], onSend, onAbort },
       {
@@ -90,8 +106,9 @@ describe('UAiComposer', () => {
               )
             )
           ),
-        'toolbar-left': (scope) =>
-          h(
+        'toolbar-left': (scope) => {
+          leftScopeAddFiles = scope.addFiles
+          return h(
             'button',
             {
               type: 'button',
@@ -102,7 +119,8 @@ describe('UAiComposer', () => {
                 ])
             },
             `left:${String(scope.disabled)}`
-          ),
+          )
+        },
         'toolbar-right': (scope) =>
           h('span', { class: 'custom-right' }, `right:${String(scope.disabled)}`),
         action: (scope) =>
@@ -114,6 +132,7 @@ describe('UAiComposer', () => {
       }
     )
 
+    expect(typeof leftScopeAddFiles).toBe('function')
     expect(host.querySelector('.custom-header')?.textContent).toBe('头部提示')
     expect(host.querySelector('.custom-attachments')).toBeTruthy()
     expect(host.querySelector('.u-ai-composer__attachments')).toBeFalsy()
@@ -223,13 +242,15 @@ describe('UAiComposer', () => {
     host.remove()
   })
 
-  it('allowPasteImage 控制粘贴图片是否提取为附件', async () => {
-    const createPasteEvent = (file: File) => {
+  it('粘贴支持图片与任意文件，allowPasteImage: false 仅阻止图片粘贴', async () => {
+    const createPasteEvent = (files: File[], viaFilesOnly = false) => {
       const evt = new Event('paste', { bubbles: true, cancelable: true })
       Object.defineProperty(evt, 'clipboardData', {
         value: {
-          items: [{ kind: 'file', type: file.type, getAsFile: () => file }],
-          files: [],
+          items: viaFilesOnly
+            ? []
+            : files.map((file) => ({ kind: 'file', type: file.type, getAsFile: () => file })),
+          files: viaFilesOnly ? files : [],
           getData: () => ''
         }
       })
@@ -238,30 +259,98 @@ describe('UAiComposer', () => {
     const imgFile = new File([new Uint8Array([137, 80, 78, 71])], 'paste.png', {
       type: 'image/png'
     })
+    const docFile = new File(['hello world'], 'notes.txt', { type: 'text/plain' })
 
-    // 允许粘贴图片（默认 true）
+    // 允许粘贴图片及任意文件（默认 allowPasteImage: true）
     const enabled = mountComposer()
     const t1 = enabled.host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
-    const paste1 = createPasteEvent(imgFile)
+    const paste1 = createPasteEvent([imgFile])
     t1.dispatchEvent(paste1)
     expect(paste1.defaultPrevented).toBe(true)
     await vi.waitFor(() => {
       expect(enabled.host.querySelectorAll('.u-ai-attachments__item.is-image')).toHaveLength(1)
     })
+
+    // 通过 clipboardData.files 粘贴非图片文件
+    const pasteDoc = createPasteEvent([docFile], true)
+    t1.dispatchEvent(pasteDoc)
+    expect(pasteDoc.defaultPrevented).toBe(true)
+    await vi.waitFor(() => {
+      expect(enabled.host.querySelectorAll('.u-ai-attachments__item.is-file')).toHaveLength(1)
+    })
     enabled.unmount()
 
     // 禁用粘贴图片
-    const disabled = mountComposer({ allowPasteImage: false })
-    const t2 = disabled.host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
-    const paste2 = createPasteEvent(imgFile)
+    const disabledImg = mountComposer({ allowPasteImage: false })
+    const t2 = disabledImg.host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
+    const paste2 = createPasteEvent([imgFile])
     t2.dispatchEvent(paste2)
     await nextTick()
     expect(paste2.defaultPrevented).toBe(false)
-    expect(disabled.host.querySelectorAll('.u-ai-attachments__item')).toHaveLength(0)
-    disabled.unmount()
+    expect(disabledImg.host.querySelectorAll('.u-ai-attachments__item')).toHaveLength(0)
+    disabledImg.unmount()
   })
 
-  it('IME 组合态（isComposing / keyCode 229）回车不发送，Shift+Enter 不发送', async () => {
+  it('支持 droppable 拖拽上传文件并展示拖拽蒙层', async () => {
+    const { host, unmount } = mountComposer({ droppable: true })
+    const root = host.querySelector<HTMLElement>('.u-ai-composer')!
+    const file = new File(['abc'], 'drop.md', { type: 'text/markdown' })
+
+    const dragEnter = new Event('dragenter', { bubbles: true, cancelable: true })
+    Object.defineProperty(dragEnter, 'dataTransfer', {
+      value: { types: ['Files'], files: [file], dropEffect: 'none' }
+    })
+    root.dispatchEvent(dragEnter)
+    await nextTick()
+    expect(root.classList.contains('is-dragging')).toBe(true)
+    expect(host.querySelector('.u-ai-composer__drop-overlay')?.textContent).toContain(
+      '松开以上传附件'
+    )
+
+    const dropEvt = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(dropEvt, 'dataTransfer', { value: { types: ['Files'], files: [file] } })
+    root.dispatchEvent(dropEvt)
+    await nextTick()
+    expect(root.classList.contains('is-dragging')).toBe(false)
+    await vi.waitFor(() => {
+      expect(host.querySelector('.u-ai-attachments__name')?.textContent).toBe('drop.md')
+    })
+    unmount()
+  })
+
+  it('支持 enterBehavior="mod-enter"：普通 Enter 不发送，Ctrl/Cmd+Enter 发送', async () => {
+    const onSend = vi.fn()
+    const { host, unmount } = mountComposer({ enterBehavior: 'mod-enter', onSend })
+    const textarea = host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
+
+    textarea.value = '多行文本'
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+
+    const plainEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true
+    })
+    textarea.dispatchEvent(plainEnter)
+    await nextTick()
+    expect(onSend).not.toHaveBeenCalled()
+    expect(plainEnter.defaultPrevented).toBe(false)
+
+    const modEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true
+    })
+    textarea.dispatchEvent(modEnter)
+    await nextTick()
+    expect(modEnter.defaultPrevented).toBe(true)
+    expect(onSend).toHaveBeenCalledWith('多行文本', [])
+    unmount()
+  })
+
+  it('IME 组合态（compositionstart/end 与 isComposing）回车不发送，Shift+Enter 不发送', async () => {
     const onSend = vi.fn()
     const { host, unmount } = mountComposer({ onSend })
     const textarea = host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
@@ -281,15 +370,14 @@ describe('UAiComposer', () => {
     expect(onSend).not.toHaveBeenCalled()
     expect(composingEvt.defaultPrevented).toBe(false)
 
-    const phantomEvt = new KeyboardEvent('keydown', {
-      key: 'Enter',
-      bubbles: true,
-      cancelable: true
-    })
-    Object.defineProperty(phantomEvt, 'keyCode', { value: 229 })
-    textarea.dispatchEvent(phantomEvt)
+    // compositionstart 到 compositionend 期间的回车也不发送
+    textarea.dispatchEvent(new Event('compositionstart', { bubbles: true }))
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    )
     await nextTick()
     expect(onSend).not.toHaveBeenCalled()
+    textarea.dispatchEvent(new Event('compositionend', { bubbles: true }))
 
     const shiftEnter = new KeyboardEvent('keydown', {
       key: 'Enter',
@@ -317,7 +405,9 @@ describe('UAiComposer', () => {
     const runningMount = mountComposer({ running: true, onSend, onAbort })
     const stopBtn = runningMount.host.querySelector<HTMLElement>('.u-ai-composer__stop')
     expect(stopBtn).toBeTruthy()
-    stopBtn!.closest('button')!.click()
+    const stopButtonEl = stopBtn!.closest('button')!
+    expect(stopButtonEl.getAttribute('aria-label')).toBe('停止生成')
+    stopButtonEl.click()
     expect(onAbort).toHaveBeenCalledTimes(1)
 
     const rTextarea = runningMount.host.querySelector<HTMLTextAreaElement>(
@@ -332,6 +422,7 @@ describe('UAiComposer', () => {
       '.u-ai-composer__toolbar-right > .u-button'
     )!
     expect(sendBtn.title).toBe('加入待发送队列')
+    expect(sendBtn.getAttribute('aria-label')).toBe('加入待发送队列')
     sendBtn.click()
     await nextTick()
     expect(onSend).toHaveBeenCalledWith('排队任务', [])
@@ -360,8 +451,9 @@ describe('UAiComposer', () => {
     disabledMount.unmount()
   })
 
-  it('expose 方法：setContent / getContent / focus / addAttachments / addFiles', async () => {
-    const { host, composer, unmount } = mountComposer({ maxAttachmentSize: 50 })
+  it('expose 方法：setContent / getContent / focus / addAttachments / addFiles 并触发 attachment-error 与代次防幽灵插入', async () => {
+    const onAttachmentError = vi.fn()
+    const { host, composer, unmount } = mountComposer({ maxAttachmentSize: 50, onAttachmentError })
     const textarea = host.querySelector<HTMLTextAreaElement>('textarea.u-ai-composer__input')!
 
     composer.value?.setContent('通过 expose 设置')
@@ -384,6 +476,64 @@ describe('UAiComposer', () => {
 
     const names = [...host.querySelectorAll('.u-ai-attachments__name')].map((el) => el.textContent)
     expect(names).toEqual(['small.txt'])
+    expect(onAttachmentError).toHaveBeenCalledTimes(1)
+    expect(onAttachmentError.mock.calls[0]?.[0]).toBeInstanceOf(Error)
+    expect(onAttachmentError.mock.calls[0]?.[1]).toBe(largeFile)
+
+    // 读取期间用户发送清空：旧代次读取结果被丢弃，不幽灵插入
+    let resolveSlow!: (buf: ArrayBuffer) => void
+    const slowFile = new File(['slow'], 'slow.txt', { type: 'text/plain' })
+    vi.spyOn(slowFile, 'slice').mockReturnValue({
+      arrayBuffer: () =>
+        new Promise<ArrayBuffer>((resolve) => {
+          resolveSlow = resolve
+        })
+    } as unknown as Blob)
+
+    const pendingRead = composer.value!.addFiles([slowFile])
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    )
+    await nextTick()
+    resolveSlow(new TextEncoder().encode('slow').buffer)
+    await pendingRead
+    await nextTick()
+    expect(host.querySelectorAll('.u-ai-attachments__item')).toHaveLength(0)
+
+    unmount()
+  })
+
+  it('resolveAttachment 接管文件时跳过默认读取并透传失败事件', async () => {
+    const onAttachmentError = vi.fn()
+    const resolveAttachment = vi.fn(async (file: File) => {
+      if (file.name.endsWith('.csv')) {
+        return {
+          name: file.name,
+          mimeType: file.type,
+          size: file.size,
+          dataUrl: '',
+          textContent: 'summary-only'
+        }
+      }
+      if (file.name.endsWith('.xlsx')) {
+        throw new Error('bad workbook')
+      }
+      return undefined
+    })
+
+    const { composer, host, unmount } = mountComposer({ resolveAttachment, onAttachmentError })
+
+    const csvFile = new File(['col1,col2\n1,2'], 'report.csv', { type: 'text/csv' })
+    const badFile = new File(['x'], 'bad.xlsx', { type: 'application/octet-stream' })
+    await composer.value!.addFiles([csvFile, badFile])
+    await nextTick()
+
+    expect(resolveAttachment).toHaveBeenCalledTimes(2)
+    expect(host.querySelectorAll('.u-ai-attachments__item')).toHaveLength(1)
+    expect(host.querySelector('.u-ai-attachments__item')?.textContent).toContain('report.csv')
+    expect(onAttachmentError).toHaveBeenCalledTimes(1)
+    expect(onAttachmentError.mock.calls[0]?.[0]).toBeInstanceOf(Error)
+    expect(onAttachmentError.mock.calls[0]?.[1]).toBe(badFile)
     unmount()
   })
 

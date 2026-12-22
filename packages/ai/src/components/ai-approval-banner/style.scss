@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-approval-banner;
 
@@ -9,13 +10,11 @@ $root-name: ai-approval-banner;
   box-sizing: border-box;
 
   @include m.e(card) {
-    padding: fn.use-var(gap, small);
-    border-radius: fn.use-var(radius, default);
-    background-color: fn.use-var(bg-color, top);
-    box-shadow: fn.use-var(shadow, sm);
+    padding: fn.use-var(gap, default);
+    @include shared.floating-card(large);
 
     & + & {
-      margin-top: 4px;
+      margin-top: fn.use-var(gap, small);
     }
   }
 
@@ -27,8 +26,9 @@ $root-name: ai-approval-banner;
 
   @include m.e(reason) {
     margin-top: 4px;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-size: fn.use-var(font-size-assist, default);
+    overflow-wrap: break-word;
   }
 
   @include m.e(actions) {

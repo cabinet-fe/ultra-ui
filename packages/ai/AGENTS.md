@@ -1,52 +1,37 @@
 # AGENTS.md — @veltra/ai
 
-AI 能力包：`UAiChat` 组合壳层、17 个可脱离它独立使用的 L1/L2 组件、与 UI 解耦的 `useChat()` 状态机、可插拔 transport。
+AI 能力包（v3）：纯无头对话核（`@veltra/ai/chat`）、`UAiChat` 组合壳层与 17 个独立 L1/L2 组件。
 
-## 结构
+## 结构与导出边界
 
-```text
-src/
-├── chat/         # 对话核心域（UI 无关，禁止 import 组件）
-├── providers/    # 模型提供商配置类型
-├── tools/        # 内置工具注册域（可依赖 components/）
-├── components/   # 只放 UI，逻辑经 chat/ 复用；_shared/ 内部共享不导出
-├── types/        # ai-*.ts 对应各组件 Props / Emits / Exposed
-└── index.ts
-```
-
-新增能力开新顶层域目录，不要塞进组件目录。
+- 目录：`src/chat/`（纯无头对话域，零 UI / 样式依赖，禁止 import `components/`）、`src/providers/`（服务商类型）、`src/tools/`（无头工具工厂，可被组件层注入 `render`）、`src/components/`（UI 组件，`_shared/` 内部共享不直出）、`src/types/`（`ai-*.ts` 类型）。新增能力开新顶层域目录。
+- **双入口**：
+  - `@veltra/ai/chat`（`./chat`）：纯无头入口，导出 `useChat`、`createOpenAITransport`、`toWireMessages`、`createServerTransport`、`isServerTransport`、`createFoldState`、`foldSessionEvent`、`defineTool`、`defineToolMeta`、消息辅助函数（`getMessageText` / `parseToolArgs` 等）及 `chat/types` 类型。
+  - `@veltra/ai`（`.`）：在 `./chat` 基础上导出 `UAiChat`、17 个独立 `UAi*` 组件、`useChatPanel`、`useQueueEditor`、`createQuestionToolMeta`（默认装配 `AskQuestionRender`）、`DEFAULT_AI_LOCALE`、`resolveLocale`、`DEFAULT_EXTENSIONS`、`sanitizeUrl`、`serializeTableMarkdown` 与公开类型。
+- **禁止导出**：`createAskQuestionTool`、`AskQuestionRender`、`AiMarkdown`、`UAiOrb`、`reply-tool.vue`、`AiChatDIKey`、`_shared` 其余内部实现。`tools` 须显式 `export`，禁止 `export type *` 泄漏无头工具内部类型。
 
 ## 硬约束
 
-- **导出边界**：主入口只导出 17 个独立组件、`UAiChat`、`createQuestionToolMeta`、`chat/` 模块与公开类型。**不导出** `createBuiltinTools`、`createAskQuestionTool`、`readFileAsAttachment`、`UAiOrb`、`reply-tool.vue`、`_shared`、`types/ai-orb.ts`。对 tools 用显式 `export` 而非 `export type *`（后者会泄漏 `createBuiltinTools` 的类型）。
-- **独立组件必须能单挂**：17 个组件在无 `AiChatDIKey` 时完整可用，统一 `inject(AiChatDIKey, undefined)`。显式 `props` / `emits` / `slots` 优先于 DI 回落；带父级回落的事件（`open-panel`、`preview-image`、`preview`）先 `emit`，仅在 `instance?.vnode.props` 未绑定监听器时才调 `di?.xxx`，避免重复触发。`UAiMessageList` 向下 `provide` 合并后的插槽与工具配置，使独立挂载时也能支撑内部子组件。
-- **Teleport 面板样式**：用 `UDropdown` 且面板挂 popper 的组件（`ai-context-picker`、`ai-context-usage`、`ai-model-picker`、`ai-reasoning-picker`），面板选择器 `#{fn.bem($root-name, panel)}` 必须定义在 `@include m.b(...)` 之外的样式文件顶层，否则命中不到 Teleport 后的 DOM。
-- **800px 限宽只属 `ai-chat`**：居中限宽（`@mixin bounded-column`）与吃掉横向 padding 的负边距滚动条定位仅 `ai-chat` 壳层使用。独立 L1/L2 组件默认 `width: 100%; box-sizing: border-box;`（行内触发器、浮动导航指示器除外），禁止写死 `max-width: 800px` 或负边距。
-- **`UAiComposer` 全插槽化**：`#toolbar` / `#toolbar-left` / `#toolbar-right` / `#action` / `#header` / `#attachments`。默认只给文本域、附件预览、发送/停止，**不含**清除会话、上下文拾取器、用量环、模型/推理选择器——那些由 `UAiChat` 或宿主装配进插槽。
-- **不引入 ai-sdk 等第三方**：OpenAI 兼容协议（请求体构造 + SSE 解析 + 错误处理）复用 `@veltra/utils`，工厂放 `chat/transports/`。**不实现、不导出** `createBedrockTransport`——DSH / bedrock 的 HTTP/WS 由其它仓库写 adapter。
-- **工具串行执行**（保持结果与调用顺序一致）；循环 / 泵取用递归或 Promise 链，不用 await-in-loop。
-- **样式**：一级 `*.vue` 的 script 首部 `import './style'`；`style.ts` 只引本组件真实用到的桌面组件样式、动画样式、直接子组件样式与 `./style.scss`。跨包导入 desktop 用 `import { UButton } from '@veltra/desktop'`，样式副作用用 `'@veltra/desktop/components/<dir>/style'`。`bun run style:check` 校验约定。
-- 文字扫光用 `@veltra/styles/animations` 的全局类 `u-shine`。
+- **有序 `parts` 消息模型**：`ChatMessage = ChatUserMessage | ChatAssistantMessage`，不再存在独立 `role: 'tool'` 消息与 `contentOffset`。助手消息按时间线顺序在 `parts` 中累积 `text` / `reasoning` / `tool` / `custom` 片段；`toWireMessages` 负责将跨多轮工具的 `parts` 展开为多段 `assistant + tool` wire 消息。
+- **无头 `useChat` 与 `builtinTools`**：`useChat(options: UseChatOptions)` 零 UI 依赖，不再接受 `{ props, emit }`，也不自动注入 `askQuestion`。`builtinTools` 由壳层按需注入（`UAiChat` 在函数 transport 且 `builtinTools !== false` 时默认注入带 `AskQuestionRender` 的 `askQuestion`，同名优先于 `tools`）；`models` 缺省自动回落至 `transport.models`。
+- **统一交互协议 `ChatInteraction`**：审批（`approval`）、提问（`question`）、自定义（`custom`）在客户端与 Session 模式下同构，统一进 `pendingInteractions` 并经 `respondInteraction(id, ok, value?)` 响应（工具执行内经 `ctx.requestInteraction` 挂起）。`UAiChat` 将提问与审批统一停靠在输入区上方，经 `dockedInteractionCallIds` 抑制流内工具卡与提问卡重复渲染交互控件；独立挂载子组件时保留内联交互与 `filterUnlinked` 默认行为。
+- **工具执行与流式增量**：
+  - `ChatTransportHandlers.onToolCallDelta` 与 Session `tool/call-delta` 实时推送参数增量，工具初始为 `status: 'streaming'`，完整 `onToolCall` / `tool/call` 到达后转 `pending`。
+  - 相邻 `parallel: true` 工具按批次 `Promise.all` 并行执行，普通工具串行执行；多轮泵取用递归或 Promise 链，禁止 await-in-loop。执行与 `AbortSignal` 竞速。
+  - `render` / `#tool-<name>` 统一接收 `{ toolCall, args, result }`（已解析强类型入参）。
+- **`UAiContextPicker` 纯拾取职责**：只负责展示选项与文件选择器并派发原始 `pick-files(File[])` / `select(item)`，不做文件读取或大小校验；本地文件解析与 `attachment-error` 上报由 `UAiComposer.addFiles` 承担。
+- **`UAiComposer` 全插槽化**：默认只提供文本域、拖拽/粘贴附件、附件预览与发送/停止；清除确认、上下文拾取、用量环、模型/推理选择器由 `UAiChat` 或宿主装配进 `#toolbar-left` / `#toolbar-right`。
+- **`AiMarkdown` 流式封口与扩展**：流式转终态若内容以前缀衔接，原地调用 `engine.end()` 封口保留已有 AST/DOM，禁止整树重 parse 闪烁。语法扩展支持 `extraExtensions` 在 `DEFAULT_EXTENSIONS` 上增量追加（`extensions` 全量覆盖）；`highlightCode` / `renderMath` 仅返回 `{ html }`（`AiMarkdownTrustedHtml`）才走 `innerHTML`，默认不启用 raw `html()`。
+- **独立组件与布局边界**：17 个独立组件无 `AiChatDIKey` 时须完整可用，统一 `inject(AiChatDIKey, undefined)`，显式 props/emits/slots 优先；`800px` 限宽与负边距滚动条仅属 `UAiChat`，窄容器（`< 680px`）侧面板自动降级为浮层抽屉。Teleport 下拉面板选择器 `#{fn.bem($root-name, panel)}` 须定义在 `@include m.b(...)` 之外。
+- **视觉 Token 铁律**：禁止用 `text-color, assist`（辅助浅灰）绘制任何可读文案或默认图标；常规副文案、占位与默认图标使用对比度达标的中性文字 token（`second` / `placeholder` / `title` 等语义层级）。文字扫光统一用 `@veltra/styles/animations` 的 `u-shine`。
+- **零第三方 AI SDK 与无 bedrock 桥**：OpenAI 协议（Responses API 优先、chat/completions 兜底、重试与 `onRequest` 钩子）复用 `@veltra/utils`；不实现、不导出 `createBedrockTransport`，由外部仓库提供 `ChatSessionAdapter`。
+- **样式副作用**：一级 `*.vue` 首部 `import './style'`，`style.ts` 只引实际用到的组件/动画样式；运行 `bun run style:check` 校验。
 
-## 语义
+## 语义速记
 
-- **双 transport**：`useChat` 按 `isServerTransport(transport)` 运行时分流。
-  - 函数型（`createOpenAITransport`）：发全量历史、执行 `tool.execute`、本地队列与 `needsConfirm`；注入内置工具，同名内置覆盖 `props.tools`。
-  - `ChatSessionTransport`（`kind: 'session'`，由 `createServerTransport(adapter)` 得到）：只把动作打到远端，不发历史、不跑客户端工具循环、不把 `maxToolRounds` 当停止条件。
-  - `ChatSessionAdapter` 只做协议翻译。seq 乱序丢弃、`open` disposer、断线后 `fetchHistory` 补拉再 fold、动作 in-flight 去重都在 `createServerTransport` 内完成。
-- **session 下 tools**：`tools` 为 `(ChatTool | ChatToolMeta)[]`。session 只按 `name` 查 icon/label/render，忽略 `execute` / `needsConfirm` / `terminal`。无 meta 或无 `render` 时走**通用工具视图**：任意未知工具名都渲染卡片，不得空白、不得 throw、不得出「未找到工具」类文案。服务端 `question/requested` 带 `callId` 时，对应 `tool/call` 自动转流内 `UAiQuestionCard`（不进步骤容器、切断前后步骤组）。
-- **工具数据展示**：通用视图直接以浅底圆角等宽 `<pre>` 展示参数 / 结果 / 错误 / `view` 原文，不渲染标题栏、不做结构化拆分与「原始 / 整理」切换。折叠头右侧给一句话摘要（优先 command/path/query），单标量或空参数已被头部覆盖时省去参数块。工具名未知时标题仍用原名，便于对日志。
-- **多 Provider**：`createOpenAITransport({ providers })` 按 `request.model` 路由，模型 id 须跨 Provider 全局唯一；返回值挂只读 `.models` / `.defaultModel`。旧的单字段 `{ endpoint, apiKey, model }` 已移除。
-- **响应协议（responses 优先）**：`ChatProvider.mode` 为 `'responses'` 或 `'chat'`；缺省 auto——endpoint 按后缀识别，裸 base URL 优先请求 `/responses`，404 / 405 回退 `/chat/completions` 与原地址，命中 2xx 后按 Provider 记忆（WeakMap）。responses 模式：systemPrompt 写 `instructions`，消息转 `input` 项，工具扁平，缺省推理等级写 `body.reasoning.effort`；`response.failed` / `error` 与流异常统一经 `onError`。
-- **模型与推理选择**：`UAiReasoningPicker` 在 `levels.length > 1` 时渲染；`ChatModel.description` 为面板副标题；切换模型时 `useChat` 自动校正推理等级，选中值经 `model` / `reasoningLevel` 逐轮下发。
-- **工具循环收敛**：`maxToolRounds`（默认 10）限制单次发送的最大生成轮次，超限即 finish。`ChatTool.terminal` 执行成功后对话终结（结果仍入历史，失败 / 拒绝照常回灌），配合 `render` 实现「工具 UI 即答复」。两类结束都发 `finish`。
-- **侧边面板**：`ChatTool.renderTo: 'panel'` 把 render 渲染到 `UAiSidePanel`，契约同卡片 render。`UAiChat` 中新面板调用自动打开并聚焦，卡片 body 只留「查看面板」（`open-panel` 事件或 DI `openPanel`）。布局基于 `ULayout`（会话区 ≥360px、面板 ≥320px）；`panelWidth` 指定默认宽度（缺省平分），`panelTitle` 缺省 `label ?? name`。全屏态铺满 `position: relative` 父容器，切 `toolCall.id` 自动退出。
-- **待发送队列**：会话进行中 `send` 入 `queue` 不丢弃，finish 后 FIFO 接续；`startQueued(id)` 中断并插队；`enqueue(content, attachments?, beforeId?)` 支持锚点插入；`abort()` / 出错时队列保留不自动接续；`clear()` 连队列一起清并重置 token 统计。
-- **Token 用量**：chat 取 SSE 末包 `usage`（需 `stream_options.include_usage`），responses 取 `response.completed` / `incomplete` 事件的 `usage`；解析 `prompt/completion/total` 与缓存命中/未命中字段，未返回则不展示、不补 0。`useChat` 维护 `tokenUsage`（会话）、`lastTurnUsage`（当前用户轮，含工具多轮）、`lastRequestUsage`（最近单次请求）。`UAiContextUsage` 按 `totalTokens / contextWindow` 填充，模型未声明则空环；数字 ≥1000 用 K、≥100 万用 M，最多 1 位小数。
-
-## 依赖要点
-
-`smooth-mark` 为流式/全量 markdown 解析与渲染分发引擎（零运行时依赖、无内置 CSS，内部渲染器位于 `components/_shared/markdown/`）；其余 peer 见 `package.json`。
+- **双 Transport 分流**：`isServerTransport(transport)` 判定。函数型跑客户端全量历史 + 工具循环（受 `maxToolRounds` 默认 10 与 `terminal` 收敛）；`createServerTransport(adapter)` 负责每连接独立 `seq` 校验、断线 `fetchHistory({ afterSeq })` 补拉、`send`/`cancel` 互斥、`respond` 按 `rpcId` 去重、`selectModel` latest-wins。
+- **未知工具兜底**：Session 或无 `render` 工具一律走通用等宽 `<pre>` 卡片，不得空白、不得 throw；工具名保持原样便于对日志。
+- **队列与编辑**：会话中 `send` 入队，自然完成 FIFO 接续，`abort`/`error` 保留队列；`useQueueEditor` 负责取回编辑并按原锚点保留附件放回。
 
 ## 验证
 

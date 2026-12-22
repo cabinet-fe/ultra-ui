@@ -1,0 +1,59 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use './tokens' as t;
+
+$callout-tones: (
+  info: info,
+  note: info,
+  success: success,
+  tip: success,
+  warning: warning,
+  caution: warning,
+  danger: danger,
+  error: danger
+);
+
+@mixin styles {
+  @include m.e(container) {
+    @include t.card(middle);
+    padding: 10px 14px;
+    border-left-width: 3px;
+    color: fn.use-var(text-color, main);
+
+    @each $name, $tone in $callout-tones {
+      @include m.m($name) {
+        border-color: fn.color-a(color, 22, $tone);
+        border-left-color: fn.use-var(color, $tone);
+        background-color: fn.color-a(color, 5, $tone);
+
+        #{fn.bem(t.$root-name, container-title)},
+        #{fn.bem(t.$root-name, container-icon)} {
+          color: fn.use-var(color, $tone);
+        }
+      }
+    }
+  }
+
+  @include m.e(container-title) {
+    @include m.flex(flex, flex-start, center);
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: fn.use-var(font-size-assist, large);
+    font-weight: 600;
+  }
+
+  @include m.e(container-icon) {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+  }
+
+  @include m.e(container-body) {
+    > :first-child {
+      margin-top: 0;
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}

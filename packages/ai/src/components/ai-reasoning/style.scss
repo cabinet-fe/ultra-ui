@@ -18,9 +18,26 @@ $root-name: ai-reasoning;
   @include m.e(header) {
     @include m.flex(flex, flex-start, center);
     gap: 4px;
+    width: 100%;
+    padding: 2px 4px;
+    border: none;
+    border-radius: fn.use-var(radius, small);
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: fn.use-var(font-size-main, small);
+    text-align: left;
     cursor: pointer;
     user-select: none;
-    font-size: fn.use-var(font-size-main, small);
+    transition:
+      color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
+
+    &:hover {
+      color: fn.use-var(text-color, title);
+      background-color: fn.use-var(bg-color, hover);
+    }
   }
 
   @include m.e(title) {
@@ -33,7 +50,7 @@ $root-name: ai-reasoning;
     min-width: 0;
     @include m.ellipsis;
     line-height: 1.5;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 
   @include m.e(chevron) {

@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-attachments;
 
@@ -18,7 +19,8 @@ $root-name: ai-attachments;
   @include m.e(image) {
     display: block;
     cursor: pointer;
-    transition: opacity 0.15s ease;
+    transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
   }
 
   // 扩展名文本徽标（MD / ZIP / DWG…，无扩展名兜底 FILE）
@@ -31,7 +33,7 @@ $root-name: ai-attachments;
     box-sizing: border-box;
     border-radius: fn.use-var(radius, small);
     background-color: fn.color-a(color, 11, primary);
-    color: fn.use-var(color, primary);
+    color: fn.use-var(color, primary-text);
     font-size: fn.use-var(font-size-assist, small);
     font-weight: 600;
     line-height: 24px;
@@ -58,7 +60,7 @@ $root-name: ai-attachments;
 
   @include m.e(size) {
     font-size: fn.use-var(font-size-assist, small);
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     line-height: 1.2;
   }
 
@@ -68,12 +70,16 @@ $root-name: ai-attachments;
     right: 2px;
     width: 16px;
     height: 16px;
+    padding: 0;
+    border: none;
     border-radius: 50%;
     background-color: fn.color-a(shadow, 52, color);
     color: fn.use-var(text-color, white);
     cursor: pointer;
     font-size: fn.use-var(font-size-assist, small);
+    transition: opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
     @include m.flex(inline-flex, center, center);
+    @include shared.focus-visible-ring;
   }
 
   @include m.m(compact) {

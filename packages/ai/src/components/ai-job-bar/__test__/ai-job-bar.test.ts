@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createApp, defineComponent, h, nextTick } from 'vue'
+import { createApp, defineComponent, h, nextTick, ref } from 'vue'
 
 import { UAiJobBar } from '..'
 import type { ChatJob } from '../../../chat/types'
@@ -44,13 +44,15 @@ const JOBS: ChatJob[] = [
 ]
 
 describe('UAiJobBar', () => {
-  it('空 jobs 不渲染，默认展开并展示状态点与进行中 u-shine 扫光', async () => {
+  it('空 jobs 不渲染，默认展开、维护 aria-expanded 并展示状态点与进行中 u-shine 扫光', async () => {
     const empty = mountJobBar({ jobs: [] })
     expect(empty.host.querySelector('.u-ai-job-bar')).toBeFalsy()
     empty.unmount()
 
     const { host, unmount } = mountJobBar({ jobs: JOBS })
-    expect(host.querySelector('.u-ai-job-bar__head')?.textContent).toContain('作业 · 3')
+    const head = host.querySelector<HTMLButtonElement>('.u-ai-job-bar__head')!
+    expect(head.textContent).toContain('作业 · 3')
+    expect(head.getAttribute('aria-expanded')).toBe('true')
     expect(host.querySelectorAll('.u-ai-job-bar__item')).toHaveLength(3)
 
     const labels = [...host.querySelectorAll('.u-ai-job-bar__label')]
@@ -62,14 +64,44 @@ describe('UAiJobBar', () => {
     expect(host.querySelectorAll('.u-ai-job-bar__dot.is-error')).toHaveLength(1)
 
     // 点击头部折叠与再展开
-    const head = host.querySelector<HTMLElement>('.u-ai-job-bar__head')!
     head.click()
     await nextTick()
+    expect(head.getAttribute('aria-expanded')).toBe('false')
     expect(host.querySelector('.u-ai-job-bar__list')).toBeFalsy()
     head.click()
     await nextTick()
+    expect(head.getAttribute('aria-expanded')).toBe('true')
     expect(host.querySelector('.u-ai-job-bar__list')).toBeTruthy()
     unmount()
+  })
+
+  it('复用 useAutoDisclosure：全部完成时自动折叠，手动切换后由用户接管', async () => {
+    const jobs = ref<ChatJob[]>([{ id: 'j1', kind: 'bash', label: '构建', status: 'running' }])
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({ render: () => h(UAiJobBar, { jobs: jobs.value }) })
+    app.mount(host)
+
+    expect(host.querySelector('.u-ai-job-bar__list')).toBeTruthy()
+
+    // 所有作业变为完成态 -> 自动折叠
+    jobs.value = [{ id: 'j1', kind: 'bash', label: '构建', status: 'done' }]
+    await nextTick()
+    expect(host.querySelector('.u-ai-job-bar__list')).toBeFalsy()
+
+    // 用户手动展开后，状态切换不再强行覆盖
+    host.querySelector<HTMLElement>('.u-ai-job-bar__head')!.click()
+    await nextTick()
+    expect(host.querySelector('.u-ai-job-bar__list')).toBeTruthy()
+
+    jobs.value = [{ id: 'j1', kind: 'bash', label: '构建', status: 'running' }]
+    await nextTick()
+    jobs.value = [{ id: 'j1', kind: 'bash', label: '构建', status: 'done' }]
+    await nextTick()
+    expect(host.querySelector('.u-ai-job-bar__list')).toBeTruthy()
+
+    app.unmount()
+    host.remove()
   })
 
   it('支持 defaultExpanded: false 与 toolIcons 图标映射覆盖', async () => {

@@ -1,23 +1,24 @@
+import { isObj } from '@cat-kit/core'
+
 import type { AskQuestionItem } from '../tools/ask-question/types'
+import { addTokenUsage, getMessageReasoning, getMessageText, uid } from './message-helpers'
 import type { ChatSessionEvent } from './session'
-import type { ChatJob, ChatMessage, ChatQueuedMessage, ChatTokenUsage, ChatToolCall } from './types'
+import type {
+  ChatAssistantMessage,
+  ChatInteraction,
+  ChatJob,
+  ChatMessage,
+  ChatMessagePart,
+  ChatQueuedMessage,
+  ChatReasoningPart,
+  ChatTokenUsage,
+  ChatToolCall,
+  ChatToolPart,
+  ChatUserMessage
+} from './types'
 
 function eventSeq(event: ChatSessionEvent): number | undefined {
   return 'seq' in event ? event.seq : undefined
-}
-
-export interface ChatPendingApproval {
-  approvalId: string
-  toolName: string
-  callId?: string
-  reason?: string
-  rpcId: string
-}
-
-export interface ChatPendingQuestion {
-  questions: AskQuestionItem[]
-  rpcId: string
-  callId?: string
 }
 
 /** 历史回放与实时 onEvent 共用的折叠状态 */
@@ -27,11 +28,11 @@ export interface ChatFoldState {
   queue: ChatQueuedMessage[]
   jobs: ChatJob[]
   tokenUsage: ChatTokenUsage | null
+  lastRequestUsage: ChatTokenUsage | null
   projections: Record<string, unknown>
   title: string | null
   running: boolean
-  pendingApprovals: ChatPendingApproval[]
-  pendingQuestion: ChatPendingQuestion | null
+  pendingInteractions: ChatInteraction[]
   questionCalls: Record<string, AskQuestionItem[]>
   error: { code: string; message: string } | null
 }
@@ -43,39 +44,19 @@ export function createFoldState(): ChatFoldState {
     queue: [],
     jobs: [],
     tokenUsage: null,
+    lastRequestUsage: null,
     projections: {},
     title: null,
     running: false,
-    pendingApprovals: [],
-    pendingQuestion: null,
+    pendingInteractions: [],
     questionCalls: {},
     error: null
   }
 }
 
-function mergeOptionalCount(a?: number, b?: number): number | undefined {
-  if (a == null && b == null) return undefined
-  return (a ?? 0) + (b ?? 0)
-}
-
-function addTokenUsage(a: ChatTokenUsage, b: ChatTokenUsage): ChatTokenUsage {
-  const usage: ChatTokenUsage = {
-    promptTokens: a.promptTokens + b.promptTokens,
-    completionTokens: a.completionTokens + b.completionTokens,
-    totalTokens: a.totalTokens + b.totalTokens
-  }
-  const cacheHitTokens = mergeOptionalCount(a.cacheHitTokens, b.cacheHitTokens)
-  if (cacheHitTokens != null) usage.cacheHitTokens = cacheHitTokens
-  const cacheMissTokens = mergeOptionalCount(a.cacheMissTokens, b.cacheMissTokens)
-  if (cacheMissTokens != null) usage.cacheMissTokens = cacheMissTokens
-  const cacheCreationTokens = mergeOptionalCount(a.cacheCreationTokens, b.cacheCreationTokens)
-  if (cacheCreationTokens != null) usage.cacheCreationTokens = cacheCreationTokens
-  return usage
-}
-
 function isTokenUsage(value: unknown): value is ChatTokenUsage {
-  if (value == null || typeof value !== 'object') return false
-  const usage = value as ChatTokenUsage
+  if (!isObj(value)) return false
+  const usage = value as Partial<ChatTokenUsage>
   return (
     typeof usage.promptTokens === 'number' &&
     typeof usage.completionTokens === 'number' &&
@@ -89,283 +70,583 @@ function replaceAt<T>(list: T[], idx: number, item: T): T[] {
   return next
 }
 
-function patchMessage(
-  messages: ChatMessage[],
-  id: string,
-  patch: Partial<ChatMessage>
-): ChatMessage[] {
-  const idx = messages.findIndex((m) => m.id === id)
-  if (idx < 0) {
-    return [...messages, { id, role: 'assistant', content: '', status: 'streaming', ...patch }]
-  }
-  return replaceAt(messages, idx, { ...messages[idx]!, ...patch })
-}
-
-/** tool-host 合成消息（无 chunk 跟随、为收拢调用而造的宿主）的 id 前缀 */
-const TOOL_HOST_PREFIX = 'tool-host:'
-
-/** 调用到达时正文已写出的长度；已有 offset 的历史调用保持原值 */
-function withContentOffset(call: ChatToolCall, contentLength: number): ChatToolCall {
-  if (call.contentOffset != null) return call
-  return { ...call, contentOffset: contentLength }
-}
-
-/** assistant/message 整表替换 toolCalls 时，按 id 保留此前 tool/call 记下的 contentOffset */
-function preserveContentOffsets(
-  incoming: ChatToolCall[] | undefined,
-  previous: ChatToolCall[] | undefined
-): ChatToolCall[] | undefined {
-  if (!incoming) return previous
-  if (!previous?.length) return incoming
-  const offsets = new Map<string, number>()
-  for (const call of previous) {
-    if (call.contentOffset != null) offsets.set(call.id, call.contentOffset)
-  }
-  if (offsets.size === 0) return incoming
-  return incoming.map((call) => {
-    const offset = offsets.get(call.id)
-    if (call.contentOffset != null || offset == null) return call
-    return { ...call, contentOffset: offset }
+/** 封口指定片段列表中仍处于 streaming 的思考片段，并计算 durationMs */
+function sealReasoningParts(parts: ChatMessagePart[], now: number): ChatMessagePart[] {
+  let changed = false
+  const next = parts.map((part) => {
+    if (part.type === 'reasoning' && part.streaming) {
+      changed = true
+      const durationMs =
+        part.durationMs ?? (part.startedAt != null ? Math.max(0, now - part.startedAt) : undefined)
+      return { ...part, streaming: false, ...(durationMs != null ? { durationMs } : {}) }
+    }
+    return part
   })
+  return changed ? next : parts
 }
 
-function appendToolCall(messages: ChatMessage[], call: ChatToolCall): ChatMessage[] {
-  // 从尾部向前找挂载目标：最近的 assistant 消息；遇到 user 即止——
-  // 新一轮的调用不得跨过 user 挂到上一轮的 assistant 上
-  let idx = -1
+/** 从尾部向前查找当前轮次（不跨过 user 消息）中可挂载工具调用的助手消息索引 */
+function findCurrentTurnAssistantIndex(messages: ChatMessage[], messageId?: string): number {
+  if (messageId) {
+    return messages.findIndex((m) => m.role === 'assistant' && m.id === messageId)
+  }
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!
     if (m.role === 'user') break
-    if (m.role === 'assistant') {
-      idx = i
-      break
-    }
+    if (m.role === 'assistant') return i
   }
-  if (idx < 0) {
-    return [
-      ...messages,
-      {
-        id: `${TOOL_HOST_PREFIX}${call.id}`,
-        role: 'assistant',
-        content: '',
-        status: 'streaming',
-        toolCalls: [withContentOffset(call, 0)]
-      }
-    ]
-  }
-  const target = messages[idx]!
-  return replaceAt(messages, idx, {
-    ...target,
-    toolCalls: [...(target.toolCalls ?? []), withContentOffset(call, target.content.length)]
-  })
+  return -1
 }
 
-/**
- * finish / error 收尾：无 chunk 跟随的 tool-host 合成消息没有自己的终态帧，
- * 永远停在 streaming，统一在此落定；普通 assistant 消息（有自己的 message 帧）不受影响。
- */
-function settleToolHostMessages(messages: ChatMessage[], status: 'done' | 'error'): ChatMessage[] {
-  let changed = false
-  const next = messages.map((m) => {
-    if (
-      m.role !== 'assistant' ||
-      m.status !== 'streaming' ||
-      m.content ||
-      !m.id.startsWith(TOOL_HOST_PREFIX)
-    ) {
-      return m
-    }
-    changed = true
-    return { ...m, status }
-  })
-  return changed ? next : messages
+/** 按 callId 查找其所在的助手消息与 part 索引 */
+function findToolCallLocation(
+  messages: ChatMessage[],
+  callId: string
+): { msgIndex: number; partIndex: number } | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]!
+    if (m.role !== 'assistant') continue
+    const partIndex = m.parts.findIndex((p) => p.type === 'tool' && p.toolCall.id === callId)
+    if (partIndex >= 0) return { msgIndex: i, partIndex }
+  }
+  return null
 }
 
 function updateToolCall(
   messages: ChatMessage[],
   callId: string,
-  patch: Partial<ChatToolCall>
+  updater: (call: ChatToolCall) => ChatToolCall
 ): ChatMessage[] {
-  const idx = messages.findIndex((m) => m.toolCalls?.some((c) => c.id === callId))
-  if (idx < 0) return messages
-  const msg = messages[idx]!
-  const calls = (msg.toolCalls ?? []).slice()
-  const callIdx = calls.findIndex((c) => c.id === callId)
-  if (callIdx < 0) return messages
-  calls[callIdx] = { ...calls[callIdx]!, ...patch }
-  return replaceAt(messages, idx, { ...msg, toolCalls: calls })
+  const loc = findToolCallLocation(messages, callId)
+  if (!loc) return messages
+  const msg = messages[loc.msgIndex] as ChatAssistantMessage
+  const part = msg.parts[loc.partIndex] as ChatToolPart
+  const updatedCall = updater(part.toolCall)
+  const nextParts = replaceAt(msg.parts, loc.partIndex, { ...part, toolCall: updatedCall })
+  return replaceAt(messages, loc.msgIndex, { ...msg, parts: nextParts })
+}
+
+function upsertToolCallInTurn(
+  messages: ChatMessage[],
+  messageId: string | undefined,
+  callId: string,
+  now: number,
+  createCall: () => ChatToolCall,
+  updateCall: (existing: ChatToolCall) => ChatToolCall
+): ChatMessage[] {
+  const existingLoc = findToolCallLocation(messages, callId)
+  if (existingLoc) {
+    const msg = messages[existingLoc.msgIndex] as ChatAssistantMessage
+    const sealed = sealReasoningParts(msg.parts, now)
+    const part = sealed[existingLoc.partIndex] as ChatToolPart
+    const nextParts = replaceAt(sealed, existingLoc.partIndex, {
+      ...part,
+      toolCall: updateCall(part.toolCall)
+    })
+    return replaceAt(messages, existingLoc.msgIndex, { ...msg, parts: nextParts })
+  }
+
+  const idx = findCurrentTurnAssistantIndex(messages, messageId)
+  const newPart: ChatToolPart = { type: 'tool', id: callId, toolCall: createCall() }
+  if (idx < 0) {
+    const assistant: ChatAssistantMessage = {
+      id: messageId ?? uid(),
+      role: 'assistant',
+      parts: [newPart],
+      status: 'streaming',
+      createdAt: now
+    }
+    return [...messages, assistant]
+  }
+  const target = messages[idx] as ChatAssistantMessage
+  const sealed = sealReasoningParts(target.parts, now)
+  return replaceAt(messages, idx, { ...target, parts: [...sealed, newPart] })
+}
+
+/** 将平面 toolCalls 合并进已有 parts（按 id 原位更新，新增的追加在尾部） */
+function mergeToolCallsIntoParts(
+  parts: ChatMessagePart[],
+  incoming: ChatToolCall[] | undefined
+): ChatMessagePart[] {
+  if (!incoming?.length) return parts
+  const incomingById = new Map(incoming.map((c) => [c.id, c]))
+  const seen = new Set<string>()
+  const next = parts.map((part) => {
+    if (part.type !== 'tool') return part
+    const hit = incomingById.get(part.toolCall.id)
+    if (!hit) return part
+    seen.add(part.toolCall.id)
+    return {
+      ...part,
+      toolCall: {
+        ...part.toolCall,
+        ...hit,
+        startedAt: hit.startedAt ?? part.toolCall.startedAt,
+        durationMs: hit.durationMs ?? part.toolCall.durationMs
+      }
+    }
+  })
+  for (const call of incoming) {
+    if (!seen.has(call.id)) {
+      next.push({ type: 'tool', id: call.id, toolCall: call })
+    }
+  }
+  return next
+}
+
+function updateTextInParts(
+  parts: ChatMessagePart[],
+  messageId: string,
+  text: string
+): ChatMessagePart[] {
+  const existingText = parts
+    .filter((p): p is Extract<ChatMessagePart, { type: 'text' }> => p.type === 'text')
+    .map((p) => p.text)
+    .join('')
+  if (existingText === text) return parts
+
+  const textIndices: number[] = []
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i]!.type === 'text') textIndices.push(i)
+  }
+
+  if (textIndices.length === 0) {
+    if (!text) return parts
+    return [...parts, { type: 'text', id: `${messageId}:text`, text }]
+  }
+
+  if (textIndices.length === 1) {
+    const idx = textIndices[0]!
+    if (!text) {
+      return parts.filter((_, i) => i !== idx)
+    }
+    const prev = parts[idx] as Extract<ChatMessagePart, { type: 'text' }>
+    return replaceAt(parts, idx, { ...prev, text })
+  }
+
+  // 多段 text part：若传入文本更长且以已有文本为前缀，把增量追加到最后一段
+  if (text.startsWith(existingText)) {
+    const lastIdx = textIndices[textIndices.length - 1]!
+    const prev = parts[lastIdx] as Extract<ChatMessagePart, { type: 'text' }>
+    return replaceAt(parts, lastIdx, { ...prev, text: prev.text + text.slice(existingText.length) })
+  }
+
+  // 兜底：保留非 text 片段，用单段最终文本替代最后一段位置
+  const firstIdx = textIndices[0]!
+  const withoutTexts: ChatMessagePart[] = parts.filter((p) => p.type !== 'text')
+  if (!text) return withoutTexts
+  const insertAt = Math.min(firstIdx, withoutTexts.length)
+  withoutTexts.splice(insertAt, 0, { type: 'text', id: `${messageId}:text`, text })
+  return withoutTexts
+}
+
+function updateReasoningInParts(
+  parts: ChatMessagePart[],
+  messageId: string,
+  reasoning: string,
+  streaming: boolean
+): ChatMessagePart[] {
+  const existingReasoning = parts
+    .filter((p): p is ChatReasoningPart => p.type === 'reasoning')
+    .map((p) => p.text)
+    .join('')
+  if (existingReasoning === reasoning) return parts
+
+  const lastIdx = parts.findLastIndex((p) => p.type === 'reasoning')
+  if (lastIdx >= 0) {
+    const prev = parts[lastIdx] as ChatReasoningPart
+    return replaceAt(parts, lastIdx, { ...prev, text: reasoning })
+  }
+  if (!reasoning) return parts
+  return [{ type: 'reasoning', id: `${messageId}:reasoning`, text: reasoning, streaming }, ...parts]
+}
+
+function buildFreshParts(
+  messageId: string,
+  content: string | undefined,
+  reasoning: string | undefined,
+  toolCalls: ChatToolCall[] | undefined
+): ChatMessagePart[] {
+  const parts: ChatMessagePart[] = []
+  if (reasoning) {
+    parts.push({
+      type: 'reasoning',
+      id: `${messageId}:reasoning`,
+      text: reasoning,
+      streaming: false
+    })
+  }
+  if (content) {
+    parts.push({ type: 'text', id: `${messageId}:text`, text: content })
+  }
+  if (toolCalls?.length) {
+    for (const call of toolCalls) {
+      parts.push({ type: 'tool', id: call.id, toolCall: call })
+    }
+  }
+  return parts
+}
+
+/** 终态收尾：把所有仍在 streaming 的助手消息封口并置为目标终态 */
+function settleStreamingAssistants(
+  messages: ChatMessage[],
+  status: 'done' | 'error',
+  now: number,
+  errorMessage?: string
+): ChatMessage[] {
+  let changed = false
+  const next = messages.map((msg) => {
+    if (msg.role !== 'assistant' || msg.status !== 'streaming') return msg
+    changed = true
+    const parts = sealReasoningParts(msg.parts, now)
+    const durationMs =
+      msg.durationMs ?? (msg.createdAt != null ? Math.max(0, now - msg.createdAt) : undefined)
+    return {
+      ...msg,
+      parts,
+      status,
+      ...(durationMs != null ? { durationMs } : {}),
+      ...(status === 'error' && errorMessage && !msg.error ? { error: errorMessage } : {})
+    }
+  })
+  return changed ? next : messages
 }
 
 /**
  * 纯函数 fold：历史回放与实时 onEvent 走同一套。
  * 后到的更小/重复 seq 不覆盖已应用事件。
+ * 只克隆发生变更的顶层字段，避免 chunk 高频触发时无意义复制 projections 等引用。
  */
 export function foldSessionEvent(state: ChatFoldState, event: ChatSessionEvent): ChatFoldState {
   const seq = eventSeq(event)
   if (seq != null && state.lastSeq != null && seq <= state.lastSeq) return state
 
-  const next: ChatFoldState = {
-    ...state,
-    lastSeq: seq ?? state.lastSeq,
-    projections: { ...state.projections }
-  }
+  const nextSeq = seq ?? state.lastSeq
+  const now = Date.now()
 
   switch (event.type) {
     case 'user/message': {
-      if (next.messages.some((m) => m.id === event.messageId)) break
-      const userMessage: ChatMessage = { id: event.messageId, role: 'user', content: event.content }
-      if (event.attachments) userMessage.attachments = event.attachments
-      next.messages = [...next.messages, userMessage]
-      break
+      if (state.messages.some((m) => m.id === event.messageId)) {
+        return nextSeq === state.lastSeq ? state : { ...state, lastSeq: nextSeq }
+      }
+      const userMessage: ChatUserMessage = {
+        id: event.messageId,
+        role: 'user',
+        content: event.content
+      }
+      if (event.attachments?.length) userMessage.attachments = event.attachments
+      return { ...state, lastSeq: nextSeq, messages: [...state.messages, userMessage] }
     }
+
     case 'assistant/chunk': {
-      const current = next.messages.find((m) => m.id === event.messageId)
-      next.messages = patchMessage(next.messages, event.messageId, {
-        role: 'assistant',
-        status: 'streaming',
-        content: (current?.content ?? '') + event.delta,
-        reasoning: event.reasoningDelta
-          ? (current?.reasoning ?? '') + event.reasoningDelta
-          : current?.reasoning
-      })
-      break
+      const idx = state.messages.findIndex((m) => m.id === event.messageId)
+      const existing = idx >= 0 ? (state.messages[idx] as ChatAssistantMessage) : undefined
+      let parts: ChatMessagePart[] = existing ? existing.parts.slice() : []
+
+      if (event.reasoningDelta) {
+        const lastPart = parts[parts.length - 1]
+        if (lastPart?.type === 'reasoning' && lastPart.streaming) {
+          parts[parts.length - 1] = { ...lastPart, text: lastPart.text + event.reasoningDelta }
+        } else {
+          parts.push({
+            type: 'reasoning',
+            id: uid(),
+            text: event.reasoningDelta,
+            streaming: true,
+            startedAt: now
+          })
+        }
+      }
+
+      if (event.delta) {
+        parts = sealReasoningParts(parts, now)
+        const lastPart = parts[parts.length - 1]
+        if (lastPart?.type === 'text') {
+          parts[parts.length - 1] = { ...lastPart, text: lastPart.text + event.delta }
+        } else {
+          parts.push({ type: 'text', id: uid(), text: event.delta })
+        }
+      }
+
+      const updated: ChatAssistantMessage = existing
+        ? { ...existing, status: 'streaming', parts }
+        : { id: event.messageId, role: 'assistant', parts, status: 'streaming', createdAt: now }
+
+      const messages =
+        idx >= 0 ? replaceAt(state.messages, idx, updated) : [...state.messages, updated]
+      return { ...state, lastSeq: nextSeq, messages }
     }
+
     case 'assistant/message': {
-      const current = next.messages.find((m) => m.id === event.messageId)
+      const idx = state.messages.findIndex((m) => m.id === event.messageId)
+      const current = idx >= 0 ? (state.messages[idx] as ChatAssistantMessage) : undefined
+
       if (event.history && current && current.status === 'streaming') {
-        // 历史快照命中直播流式中的消息：快照可能落后（甚至为空），不能把消息
-        // 降级为 done 或用更短内容覆盖 —— 否则断线补拉会让消息在「完成 / 思考中」
-        // 之间来回翻转；终态由直播的 durable 帧（message_text / step 收尾）落定。
-        const longer = (a: string | undefined, b: string | undefined) =>
-          (b?.length ?? 0) > (a?.length ?? 0) ? b : a
-        next.messages = patchMessage(next.messages, event.messageId, {
-          role: 'assistant',
-          content: longer(current.content, event.content),
-          reasoning: longer(current.reasoning, event.reasoning),
-          toolCalls: preserveContentOffsets(event.toolCalls, current.toolCalls)
-        })
-        break
+        // 历史快照命中直播流式中的消息：快照可能落后（甚至为空），不能降级为 done
+        // 或用更短内容覆盖；直播 durable 帧始终是状态权威。
+        let parts = current.parts
+        if (event.parts) {
+          const incomingTextLen = event.parts
+            .filter((p): p is Extract<ChatMessagePart, { type: 'text' }> => p.type === 'text')
+            .reduce((acc, p) => acc + p.text.length, 0)
+          const currentTextLen = getMessageText(current).length
+          if (incomingTextLen > currentTextLen || event.parts.length > current.parts.length) {
+            parts = event.parts
+          }
+        } else {
+          if (event.content && event.content.length > getMessageText(current).length) {
+            parts = updateTextInParts(parts, event.messageId, event.content)
+          }
+          if (event.reasoning && event.reasoning.length > getMessageReasoning(current).length) {
+            parts = updateReasoningInParts(parts, event.messageId, event.reasoning, true)
+          }
+          parts = mergeToolCallsIntoParts(parts, event.toolCalls)
+        }
+        const updated: ChatAssistantMessage = { ...current, parts }
+        return { ...state, lastSeq: nextSeq, messages: replaceAt(state.messages, idx, updated) }
       }
-      next.messages = patchMessage(next.messages, event.messageId, {
-        role: 'assistant',
+
+      let parts: ChatMessagePart[]
+      if (event.parts) {
+        parts = sealReasoningParts(event.parts, now)
+      } else if (current) {
+        parts = sealReasoningParts(current.parts, now)
+        if (event.reasoning !== undefined) {
+          parts = updateReasoningInParts(parts, event.messageId, event.reasoning, false)
+        }
+        if (event.content !== undefined) {
+          parts = updateTextInParts(parts, event.messageId, event.content)
+        }
+        parts = mergeToolCallsIntoParts(parts, event.toolCalls)
+      } else {
+        parts = buildFreshParts(event.messageId, event.content, event.reasoning, event.toolCalls)
+      }
+
+      const durationMs =
+        current?.durationMs ??
+        (current?.createdAt != null ? Math.max(0, now - current.createdAt) : undefined)
+      const finalized: ChatAssistantMessage = {
+        ...(current ?? { id: event.messageId, role: 'assistant' as const }),
+        parts,
         status: 'done',
-        content: event.content,
-        reasoning: event.reasoning,
-        toolCalls: preserveContentOffsets(event.toolCalls, current?.toolCalls)
-      })
-      break
-    }
-    case 'tool/call': {
-      const call: ChatToolCall = {
-        id: event.callId,
-        name: event.name,
-        arguments: event.arguments,
-        status: 'pending'
+        ...(durationMs != null ? { durationMs } : {})
       }
-      if (event.view !== undefined) call.view = event.view
-      next.messages = appendToolCall(next.messages, call)
-      break
+
+      const messages =
+        idx >= 0 ? replaceAt(state.messages, idx, finalized) : [...state.messages, finalized]
+      return { ...state, lastSeq: nextSeq, messages }
     }
+
+    case 'tool/call-delta': {
+      const messages = upsertToolCallInTurn(
+        state.messages,
+        event.messageId,
+        event.callId,
+        now,
+        () => ({
+          id: event.callId,
+          name: event.name ?? '',
+          arguments: event.argumentsDelta,
+          status: 'streaming',
+          startedAt: now
+        }),
+        (existing) => ({
+          ...existing,
+          name: event.name || existing.name,
+          arguments: existing.arguments + event.argumentsDelta
+        })
+      )
+      return { ...state, lastSeq: nextSeq, messages }
+    }
+
+    case 'tool/call': {
+      const messages = upsertToolCallInTurn(
+        state.messages,
+        event.messageId,
+        event.callId,
+        now,
+        () => ({
+          id: event.callId,
+          name: event.name,
+          arguments: event.arguments,
+          status: 'pending',
+          startedAt: now,
+          ...(event.view !== undefined ? { view: event.view } : {})
+        }),
+        (existing) => ({
+          ...existing,
+          name: event.name,
+          arguments: event.arguments,
+          status: 'pending',
+          ...(event.view !== undefined ? { view: event.view } : {})
+        })
+      )
+      return { ...state, lastSeq: nextSeq, messages }
+    }
+
     case 'tool/result': {
-      const patch: Partial<ChatToolCall> = { status: event.status }
-      if (event.result !== undefined) patch.result = event.result
-      if (event.error !== undefined) patch.error = event.error
-      if (event.view !== undefined) patch.view = event.view
-      next.messages = updateToolCall(next.messages, event.callId, patch)
-      break
+      const messages = updateToolCall(state.messages, event.callId, (call) => {
+        const durationMs =
+          call.durationMs ??
+          (call.startedAt != null ? Math.max(0, now - call.startedAt) : undefined)
+        return {
+          ...call,
+          status: event.status,
+          ...(event.result !== undefined ? { result: event.result } : {}),
+          ...(event.error !== undefined ? { error: event.error } : {}),
+          ...(event.view !== undefined ? { view: event.view } : {}),
+          ...(durationMs != null ? { durationMs } : {})
+        }
+      })
+      return { ...state, lastSeq: nextSeq, messages }
     }
+
     case 'queue/snapshot': {
-      next.queue = event.items.slice()
-      break
+      return { ...state, lastSeq: nextSeq, queue: event.items.slice() }
     }
+
     case 'jobs/snapshot': {
-      next.jobs = event.jobs.slice()
-      break
+      return { ...state, lastSeq: nextSeq, jobs: event.jobs.slice() }
     }
+
     case 'projection': {
       if (event.key === 'tokenUsage' && isTokenUsage(event.value)) {
-        next.tokenUsage = next.tokenUsage
-          ? addTokenUsage(next.tokenUsage, event.value)
-          : event.value
-      } else if (event.key === 'title' && typeof event.value === 'string') {
-        next.title = event.value
-      } else {
-        next.projections[event.key] = event.value
+        return {
+          ...state,
+          lastSeq: nextSeq,
+          tokenUsage: state.tokenUsage ? addTokenUsage(state.tokenUsage, event.value) : event.value
+        }
       }
-      break
+      if (event.key === 'lastRequestUsage' && isTokenUsage(event.value)) {
+        return { ...state, lastSeq: nextSeq, lastRequestUsage: event.value }
+      }
+      if (event.key === 'title' && typeof event.value === 'string') {
+        return { ...state, lastSeq: nextSeq, title: event.value }
+      }
+      return {
+        ...state,
+        lastSeq: nextSeq,
+        projections: { ...state.projections, [event.key]: event.value }
+      }
     }
+
     case 'running': {
-      next.running = event.running
-      break
+      return { ...state, lastSeq: nextSeq, running: event.running }
     }
+
     case 'finish': {
-      next.running = false
-      next.messages = settleToolHostMessages(next.messages, 'done')
-      break
-    }
-    case 'error': {
-      next.running = false
-      next.messages = settleToolHostMessages(next.messages, 'error')
-      next.error = { code: event.code, message: event.message }
-      break
-    }
-    case 'approval/requested': {
-      if (event.callId) {
-        next.messages = updateToolCall(next.messages, event.callId, { status: 'awaiting-confirm' })
+      return {
+        ...state,
+        lastSeq: nextSeq,
+        running: false,
+        messages: settleStreamingAssistants(state.messages, 'done', now)
       }
-      next.pendingApprovals = [
-        ...next.pendingApprovals,
-        {
+    }
+
+    case 'error': {
+      return {
+        ...state,
+        lastSeq: nextSeq,
+        running: false,
+        messages: settleStreamingAssistants(state.messages, 'error', now, event.message),
+        error: { code: event.code, message: event.message }
+      }
+    }
+
+    case 'approval/requested': {
+      const messages = event.callId
+        ? updateToolCall(state.messages, event.callId, (call) => ({
+            ...call,
+            status: 'awaiting-confirm'
+          }))
+        : state.messages
+      const interaction: ChatInteraction = {
+        id: event.rpcId,
+        kind: 'approval',
+        callId: event.callId,
+        payload: {
           approvalId: event.approvalId,
           toolName: event.toolName,
           callId: event.callId,
-          reason: event.reason,
-          rpcId: event.rpcId
+          reason: event.reason
         }
-      ]
-      break
+      }
+      const pendingInteractions = state.pendingInteractions.some((i) => i.id === interaction.id)
+        ? state.pendingInteractions
+        : [...state.pendingInteractions, interaction]
+      return { ...state, lastSeq: nextSeq, messages, pendingInteractions }
     }
+
     case 'approval/resolved': {
-      const hit = next.pendingApprovals.find((a) => a.approvalId === event.approvalId)
-      next.pendingApprovals = next.pendingApprovals.filter((a) => a.approvalId !== event.approvalId)
-      if (hit?.callId && event.outcome === 'rejected') {
-        next.messages = updateToolCall(next.messages, hit.callId, { status: 'rejected' })
+      const hit = state.pendingInteractions.find(
+        (i) => i.kind === 'approval' && i.payload.approvalId === event.approvalId
+      )
+      const pendingInteractions = state.pendingInteractions.filter(
+        (i) => !(i.kind === 'approval' && i.payload.approvalId === event.approvalId)
+      )
+      let messages = state.messages
+      if (hit?.callId) {
+        if (event.outcome === 'rejected') {
+          messages = updateToolCall(messages, hit.callId, (call) => ({
+            ...call,
+            status: 'rejected'
+          }))
+        } else if (event.outcome === 'cancelled') {
+          messages = updateToolCall(messages, hit.callId, (call) =>
+            call.status === 'awaiting-confirm'
+              ? { ...call, status: 'error', error: '已取消' }
+              : call
+          )
+        }
       }
-      break
+      return { ...state, lastSeq: nextSeq, messages, pendingInteractions }
     }
+
     case 'question/requested': {
-      next.pendingQuestion = event.callId
-        ? { questions: event.questions, rpcId: event.rpcId, callId: event.callId }
-        : { questions: event.questions, rpcId: event.rpcId }
-      if (event.callId) {
-        next.questionCalls = { ...state.questionCalls, [event.callId]: event.questions }
+      const interaction: ChatInteraction = {
+        id: event.rpcId,
+        kind: 'question',
+        callId: event.callId,
+        payload: { questions: event.questions, callId: event.callId }
       }
-      break
+      const pendingInteractions = [
+        ...state.pendingInteractions.filter((i) => i.id !== interaction.id),
+        interaction
+      ]
+      const questionCalls = event.callId
+        ? { ...state.questionCalls, [event.callId]: event.questions }
+        : state.questionCalls
+      return { ...state, lastSeq: nextSeq, pendingInteractions, questionCalls }
     }
+
     case 'question/resolved': {
-      const hit = next.pendingQuestion
-      if (hit?.rpcId === event.questionRpcId) {
-        next.pendingQuestion = null
-        if (hit.callId && event.outcome === 'cancelled') {
-          const target = next.messages
-            .flatMap((m) => m.toolCalls ?? [])
-            .find((c) => c.id === hit.callId)
+      const hit = state.pendingInteractions.find(
+        (i) => i.kind === 'question' && i.id === event.questionRpcId
+      )
+      const pendingInteractions = state.pendingInteractions.filter(
+        (i) => !(i.kind === 'question' && i.id === event.questionRpcId)
+      )
+      let messages = state.messages
+      if (hit?.callId && event.outcome === 'cancelled') {
+        const loc = findToolCallLocation(messages, hit.callId)
+        if (loc) {
+          const msg = messages[loc.msgIndex] as ChatAssistantMessage
+          const call = (msg.parts[loc.partIndex] as ChatToolPart).toolCall
           if (
-            target &&
-            (target.status === 'pending' ||
-              target.status === 'running' ||
-              target.status === 'awaiting-confirm')
+            call.status === 'streaming' ||
+            call.status === 'pending' ||
+            call.status === 'running' ||
+            call.status === 'awaiting-confirm'
           ) {
-            next.messages = updateToolCall(next.messages, hit.callId, {
+            messages = updateToolCall(messages, hit.callId, (c) => ({
+              ...c,
               status: 'error',
               error: '已取消'
-            })
+            }))
           }
         }
       }
-      break
+      return { ...state, lastSeq: nextSeq, messages, pendingInteractions }
     }
   }
-
-  return next
 }

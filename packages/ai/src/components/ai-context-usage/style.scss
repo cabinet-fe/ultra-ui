@@ -1,5 +1,6 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-context-usage;
 
@@ -12,17 +13,13 @@ $root-name: ai-context-usage;
     border-radius: fn.use-var(radius, default);
     background: transparent;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
 
     // hover 只给方形淡背景提示可点；环（底轨 + 占比）保持原色——
     // 加深底轨会让整个环看起来像上下文已占满
     &:hover {
-      background-color: fn.color-a(text-color, 8, main);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: fn.use-var(focus-ring);
+      background-color: fn.use-var(bg-color, hover);
     }
   }
 
@@ -43,29 +40,159 @@ $root-name: ai-context-usage;
 
   @include m.e(ring-value) {
     stroke: fn.use-var(color, primary);
-    transition: stroke-dasharray 0.3s ease;
+    transition:
+      stroke-dasharray fn.use-var(transition, normal) fn.use-var(transition, ease),
+      stroke fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    @include m.is(warning) {
+      stroke: fn.use-var(color, warning);
+    }
+
+    @include m.is(danger) {
+      stroke: fn.use-var(color, danger);
+    }
   }
 }
 
 // 用量明细面板经 teleport 挂载到 popper 容器，需写在根块之外的顶层
 #{fn.bem($root-name, panel)} {
-  padding: 6px 4px;
+  padding: 12px 14px;
+  border: 1px solid fn.use-var(border-color);
+  border-radius: fn.use-var(radius, large);
+  background-color: fn.use-var(bg-color, top);
+  box-shadow: fn.use-var(shadow, lg);
   user-select: none;
+
+  #{fn.bem($root-name, body)} {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  #{fn.bem($root-name, header)} {
+    font-size: fn.use-var(font-size-main, small);
+    font-weight: 500;
+    color: fn.use-var(text-color, second);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  #{fn.bem($root-name, summary)} {
+    @include m.flex(flex, space-between, baseline);
+    gap: 16px;
+    line-height: 1.3;
+  }
+
+  #{fn.bem($root-name, percent)} {
+    font-size: fn.use-var(font-size-main, default);
+    font-weight: 600;
+    color: fn.use-var(text-color, main);
+    font-variant-numeric: tabular-nums;
+
+    @include m.is(warning) {
+      color: fn.use-var(color, warning);
+    }
+
+    @include m.is(danger) {
+      color: fn.use-var(color, danger);
+    }
+  }
+
+  #{fn.bem($root-name, window-text)} {
+    font-size: fn.use-var(font-size-main, small);
+    color: fn.use-var(text-color, second);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  #{fn.bem($root-name, bar)} {
+    @include m.flex(flex, flex-start, stretch);
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: fn.use-var(bg-color, hover);
+  }
+
+  #{fn.bem($root-name, bar-segment)} {
+    display: block;
+    height: 100%;
+    transition: width fn.use-var(transition, normal) fn.use-var(transition, ease);
+
+    &--prompt {
+      background-color: fn.use-var(text-color, main);
+    }
+
+    &--completion {
+      background-color: fn.use-var(text-color, placeholder);
+    }
+  }
+
+  #{fn.bem($root-name, legend)},
+  #{fn.bem($root-name, list)} {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  #{fn.bem($root-name, divider)} {
+    height: 1px;
+    background-color: fn.use-var(border-color);
+  }
 
   #{fn.bem($root-name, row)} {
     @include m.flex(flex, space-between, center);
     gap: 24px;
-    padding: 3px 8px;
     font-size: fn.use-var(font-size-main, small);
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
   #{fn.bem($root-name, label)} {
-    color: fn.use-var(text-color, assist);
+    @include m.flex(inline-flex, flex-start, center);
+    gap: 8px;
+    color: fn.use-var(text-color, second);
+    white-space: nowrap;
+  }
+
+  #{fn.bem($root-name, dot)} {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+
+    &--prompt {
+      background-color: fn.use-var(text-color, main);
+    }
+
+    &--completion {
+      background-color: fn.use-var(text-color, placeholder);
+    }
+
+    &--free {
+      border: 1.5px solid fn.use-var(border-color);
+      background-color: transparent;
+      box-sizing: border-box;
+    }
   }
 
   #{fn.bem($root-name, value)} {
     color: fn.use-var(text-color, main);
     font-variant-numeric: tabular-nums;
+
+    @include m.is(accent) {
+      font-weight: 600;
+      color: fn.use-var(color, success);
+    }
+
+    @include m.is(warning) {
+      color: fn.use-var(color, warning);
+    }
+
+    @include m.is(danger) {
+      color: fn.use-var(color, danger);
+    }
   }
 }

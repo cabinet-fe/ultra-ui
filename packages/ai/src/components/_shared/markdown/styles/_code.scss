@@ -1,0 +1,156 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+@use '../../_mixins' as shared;
+@use './tokens' as t;
+
+@mixin styles {
+  @include m.e(code-block) {
+    @include t.card(middle);
+    overflow: clip;
+
+    @include m.is(wrapped) {
+      #{fn.bem(t.$root-name, code-pre)} {
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    }
+
+    @include m.is(collapsed) {
+      #{fn.bem(t.$root-name, code-body)} {
+        max-height: 340px;
+        overflow: hidden;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: auto 0 0;
+          height: 76px;
+          background: linear-gradient(to bottom, transparent, fn.use-var(bg-color, middle) 82%);
+          pointer-events: none;
+        }
+      }
+    }
+  }
+
+  @include m.e(code-header) {
+    @include m.flex(flex, space-between, center);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    gap: fn.use-var(gap, small);
+    padding: 6px 10px 6px 12px;
+    border-bottom: 1px solid fn.color-a(border-color, 80);
+    background-color: fn.use-var(bg-color, hover);
+  }
+
+  @include m.e(code-meta) {
+    @include m.flex(flex, flex-start, center);
+    gap: 6px;
+    min-width: 0;
+  }
+
+  @include m.e(code-lang-icon) {
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    color: fn.use-var(text-color, second);
+  }
+
+  @include m.e(code-lang) {
+    flex-shrink: 0;
+    color: fn.use-var(text-color, main);
+    font-family: #{shared.$mono-font};
+    font-size: fn.use-var(font-size-assist, default);
+    font-weight: 500;
+  }
+
+  @include m.e(code-title) {
+    @include m.ellipsis;
+    color: fn.use-var(text-color, second);
+    font-family: #{shared.$mono-font};
+    font-size: fn.use-var(font-size-assist, small);
+  }
+
+  @include m.e(code-lines) {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: fn.color-a(text-color, 7, second);
+    color: fn.use-var(text-color, second);
+    font-size: fn.use-var(font-size-assist, small);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+  }
+
+  @include m.e(code-actions) {
+    @include m.flex(flex, flex-end, center);
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  @include m.e(code-action) {
+    @include t.icon-action-btn;
+  }
+  @include m.e(code-copy) {
+    @include t.icon-action-btn;
+  }
+  @include m.e(action-icon) {
+    width: 14px;
+    height: 14px;
+  }
+  @include m.e(code-body) {
+    position: relative;
+  }
+
+  @include m.e(code-pre) {
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    color: fn.use-var(text-color, title);
+    font-family: #{shared.$mono-font};
+    font-size: 0.88em;
+    line-height: 1.62;
+    tab-size: 2;
+    white-space: pre;
+    @include t.thin-scrollbar;
+
+    code {
+      display: block;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+    }
+  }
+
+  @include m.e(code-expand) {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    z-index: 2;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    border: 1px solid fn.use-var(border, muted-color);
+    border-radius: 999px;
+    background-color: fn.use-var(bg-color, top);
+    color: fn.use-var(text-color, main);
+    font: 500 fn.use-var(font-size-assist, default) / 1.4 inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    transition:
+      border-color t.$t-fast,
+      color t.$t-fast,
+      background-color t.$t-fast;
+
+    &:hover {
+      border-color: fn.color-a(color, 45, primary);
+      color: fn.use-var(color, primary-text);
+      background-color: fn.color-a(color, var(--u-alpha-subtle), primary);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: fn.use-var(focus-ring);
+    }
+  }
+}

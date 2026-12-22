@@ -20,7 +20,7 @@ const config = {
   test: { include: ['src/**/*.test.ts'], globals: true, environment: 'node', fsModuleCache: true },
 
   pack: {
-    entry: ['src/index.ts', 'src/style.ts', 'src/components/**/style.ts'],
+    entry: ['src/index.ts', 'src/chat/index.ts', 'src/style.ts', 'src/components/**/style.ts'],
     platform: 'browser',
     format: ['esm'],
     unbundle: true,

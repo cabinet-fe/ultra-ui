@@ -1,31 +1,19 @@
-import { safeRun } from '@cat-kit/core'
+import { isObj } from '@cat-kit/core'
+
+import { parseToolArgs } from '../../chat/message-helpers'
 
 /**
- * 工具调用参数摘要与文本裁剪工具（纯函数，任何输入都不得 throw）。
+ * 工具调用参数摘要、格式化与文本裁剪（纯函数，任何输入都不得 throw）。
  */
 
-/** 字符串里包着 JSON 的情况：只对以 { 或 [ 开头的尝试解析 */
-const JSON_LIKE = /^[[{]/
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+  isObj(value) && !Array.isArray(value)
 
 const isScalar = (value: unknown): value is string | number | boolean | null | undefined =>
   value == null ||
   typeof value === 'string' ||
   typeof value === 'number' ||
   typeof value === 'boolean'
-
-interface ParsedJson {
-  ok: boolean
-  value: unknown
-}
-
-function parseJsonLoose(text: string): ParsedJson {
-  if (!JSON_LIKE.test(text.trim())) return { ok: false, value: undefined }
-  const value = safeRun(() => JSON.parse(text) as unknown)
-  return value === undefined ? { ok: false, value: undefined } : { ok: true, value }
-}
 
 function scalarText(value: string | number | boolean | null | undefined): string {
   if (value == null) return ''
@@ -34,15 +22,44 @@ function scalarText(value: string | number | boolean | null | undefined): string
   return value
 }
 
-/** 单行化 + 截断，用于折叠头摘要与导航预览 */
+/**
+ * 单行化 + 截断，用于折叠头摘要与导航预览。
+ * 单遍字符扫描至 limit，不对长文本做整串正则替换。
+ */
 export function clipText(text: string, limit: number): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > limit ? `${flat.slice(0, limit)}…` : flat
+  if (!text || limit <= 0) return ''
+  let out = ''
+  let inSpace = true
+  let truncated = false
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!
+    if (ch <= ' ' || /\s/.test(ch)) {
+      if (!inSpace) {
+        if (out.length >= limit) {
+          truncated = true
+          break
+        }
+        out += ' '
+        inSpace = true
+      }
+      continue
+    }
+    if (out.length >= limit) {
+      truncated = true
+      break
+    }
+    out += ch
+    inSpace = false
+  }
+
+  const trimmed = out.endsWith(' ') ? out.slice(0, -1) : out
+  return truncated ? `${trimmed}…` : trimmed
 }
 
 /**
  * 取最后一行非空文本（步骤行 / 思考块折叠态的滚动展示）。
- * 从尾部经 lastIndexOf 反向扫描，不为长文本建行数组，随流式 delta 高频调用无压力。
+ * 从尾部经 lastIndexOf 反向扫描，不为长文本建行数组。
  */
 export function lastNonEmptyLine(text: string): string {
   let end = text.length
@@ -80,35 +97,16 @@ const SUMMARY_KEYS = [
   'id'
 ]
 
-/** 提取提问列表的首题摘要（如 `{ questions: [{ question: '...' }] }`） */
-function summarizeQuestions(value: unknown): string {
-  if (!Array.isArray(value) || !value.length) return ''
-  const first = value[0]
-  if (!isRecord(first)) return ''
-  const raw =
-    typeof first.question === 'string' && first.question.trim()
-      ? first.question.trim()
-      : typeof first.header === 'string' && first.header.trim()
-        ? first.header.trim()
-        : ''
-  if (!raw) return value.length > 1 ? `共 ${value.length} 个问题` : ''
-  const suffix = value.length > 1 ? ` 等 ${value.length} 个问题` : ''
-  return clipText(`${raw}${suffix}`, SUMMARY_LIMIT)
-}
-
 /** 工具参数的一句话摘要（折叠头右侧展示），取不到返回空串 */
 export function summarizeArguments(value: unknown): string {
   let args = value
   if (typeof value === 'string') {
-    const parsed = parseJsonLoose(value)
-    if (!parsed.ok) return clipText(value, SUMMARY_LIMIT)
-    args = parsed.value
+    const parsed = parseToolArgs<unknown>(value)
+    if (parsed === undefined) return clipText(value, SUMMARY_LIMIT)
+    args = parsed
   }
   if (args == null) return ''
   if (!isRecord(args)) return isScalar(args) ? clipText(scalarText(args), SUMMARY_LIMIT) : ''
-
-  const questionsSummary = summarizeQuestions(args.questions)
-  if (questionsSummary) return questionsSummary
 
   for (const key of SUMMARY_KEYS) {
     const item = args[key]
@@ -139,16 +137,16 @@ function isEmptyEntry(value: unknown): boolean {
 /**
  * 参数是否已被折叠头摘要完整覆盖（或本身为空）：
  * 单标量（或未截断的单行短文本）参数已在头部逐字可见，展开后的 body 不再重复展示参数块。
- * 多字段、被截断的长值、嵌套结构返回 false。
+ * 多字段、多行文本、被截断的长值、嵌套结构返回 false。
  */
 export function isSummarizedInHeader(value: unknown): boolean {
   if (value == null) return true
   if (typeof value === 'string') {
     const trimmed = value.trim()
     if (!trimmed) return true
-    const parsed = parseJsonLoose(trimmed)
-    if (parsed.ok) return isSummarizedInHeader(parsed.value)
-    return trimmed.length <= SUMMARY_LIMIT
+    const parsed = parseToolArgs<unknown>(trimmed)
+    if (parsed !== undefined) return isSummarizedInHeader(parsed)
+    return !trimmed.includes('\n') && trimmed.length <= SUMMARY_LIMIT
   }
   if (typeof value === 'number' || typeof value === 'boolean') return true
   if (Array.isArray(value)) return value.length === 0
@@ -160,9 +158,36 @@ export function isSummarizedInHeader(value: unknown): boolean {
     if (typeof single === 'number' || typeof single === 'boolean') return true
     if (typeof single === 'string') {
       const trimmed = single.trim()
-      return !parseJsonLoose(trimmed).ok && trimmed.length <= SUMMARY_LIMIT
+      return (
+        parseToolArgs<unknown>(trimmed) === undefined &&
+        !trimmed.includes('\n') &&
+        trimmed.length <= SUMMARY_LIMIT
+      )
     }
     return false
   }
   return true
+}
+
+/** 将工具参数或结果格式化为易读缩进文本（非 JSON 原样返回） */
+export function formatToolData(raw: unknown): string {
+  if (raw == null) return ''
+  if (typeof raw === 'string') {
+    const parsed = parseToolArgs<unknown>(raw)
+    if (parsed !== undefined) return JSON.stringify(parsed, null, 2)
+    return raw
+  }
+  if (
+    typeof raw === 'number' ||
+    typeof raw === 'boolean' ||
+    typeof raw === 'bigint' ||
+    typeof raw === 'symbol'
+  ) {
+    return String(raw)
+  }
+  try {
+    return JSON.stringify(raw, null, 2) ?? ''
+  } catch {
+    return Object.prototype.toString.call(raw)
+  }
 }

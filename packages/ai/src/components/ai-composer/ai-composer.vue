@@ -1,5 +1,15 @@
 <template>
-  <div :class="[cls.b, bem.is('disabled', disabled)]">
+  <div
+    :class="[cls.b, bem.is('disabled', disabled), bem.is('dragging', dragging)]"
+    @dragenter="handleDragEnter"
+    @dragover="handleDragOver"
+    @dragleave="handleDragLeave"
+    @drop="handleDrop"
+  >
+    <div v-if="dragging" :class="cls.e('drop-overlay')" aria-hidden="true">
+      {{ locale.dropToUpload }}
+    </div>
+
     <slot name="header" />
 
     <slot
@@ -24,10 +34,14 @@
       ref="textareaRef"
       v-model="text"
       :class="cls.e('input')"
+      :style="inputStyle"
       :placeholder="placeholderText"
-      :disabled="disabled"
+      :aria-label="placeholderText"
+      :disabled
       rows="1"
-      @keydown.enter.exact="handleSend"
+      @compositionstart="isComposing = true"
+      @compositionend="isComposing = false"
+      @keydown="handleKeydown"
       @input="autoResize"
       @paste="handlePaste"
     />
@@ -71,8 +85,9 @@
               size="small"
               type="danger"
               circle
-              :disabled="disabled"
-              title="停止生成"
+              :disabled
+              :title="locale.stop"
+              :aria-label="locale.stop"
               @click="handleAbort"
             >
               <span :class="cls.e('stop')" />
@@ -85,7 +100,8 @@
               circle
               :disabled="disabled || !hasContent"
               :icon="Up"
-              :title="running ? '加入待发送队列' : undefined"
+              :title="sendButtonLabel"
+              :aria-label="sendButtonLabel"
               @click="send"
             />
           </slot>
@@ -100,44 +116,47 @@ import './style'
 import { UButton } from '@veltra/desktop'
 import { Up } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
-import {
-  computed,
-  getCurrentInstance,
-  inject,
-  nextTick,
-  onMounted,
-  ref,
-  useTemplateRef,
-  watch
-} from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import type { ChatAttachment } from '../../chat/types'
-import type { _AiComposerExposed, AiComposerEmits, AiComposerProps } from '../../types'
-import { isImageAttachment, readFilesAsAttachments } from '../_shared/attachment'
-import { AiChatDIKey } from '../_shared/di'
+import type { _AiComposerExposed, AiComposerProps } from '../../types'
+import { isImageAttachment, readFilesWithReport } from '../_shared/attachment'
+import { useAiLocale } from '../_shared/di'
 import { UAiAttachments } from '../ai-attachments'
 
 defineOptions({ name: 'UAiComposer' })
 
-const props = withDefaults(defineProps<AiComposerProps>(), {
-  modelValue: undefined,
-  attachments: undefined,
-  running: false,
-  disabled: false,
-  allowPasteImage: true,
-  maxHeight: 160
-})
+const {
+  running = false,
+  placeholder,
+  runningPlaceholder,
+  disabled = false,
+  maxAttachmentSize,
+  resolveAttachment,
+  allowPasteImage = true,
+  droppable = true,
+  enterBehavior = 'enter',
+  maxHeight = 160
+} = defineProps<Omit<AiComposerProps, 'modelValue' | 'attachments'>>()
 
-const emit = defineEmits<AiComposerEmits>()
+const text = defineModel<string>({ default: '' })
+const currentAttachments = defineModel<ChatAttachment[]>('attachments', { default: () => [] })
+
+const emit = defineEmits<{
+  send: [content: string, attachments: ChatAttachment[]]
+  abort: []
+  'preview-image': [src: string, alt?: string]
+  'attachment-error': [error: Error, file: File]
+}>()
 
 const slots = defineSlots<{
-  header(): any
-  attachments(scope: {
+  header?: () => unknown
+  attachments?: (scope: {
     attachments: ChatAttachment[]
     remove: (index: number) => void
     preview: (att: ChatAttachment) => void
-  }): any
-  toolbar(scope: {
+  }) => unknown
+  toolbar?: (scope: {
     addAttachments: (items: ChatAttachment[]) => void
     addFiles: (files: File[]) => Promise<void>
     running: boolean
@@ -146,167 +165,190 @@ const slots = defineSlots<{
     showStop: boolean
     send: () => void
     abort: () => void
-  }): any
-  'toolbar-left'(scope: {
+  }) => unknown
+  'toolbar-left'?: (scope: {
     addAttachments: (items: ChatAttachment[]) => void
     addFiles: (files: File[]) => Promise<void>
     disabled: boolean
-  }): any
-  'toolbar-right'(scope: { disabled: boolean }): any
-  action(scope: {
+  }) => unknown
+  'toolbar-right'?: (scope: { disabled: boolean }) => unknown
+  action?: (scope: {
     running: boolean
     disabled: boolean
     hasContent: boolean
     showStop: boolean
     send: () => void
     abort: () => void
-  }): any
+  }) => unknown
 }>()
 
 const cls = bem('ai-composer')
-const di = inject(AiChatDIKey, undefined)
-const instance = getCurrentInstance()
+const locale = useAiLocale()
 const textareaRef = useTemplateRef<HTMLTextAreaElement>('textareaRef')
 
-const innerText = ref(props.modelValue ?? '')
-const innerAttachments = ref<ChatAttachment[]>(props.attachments ? [...props.attachments] : [])
+const isComposing = ref(false)
+const dragging = ref(false)
+let dragDepth = 0
+let attachmentGen = 0
 
-const text = computed({
-  get: () => (props.modelValue !== undefined ? props.modelValue : innerText.value),
-  set: (val: string) => {
-    innerText.value = val
-    emit('update:modelValue', val)
-  }
-})
+const supportsFieldSizing =
+  typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+    ? CSS.supports('field-sizing', 'content')
+    : false
 
-const currentAttachments = computed({
-  get: () => (props.attachments !== undefined ? props.attachments : innerAttachments.value),
-  set: (val: ChatAttachment[]) => {
-    // 始终替换新数组引用，确保受控 v-model:attachments 每次增删清空稳定触发
-    const next = [...val]
-    innerAttachments.value = next
-    emit('update:attachments', next)
-  }
-})
+const inputStyle = computed(() => ({ '--u-ai-composer-max-height': `${maxHeight}px` }))
 
 const placeholderText = computed(() => {
-  if (props.running) {
-    return props.runningPlaceholder ?? '会话进行中，发送的消息将进入待发送队列'
+  if (running) {
+    return runningPlaceholder ?? '会话进行中，发送的消息将进入待发送队列'
   }
-  return props.placeholder ?? '输入消息，Enter 发送，Shift + Enter 换行'
+  return placeholder ?? locale.value.inputPlaceholder
 })
 
-const hasContent = computed(() => !!text.value.trim() || currentAttachments.value.length > 0)
+const sendButtonLabel = computed(() => (running ? '加入待发送队列' : locale.value.send))
+
+const hasContent = computed(() => Boolean(text.value.trim()) || currentAttachments.value.length > 0)
 
 /** 生成中且输入为空时显示停止；有内容则显示发送（入队） */
-const showStop = computed(() => props.running && !hasContent.value)
+const showStop = computed(() => running && !hasContent.value)
 
 const autoResize = () => {
+  if (supportsFieldSizing) return
   const el = textareaRef.value
   if (!el) return
   el.style.height = 'auto'
-  const nextHeight = Math.min(el.scrollHeight, props.maxHeight)
+  const nextHeight = Math.min(el.scrollHeight, maxHeight)
   el.style.height = `${nextHeight}px`
-  el.style.overflowY = el.scrollHeight > props.maxHeight ? 'auto' : 'hidden'
+  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
 }
 
-watch(
-  () => props.modelValue,
-  (val) => {
-    if (val !== undefined) {
-      innerText.value = val
-      void nextTick(autoResize)
-    }
-  }
-)
-
-watch(
-  () => props.attachments,
-  (val) => {
-    if (val !== undefined) {
-      innerAttachments.value = [...val]
-    }
-  }
-)
-
-watch([placeholderText, () => props.maxHeight], () => {
-  void nextTick(autoResize)
+watch([text, placeholderText, () => maxHeight], () => {
+  if (!supportsFieldSizing) void nextTick(autoResize)
 })
+
+watch(
+  () => disabled,
+  (isDisabled) => {
+    if (isDisabled) {
+      attachmentGen += 1
+      dragDepth = 0
+      dragging.value = false
+    }
+  }
+)
+
+watch(
+  () => droppable,
+  (canDrop) => {
+    if (!canDrop) {
+      dragDepth = 0
+      dragging.value = false
+    }
+  }
+)
+
+watch(
+  () => currentAttachments.value.length,
+  (nextLen, prevLen) => {
+    if (nextLen === 0 && prevLen > 0) {
+      attachmentGen += 1
+    }
+  }
+)
 
 onMounted(() => {
   if (text.value) autoResize()
 })
 
-const handleSend = (e?: Event) => {
-  if (props.disabled) return
-  // 输入法组合态的回车只是确认上屏，不发送：Chromium 在 compositionend 前发
-  // isComposing=true 的 keydown；Safari 在 compositionend 后补发 keyCode 229 的
-  // keydown。不过滤会把组合前的旧输入提前发出（串消息），或上屏即误发送。
-  if (e instanceof KeyboardEvent) {
-    if (e.isComposing || e.keyCode === 229) return
-    e.preventDefault()
-  }
-  if (!hasContent.value) return
+const handleSend = () => {
+  if (disabled || !hasContent.value) return
   const content = text.value.trim()
   const outAttachments = [...currentAttachments.value]
+  attachmentGen += 1
   text.value = ''
   currentAttachments.value = []
-  void nextTick(autoResize)
+  if (!supportsFieldSizing) void nextTick(autoResize)
   emit('send', content, outAttachments)
 }
 
 const send = () => handleSend()
 
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.key !== 'Enter') return
+  if (isComposing.value || e.isComposing) return
+  if (disabled) return
+
+  const shouldSend =
+    enterBehavior === 'mod-enter'
+      ? (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey
+      : !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
+
+  if (!shouldSend) return
+  e.preventDefault()
+  handleSend()
+}
+
 const handleAbort = () => {
-  if (props.disabled) return
+  if (disabled) return
   emit('abort')
 }
 
 const removeAttachment = (index: number) => {
-  if (props.disabled) return
+  if (disabled) return
   const list = currentAttachments.value
   if (index < 0 || index >= list.length) return
   currentAttachments.value = list.filter((_, i) => i !== index)
 }
 
 const addAttachments = (items: ChatAttachment[]) => {
-  if (!items.length) return
+  if (disabled || !items.length) return
   currentAttachments.value = [...currentAttachments.value, ...items]
 }
 
 const addFiles = async (files: File[]) => {
-  if (!files.length) return
-  const parsed = await readFilesAsAttachments(files, props.maxAttachmentSize, 'UAiComposer')
-  if (parsed.length) addAttachments(parsed)
+  if (disabled || !files.length) return
+  const gen = attachmentGen
+  const { accepted, rejected } = await readFilesWithReport(
+    files,
+    maxAttachmentSize,
+    resolveAttachment
+  )
+  if (gen !== attachmentGen || disabled) return
+  for (const item of rejected) {
+    emit('attachment-error', new Error(item.message), item.file)
+  }
+  if (accepted.length) addAttachments(accepted)
 }
 
-/** 从剪贴板提取图片文件（支持截图与复制图片） */
+/** 从剪贴板提取图片及任意文件 */
 const handlePaste = (e: ClipboardEvent) => {
-  if (props.disabled || !props.allowPasteImage) return
+  if (disabled) return
   const clipboard = e.clipboardData
   if (!clipboard) return
 
-  const imageFiles: File[] = []
+  const rawFiles: File[] = []
   if (clipboard.items?.length) {
     for (const item of Array.from(clipboard.items)) {
-      if (item.kind === 'file' && item.type.startsWith('image/')) {
+      if (item.kind === 'file') {
         const file = item.getAsFile()
-        if (file) imageFiles.push(file)
-      }
-    }
-  } else if (clipboard.files?.length) {
-    for (const file of Array.from(clipboard.files)) {
-      if (isImageAttachment({ name: file.name, mimeType: file.type })) {
-        imageFiles.push(file)
+        if (file) rawFiles.push(file)
       }
     }
   }
+  if (!rawFiles.length && clipboard.files?.length) {
+    rawFiles.push(...Array.from(clipboard.files))
+  }
 
-  if (!imageFiles.length) return
+  const files = allowPasteImage
+    ? rawFiles
+    : rawFiles.filter((file) => !isImageAttachment({ name: file.name, mimeType: file.type }))
+
+  if (!files.length) return
   if (!clipboard.getData('text/plain')) {
     e.preventDefault()
   }
-  const normalized = imageFiles.map((file, index) => {
+
+  const normalized = files.map((file, index) => {
     if (file.name) return file
     const ext = file.type.split('/')[1]?.replace('+xml', '') || 'png'
     return new File([file], `image-${Date.now()}-${index}.${ext}`, {
@@ -316,13 +358,45 @@ const handlePaste = (e: ClipboardEvent) => {
   void addFiles(normalized)
 }
 
-/** 图片预览：优先派发 preview-image 事件；未显式监听时回落 DI 全屏图片预览 */
+const hasFilesInDrag = (e: DragEvent): boolean => {
+  const dt = e.dataTransfer
+  if (!dt) return false
+  if (dt.types?.length && Array.from(dt.types).includes('Files')) return true
+  return (dt.files?.length ?? 0) > 0
+}
+
+const handleDragEnter = (e: DragEvent) => {
+  if (!droppable || disabled || !hasFilesInDrag(e)) return
+  e.preventDefault()
+  dragDepth += 1
+  dragging.value = true
+}
+
+const handleDragOver = (e: DragEvent) => {
+  if (!droppable || disabled || !hasFilesInDrag(e)) return
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  dragging.value = true
+}
+
+const handleDragLeave = () => {
+  if (!dragging.value) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragging.value = false
+}
+
+const handleDrop = (e: DragEvent) => {
+  dragDepth = 0
+  dragging.value = false
+  if (!droppable || disabled) return
+  const files = Array.from(e.dataTransfer?.files ?? [])
+  if (!files.length) return
+  e.preventDefault()
+  void addFiles(files)
+}
+
 const handlePreview = (att: ChatAttachment) => {
   emit('preview-image', att.dataUrl, att.name)
-  const vnodeProps = instance?.vnode.props
-  if (!vnodeProps?.onPreviewImage && !vnodeProps?.['onPreview-image']) {
-    di?.previewImage?.(att.dataUrl, att.name)
-  }
 }
 
 /** 设置输入框内容并自适应高度与聚焦（队列编辑场景） */

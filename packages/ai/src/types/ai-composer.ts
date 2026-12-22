@@ -1,6 +1,6 @@
 import type { DeconstructValue } from '@veltra/utils'
 
-import type { ChatAttachment } from '../chat/types'
+import type { ChatAttachment, ChatAttachmentResolver } from '../chat/types'
 
 export interface AiComposerProps {
   /** 输入框文本，支持 v-model */
@@ -17,8 +17,14 @@ export interface AiComposerProps {
   disabled?: boolean
   /** 单个附件最大字节数 */
   maxAttachmentSize?: number
+  /** 自定义本地文件转附件解析器（返回 ChatAttachment 接管该文件，返回空值回退默认逻辑） */
+  resolveAttachment?: ChatAttachmentResolver
   /** 是否允许从剪贴板粘贴图片 */
   allowPasteImage?: boolean
+  /** 是否支持拖拽文件上传 */
+  droppable?: boolean
+  /** 回车发送行为：'enter' 回车直接发送 / 'mod-enter' 需 Ctrl/Cmd+Enter 发送 */
+  enterBehavior?: 'enter' | 'mod-enter'
   /** 输入框自适应最大高度（px） */
   maxHeight?: number
 }
@@ -32,6 +38,8 @@ export interface AiComposerEmits {
   (e: 'abort'): void
   /** 点击附件图片预览 */
   (e: 'preview-image', src: string, alt?: string): void
+  /** 附件读取或大小校验失败时触发 */
+  (e: 'attachment-error', error: Error, file: File): void
 }
 
 export interface _AiComposerExposed {

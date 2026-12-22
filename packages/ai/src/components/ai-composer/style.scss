@@ -1,16 +1,29 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
+@use '../_shared/mixins' as shared;
 
 $root-name: ai-composer;
 
-// 独立输入卡：无边框卡片，靠浅阴影区分层级，默认铺满容器宽度
+// 独立输入卡：1px 细描边悬浮卡片，聚焦与拖拽提供边框/光环反馈，默认铺满容器宽度
 @include m.b($root-name) {
+  position: relative;
   width: 100%;
   box-sizing: border-box;
-  border-radius: fn.use-var(radius, large);
-  background-color: fn.use-var(bg-color, top);
-  box-shadow: fn.use-var(shadow, sm);
-  padding: fn.use-var(gap, small);
+  padding: fn.use-var(gap, default);
+  @include shared.floating-card(large);
+  transition:
+    border-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+    box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+  &:focus-within:not(.is-disabled) {
+    border-color: fn.use-var(color, primary);
+    box-shadow: fn.use-var(focus-ring);
+  }
+
+  @include m.is(dragging) {
+    border-color: fn.use-var(color, primary);
+    box-shadow: fn.use-var(focus-ring);
+  }
 
   @include m.is(disabled) {
     opacity: 0.65;
@@ -21,12 +34,27 @@ $root-name: ai-composer;
     }
   }
 
+  @include m.e(drop-overlay) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    background-color: fn.color-a(color, 10, primary);
+    color: fn.use-var(color, primary-text);
+    font-size: fn.use-var(font-size-main, default);
+    font-weight: 500;
+    pointer-events: none;
+    @include m.flex(flex, center, center);
+  }
+
   @include m.e(attachments) {
-    padding: fn.use-var(gap, small);
+    margin-bottom: fn.use-var(gap, small);
   }
 
   @include m.e(input) {
+    display: block;
     width: 100%;
+    padding: 0;
     border: none;
     outline: none;
     resize: none;
@@ -36,7 +64,10 @@ $root-name: ai-composer;
     font-family: inherit;
     line-height: 1.6;
     box-sizing: border-box;
-    overflow-y: hidden;
+    field-sizing: content;
+    min-height: 1.6em;
+    max-height: var(--u-ai-composer-max-height, 160px);
+    overflow-y: auto;
 
     &::placeholder {
       color: fn.use-var(text-color, placeholder);
@@ -49,7 +80,8 @@ $root-name: ai-composer;
   @include m.e(toolbar) {
     @include m.flex(flex, space-between, center);
     gap: fn.use-var(gap, small);
-    padding: 0 fn.use-var(gap, small);
+    margin-top: fn.use-var(gap, small);
+    min-width: 0;
   }
 
   @include m.e(toolbar-left) {
@@ -62,6 +94,7 @@ $root-name: ai-composer;
   @include m.e(toolbar-right) {
     @include m.flex(flex, flex-end, center);
     gap: fn.use-var(gap, small);
+    flex-shrink: 1;
     min-width: 0;
   }
 

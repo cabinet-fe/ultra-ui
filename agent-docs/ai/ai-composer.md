@@ -1,6 +1,6 @@
 ---
 title: UAiComposer AI 输入与控件组合件
-description: '@veltra/ai 独立导出的输入组合件集合：包含全插槽化输入卡 UAiComposer、上下文与文件拾取器 UAiContextPicker、Token 用量环 UAiContextUsage、模型选择器 UAiModelPicker、推理等级选择器 UAiReasoningPicker 与附件列表 UAiAttachments。'
+description: "@veltra/ai 独立导出的 6 个输入与控制组件：全插槽化输入卡 UAiComposer（支持拖拽上传、剪贴板粘贴与回车策略）、纯拾取器 UAiContextPicker、Token 用量环 UAiContextUsage、模型选择器 UAiModelPicker、推理等级选择器 UAiReasoningPicker 与附件列表 UAiAttachments。"
 aliases:
   [
     AiComposer,
@@ -13,7 +13,6 @@ aliases:
   ]
 keywords:
   [
-    UAiComposer,
     UAiContextPicker,
     UAiContextUsage,
     UAiModelPicker,
@@ -21,6 +20,10 @@ keywords:
     UAiAttachments,
     AiComposerExposed,
     AiContextPickerItem,
+    pick-files,
+    attachment-error,
+    droppable,
+    enterBehavior,
     toolbar-left,
     toolbar-right,
     contextWindow,
@@ -34,15 +37,14 @@ keywords:
 
 # UAiComposer AI 输入与控件组合件
 
-`@veltra/ai` 导出 6 个可脱离 `UAiChat` 独立使用的输入与控制组件（`UAiComposer`、`UAiContextPicker`、`UAiContextUsage`、`UAiModelPicker`、`UAiReasoningPicker`、`UAiAttachments`）。`UAiComposer` 默认仅提供自适应文本域、剪贴板图片粘贴、附件预览与发送/停止按钮，不含清除会话、上下文、用量与模型选择器，需通过 `#toolbar-left` / `#toolbar-right` 自由装配。本地文件解析由 `UAiComposer.addFiles` 与 `UAiContextPicker` 的 `add-attachments` 事件完成。
+`@veltra/ai` 导出 6 个可脱离 `UAiChat` 独立使用的输入与控制组件：`UAiComposer`、`UAiContextPicker`、`UAiContextUsage`、`UAiModelPicker`、`UAiReasoningPicker`、`UAiAttachments`。`UAiComposer` 默认提供自适应文本域、拖拽文件上传、剪贴板粘贴图片/文件、附件预览与发送/停止按钮；`UAiContextPicker` 为纯拾取组件，仅派发原始 `pick-files(File[])` 与 `select(item)`，本地文件读取与超限报错统一由 `UAiComposer.addFiles` 与 `attachment-error` 处理。
 
 ## 快速上手
 
-前置：应用入口已执行 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`；显式导入组件时样式随组件自动加载（或全量导入 `@veltra/ai/style`）。
+前置：应用入口已执行 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`；显式导入组件时样式随组件自动按需加载。
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import {
   UAiComposer,
   UAiContextPicker,
@@ -51,6 +53,7 @@ import {
   type ChatAttachment,
   type ChatModel
 } from '@veltra/ai'
+import { ref } from 'vue'
 
 const models: ChatModel[] = [
   {
@@ -70,12 +73,17 @@ const reasoningLevel = ref('high')
 const onSend = (content: string, attachments: ChatAttachment[]) => {
   console.log('发送：', content, '附件数：', attachments.length)
 }
+
+const onAttachmentError = (error: Error, file: File) => {
+  console.error(file.name, error.message)
+}
 </script>
 
 <template>
-  <UAiComposer v-model="text" @send="onSend">
-    <template #toolbar-left="{ addAttachments, disabled }">
-      <UAiContextPicker :disabled="disabled" @add-attachments="addAttachments" />
+  <UAiComposer v-model="text" @send="onSend" @attachment-error="onAttachmentError">
+    <template #toolbar-left="{ addFiles, disabled }">
+      <!-- UAiContextPicker 只派发原始 File[]，直接交给 UAiComposer.addFiles 读取与校验 -->
+      <UAiContextPicker :disabled="disabled" @pick-files="addFiles" />
     </template>
     <template #toolbar-right="{ disabled }">
       <UAiModelPicker v-model="model" :models="models" :disabled="disabled" />
@@ -92,8 +100,14 @@ const onSend = (content: string, attachments: ChatAttachment[]) => {
 ## API 签名
 
 ```ts
-import type { ChatAttachment, ChatTokenUsage } from '@veltra/ai'
-import type { ChatModel, ChatReasoningLevel } from '@veltra/ai'
+import type {
+  AiPopoverAlignment,
+  AiPopoverDirection,
+  ChatAttachment,
+  ChatModel,
+  ChatReasoningLevel,
+  ChatTokenUsage
+} from '@veltra/ai'
 import type { Component } from 'vue'
 
 export interface AiComposerProps {
@@ -101,9 +115,9 @@ export interface AiComposerProps {
   modelValue?: string
   /** 待发送附件列表，支持 v-model:attachments */
   attachments?: ChatAttachment[]
-  /** 是否处于生成中状态（空输入显示停止按钮，有内容显示发送入队），默认 false */
+  /** 是否处于生成中（空输入显示停止按钮，有内容显示发送入队），默认 false */
   running?: boolean
-  /** 空闲态占位文案，默认 '输入消息，Enter 发送，Shift + Enter 换行' */
+  /** 空闲态占位文案，缺省取 locale.inputPlaceholder（'输入消息...'） */
   placeholder?: string
   /** 生成中占位文案，默认 '会话进行中，发送的消息将进入待发送队列' */
   runningPlaceholder?: string
@@ -111,8 +125,14 @@ export interface AiComposerProps {
   disabled?: boolean
   /** 单个附件最大字节数，内部默认 10485760（10MB） */
   maxAttachmentSize?: number
+  /** 自定义本地文件转附件解析器（返回 ChatAttachment 接管该文件，返回空值回退默认逻辑） */
+  resolveAttachment?: ChatAttachmentResolver
   /** 是否允许从剪贴板粘贴图片，默认 true */
   allowPasteImage?: boolean
+  /** 是否支持拖拽文件上传，默认 true */
+  droppable?: boolean
+  /** 回车发送行为：'enter' 回车发送 / 'mod-enter' 需 Ctrl/Cmd+Enter 发送，默认 'enter' */
+  enterBehavior?: 'enter' | 'mod-enter'
   /** 输入框自适应最大高度（px），默认 160 */
   maxHeight?: number
 }
@@ -122,8 +142,9 @@ export interface AiComposerEmits {
   (e: 'update:attachments', attachments: ChatAttachment[]): void
   (e: 'send', content: string, attachments: ChatAttachment[]): void
   (e: 'abort'): void
-  /** 点击图片预览；未监听且存在 AiChatDIKey 时回落 DI previewImage */
   (e: 'preview-image', src: string, alt?: string): void
+  /** 附件超限或读取失败时触发 */
+  (e: 'attachment-error', error: Error, file: File): void
 }
 
 export interface AiComposerExposed {
@@ -146,22 +167,21 @@ export interface AiContextPickerProps {
   items?: AiContextPickerItem[]
   /** 是否显示本地文件上传入口，默认 true */
   upload?: boolean
-  /** 上传入口文案，默认 '上传附件' */
+  /** 上传入口文案，缺省取 locale.uploadAttachment（'上传附件'） */
   uploadLabel?: string
   accept?: string
   /** 是否允许选择多个文件，默认 true */
   multiple?: boolean
-  maxAttachmentSize?: number
   /** 弹出方向，默认 'top' */
-  direction?: 'top' | 'bottom' | 'left' | 'right'
+  direction?: AiPopoverDirection
   /** 对齐方式，默认 'start' */
-  alignment?: 'center' | 'start' | 'end'
+  alignment?: AiPopoverAlignment
   disabled?: boolean
 }
 
 export interface AiContextPickerEmits {
+  /** 选择本地文件后立即关闭面板并透传原始 File 列表 */
   (e: 'pick-files', files: File[]): void
-  (e: 'add-attachments', attachments: ChatAttachment[]): void
   (e: 'select', item: AiContextPickerItem): void
 }
 
@@ -170,65 +190,64 @@ export interface AiContextPickerExposed {
 }
 
 export interface AiContextUsageProps {
-  /** 会话累计 token；为 null/undefined 时组件不渲染 */
+  /** 会话累计 token；为 null/undefined 时不渲染 */
   usage?: ChatTokenUsage | null
   lastRequestUsage?: ChatTokenUsage | null
   contextWindow?: number
-  /** 是否展示缓存命中 / 未命中等明细项，默认 false */
+  /** 是否展示缓存命中 / 未命中 / 写入明细，默认 false */
   detail?: boolean
   /** 弹出方向，默认 'top' */
-  direction?: 'top' | 'bottom' | 'left' | 'right'
+  direction?: AiPopoverDirection
   /** 对齐方式，默认 'end' */
-  alignment?: 'center' | 'start' | 'end'
+  alignment?: AiPopoverAlignment
 }
 
 export interface AiModelPickerProps {
   models: ChatModel[]
   modelValue?: string
-  /** 未选择时的占位文案，默认 '模型' */
+  /** 默认 '模型' */
   placeholder?: string
-  /** 弹出方向，默认 'top' */
-  direction?: 'top' | 'bottom' | 'left' | 'right'
-  /** 对齐方式，默认 'end' */
-  alignment?: 'center' | 'start' | 'end'
+  /** 默认 'top' */
+  direction?: AiPopoverDirection
+  /** 默认 'end' */
+  alignment?: AiPopoverAlignment
   disabled?: boolean
 }
 
 export interface AiModelPickerEmits {
-  (e: 'update:modelValue', value: string | undefined): void
+  (e: 'update:modelValue', value: string): void
   (e: 'change', value: string, model: ChatModel): void
 }
 
 export interface AiReasoningPickerProps {
-  /** 可选推理等级列表；仅 length > 1 时渲染选择器 */
+  /** 可选推理等级列表；仅 length > 1 时渲染 */
   levels: ChatReasoningLevel[]
   modelValue?: string
-  /** 未选择时的占位文案，默认 '推理' */
+  /** 默认 '推理' */
   placeholder?: string
-  /** 弹出方向，默认 'top' */
-  direction?: 'top' | 'bottom' | 'left' | 'right'
-  /** 对齐方式，默认 'end' */
-  alignment?: 'center' | 'start' | 'end'
+  /** 默认 'top' */
+  direction?: AiPopoverDirection
+  /** 默认 'end' */
+  alignment?: AiPopoverAlignment
   disabled?: boolean
 }
 
 export interface AiReasoningPickerEmits {
-  (e: 'update:modelValue', value: string | undefined): void
+  (e: 'update:modelValue', value: string): void
   (e: 'change', value: string, level: ChatReasoningLevel): void
 }
 
 export interface AiAttachmentsProps {
   /** 附件列表；空数组时不渲染 */
   items: ChatAttachment[]
-  /** 是否允许移除附件，默认 false */
+  /** 默认 false */
   removable?: boolean
-  /** 展示尺寸，默认 'default' */
+  /** 默认 'default' */
   size?: 'compact' | 'default'
 }
 
 export interface AiAttachmentsEmits {
   (e: 'remove', index: number, item: ChatAttachment): void
-  /** 未监听且为图片时回落 DI previewImage */
   (e: 'preview', item: ChatAttachment, index: number): void
 }
 ```
@@ -237,65 +256,55 @@ export interface AiAttachmentsEmits {
 
 ### UAiComposer
 
-| 参数                 | 类型               | 默认                                         | 必填 | 约束                                               |
-| -------------------- | ------------------ | -------------------------------------------- | :--: | -------------------------------------------------- |
-| `modelValue`         | `string`           | `undefined`                                  |  否  | `v-model`；未传时走组件内部非受控状态              |
-| `attachments`        | `ChatAttachment[]` | `undefined`                                  |  否  | `v-model:attachments`；变更时始终触发新数组引用    |
-| `running`            | `boolean`          | `false`                                      |  否  | `true` 且输入内容与附件均为空时显示停止按钮        |
-| `placeholder`        | `string`           | `'输入消息，Enter 发送，Shift + Enter 换行'` |  否  | `running` 为 `false` 时生效                        |
-| `runningPlaceholder` | `string`           | `'会话进行中，发送的消息将进入待发送队列'`   |  否  | `running` 为 `true` 时生效                         |
-| `disabled`           | `boolean`          | `false`                                      |  否  | 为 `true` 时禁止输入、粘贴图片、删附件、发送与中止 |
-| `maxAttachmentSize`  | `number`           | `10485760`                                   |  否  | 字节上限；超限文件忽略并打印 `[UAiComposer]` 警告  |
-| `allowPasteImage`    | `boolean`          | `true`                                       |  否  | 从剪贴板提取 `image/*` 文件                        |
-| `maxHeight`          | `number`           | `160`                                        |  否  | 像素上限；超出后转为纵向滚动                       |
+| 参数 | 类型 | 默认 | 必填 | 约束 |
+| --- | --- | --- | :--: | --- |
+| `modelValue` | `string` | `''` | 否 | `v-model` 双向绑定 |
+| `attachments` | `ChatAttachment[]` | `[]` | 否 | `v-model:attachments`，变更时产出新数组引用 |
+| `running` | `boolean` | `false` | 否 | `true` 且文本与附件皆为空时显示停止按钮，否则显示发送（入队） |
+| `placeholder` | `string` | `'输入消息...'` | 否 | `running: false` 时生效，缺省取 `locale.inputPlaceholder` |
+| `runningPlaceholder` | `string` | `'会话进行中，发送的消息将进入待发送队列'` | 否 | `running: true` 时生效 |
+| `disabled` | `boolean` | `false` | 否 | `true` 时禁止输入、拖拽、粘贴、删附件与提交 |
+| `maxAttachmentSize` | `number` | `10485760` | 否 | 单文件字节上限（10MB）；超限文件经 `attachment-error` 事件上报 |
+| `resolveAttachment` | `ChatAttachmentResolver` | `undefined` | 否 | 自定义本地文件转附件解析器（返回 `ChatAttachment` 接管该文件，返回空值回退默认逻辑；异常经 `attachment-error` 上报） |
+| `allowPasteImage` | `boolean` | `true` | 否 | 为 `false` 时忽略剪贴板中的位图图片文件（非图片文件不受影响） |
+| `droppable` | `boolean` | `true` | 否 | 为 `true` 时支持文件拖入并显示拖放提示蒙层 |
+| `enterBehavior` | `'enter' \| 'mod-enter'` | `'enter'` | 否 | `'enter'` 单按回车发送（Shift+Enter 换行）；`'mod-enter'` 需 Ctrl/Cmd+Enter 发送；均规避 IME 组合态 |
+| `maxHeight` | `number` | `160` | 否 | 文本域自适应像素上限，超出转为纵向滚动 |
 
-### UAiContextPicker / UAiContextUsage / UAiModelPicker / UAiReasoningPicker / UAiAttachments
+### 其余 5 个输入与控制组件
 
-| 组件                 | 参数                                   | 类型                                                                                  |       默认        | 必填 | 约束                                                                |
-| -------------------- | -------------------------------------- | ------------------------------------------------------------------------------------- | :---------------: | :--: | ------------------------------------------------------------------- |
-| `UAiContextPicker`   | `items`                                | `AiContextPickerItem[]`                                                               |    `undefined`    |  否  | `key` 唯一，`disabled` 项点击不触发 `select`                        |
-| `UAiContextPicker`   | `upload`                               | `boolean`                                                                             |      `true`       |  否  | 为 `false` 时隐藏本地文件上传入口                                   |
-| `UAiContextPicker`   | `uploadLabel`                          | `string`                                                                              |   `'上传附件'`    |  否  | 上传项文案                                                          |
-| `UAiContextPicker`   | `accept`                               | `string`                                                                              |    `undefined`    |  否  | 透传 `UFilePicker` 的 `accept`                                      |
-| `UAiContextPicker`   | `multiple`                             | `boolean`                                                                             |      `true`       |  否  | 是否允许一次选择多个文件                                            |
-| `UAiContextPicker`   | `maxAttachmentSize`                    | `number`                                                                              |    `10485760`     |  否  | 字节上限；超限文件忽略并打印 `[UAiContextPicker]` 警告              |
-| `UAiContextUsage`    | `usage`                                | `ChatTokenUsage \| null`                                                              |    `undefined`    |  否  | 为 `null`/`undefined` 时不渲染任何 DOM                              |
-| `UAiContextUsage`    | `lastRequestUsage`                     | `ChatTokenUsage \| null`                                                              |    `undefined`    |  否  | 仅与 `contextWindow` 同时存在时绘制进度环占比                       |
-| `UAiContextUsage`    | `contextWindow`                        | `number`                                                                              |    `undefined`    |  否  | 大于 0 时与 `lastRequestUsage.totalTokens` 算百分比                 |
-| `UAiContextUsage`    | `detail`                               | `boolean`                                                                             |      `false`      |  否  | `true` 时追加有数据的缓存命中/未命中行                              |
-| `UAiModelPicker`     | `models`                               | `ChatModel[]`                                                                         |         —         |  是  | 模型扁平列表；`ChatModelOption` 结构兼容                            |
-| `UAiModelPicker`     | `modelValue`                           | `string`                                                                              |    `undefined`    |  否  | `v-model`；`label` 缺省时回退显示 `id`                              |
-| `UAiReasoningPicker` | `levels`                               | `ChatReasoningLevel[]`                                                                |         —         |  是  | 仅 `levels.length > 1` 时渲染，否则为空节点                         |
-| `UAiReasoningPicker` | `modelValue`                           | `string`                                                                              |    `undefined`    |  否  | `v-model`                                                           |
-| 通用浮层属性         | `direction` / `alignment` / `disabled` | `'top' \| 'bottom' \| 'left' \| 'right'` / `'center' \| 'start' \| 'end'` / `boolean` | 见各组件 API 签名 |  否  | `UAiContextUsage` 无 `disabled`；面板通过 `UDropdown` Teleport 挂载 |
-| `UAiAttachments`     | `items`                                | `ChatAttachment[]`                                                                    |         —         |  是  | 空数组时不渲染                                                      |
-| `UAiAttachments`     | `removable`                            | `boolean`                                                                             |      `false`      |  否  | 为 `true` 时显示移除图标                                            |
-| `UAiAttachments`     | `size`                                 | `'compact' \| 'default'`                                                              |    `'default'`    |  否  | `compact` 适用于输入卡内，`default` 适用于气泡内                    |
+| 组件 | 参数 | 类型 | 默认 | 必填 | 约束 |
+| --- | --- | --- | :--: | :--: | --- |
+| `UAiContextPicker` | `items` | `AiContextPickerItem[]` | `[]` | 否 | `key` 唯一，`disabled: true` 项不可选中；支持键盘上下/Home/End/Enter/Escape 导航 |
+| `UAiContextPicker` | `upload` / `uploadLabel` | `boolean` / `string` | `true` / `'上传附件'` | 否 | `upload: false` 隐藏文件上传入口；`uploadLabel` 缺省取 `locale.uploadAttachment` |
+| `UAiContextPicker` | `accept` / `multiple` | `string` / `boolean` | `undefined` / `true` | 否 | 透传 `UFilePicker`；仅派发原始 `File[]`，不负责文件读取 |
+| `UAiContextUsage` | `usage` / `lastRequestUsage` / `contextWindow` / `detail` | 见签名 | `undefined` / `undefined` / `undefined` / `false` | 否 | `usage` 为空不渲染；`lastRequestUsage` 与 `contextWindow > 0` 同时存在时绘制进度环占比 |
+| `UAiModelPicker` | `models` / `modelValue` / `placeholder` | `ChatModel[]` / `string` / `string` | — / `undefined` / `'模型'` | `models` 必填 | `models` 为空不渲染；`ChatModelOption` 结构兼容 |
+| `UAiReasoningPicker` | `levels` / `modelValue` / `placeholder` | `ChatReasoningLevel[]` / `string` / `string` | — / `undefined` / `'推理'` | `levels` 必填 | 仅 `levels.length > 1` 时渲染 |
+| 通用浮层属性 | `direction` / `alignment` / `disabled` | 见签名 | 见签名 | 否 | `UAiContextUsage` 无 `disabled`；面板经 `UDropdown` Teleport 挂载 |
+| `UAiAttachments` | `items` / `removable` / `size` | `ChatAttachment[]` / `boolean` / `'compact' \| 'default'` | — / `false` / `'default'` | `items` 必填 | 空数组不渲染；位图（不含 SVG）渲染缩略图，非位图显示扩展名徽标与大小 |
 
 ## 方法与事件
 
-- `UAiComposer`
-  - 事件：`update:modelValue`、`update:attachments`、`send(content, attachments)`、`abort()`、`preview-image(src, alt?)`。
-  - 暴露方法（`useTemplateRef<AiComposerExposed>`）：`setContent(content)`、`getContent()`、`focus()`、`addAttachments(items)`、`addFiles(files)`。
+- **`UAiComposer`**
+  - 事件：`update:modelValue`、`update:attachments`、`send(content, attachments)`、`abort()`、`preview-image(src, alt?)`、`attachment-error(error, file)`。
+  - Exposed（`useTemplateRef<AiComposerExposed>`）：`setContent(content)`、`getContent()`、`focus()`、`addAttachments(items)`、`addFiles(files)`（异步 `Promise<void>`，按 `maxAttachmentSize` 校验并读取：位图转 base64 `dataUrl`，非位图含 SVG 切片读取前 512KB 提取 UTF-8 `textContent`）。
   - 插槽：`#header`、`#attachments="{ attachments, remove, preview }"`、`#toolbar`、`#toolbar-left="{ addAttachments, addFiles, disabled }"`、`#toolbar-right="{ disabled }"`、`#action="{ running, disabled, hasContent, showStop, send, abort }"`。
-- `UAiContextPicker`
-  - 事件：`pick-files(files)`（同步关闭面板并立即派发原始 `File[]`）、`add-attachments(attachments)`（异步读取完成后仅在非空时派发）、`select(item)`（点击自定义项并关闭面板）。
-  - 暴露方法：`close()`。
+- **`UAiContextPicker`**
+  - 事件：`pick-files(files: File[])`（关闭面板并同步透传原始文件列表）、`select(item: AiContextPickerItem)`（选中自定义项并关闭面板）。
+  - Exposed：`close()`。
   - 插槽：`#trigger`、`#prepend="{ close }"`、默认插槽 `default="{ close }"`。
-- `UAiContextUsage`
-  - 插槽：默认插槽 `default="{ usage, lastRequestUsage, contextWindow, contextPercent, contextText, rows }"`。
-- `UAiModelPicker` / `UAiReasoningPicker`
-  - 事件：`update:modelValue(value)`、`change(value, item)`；选中后自动关闭下拉面板。
-- `UAiAttachments`
-  - 事件：`remove(index, item)`、`preview(item, index)`；插槽 `#item="{ item, index, isImage, remove, preview }"`。
+- **`UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments`**
+  - `UAiContextUsage` 默认插槽：`default="{ usage, lastRequestUsage, contextWindow, contextPercent, contextText, rows }"`。
+  - `UAiModelPicker` / `UAiReasoningPicker` 事件：`update:modelValue(value)`、`change(value, item)`。
+  - `UAiAttachments` 事件：`remove(index, item)`、`preview(item, index)`；插槽 `#item="{ item, index, isImage, remove, preview }"`。
 
 ## 典型示例
 
-### 自定义上下文选项与附件解析（脱离 UAiChat）
+### 自定义上下文选项、拖拽上传与错误反馈
 
 ```vue
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
 import {
   UAiComposer,
   UAiContextPicker,
@@ -305,13 +314,15 @@ import {
 } from '@veltra/ai'
 import { UImagePreviewer } from '@veltra/desktop'
 import { Document, Folder } from '@veltra/icons/normal'
+import { ref, useTemplateRef } from 'vue'
 
 const composerRef = useTemplateRef<AiComposerExposed>('composerRef')
 const previewOpen = ref(false)
 const previewSrc = ref('')
+const errorTip = ref('')
 
 const contextItems: AiContextPickerItem[] = [
-  { key: 'schema', label: '接口契约', description: '附加 OpenAPI JSON 文本上下文', icon: Document },
+  { key: 'schema', label: '接口契约', description: '附加 OpenAPI JSON 文本', icon: Document },
   { key: 'repo', label: '仓库目录', description: '附加工作区文件结构', icon: Folder }
 ]
 
@@ -329,13 +340,13 @@ const handleContextSelect = (item: AiContextPickerItem) => {
   composerRef.value?.focus()
 }
 
-// 外部拖入本地文件时，交给输入卡解析并追加
-const handleCustomDrop = async (file: File) => {
-  await composerRef.value?.addFiles([file])
+const handleSend = (content: string, attachments: ChatAttachment[]) => {
+  errorTip.value = ''
+  console.log('发送内容与附件：', content, attachments.length)
 }
 
-const handleSend = (content: string, attachments: ChatAttachment[]) => {
-  console.log({ content, attachments, dropHandlerReady: typeof handleCustomDrop === 'function' })
+const handleAttachmentError = (err: Error, file: File) => {
+  errorTip.value = `${file.name}：${err.message}`
 }
 
 const handlePreviewImage = (src: string) => {
@@ -346,12 +357,22 @@ const handlePreviewImage = (src: string) => {
 </script>
 
 <template>
-  <UAiComposer ref="composerRef" @send="handleSend" @preview-image="handlePreviewImage">
-    <template #toolbar-left="{ addAttachments, disabled }">
+  <UAiComposer
+    ref="composerRef"
+    enter-behavior="mod-enter"
+    :max-attachment-size="2 * 1024 * 1024"
+    @send="handleSend"
+    @preview-image="handlePreviewImage"
+    @attachment-error="handleAttachmentError"
+  >
+    <template #header>
+      <div v-if="errorTip" role="alert">{{ errorTip }}</div>
+    </template>
+    <template #toolbar-left="{ addFiles, disabled }">
       <UAiContextPicker
         :items="contextItems"
         :disabled="disabled"
-        @add-attachments="addAttachments"
+        @pick-files="addFiles"
         @select="handleContextSelect"
       />
     </template>
@@ -364,7 +385,6 @@ const handlePreviewImage = (src: string) => {
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import {
   UAiComposer,
   UAiContextUsage,
@@ -373,6 +393,7 @@ import {
   type ChatModel,
   type ChatTokenUsage
 } from '@veltra/ai'
+import { computed, ref } from 'vue'
 
 const models: ChatModel[] = [
   {
@@ -433,8 +454,8 @@ const handleModelChange = (_id: string, target: ChatModel) => {
 
 > [!WARNING]
 >
-> - 本库的 `UAiComposer` 默认工具栏**不包含**清除会话按钮、上下文拾取器、用量环与模型/推理选择器（仅 `UAiChat` 壳层默认组装它们）；需要上述控件时必须显式写入 `#toolbar-left` / `#toolbar-right` 插槽。
-> - `UAiComposer` 与所有独立组件默认 `width: 100%`，不包含 `UAiChat` 的 `800px` 居中限宽规则；需要居中限宽时由业务容器自行施加。
-> - `UAiReasoningPicker` 在 `levels.length <= 1` 时不渲染任何 DOM；`UAiContextUsage` 在 `usage` 为 `null` 或 `undefined` 时不渲染任何 DOM；`UAiAttachments` 在 `items` 为空数组时不渲染。
-> - 脱离 `UAiChat` 时无 `AiChatDIKey` 注入，点击图片附件仅触发 `preview-image` / `preview` 事件，宿主必须监听事件并挂载 `UImagePreviewer`（或自绘预览）。
-> - `UAiContextPicker`、`UAiContextUsage`、`UAiModelPicker`、`UAiReasoningPicker` 的下拉面板通过 `UDropdown` Teleport 挂载到全局 popper 容器，覆盖其面板样式时必须使用全局选择器 `.u-ai-<name>__panel`（禁止写在父组件作用域容器选择器内部）。
+> - **v3 `UAiContextPicker` 纯拾取变更**：`maxAttachmentSize` 属性与 `add-attachments` 事件已移除。组件仅派发原始 `pick-files(files: File[])`；在 `UAiComposer` 中必须把 `#toolbar-left="{ addFiles }"` 绑定到 `@pick-files="addFiles"`，文件超限/读取错误由 `UAiComposer` 的 `attachment-error` 事件统一上报。
+> - **SVG 附件安全处理**：`UAiComposer.addFiles` 与 `UAiAttachments` 仅将位图格式（png/jpg/jpeg/gif/webp/bmp/avif/ico）视为图片；SVG 按纯文本源码切片提取，不转 `image/svg+xml` data URL。
+> - **`UAiComposer` 默认工具栏为空**：不包含清除会话、上下文拾取、用量环与模型/推理选择器（仅 `UAiChat` 默认装配），脱离 `UAiChat` 时必须自行放入 `#toolbar-left` / `#toolbar-right`。
+> - **Teleport 面板样式覆盖**：`UAiContextPicker`、`UAiContextUsage`、`UAiModelPicker`、`UAiReasoningPicker` 的面板经 `UDropdown` 挂载到全局 popper 容器，自定义样式须使用顶层选择器 `.u-ai-<name>__panel`，禁止嵌套在父容器选择器内。
+> - **无 `800px` 限宽**：独立组件默认 `width: 100%`，居中限宽由宿主容器自行控制。

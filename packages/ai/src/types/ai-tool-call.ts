@@ -9,6 +9,8 @@ export interface AiToolCallProps {
   tool?: ChatTool | ChatToolMeta
   /** 按工具名覆写图标 */
   toolIcons?: Record<string, Component>
+  /** 自定义工具名到图标的匹配器 */
+  toolIconMatcher?: (name: string) => Component | undefined
   /** 是否默认展开 */
   defaultExpanded?: boolean
 }

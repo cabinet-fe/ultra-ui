@@ -49,8 +49,8 @@ describe('UAiReasoningPicker', () => {
     singleHost.remove()
   })
 
-  it('>=2 档点击选中触发 update:modelValue 与 change(value, level)', async () => {
-    const current = ref<string | undefined>('low')
+  it('>=2 档点击与键盘选中触发 update:modelValue 与 change(value, level)', async () => {
+    const current = ref<string>('low')
     const onChange = vi.fn()
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -60,7 +60,7 @@ describe('UAiReasoningPicker', () => {
         h(UAiReasoningPicker, {
           levels: LEVELS,
           modelValue: current.value,
-          'onUpdate:modelValue': (val: string | undefined) => {
+          'onUpdate:modelValue': (val: string) => {
             current.value = val
           },
           onChange
@@ -71,15 +71,16 @@ describe('UAiReasoningPicker', () => {
     const trigger = host.querySelector<HTMLElement>('.u-ai-reasoning-picker__trigger')!
     expect(trigger).toBeTruthy()
     expect(trigger.textContent).toContain('低')
+    expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
 
     trigger.click()
     await vi.waitFor(() => {
       expect(document.body.querySelector('.u-ai-reasoning-picker__panel')).toBeTruthy()
     })
 
-    const options = [
-      ...document.body.querySelectorAll<HTMLElement>('.u-ai-reasoning-picker__option')
-    ]
+    const panel = document.body.querySelector('.u-ai-reasoning-picker__panel')!
+    expect(panel.querySelector('[role="listbox"]')).toBeTruthy()
+    const options = [...panel.querySelectorAll<HTMLElement>('.u-ai-reasoning-picker__option')]
     expect(options).toHaveLength(3)
     expect(options[0]?.classList.contains('is-active')).toBe(true)
 

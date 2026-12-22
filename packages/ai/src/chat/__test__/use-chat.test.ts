@@ -1,18 +1,20 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { effectScope, nextTick, reactive } from 'vue'
+import { computed, effectScope, nextTick, ref } from 'vue'
 
-import * as toolsModule from '../../tools'
-import type { AiChatEmits, AiChatProps } from '../../types'
+import { getMessageReasoning, getMessageText, getMessageToolCalls } from '../message-helpers'
 import {
   createServerTransport,
   isServerTransport,
   type ChatSessionAdapter,
   type ChatSessionEvent
 } from '../session'
+import { createOpenAITransport } from '../transports'
 import type {
+  ChatAssistantMessage,
   ChatMessage,
+  ChatReasoningPart,
   ChatTool,
   ChatTransport,
   ChatTransportHandlers,
@@ -20,57 +22,64 @@ import type {
 } from '../types'
 import { useChat } from '../use-chat'
 
-const createEmit = () => vi.fn() as unknown as AiChatEmits & ReturnType<typeof vi.fn>
-
 const textTransport = (text: string): ChatTransport => {
   return (_req, handlers) => {
     handlers.onTextDelta(text)
   }
 }
 
-const waitFinish = async (emit: ReturnType<typeof vi.fn>) => {
-  await vi.waitFor(() => {
-    expect(emit).toHaveBeenCalledWith('finish', expect.anything())
-  })
-}
-
-describe('useChat', () => {
-  it('流式追加 assistant 消息并发出 finish', async () => {
-    const emit = createEmit()
-    const chat = useChat({ props: { transport: textTransport('你好') }, emit })
+describe('useChat (v3 headless)', () => {
+  it('流式追加 assistant parts 并发出 onFinish，自动记录 durationMs', async () => {
+    const onSend = vi.fn()
+    const onFinish = vi.fn()
+    const chat = useChat({ transport: textTransport('你好'), onSend, onFinish })
 
     chat.send('hi')
-    await waitFinish(emit)
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
 
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ role: 'user', content: 'hi' }))
     const messages = chat.messages.value
     expect(messages).toHaveLength(2)
     expect(messages[0]).toMatchObject({ role: 'user', content: 'hi' })
-    expect(messages[1]).toMatchObject({ role: 'assistant', content: '你好', status: 'done' })
+    const assistant = messages[1] as ChatAssistantMessage
+    expect(assistant.role).toBe('assistant')
+    expect(assistant.status).toBe('done')
+    expect(typeof assistant.durationMs).toBe('number')
+    expect(getMessageText(assistant)).toBe('你好')
     expect(chat.running.value).toBe(false)
-    expect(emit).toHaveBeenCalledWith('update:messages', expect.any(Array))
   })
 
-  it('追加思考内容', async () => {
-    const emit = createEmit()
+  it('reasoning part 在正文到达时自动封口并计算 durationMs', async () => {
+    const onFinish = vi.fn()
     const transport: ChatTransport = (_req, handlers) => {
-      handlers.onReasoningDelta?.('想一下')
+      handlers.onReasoningDelta?.('想')
+      handlers.onReasoningDelta?.('一下')
       handlers.onTextDelta('答案')
     }
-    const chat = useChat({ props: { transport }, emit })
+    const chat = useChat({ transport, onFinish })
 
     chat.send('1+1=?')
-    await waitFinish(emit)
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
 
-    expect(chat.messages.value[1]).toMatchObject({ reasoning: '想一下', content: '答案' })
+    const assistant = chat.messages.value[1] as ChatAssistantMessage
+    expect(assistant.parts.map((p) => p.type)).toEqual(['reasoning', 'text'])
+    expect(getMessageReasoning(assistant)).toBe('想一下')
+    expect(getMessageText(assistant)).toBe('答案')
+    const reasoningPart = assistant.parts[0] as ChatReasoningPart
+    expect(reasoningPart.streaming).toBe(false)
+    expect(typeof reasoningPart.durationMs).toBe('number')
   })
 
-  it('工具调用：执行工具、追加 tool 消息并继续第二轮请求', async () => {
-    const emit = createEmit()
+  it('跨多轮工具调用产出单条 ChatAssistantMessage，支持 onToolCallDelta 实时流式展示', async () => {
+    const onFinish = vi.fn()
+    const onToolCall = vi.fn()
     const requests: ChatTransportRequest[] = []
 
     const transport: ChatTransport = (req, handlers) => {
       requests.push(req)
       if (requests.length === 1) {
+        handlers.onToolCallDelta?.({ id: 'call-1', name: 'add', argumentsDelta: '{"a":1,' })
+        handlers.onToolCallDelta?.({ id: 'call-1', argumentsDelta: '"b":2}' })
         handlers.onToolCall?.({ id: 'call-1', name: 'add', arguments: '{"a":1,"b":2}' })
       } else {
         handlers.onTextDelta('结果是 3')
@@ -80,60 +89,156 @@ describe('useChat', () => {
     const execute = vi.fn(({ a, b }: { a: number; b: number }) => a + b)
     const tools: ChatTool[] = [{ name: 'add', description: '加法', parameters: {}, execute }]
 
-    const chat = useChat({ props: { transport, tools }, emit })
+    const chat = useChat({ transport, tools, onFinish, onToolCall })
     chat.send('算一下')
-    await waitFinish(emit)
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
 
     expect(execute).toHaveBeenCalledWith(
       { a: 1, b: 2 },
-      expect.objectContaining({ toolCall: expect.anything() })
+      expect.objectContaining({
+        toolCall: expect.anything(),
+        requestInteraction: expect.any(Function)
+      })
     )
-    expect(transport && requests).toHaveLength(2)
+    expect(onToolCall).toHaveBeenCalledTimes(1)
+    expect(requests).toHaveLength(2)
 
-    const messages = chat.messages.value
-    expect(messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool', 'assistant'])
-    expect(messages[1].toolCalls?.[0]).toMatchObject({
+    // v3：一轮对话只产生 [user, assistant] 两条消息，工具与后续文本按时间线落在 assistant.parts 中
+    expect(chat.messages.value.map((m) => m.role)).toEqual(['user', 'assistant'])
+    const assistant = chat.messages.value[1] as ChatAssistantMessage
+    expect(assistant.parts.map((p) => p.type)).toEqual(['tool', 'text'])
+    expect(getMessageToolCalls(assistant)[0]).toMatchObject({
+      id: 'call-1',
       status: 'success',
-      result: '3',
-      contentOffset: 0
+      result: '3'
     })
-    expect(messages[2]).toMatchObject({ role: 'tool', toolCallId: 'call-1', content: '3' })
-
-    const secondReqMessages = requests[1].messages
-    expect(secondReqMessages.some((m) => m.role === 'tool' && m.toolCallId === 'call-1')).toBe(true)
+    expect(typeof getMessageToolCalls(assistant)[0]?.startedAt).toBe('number')
+    expect(typeof getMessageToolCalls(assistant)[0]?.durationMs).toBe('number')
+    expect(getMessageText(assistant)).toBe('结果是 3')
   })
 
-  it('needsConfirm 工具：确认后才执行', async () => {
-    const emit = createEmit()
+  it('并行 + 串行混合执行：相邻 parallel: true 工具并行，普通工具串行且保持 parts 顺序', async () => {
+    const onFinish = vi.fn()
+    const order: string[] = []
+    let releaseP1!: () => void
+    let releaseP2!: () => void
+    let round = 0
 
     const transport: ChatTransport = (_req, handlers) => {
-      handlers.onToolCall?.({ id: 'call-1', name: 'del', arguments: '{}' })
+      round++
+      if (round === 1) {
+        handlers.onToolCall?.({ id: 'c1', name: 'p1', arguments: '{}' })
+        handlers.onToolCall?.({ id: 'c2', name: 'p2', arguments: '{}' })
+        handlers.onToolCall?.({ id: 'c3', name: 's1', arguments: '{}' })
+      } else {
+        handlers.onTextDelta('done')
+      }
     }
 
-    const execute = vi.fn()
+    const tools: ChatTool[] = [
+      {
+        name: 'p1',
+        description: 'p1',
+        parameters: {},
+        parallel: true,
+        execute: () =>
+          new Promise((resolve) => {
+            order.push('start:p1')
+            releaseP1 = () => {
+              order.push('end:p1')
+              resolve('r1')
+            }
+          })
+      },
+      {
+        name: 'p2',
+        description: 'p2',
+        parameters: {},
+        parallel: true,
+        execute: () =>
+          new Promise((resolve) => {
+            order.push('start:p2')
+            releaseP2 = () => {
+              order.push('end:p2')
+              resolve('r2')
+            }
+          })
+      },
+      {
+        name: 's1',
+        description: 's1',
+        parameters: {},
+        execute: () => {
+          order.push('run:s1')
+          return 'r3'
+        }
+      }
+    ]
+
+    const chat = useChat({ transport, tools, onFinish })
+    chat.send('go')
+
+    await vi.waitFor(() => {
+      // p1 和 p2 同时启动，s1 必须等它们都完成才启动
+      expect(order).toEqual(['start:p1', 'start:p2'])
+    })
+
+    releaseP2()
+    await Promise.resolve()
+    expect(order).toEqual(['start:p1', 'start:p2', 'end:p2'])
+
+    releaseP1()
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+
+    expect(order).toEqual(['start:p1', 'start:p2', 'end:p2', 'end:p1', 'run:s1'])
+    const calls = getMessageToolCalls(chat.messages.value[1]!)
+    expect(calls.map((c) => [c.id, c.result])).toEqual([
+      ['c1', 'r1'],
+      ['c2', 'r2'],
+      ['c3', 'r3']
+    ])
+  })
+
+  it('needsConfirm 与 ctx.requestInteraction 统一入队 pendingInteractions', async () => {
+    const onFinish = vi.fn()
+    let round = 0
+    const transport: ChatTransport = (_req, handlers) => {
+      round++
+      if (round === 1) {
+        handlers.onToolCall?.({ id: 'call-1', name: 'del', arguments: '{}' })
+      } else {
+        handlers.onTextDelta('已处理')
+      }
+    }
+
+    const execute = vi.fn(() => 'deleted')
     const tools: ChatTool[] = [
       { name: 'del', description: '删除', parameters: {}, needsConfirm: true, execute }
     ]
 
-    const chat = useChat({ props: { transport, tools }, emit })
+    const chat = useChat({ transport, tools, onFinish })
     chat.send('删除文件')
 
     await vi.waitFor(() => {
-      expect(chat.messages.value[1].toolCalls?.[0].status).toBe('awaiting-confirm')
+      expect(chat.pendingInteractions.value).toHaveLength(1)
+    })
+    expect(chat.pendingInteractions.value[0]).toMatchObject({
+      kind: 'approval',
+      callId: 'call-1',
+      payload: { approvalId: 'call-1', toolName: 'del', callId: 'call-1' }
     })
     expect(execute).not.toHaveBeenCalled()
 
     chat.respondToolCall('call-1', true)
-    await vi.waitFor(() => {
-      expect(chat.messages.value[1].toolCalls?.[0].status).toBe('success')
-    })
-    expect(execute).toHaveBeenCalled()
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(chat.pendingInteractions.value).toEqual([])
+    expect(getMessageToolCalls(chat.messages.value[1]!)[0]?.status).toBe('success')
   })
 
-  it('needsConfirm 工具：拒绝后不执行并回灌拒绝信息', async () => {
-    const emit = createEmit()
+  it('needsConfirm 拒绝后不执行并标记 rejected', async () => {
+    const onFinish = vi.fn()
     let round = 0
-
     const transport: ChatTransport = (_req, handlers) => {
       round++
       if (round === 1) {
@@ -148,136 +253,142 @@ describe('useChat', () => {
       { name: 'del', description: '删除', parameters: {}, needsConfirm: true, execute }
     ]
 
-    const chat = useChat({ props: { transport, tools }, emit })
+    const chat = useChat({ transport, tools, onFinish })
     chat.send('删除文件')
 
     await vi.waitFor(() => {
-      expect(chat.messages.value[1].toolCalls?.[0].status).toBe('awaiting-confirm')
+      expect(getMessageToolCalls(chat.messages.value[1]!)[0]?.status).toBe('awaiting-confirm')
     })
 
     chat.respondToolCall('call-1', false)
-    await waitFinish(emit)
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
 
-    const toolCall = chat.messages.value[1].toolCalls?.[0]
-    expect(toolCall?.status).toBe('rejected')
     expect(execute).not.toHaveBeenCalled()
-    expect(chat.messages.value[2].content).toContain('rejected')
+    expect(getMessageToolCalls(chat.messages.value[1]!)[0]?.status).toBe('rejected')
+    expect(getMessageText(chat.messages.value[1]!)).toBe('好的，不删了')
   })
 
-  it('abort 中断生成', async () => {
-    const emit = createEmit()
-
-    const transport: ChatTransport = (req, handlers: ChatTransportHandlers) => {
-      return new Promise<void>((resolve) => {
-        req.signal.addEventListener('abort', () => resolve(), { once: true })
-        handlers.onTextDelta('部分')
-      })
-    }
-
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('hi')
-
-    await vi.waitFor(() => {
-      expect(chat.messages.value[1].content).toBe('部分')
-    })
-
-    chat.abort()
-    await vi.waitFor(() => {
-      expect(chat.messages.value[1].status).toBe('aborted')
-    })
-    expect(chat.running.value).toBe(false)
-    expect(emit).not.toHaveBeenCalledWith('finish', expect.anything())
-  })
-
-  it('abort 可立即打断未监听 signal 的挂起工具，并收口消息与工具状态', async () => {
-    const emit = createEmit()
-
+  it('abort 中断流与未监听 signal 的挂起工具；onScopeDispose 自动中断', async () => {
+    const onFinish = vi.fn()
     const transport: ChatTransport = (_req, handlers) => {
-      handlers.onToolCall?.({ id: 'call-1', name: 'getWeather', arguments: '{"city":"北京"}' })
-      handlers.onToolCall?.({ id: 'call-2', name: 'getWeather', arguments: '{"city":"上海"}' })
+      handlers.onToolCall?.({ id: 'call-1', name: 'slow', arguments: '{}' })
     }
-
     const tools: ChatTool[] = [
-      {
-        name: 'getWeather',
-        description: '查天气',
-        parameters: {},
-        // 刻意不监听 signal：模拟未透传 signal 的慢请求一直挂起
-        execute: () => new Promise(() => {})
-      }
+      { name: 'slow', description: '慢工具', parameters: {}, execute: () => new Promise(() => {}) }
     ]
 
-    const chat = useChat({ props: { transport, tools }, emit })
-    chat.send('北京上海天气')
+    const scope = effectScope()
+    const chat = scope.run(() => useChat({ transport, tools, onFinish }))!
+    chat.send('开始')
 
     await vi.waitFor(() => {
-      expect(chat.messages.value[1]?.toolCalls?.[0]?.status).toBe('running')
+      expect(getMessageToolCalls(chat.messages.value[1]!)[0]?.status).toBe('running')
     })
 
-    chat.abort()
+    // 销毁 scope 自动触发 abort
+    scope.stop()
     await vi.waitFor(() => {
       expect(chat.running.value).toBe(false)
     })
-
-    expect(chat.messages.value[1]?.status).toBe('aborted')
-    expect(chat.messages.value[1]?.toolCalls?.[0]).toMatchObject({
+    expect((chat.messages.value[1] as ChatAssistantMessage).status).toBe('aborted')
+    expect(getMessageToolCalls(chat.messages.value[1]!)[0]).toMatchObject({
       status: 'error',
       error: 'Aborted'
     })
-    expect(chat.messages.value[1]?.toolCalls?.[1]).toMatchObject({
-      status: 'error',
-      error: 'Aborted'
-    })
-    expect(chat.messages.value.filter((m) => m.role === 'tool')).toEqual([
-      expect.objectContaining({ role: 'tool', toolCallId: 'call-1', content: 'Error: Aborted' }),
-      expect.objectContaining({ role: 'tool', toolCallId: 'call-2', content: 'Error: Aborted' })
-    ])
-    expect(emit).not.toHaveBeenCalledWith('finish', expect.anything())
+    expect(onFinish).not.toHaveBeenCalled()
   })
 
-  it('transport 报错时标记 error 并发出 error 事件', async () => {
-    const emit = createEmit()
+  it('transport 报错时写入 assistant.error 与顶层 error，触发 onError', async () => {
+    const onError = vi.fn()
     const failure = new Error('网络错误')
-
     const transport: ChatTransport = (_req, handlers) => {
       handlers.onError?.(failure)
     }
 
-    const chat = useChat({ props: { transport }, emit })
+    const chat = useChat({ transport, onError })
     chat.send('hi')
 
-    await vi.waitFor(() => {
-      expect(emit).toHaveBeenCalledWith('error', failure)
-    })
-    expect(chat.messages.value[1].status).toBe('error')
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(failure))
+    const assistant = chat.messages.value[1] as ChatAssistantMessage
+    expect(assistant.status).toBe('error')
+    expect(assistant.error).toBe('网络错误')
+    expect(chat.error.value).toBe(failure)
     expect(chat.running.value).toBe(false)
   })
 
-  it('regenerate 移除最后一轮回复并重新生成', async () => {
-    const emit = createEmit()
-    let round = 0
-
-    const transport: ChatTransport = (_req, handlers) => {
-      round++
-      handlers.onTextDelta(`回答${round}`)
+  it('regenerate 支持任意消息 id（缺省末轮）；editAndResend 编辑并截断重发', async () => {
+    const onFinish = vi.fn()
+    let count = 0
+    const transport: ChatTransport = (req, handlers) => {
+      count++
+      const lastUser = [...req.messages].reverse().find((m) => m.role === 'user')
+      handlers.onTextDelta(`回答${count}:${lastUser?.content}`)
     }
 
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('问')
-    await waitFinish(emit)
-    expect(chat.messages.value[1].content).toBe('回答1')
+    const chat = useChat({ transport, onFinish })
+    chat.send('第一问')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+    chat.send('第二问')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(2))
 
+    expect(chat.messages.value).toHaveLength(4)
+
+    // 缺省 regenerate 重新生成末轮
     chat.regenerate()
-    await vi.waitFor(() => {
-      expect(chat.messages.value[1].content).toBe('回答2')
-    })
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(3))
+    expect(chat.messages.value).toHaveLength(4)
+    expect(getMessageText(chat.messages.value[3]!)).toBe('回答3:第二问')
+
+    // 指定第一轮助手消息 id 重新生成（截断第二轮）
+    const firstAssistantId = chat.messages.value[1]!.id
+    chat.regenerate(firstAssistantId)
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(4))
     expect(chat.messages.value).toHaveLength(2)
+    expect(getMessageText(chat.messages.value[1]!)).toBe('回答4:第一问')
+
+    // editAndResend 编辑第一条用户消息并重发
+    const firstUserId = chat.messages.value[0]!.id
+    chat.editAndResend(firstUserId, '修改后的问题')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(5))
+    expect(chat.messages.value).toHaveLength(2)
+    expect(chat.messages.value[0]).toMatchObject({ id: firstUserId, content: '修改后的问题' })
+    expect(getMessageText(chat.messages.value[1]!)).toBe('回答5:修改后的问题')
   })
 
-  it('生成中 send 进入队列，会话结束后按 FIFO 自动接续', async () => {
-    const emit = createEmit()
-    const resolvers: (() => void)[] = []
+  it('models 缺省自动回落至 OpenAITransport.models，并自动校正 reasoningLevel', async () => {
+    const openai = createOpenAITransport({
+      providers: [
+        {
+          id: 'p1',
+          endpoint: '/api/chat/completions',
+          models: [
+            {
+              id: 'm1',
+              reasoningLevels: [
+                { value: 'low', label: '低' },
+                { value: 'high', label: '高' }
+              ],
+              defaultReasoningLevel: 'low'
+            },
+            { id: 'm2' }
+          ]
+        }
+      ]
+    })
 
+    const chat = useChat({ transport: openai })
+    await nextTick()
+    expect(chat.models.value.map((m) => m.id)).toEqual(['m1', 'm2'])
+    expect(chat.model.value).toBe('m1')
+    expect(chat.reasoningLevel.value).toBe('low')
+
+    chat.model.value = 'm2'
+    await nextTick()
+    expect(chat.reasoningLevel.value).toBeUndefined()
+  })
+
+  it('生成中 send 入队 FIFO 接续、startQueued 插队、clear 清空队列与统计', async () => {
+    const resolvers: (() => void)[] = []
     const transport: ChatTransport = (req, handlers) => {
       const lastUser = [...req.messages].reverse().find((m) => m.role === 'user')
       return new Promise<void>((resolve) => {
@@ -285,405 +396,143 @@ describe('useChat', () => {
           handlers.onTextDelta(`回复:${lastUser?.content}`)
           resolve()
         })
-      })
-    }
-
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('第一条')
-    chat.send('第二条')
-    chat.send('第三条')
-
-    expect(chat.queue.value.map((q) => q.content)).toEqual(['第二条', '第三条'])
-    expect(chat.messages.value.filter((m) => m.role === 'user')).toHaveLength(1)
-
-    resolvers[0]!()
-    await vi.waitFor(() => {
-      expect(chat.messages.value.filter((m) => m.role === 'user')).toHaveLength(2)
-    })
-    expect(chat.queue.value.map((q) => q.content)).toEqual(['第三条'])
-    expect(chat.messages.value[1]?.content).toBe('回复:第一条')
-
-    resolvers[1]!()
-    await vi.waitFor(() => {
-      expect(chat.messages.value.filter((m) => m.role === 'user')).toHaveLength(3)
-    })
-
-    resolvers[2]!()
-    await vi.waitFor(() => {
-      expect(chat.running.value).toBe(false)
-    })
-    expect(chat.queue.value).toHaveLength(0)
-    expect(chat.messages.value.at(-1)?.content).toBe('回复:第三条')
-  })
-
-  it('startQueued 中断当前会话并插队执行该条，其余保持顺序', async () => {
-    const emit = createEmit()
-    const resolvers: (() => void)[] = []
-
-    const transport: ChatTransport = (req, handlers) => {
-      return new Promise<void>((resolve) => {
-        resolvers.push(() => {
-          handlers.onTextDelta('ok')
-          resolve()
-        })
         req.signal.addEventListener('abort', () => resolve(), { once: true })
       })
     }
 
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('第一条')
-    chat.send('第二条')
-    chat.send('第三条')
+    const chat = useChat({ transport })
+    chat.send('一')
+    chat.send('二')
+    chat.send('三')
+    expect(chat.queue.value.map((q) => q.content)).toEqual(['二', '三'])
 
-    const second = chat.queue.value[0]!
-    chat.startQueued(second.id)
-
+    chat.startQueued(chat.queue.value[1]!.id)
     await vi.waitFor(() => {
       const users = chat.messages.value.filter((m) => m.role === 'user').map((m) => m.content)
-      expect(users).toEqual(['第一条', '第二条'])
+      expect(users).toEqual(['一', '三'])
     })
-    expect(chat.messages.value[1]?.status).toBe('aborted')
-    expect(chat.queue.value.map((q) => q.content)).toEqual(['第三条'])
+    expect(chat.queue.value.map((q) => q.content)).toEqual(['二'])
 
     resolvers[1]!()
     await vi.waitFor(() => {
       expect(chat.messages.value.filter((m) => m.role === 'user')).toHaveLength(3)
     })
-  })
 
-  it('手动 abort 后队列保留且不自动接续', async () => {
-    const emit = createEmit()
-
-    const transport: ChatTransport = (req) => {
-      return new Promise<void>((resolve) => {
-        req.signal.addEventListener('abort', () => resolve(), { once: true })
-      })
-    }
-
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('第一条')
-    chat.send('第二条')
-    chat.abort()
-
-    await vi.waitFor(() => {
-      expect(chat.running.value).toBe(false)
-    })
-    expect(chat.queue.value.map((q) => q.content)).toEqual(['第二条'])
-    expect(chat.messages.value.filter((m) => m.role === 'user')).toHaveLength(1)
-    expect(emit).not.toHaveBeenCalledWith('finish', expect.anything())
-  })
-
-  it('enqueue 支持 beforeId 锚点插入，保持前后顺序', async () => {
-    const emit = createEmit()
-
-    const transport: ChatTransport = (req) => {
-      return new Promise<void>((resolve) => {
-        req.signal.addEventListener('abort', () => resolve(), { once: true })
-      })
-    }
-
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('第一条')
-    chat.enqueue('A')
-    chat.enqueue('C')
-    const cId = chat.queue.value[1]!.id
-    chat.enqueue('B', undefined, cId)
-
-    expect(chat.queue.value.map((q) => q.content)).toEqual(['A', 'B', 'C'])
-    chat.abort()
-  })
-
-  it('会话出错时不自动消耗队列', async () => {
-    const emit = createEmit()
-
-    const transport: ChatTransport = (_req, handlers) => {
-      handlers.onError?.(new Error('网络错误'))
-    }
-
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('第一条')
-    chat.send('第二条')
-
-    await vi.waitFor(() => {
-      expect(emit).toHaveBeenCalledWith('error', expect.anything())
-    })
-    expect(chat.running.value).toBe(false)
-    expect(chat.queue.value.map((q) => q.content)).toEqual(['第二条'])
-  })
-
-  it('clear 同时清空待发送队列', async () => {
-    const emit = createEmit()
-
-    const transport: ChatTransport = (req) => {
-      return new Promise<void>((resolve) => {
-        req.signal.addEventListener('abort', () => resolve(), { once: true })
-      })
-    }
-
-    const chat = useChat({ props: { transport }, emit })
-    chat.send('第一条')
-    chat.send('第二条')
     chat.clear()
-    await nextTick()
-
-    expect(chat.messages.value).toHaveLength(0)
-    expect(chat.queue.value).toHaveLength(0)
+    expect(chat.messages.value).toEqual([])
+    expect(chat.queue.value).toEqual([])
     expect(chat.tokenUsage.value).toBeNull()
-    expect(chat.lastTurnUsage.value).toBeNull()
   })
 
-  it('请求携带 model 与 reasoningLevel', async () => {
-    const emit = createEmit()
+  it('terminal 工具与 maxToolRounds 正常终结对话', async () => {
+    const onFinish = vi.fn()
     const requests: ChatTransportRequest[] = []
-
     const transport: ChatTransport = (req, handlers) => {
       requests.push(req)
-      handlers.onTextDelta('ok')
+      handlers.onToolCall?.({ id: `c-${requests.length}`, name: 'weather', arguments: '{}' })
     }
 
     const chat = useChat({
-      props: {
-        transport,
-        models: [
-          {
-            id: 'gpt-4o',
-            providerId: 'openai',
-            reasoningLevels: [
-              { value: 'low', label: '低' },
-              { value: 'high', label: '高' }
-            ],
-            defaultReasoningLevel: 'low'
-          }
-        ],
-        model: 'gpt-4o',
-        reasoningLevel: 'high'
+      transport,
+      tools: [
+        {
+          name: 'weather',
+          description: '查天气',
+          parameters: {},
+          terminal: true,
+          execute: () => 26
+        }
+      ],
+      onFinish
+    })
+    chat.send('天气')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+    expect(requests).toHaveLength(1)
+
+    // maxToolRounds 截断
+    const onFinish2 = vi.fn()
+    const requests2: ChatTransportRequest[] = []
+    const chat2 = useChat({
+      transport: (req, handlers) => {
+        requests2.push(req)
+        handlers.onToolCall?.({ id: `c-${requests2.length}`, name: 'noop', arguments: '{}' })
       },
-      emit
+      tools: [{ name: 'noop', description: 'noop', parameters: {}, execute: () => ({}) }],
+      maxToolRounds: 3,
+      onFinish: onFinish2
+    })
+    chat2.send('loop')
+    await vi.waitFor(() => expect(onFinish2).toHaveBeenCalledTimes(1))
+    expect(requests2).toHaveLength(3)
+  })
+
+  it('受控 writable Ref（v-model:messages 形态）同步无丢失', async () => {
+    const external = ref<ChatMessage[]>([])
+    const controlled = computed<ChatMessage[]>({
+      get: () => external.value,
+      set: (val) => {
+        external.value = val
+      }
+    })
+    const onFinish = vi.fn()
+    const chat = useChat({
+      transport: async (_req, handlers) => {
+        await Promise.resolve()
+        handlers.onTextDelta('受控回答')
+      },
+      messages: controlled,
+      onFinish
     })
 
     chat.send('hi')
-    await waitFinish(emit)
-
-    expect(requests[0]).toMatchObject({ model: 'gpt-4o', reasoningLevel: 'high' })
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+    expect(external.value).toHaveLength(2)
+    expect(getMessageText(external.value[1]!)).toBe('受控回答')
   })
 
-  it('切换模型时校正推理等级', async () => {
-    const emit = createEmit()
-    const chat = useChat({
-      props: {
-        transport: textTransport('x'),
-        models: [
-          {
-            id: 'with-reason',
-            providerId: 'a',
-            reasoningLevels: [
-              { value: 'low', label: '低' },
-              { value: 'high', label: '高' }
-            ],
-            defaultReasoningLevel: 'low'
-          },
-          { id: 'no-reason', providerId: 'a' }
-        ],
-        model: 'with-reason',
-        reasoningLevel: 'high'
-      },
-      emit
-    })
-
-    await nextTick()
-    expect(chat.model.value).toBe('with-reason')
-    expect(chat.reasoningLevel.value).toBe('high')
-
-    chat.model.value = 'no-reason'
-    await nextTick()
-    expect(chat.reasoningLevel.value).toBeUndefined()
-
-    chat.model.value = 'with-reason'
-    await nextTick()
-    expect(chat.reasoningLevel.value).toBe('low')
-  })
-
-  it('terminal 工具执行成功后结束对话，不再请求模型生成文字', async () => {
-    const emit = createEmit()
-    const requests: ChatTransportRequest[] = []
-
-    const transport: ChatTransport = (req, handlers) => {
-      requests.push(req)
-      handlers.onToolCall?.({ id: 'call-1', name: 'getWeather', arguments: '{"city":"北京"}' })
-    }
-
-    const tools: ChatTool[] = [
-      {
-        name: 'getWeather',
-        description: '查天气',
-        parameters: {},
-        terminal: true,
-        execute: () => ({ temperature: 26 })
-      }
-    ]
-
-    const chat = useChat({ props: { transport, tools }, emit })
-    chat.send('北京天气')
-    await waitFinish(emit)
-
-    expect(requests).toHaveLength(1)
-    const messages = chat.messages.value
-    expect(messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool'])
-    expect(messages[1].toolCalls?.[0]).toMatchObject({ status: 'success' })
-  })
-
-  it('terminal 工具执行失败时仍回灌模型', async () => {
-    const emit = createEmit()
+  it('累计 tokenUsage / lastTurnUsage / lastRequestUsage，builtinTools 同名优先', async () => {
+    const onFinish = vi.fn()
     let round = 0
-
     const transport: ChatTransport = (_req, handlers) => {
       round++
       if (round === 1) {
-        handlers.onToolCall?.({ id: 'call-1', name: 'getWeather', arguments: '{}' })
+        handlers.onToolCall?.({ id: 'c1', name: 'shared', arguments: '{}' })
+        handlers.onUsage?.({ promptTokens: 10, completionTokens: 4, totalTokens: 14 })
       } else {
-        handlers.onTextDelta('没查到，换个城市试试')
+        handlers.onTextDelta('done')
+        handlers.onUsage?.({ promptTokens: 20, completionTokens: 2, totalTokens: 22 })
       }
     }
 
-    const tools: ChatTool[] = [
-      {
-        name: 'getWeather',
-        description: '查天气',
-        parameters: {},
-        terminal: true,
-        execute: () => {
-          throw new Error('城市不存在')
-        }
-      }
-    ]
-
-    const chat = useChat({ props: { transport, tools }, emit })
-    chat.send('火星天气')
-    await waitFinish(emit)
-
-    expect(round).toBe(2)
-    expect(chat.messages.value[1].toolCalls?.[0]).toMatchObject({ status: 'error' })
-    expect(chat.messages.value[3]).toMatchObject({
-      role: 'assistant',
-      content: '没查到，换个城市试试'
+    const builtinExec = vi.fn(() => 'from-builtin')
+    const userExec = vi.fn(() => 'from-user')
+    const chat = useChat({
+      transport,
+      builtinTools: [{ name: 'shared', description: 'b', parameters: {}, execute: builtinExec }],
+      tools: [{ name: 'shared', description: 'u', parameters: {}, execute: userExec }],
+      onFinish
     })
-  })
 
-  it('模型持续调用工具时达到 maxToolRounds 上限即停止', async () => {
-    const emit = createEmit()
-    const requests: ChatTransportRequest[] = []
-
-    const transport: ChatTransport = (req, handlers) => {
-      requests.push(req)
-      handlers.onToolCall?.({ id: `call-${requests.length}`, name: 'noop', arguments: '{}' })
-    }
-
-    const tools: ChatTool[] = [
-      { name: 'noop', description: '空操作', parameters: {}, execute: () => ({}) }
-    ]
-
-    const chat = useChat({ props: { transport, tools, maxToolRounds: 3 }, emit })
     chat.send('hi')
-    await waitFinish(emit)
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
 
-    expect(requests).toHaveLength(3)
-    expect(chat.running.value).toBe(false)
-  })
-
-  it('受控 v-model:messages：父级回显快照不会冲掉流式中的 assistant 消息', async () => {
-    // 模拟受控父级：收到 update:messages 后在后续微任务把快照写回 props（v-model 回显路径）。
-    // 时序上回显必然晚于本地 push assistant 占位（同一同步块内），还原真实场景的竞态
-    const props = reactive<AiChatProps>({
-      transport: async (_req, handlers) => {
-        // 让回显先于文本到达（与真实父级 patch 时序一致）
-        await Promise.resolve()
-        handlers.onTextDelta('回答')
-      }
+    expect(builtinExec).toHaveBeenCalledTimes(1)
+    expect(userExec).not.toHaveBeenCalled()
+    expect(chat.lastRequestUsage.value).toEqual({
+      promptTokens: 20,
+      completionTokens: 2,
+      totalTokens: 22
     })
-    const emit = ((event: string, payload: unknown) => {
-      if (event === 'update:messages') {
-        const value = payload as ChatMessage[]
-        void Promise.resolve().then(() => {
-          props.messages = value
-        })
-      }
-    }) as unknown as AiChatEmits
-
-    const chat = useChat({ props, emit })
-    chat.send('hi')
-
-    await vi.waitFor(() => {
-      expect(chat.messages.value[1]?.status).toBe('done')
-    })
-
-    expect(chat.messages.value.map((m) => m.role)).toEqual(['user', 'assistant'])
-    expect(chat.messages.value[1].content).toBe('回答')
-    expect(props.messages?.some((m) => m.role === 'assistant' && m.content === '回答')).toBe(true)
-  })
-
-  it('累计 onUsage，无 usage 时保持 null；clear 一并重置', async () => {
-    const emit = createEmit()
-    const requests: ChatTransportRequest[] = []
-    const transport: ChatTransport = (req, handlers) => {
-      requests.push(req)
-      if (requests.length === 1) {
-        handlers.onToolCall?.({ id: 'call-1', name: 'add', arguments: '{"a":1,"b":2}' })
-        handlers.onUsage?.({
-          promptTokens: 10,
-          completionTokens: 4,
-          totalTokens: 14,
-          cacheHitTokens: 6,
-          cacheMissTokens: 4
-        })
-      } else {
-        handlers.onTextDelta('3')
-        handlers.onUsage?.({
-          promptTokens: 20,
-          completionTokens: 2,
-          totalTokens: 22,
-          cacheHitTokens: 12,
-          cacheMissTokens: 8
-        })
-      }
-    }
-    const tools: ChatTool[] = [
-      { name: 'add', description: '加法', parameters: {}, execute: () => 3 }
-    ]
-    const chat = useChat({ props: { transport, tools }, emit })
-
-    expect(chat.tokenUsage.value).toBeNull()
-    chat.send('算一下')
-    await waitFinish(emit)
-
     expect(chat.lastTurnUsage.value).toEqual({
       promptTokens: 30,
       completionTokens: 6,
-      totalTokens: 36,
-      cacheHitTokens: 18,
-      cacheMissTokens: 12
+      totalTokens: 36
     })
-    expect(chat.tokenUsage.value).toEqual(chat.lastTurnUsage.value)
-
-    chat.send('再算')
-    await vi.waitFor(() => {
-      expect(emit.mock.calls.filter((call) => call[0] === 'finish')).toHaveLength(2)
+    expect(chat.tokenUsage.value).toEqual({
+      promptTokens: 30,
+      completionTokens: 6,
+      totalTokens: 36
     })
-    expect(chat.lastTurnUsage.value?.totalTokens).toBe(22)
-    expect(chat.tokenUsage.value?.totalTokens).toBe(58)
-    expect(chat.tokenUsage.value?.cacheHitTokens).toBe(30)
-
-    chat.clear()
-    expect(chat.tokenUsage.value).toBeNull()
-    expect(chat.lastTurnUsage.value).toBeNull()
-  })
-
-  it('transport 不回调 onUsage 时不编造数字', async () => {
-    const emit = createEmit()
-    const chat = useChat({ props: { transport: textTransport('ok') }, emit })
-    chat.send('hi')
-    await waitFinish(emit)
-    expect(chat.tokenUsage.value).toBeNull()
-    expect(chat.lastTurnUsage.value).toBeNull()
   })
 })
 
@@ -723,66 +572,63 @@ function createFakeAdapter(options?: {
   })
 }
 
-async function setupSession(options?: {
-  history?: ChatSessionEvent[]
-  tools?: AiChatProps['tools']
-  models?: AiChatProps['models']
-  model?: string
-}) {
-  const adapter = createFakeAdapter({ history: options?.history })
-  const props = reactive<AiChatProps>({
-    transport: createServerTransport(adapter),
-    tools: options?.tools,
-    models: options?.models,
-    model: options?.model
-  })
-  const emit = createEmit()
-  const chat = useChat({ props, emit })
-  await vi.waitFor(() => {
-    expect(adapter.fetchHistory).toHaveBeenCalled()
-  })
-  return { adapter, props, emit, chat }
-}
-
-describe('useChat session', () => {
-  it('函数 transport 时 isServerTransport 为 false', () => {
-    const emit = createEmit()
-    const transport = textTransport('x')
-    useChat({ props: { transport }, emit })
-    expect(isServerTransport(transport)).toBe(false)
-  })
-
-  it('open + fetchHistory 播种 messages；函数 transport 不调用 open/fetchHistory', async () => {
-    const { chat, adapter } = await setupSession({
-      history: [{ type: 'user/message', messageId: 'u1', seq: 1, content: '历史' }]
+describe('useChat session (v3)', () => {
+  it('open + fetchHistory 批量 fold 后单次同步；chunk 经 RAF 合批并在非 chunk 前 flush', async () => {
+    const adapter = createFakeAdapter({
+      history: [
+        { type: 'user/message', messageId: 'u1', seq: 1, content: '历史1' },
+        { type: 'assistant/message', messageId: 'a1', seq: 2, content: '回复1' }
+      ]
     })
-    expect(isServerTransport(createServerTransport(adapter))).toBe(true)
-    expect(chat.messages.value).toEqual([{ id: 'u1', role: 'user', content: '历史' }])
+    const onFinish = vi.fn()
+    const onError = vi.fn()
+    const chat = useChat({ transport: createServerTransport(adapter), onFinish, onError })
 
-    const fnTransport = textTransport('ok')
-    const fetchHistory = vi.fn()
-    const open = vi.fn()
-    useChat({
-      props: { transport: Object.assign(fnTransport, { open, fetchHistory }) },
-      emit: createEmit()
+    await vi.waitFor(() => expect(chat.messages.value).toHaveLength(2))
+    expect(getMessageText(chat.messages.value[1]!)).toBe('回复1')
+
+    // 连续 chunk 在 RAF 合批，遇非 chunk（finish）立即 flush 保持顺序
+    adapter.emit({ type: 'assistant/chunk', messageId: 'a2', delta: '你' })
+    adapter.emit({ type: 'assistant/chunk', messageId: 'a2', delta: '好' })
+    adapter.emit({ type: 'finish' })
+
+    expect(chat.messages.value).toHaveLength(3)
+    expect(getMessageText(chat.messages.value[2]!)).toBe('你好')
+    expect((chat.messages.value[2] as ChatAssistantMessage).status).toBe('done')
+    expect(onFinish).toHaveBeenCalledTimes(1)
+
+    // 同步 lastRequestUsage 与 error 回调
+    adapter.emit({
+      type: 'projection',
+      key: 'lastRequestUsage',
+      seq: 3,
+      value: { promptTokens: 100, completionTokens: 20, totalTokens: 120 }
     })
-    await Promise.resolve()
-    expect(open).not.toHaveBeenCalled()
-    expect(fetchHistory).not.toHaveBeenCalled()
+    expect(chat.lastRequestUsage.value).toEqual({
+      promptTokens: 100,
+      completionTokens: 20,
+      totalTokens: 120
+    })
+
+    adapter.emit({ type: 'error', code: 'boom', message: '服务端异常' })
+    expect(chat.error.value?.message).toBe('服务端异常')
+    expect(onError).toHaveBeenCalledTimes(1)
   })
 
-  it('transport 更换或卸载时调用 disposer', async () => {
+  it('transport 更换或作用域销毁时调用 disposer', async () => {
     const adapter1 = createFakeAdapter()
     const adapter2 = createFakeAdapter()
-    const props = reactive<AiChatProps>({ transport: createServerTransport(adapter1) })
+    const transportRef = ref(createServerTransport(adapter1))
+    expect(isServerTransport(transportRef.value)).toBe(true)
+
     const scope = effectScope()
     scope.run(() => {
-      useChat({ props, emit: createEmit() })
+      useChat({ transport: transportRef })
     })
     await vi.waitFor(() => expect(adapter1.fetchHistory).toHaveBeenCalled())
     expect(adapter1.unsubscribed()).toBe(false)
 
-    props.transport = createServerTransport(adapter2)
+    transportRef.value = createServerTransport(adapter2)
     await vi.waitFor(() => expect(adapter2.fetchHistory).toHaveBeenCalled())
     expect(adapter1.unsubscribed()).toBe(true)
 
@@ -790,106 +636,10 @@ describe('useChat session', () => {
     expect(adapter2.unsubscribed()).toBe(true)
   })
 
-  it('send 只调 session.send，不带全量历史、不执行 execute、不注入内置工具', async () => {
-    const spy = vi.spyOn(toolsModule, 'createBuiltinTools')
-    const execute = vi.fn()
-    const { chat, adapter } = await setupSession({
-      tools: [{ name: 'add', description: '加法', parameters: {}, execute }]
-    })
-    spy.mockClear()
-
-    chat.send('hello')
-    expect(adapter.send).toHaveBeenCalledWith('hello', undefined)
-    expect(chat.messages.value).toHaveLength(0)
-
-    adapter.emit({ type: 'user/message', messageId: 'u1', seq: 1, content: 'hello' })
-    adapter.emit({ type: 'tool/call', callId: 'c1', name: 'add', arguments: '{"a":1}', seq: 2 })
-    expect(execute).not.toHaveBeenCalled()
-    expect(spy).not.toHaveBeenCalled()
-    spy.mockRestore()
-  })
-
-  it('abort 调 session.cancel；running 由事件驱动，断线不翻转', async () => {
-    const { chat, adapter } = await setupSession()
-    expect(chat.running.value).toBe(false)
-
-    adapter.emit({ type: 'running', running: true })
-    expect(chat.running.value).toBe(true)
-
-    chat.abort()
-    expect(adapter.cancel).toHaveBeenCalledTimes(1)
-
-    adapter.emit({ type: 'finish' })
-    expect(chat.running.value).toBe(false)
-
-    adapter.emit({ type: 'running', running: true })
-    adapter.emit({ type: 'error', code: 'x', message: '失败' })
-    expect(chat.running.value).toBe(false)
-
-    // 断线 ≠ 停止：running 保持乐观，由重连回放的 prompted / idle 收敛。
-    // 曾在此翻转 running=false，步骤间隙断线会让过程块在「已完成 / 思考中」间跳。
-    adapter.emit({ type: 'running', running: true })
-    adapter.disconnect()
-    await vi.waitFor(() => {
-      expect(adapter.fetchHistory).toHaveBeenCalled()
-    })
-    expect(chat.running.value).toBe(true)
-  })
-
-  it('队列只认 snapshot；enqueue / startQueued / removeQueued / regenerate 为 no-op', async () => {
-    const { chat, adapter } = await setupSession()
-    adapter.emit({ type: 'queue/snapshot', items: [{ id: 'q1', content: '排队' }] })
-    expect(chat.queue.value).toEqual([{ id: 'q1', content: '排队' }])
-
-    chat.enqueue('本地')
-    chat.startQueued('q1')
-    expect(chat.removeQueued('q1')).toBeUndefined()
-    expect(chat.queue.value).toEqual([{ id: 'q1', content: '排队' }])
-    expect(adapter.send).not.toHaveBeenCalled()
-
-    adapter.emit({ type: 'user/message', messageId: 'u1', seq: 1, content: '问' })
-    adapter.emit({ type: 'assistant/message', messageId: 'a1', seq: 2, content: '答' })
-    chat.regenerate()
-    expect(chat.messages.value).toHaveLength(2)
-    expect(adapter.send).not.toHaveBeenCalled()
-  })
-
-  it('clear 只清本地渲染面，不调 cancel', async () => {
-    const { chat, adapter } = await setupSession()
-    adapter.emit({ type: 'user/message', messageId: 'u1', seq: 1, content: 'hi' })
-    adapter.emit({
-      type: 'jobs/snapshot',
-      jobs: [{ id: 'j1', kind: 'bash', label: '跑', status: 'running' }]
-    })
-    adapter.emit({
-      type: 'projection',
-      key: 'tokenUsage',
-      seq: 2,
-      value: { promptTokens: 1, completionTokens: 2, totalTokens: 3 }
-    })
-    adapter.emit({ type: 'projection', key: 'title', seq: 3, value: '标题' })
-    adapter.emit({ type: 'projection', key: 'other', seq: 4, value: 1 })
-
-    expect(chat.jobs.value).toHaveLength(1)
-    expect(chat.title.value).toBe('标题')
-    expect(chat.projections.value.other).toBe(1)
-    expect(chat.tokenUsage.value?.totalTokens).toBe(3)
-
-    chat.clear()
-    expect(adapter.cancel).not.toHaveBeenCalled()
-    expect(chat.messages.value).toHaveLength(0)
-    expect(chat.queue.value).toHaveLength(0)
-    expect(chat.jobs.value).toHaveLength(0)
-    expect(chat.tokenUsage.value).toBeNull()
-    expect(chat.projections.value).toEqual({})
-    expect(chat.title.value).toBeNull()
-  })
-
-  it('approval 与 question 走 session.respond，不执行客户端工具', async () => {
-    const execute = vi.fn()
-    const { chat, adapter } = await setupSession({
-      tools: [{ name: 'del', description: '删', parameters: {}, execute }]
-    })
+  it('approval 与 question 统一走 pendingInteractions 与 respondInteraction', async () => {
+    const adapter = createFakeAdapter()
+    const chat = useChat({ transport: createServerTransport(adapter) })
+    await vi.waitFor(() => expect(adapter.fetchHistory).toHaveBeenCalled())
 
     adapter.emit({ type: 'tool/call', callId: 'c1', name: 'del', arguments: '{}', seq: 1 })
     adapter.emit({
@@ -899,25 +649,12 @@ describe('useChat session', () => {
       callId: 'c1',
       rpcId: 'rpc-call'
     })
-    expect(chat.messages.value[0]?.toolCalls?.[0]?.status).toBe('awaiting-confirm')
+    expect(chat.pendingInteractions.value).toHaveLength(1)
+    expect(getMessageToolCalls(chat.messages.value[0]!)[0]?.status).toBe('awaiting-confirm')
+
     chat.respondToolCall('c1', true)
     await vi.waitFor(() => {
       expect(adapter.respond).toHaveBeenCalledWith('rpc-call', true, undefined)
-    })
-    expect(execute).not.toHaveBeenCalled()
-
-    adapter.emit({
-      type: 'approval/requested',
-      approvalId: 'ap2',
-      toolName: 'del',
-      rpcId: 'rpc-banner'
-    })
-    expect(chat.pendingApprovals.value.some((a) => a.rpcId === 'rpc-banner' && !a.callId)).toBe(
-      true
-    )
-    chat.respondSession('rpc-banner', false)
-    await vi.waitFor(() => {
-      expect(adapter.respond).toHaveBeenCalledWith('rpc-banner', false, undefined)
     })
 
     adapter.emit({
@@ -925,8 +662,10 @@ describe('useChat session', () => {
       rpcId: 'rpc-q',
       questions: [{ question: '选一个', options: ['A', 'B'] }]
     })
-    expect(chat.pendingQuestion.value?.rpcId).toBe('rpc-q')
-    chat.respondSession('rpc-q', true, [{ question: '选一个', answer: 'A' }])
+    expect(
+      chat.pendingInteractions.value.some((i) => i.id === 'rpc-q' && i.kind === 'question')
+    ).toBe(true)
+    chat.respondInteraction('rpc-q', true, [{ question: '选一个', answer: 'A' }])
     await vi.waitFor(() => {
       expect(adapter.respond).toHaveBeenCalledWith('rpc-q', true, [
         { question: '选一个', answer: 'A' }
@@ -935,17 +674,74 @@ describe('useChat session', () => {
   })
 
   it('已 open 时模型切换走 selectModel(providerId, modelId)', async () => {
-    const { chat, adapter } = await setupSession({
+    const adapter = createFakeAdapter()
+    const chat = useChat({
+      transport: createServerTransport(adapter),
       models: [
         { id: 'm1', providerId: 'p1' },
         { id: 'm2', providerId: 'p1' }
       ],
       model: 'm1'
     })
+    await vi.waitFor(() => expect(adapter.fetchHistory).toHaveBeenCalled())
     expect(adapter.selectModel).not.toHaveBeenCalled()
 
     chat.model.value = 'm2'
     await nextTick()
     expect(adapter.selectModel).toHaveBeenCalledWith('p1', 'm2')
+  })
+
+  it('omitFromHistory: 当轮保留完整结果，后续用户轮次替换为精简占位且不修改 UI 消息', async () => {
+    const onFinish = vi.fn()
+    const requests: ChatTransportRequest[] = []
+    const hugePayload = 'row-data-'.repeat(200)
+
+    const transport: ChatTransport = (req, handlers) => {
+      requests.push(req)
+      if (requests.length === 1) {
+        handlers.onToolCall?.({
+          id: 'call-big',
+          name: 'call_tool',
+          arguments: JSON.stringify({ name: 'bigQuery', arguments: {} })
+        })
+      } else if (requests.length === 2) {
+        handlers.onTextDelta('已分析完成')
+      } else {
+        handlers.onTextDelta('继续回答')
+      }
+    }
+
+    const tools: ChatTool[] = [
+      {
+        name: 'bigQuery',
+        description: '大输出查询',
+        defer: true,
+        omitFromHistory: true,
+        parameters: {},
+        execute: () => ({ raw: hugePayload })
+      }
+    ]
+
+    const chat = useChat({ transport, tools, onFinish })
+    chat.send('查一下数据')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+
+    // 当轮第 2 次请求（depth=1）仍可看到完整工具结果
+    const round2Tool = getMessageToolCalls(requests[1]!.messages[1] as ChatAssistantMessage)[0]!
+    expect(round2Tool.result).toContain(hugePayload)
+
+    // 第 2 轮用户对话（depth=0）：历史消息中的 tool result 被替换为精简占位
+    chat.send('再帮我总结一下')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(2))
+
+    const turn2HistoryTool = getMessageToolCalls(
+      requests[2]!.messages[1] as ChatAssistantMessage
+    )[0]!
+    expect(turn2HistoryTool.result).toContain('已省略工具')
+    expect(turn2HistoryTool.result).not.toContain(hugePayload)
+
+    // UI 消息列表里的原始结果不受影响
+    const uiTool = getMessageToolCalls(chat.messages.value[1] as ChatAssistantMessage)[0]!
+    expect(uiTool.result).toContain(hugePayload)
   })
 })

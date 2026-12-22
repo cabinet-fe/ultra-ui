@@ -18,13 +18,11 @@ $root-name: ai-step-group;
     }
   }
 
-  // 落定态：静态摘要而非进行中的实时视图——去掉 hover 高亮，
-  // 摘要文本自适应宽度使展开箭头紧跟文本，步数已写进文案、右侧计数省去
+  // 落定态：摘要自适应宽度使展开箭头紧跟文本，步数已写进文案、右侧计数省去
   @include m.is(settled) {
     @include m.bem($root-name, 'bar') {
-      &:hover {
-        background-color: transparent;
-      }
+      width: auto;
+      max-width: 100%;
     }
 
     @include m.bem($root-name, 'view') {
@@ -36,22 +34,25 @@ $root-name: ai-step-group;
     }
   }
 
-  // 行本体：固定高度，hover 反馈可点击
+  // 行本体：原生 button，固定高度，与正文左侧对齐
   @include m.e(bar) {
     position: relative;
     overflow: hidden;
     @include m.flex(flex, flex-start, center);
     gap: 4px;
+    width: 100%;
     height: 30px;
+    padding: 0;
+    border: none;
     border-radius: fn.use-var(radius, default);
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: fn.use-var(font-size-main, small);
+    text-align: left;
     cursor: pointer;
     user-select: none;
-    font-size: fn.use-var(font-size-main, small);
-    transition: background-color 0.15s ease;
-
-    &:hover {
-      background-color: fn.use-var(bg-color, hover);
-    }
+    @include shared.focus-visible-ring;
   }
 
   // 行内当前视图：占满计数/箭头以外的宽度，摘要/思考行在内部省略
@@ -81,13 +82,13 @@ $root-name: ai-step-group;
     min-width: 0;
     @include m.ellipsis;
     line-height: 1.5;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
   }
 
   // 步骤计数（多于一步时展示）
   @include m.e(count) {
     flex-shrink: 0;
-    color: fn.use-var(text-color, assist);
+    color: fn.use-var(text-color, second);
     font-variant-numeric: tabular-nums;
   }
 
@@ -108,16 +109,16 @@ $root-name: ai-step-group;
   // 行内走马灯：新步骤从下方进入、旧步骤向上离开；离开元素脱离文档流防布局跳动
   @include m.m('swap-enter-active') {
     transition:
-      transform 0.24s cubic-bezier(0.33, 1, 0.68, 1),
-      opacity 0.24s cubic-bezier(0.33, 1, 0.68, 1);
+      transform fn.use-var(transition, normal) fn.use-var(transition, ease),
+      opacity fn.use-var(transition, normal) fn.use-var(transition, ease);
   }
 
   @include m.m('swap-leave-active') {
     position: absolute;
     inset: 0;
     transition:
-      transform 0.2s cubic-bezier(0.33, 1, 0.68, 1),
-      opacity 0.2s cubic-bezier(0.33, 1, 0.68, 1);
+      transform fn.use-var(transition, fast) fn.use-var(transition, ease),
+      opacity fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
   @include m.m('swap-enter-from') {

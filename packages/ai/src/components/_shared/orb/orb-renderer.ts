@@ -1,4 +1,4 @@
-import type { AiOrbReaction, AiOrbStatus } from '../../types/ai-orb'
+import type { AiOrbReaction, AiOrbStatus } from './types'
 
 export type Rgb = [number, number, number]
 
@@ -78,7 +78,24 @@ const PARTICLES = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
   }
 })
 
-/** Canvas 2D 粒子球渲染器：淡雅辉光 + 48 颗 3D 粒子，安静时降到 30fps */
+function computePx(size: number): number {
+  return Math.max(1, Math.round(size * Math.min(globalThis.devicePixelRatio || 1, 2)))
+}
+
+function createOffscreenCanvas(width: number, height: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null
+  const el = document.createElement('canvas')
+  el.width = width
+  el.height = height
+  return el
+}
+
+/**
+ * Canvas 2D 粒子球渲染器：
+ * - 离屏小画布缓存单颗抗锯齿粒子与星云径向辉光（仅 tint / px 变更时重建），主循环用 drawImage 零路径/零渐变开销；
+ * - 逐帧零数组/字符串分配，U 字稳态跳过 3D 旋转三角函数；
+ * - 安静时 30fps（30ms 门控）、活跃时 60fps（12ms 门控消除 60Hz 屏掉帧）。
+ */
 export function createOrbRenderer(
   canvas: HTMLCanvasElement,
   options: { size: number; status?: AiOrbStatus }
@@ -91,9 +108,9 @@ export function createOrbRenderer(
   let px = 1
   let status: AiOrbStatus = options.status ?? 'idle'
   let target = STATUS[status]
-  const cur: [number, number, number, number] = [...target]
-  let tint: Rgb = [...DEFAULT_TINT]
-  let tintTarget = tint
+  const cur: [number, number, number, number] = [target[0], target[1], target[2], target[3]]
+  const tint: Rgb = [DEFAULT_TINT[0], DEFAULT_TINT[1], DEFAULT_TINT[2]]
+  const tintTarget: Rgb = [DEFAULT_TINT[0], DEFAULT_TINT[1], DEFAULT_TINT[2]]
 
   let rafId = 0
   let running = false
@@ -107,8 +124,81 @@ export function createOrbRenderer(
   let reaction: { type: AiOrbReaction; startAt: number } | null = null
   let spread: { startAt: number; from: number } | null = null
 
+  // 离屏精灵缓存与颜色字符串缓存（仅量化 RGB 或 px 变更时重建）
+  let cachedR = -1
+  let cachedG = -1
+  let cachedB = -1
+  let cachedPx = -1
+  let rgbSolid = ''
+  let rgbaPrefix = ''
+  let dotSprite: HTMLCanvasElement | null = null
+  let glowSprite: HTMLCanvasElement | null = null
+  const canDrawImage = typeof ctx.drawImage === 'function'
+
+  function ensureSprites(r: number, g: number, b: number) {
+    if (r === cachedR && g === cachedG && b === cachedB && px === cachedPx) return
+    cachedR = r
+    cachedG = g
+    cachedB = b
+    cachedPx = px
+    rgbSolid = `rgb(${r},${g},${b})`
+    rgbaPrefix = `rgba(${r},${g},${b},`
+
+    if (!canDrawImage) {
+      dotSprite = null
+      glowSprite = null
+      return
+    }
+
+    // 单颗抗锯齿粒子精灵（2× 过采样绘制，drawImage 缩放柔滑无锯齿）
+    const dotDim = Math.max(12, Math.ceil(Math.max(1, 0.032 * px) * 4))
+    const dotCanvas = createOffscreenCanvas(dotDim, dotDim)
+    const dotCtx = dotCanvas?.getContext('2d')
+    if (dotCanvas && dotCtx) {
+      const halfDot = dotDim * 0.5
+      const dotR = halfDot - 1
+      const dotGrad = dotCtx.createRadialGradient(
+        halfDot,
+        halfDot,
+        dotR * 0.68,
+        halfDot,
+        halfDot,
+        halfDot
+      )
+      dotGrad.addColorStop(0, `${rgbaPrefix}1)`)
+      dotGrad.addColorStop(0.85, `${rgbaPrefix}0.92)`)
+      dotGrad.addColorStop(1, `${rgbaPrefix}0)`)
+      dotCtx.fillStyle = dotGrad
+      dotCtx.beginPath()
+      dotCtx.arc(halfDot, halfDot, halfDot, 0, TAU)
+      dotCtx.fill()
+      dotSprite = dotCanvas
+    } else {
+      dotSprite = null
+    }
+
+    // 星云辉光精灵（主循环只需按 glowR 缩放并调整 globalAlpha）
+    const glowDim = Math.max(32, Math.min(256, px))
+    const glowCanvas = createOffscreenCanvas(glowDim, glowDim)
+    const glowCtx = glowCanvas?.getContext('2d')
+    if (glowCanvas && glowCtx) {
+      const halfGlow = glowDim * 0.5
+      const grad = glowCtx.createRadialGradient(halfGlow, halfGlow, 0, halfGlow, halfGlow, halfGlow)
+      grad.addColorStop(0, `${rgbaPrefix}0.15)`)
+      grad.addColorStop(0.5, `${rgbaPrefix}0.05)`)
+      grad.addColorStop(1, `${rgbaPrefix}0)`)
+      glowCtx.fillStyle = grad
+      glowCtx.beginPath()
+      glowCtx.arc(halfGlow, halfGlow, halfGlow, 0, TAU)
+      glowCtx.fill()
+      glowSprite = glowCanvas
+    } else {
+      glowSprite = null
+    }
+  }
+
   function applySize() {
-    px = Math.max(1, Math.round(size * Math.min(globalThis.devicePixelRatio || 1, 2)))
+    px = computePx(size)
     canvas.width = canvas.height = px
   }
 
@@ -125,8 +215,15 @@ export function createOrbRenderer(
 
   function draw(still = false) {
     const ease = still ? 1 : 1 - Math.exp(-dt * 5)
-    for (let i = 0; i < 4; i++) cur[i] = cur[i]! + (target[i]! - cur[i]!) * ease
-    for (let i = 0; i < 3; i++) tint[i] = tint[i]! + (tintTarget[i]! - tint[i]!) * ease
+    cur[0] += (target[0] - cur[0]) * ease
+    cur[1] += (target[1] - cur[1]) * ease
+    cur[2] += (target[2] - cur[2]) * ease
+    cur[3] += (target[3] - cur[3]) * ease
+
+    tint[0] += (tintTarget[0] - tint[0]) * ease
+    tint[1] += (tintTarget[1] - tint[1]) * ease
+    tint[2] += (tintTarget[2] - tint[2]) * ease
+
     const shape = status === 'tool-calling' ? 1 : 0
     morph = still ? shape : morph + (shape - morph) * ease
 
@@ -135,13 +232,13 @@ export function createOrbRenderer(
     let glowFx = 0
     let dim = 0
     if (reaction) {
-      const [dur, b, sh, gl, dm] = REACTIONS[reaction.type]
-      const p = (t - reaction.startAt) / dur
+      const def = REACTIONS[reaction.type]
+      const p = (t - reaction.startAt) / def[0]
       const w = p < 1 ? smoothstep(0, 1, Math.min(p / 0.12, (1 - p) / 0.22)) : 0
-      burstFx = b * Math.sin(p * Math.PI * 1.5) * w
-      shake = sh * Math.exp(-p * 4) * Math.sin(p * 60) * w
-      glowFx = gl * Math.sin(p * Math.PI) * w
-      dim = dm * w
+      burstFx = def[1] * Math.sin(p * Math.PI * 1.5) * w
+      shake = def[2] * Math.exp(-p * 4) * Math.sin(p * 60) * w
+      glowFx = def[3] * Math.sin(p * Math.PI) * w
+      dim = def[4] * w
       if (p >= 1) reaction = null
     }
 
@@ -160,11 +257,11 @@ export function createOrbRenderer(
 
     const half = px * 0.5
     const cx = half + shake * half
-    const [r, g, b] = [
-      Math.round(tint[0] * 255),
-      Math.round(tint[1] * 255),
-      Math.round(tint[2] * 255)
-    ]
+    const r = Math.round(tint[0] * 255)
+    const g = Math.round(tint[1] * 255)
+    const b = Math.round(tint[2] * 255)
+    ensureSprites(r, g, b)
+
     const luma = tint[0] * 0.3 + tint[1] * 0.59 + tint[2] * 0.11
     const intensity =
       (1 + glowFx + amount * 1.5) *
@@ -174,20 +271,28 @@ export function createOrbRenderer(
 
     ctx.clearRect(0, 0, px, px)
 
-    // 淡雅星云辉光：球体径向渐变，U 字态切为柔和笔画光晕
+    // 淡雅星云辉光：球体使用离屏径向辉光精灵，U 字态切为柔和笔画光晕
     const letterMix = smoothstep(0.3, 0.9, morph)
     const sphereGlow = (1 - letterMix) * intensity
     if (sphereGlow > 0.005) {
       const glowR = Math.min(half, half * SPHERE_RADIUS * (1 + burst * 0.4) * (1.25 + 0.55 * span))
-      const grad = ctx.createRadialGradient(cx, half, 0, cx, half, glowR)
-      grad.addColorStop(0, `rgba(${r},${g},${b},${0.15 * sphereGlow})`)
-      grad.addColorStop(0.5, `rgba(${r},${g},${b},${0.05 * sphereGlow})`)
-      grad.addColorStop(1, `rgba(${r},${g},${b},0)`)
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      ctx.arc(cx, half, glowR, 0, TAU)
-      ctx.fill()
+      if (glowSprite) {
+        ctx.globalAlpha = Math.min(1, sphereGlow)
+        const diameter = glowR * 2
+        ctx.drawImage(glowSprite, cx - glowR, half - glowR, diameter, diameter)
+        ctx.globalAlpha = 1
+      } else {
+        const grad = ctx.createRadialGradient(cx, half, 0, cx, half, glowR)
+        grad.addColorStop(0, `${rgbaPrefix}${0.15 * sphereGlow})`)
+        grad.addColorStop(0.5, `${rgbaPrefix}${0.05 * sphereGlow})`)
+        grad.addColorStop(1, `${rgbaPrefix}0)`)
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.arc(cx, half, glowR, 0, TAU)
+        ctx.fill()
+      }
     }
+
     const letterGlow = letterMix * intensity
     if (letterGlow > 0.005) {
       const u = (8 / 7.3) * SPHERE_RADIUS * half * (1 + breathAmt + burst * 0.5)
@@ -198,10 +303,10 @@ export function createOrbRenderer(
       ctx.arc(cx, half + 0.2145 * u, 0.65 * u, Math.PI, 0, true)
       ctx.lineTo(cx + 0.65 * u, half - 0.9815 * u)
       ctx.lineWidth = px * 0.22
-      ctx.strokeStyle = `rgba(${r},${g},${b},${0.055 * letterGlow})`
+      ctx.strokeStyle = `${rgbaPrefix}${0.055 * letterGlow})`
       ctx.stroke()
       ctx.lineWidth = px * 0.1
-      ctx.strokeStyle = `rgba(${r},${g},${b},${0.08 * letterGlow})`
+      ctx.strokeStyle = `${rgbaPrefix}${0.08 * letterGlow})`
       ctx.stroke()
     }
 
@@ -209,51 +314,74 @@ export function createOrbRenderer(
     const swirlAmp = (0.25 + cur[0] * 0.15) * Math.sin(spin * 1.3)
     const tiltX = 0.45 * Math.sin(t * 0.37)
     const tiltZ = 0.3 * Math.cos(t * 0.29)
-    const [cxT, sxT, czT, szT] = [
-      Math.cos(tiltX),
-      Math.sin(tiltX),
-      Math.cos(tiltZ),
-      Math.sin(tiltZ)
-    ]
+    const cxT = Math.cos(tiltX)
+    const sxT = Math.sin(tiltX)
+    const czT = Math.cos(tiltZ)
+    const szT = Math.sin(tiltZ)
     const uScale = 1 + breathAmt + burst * 0.5
     const baseR = Math.max(1, 0.032 * px)
-    ctx.fillStyle = `rgb(${r},${g},${b})`
+    if (!dotSprite) ctx.fillStyle = rgbSolid
 
-    for (const p of PARTICLES) {
-      const ay = spin + swirlAmp * (1 - 0.75 * p.y * p.y)
-      const cyA = Math.cos(ay)
-      const syA = Math.sin(ay)
-      const x1 = p.x * cyA + p.z * syA
-      const z1 = -p.x * syA + p.z * cyA
-      const y2 = p.y * cxT - z1 * sxT
-      const pz = p.y * sxT + z1 * cxT
-      const px3 = x1 * czT - y2 * szT
-      const py3 = x1 * szT + y2 * czT
-
-      const s = 1 + breathAmt + burst * (0.5 + p.h)
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const p = PARTICLES[i]!
       const m = smoothstep(p.along * 0.4, p.along * 0.4 + 0.55, morph)
-      const x = px3 * s * (1 - m) + p.ux * uScale * m
-      const y = py3 * s * (1 - m) + p.uy * uScale * m
-      const z = pz * s * (1 - m) + 0.7 * m + Math.sin(m * Math.PI) * 1.4
-      const persp = (8 / (8 - z)) * SPHERE_RADIUS
-      const depth = pz * (1 - m) + m
-      const twinkle = (0.88 + 0.12 * Math.sin(t * 2.4 + p.h * TAU)) * (1 - m) + m
-      const wave = (1 + ripple * Math.sin(pz * 9 - ripplePhase)) * (1 - m) + m
+
+      let x: number
+      let y: number
+      let z: number
+      let depth: number
+      let twinkle: number
+      let wave: number
+
+      if (m > 0.999) {
+        // U 字稳态直接落位目标点，跳过每颗粒子的 3D 旋转三角函数
+        x = p.ux * uScale
+        y = p.uy * uScale
+        z = 0.7
+        depth = 1
+        twinkle = 1
+        wave = 1
+      } else {
+        const ay = spin + swirlAmp * (1 - 0.75 * p.y * p.y)
+        const cyA = Math.cos(ay)
+        const syA = Math.sin(ay)
+        const x1 = p.x * cyA + p.z * syA
+        const z1 = -p.x * syA + p.z * cyA
+        const y2 = p.y * cxT - z1 * sxT
+        const pz = p.y * sxT + z1 * cxT
+        const px3 = x1 * czT - y2 * szT
+        const py3 = x1 * szT + y2 * czT
+
+        const invM = 1 - m
+        const s = 1 + breathAmt + burst * (0.5 + p.h)
+        x = px3 * s * invM + p.ux * uScale * m
+        y = py3 * s * invM + p.uy * uScale * m
+        z = pz * s * invM + 0.7 * m + Math.sin(m * Math.PI) * 1.4
+        depth = pz * invM + m
+        twinkle = (0.88 + 0.12 * Math.sin(t * 2.4 + p.h * TAU)) * invM + m
+        wave = (1 + ripple * Math.sin(pz * 9 - ripplePhase)) * invM + m
+      }
+
       const alpha = Math.min(
         1,
         (0.06 + 0.94 * smoothstep(-0.5, 0.9, depth)) * Math.abs(depth) * wave * twinkle * opacity
       )
       if (alpha < 0.01) continue
+
+      const persp = (8 / (8 - z)) * SPHERE_RADIUS
+      const sx = cx + x * persp * half
+      const sy = half - y * persp * half
+      const pr = baseR * (0.8 + 0.28 * depth) * ((0.86 + 0.28 * p.h) * (1 - m) + 0.65 * m)
+
       ctx.globalAlpha = alpha
-      ctx.beginPath()
-      ctx.arc(
-        cx + x * persp * half,
-        half - y * persp * half,
-        baseR * (0.8 + 0.28 * depth) * ((0.86 + 0.28 * p.h) * (1 - m) + 0.65 * m),
-        0,
-        TAU
-      )
-      ctx.fill()
+      if (dotSprite) {
+        const d = pr * 2
+        ctx.drawImage(dotSprite, sx - pr, sy - pr, d, d)
+      } else {
+        ctx.beginPath()
+        ctx.arc(sx, sy, pr, 0, TAU)
+        ctx.fill()
+      }
     }
     ctx.globalAlpha = 1
   }
@@ -265,7 +393,7 @@ export function createOrbRenderer(
       !reaction &&
       !spread &&
       Math.abs((status === 'tool-calling' ? 1 : 0) - morph) < 0.001
-    if (lastAt && now - lastAt < (calm ? 32 : 15.5)) {
+    if (lastAt && now - lastAt < (calm ? 30 : 12)) {
       rafId = requestAnimationFrame(tick)
       return
     }
@@ -297,18 +425,23 @@ export function createOrbRenderer(
       if (!running) renderOnce()
     },
     setTint(next) {
-      tintTarget = next
+      tintTarget[0] = next[0]
+      tintTarget[1] = next[1]
+      tintTarget[2] = next[2]
       if (!running) {
-        tint = next
+        tint[0] = next[0]
+        tint[1] = next[1]
+        tint[2] = next[2]
         draw(true)
       }
     },
     poke() {
+      if (!running) return
       spread = { startAt: t, from: spreadAt(t) }
-      if (!running) draw(true)
     },
     resize(next) {
-      if (next === size) return
+      const nextPx = computePx(next)
+      if (next === size && nextPx === px) return
       size = next
       applySize()
       if (!running) draw(true)

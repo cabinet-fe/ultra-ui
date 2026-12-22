@@ -15,7 +15,7 @@ $root-name: ai-side-panel;
   box-sizing: border-box;
   font-size: fn.use-var(font-size-main, default);
   color: fn.use-var(text-color, main);
-  animation: u-ai-side-panel-in 0.2s ease-out;
+  animation: u-ai-side-panel-in fn.use-var(transition, normal) fn.use-var(transition, ease);
 
   // 全屏：铺满定位容器（由父级 position: relative 约束）
   @include m.is(fullscreen) {
@@ -24,19 +24,20 @@ $root-name: ai-side-panel;
     z-index: 2;
     padding: 0;
     // 退出全屏时 animation-name 回落 panel-in 会重放，形成退出过渡
-    animation: u-ai-side-panel-full-in 0.2s ease-out;
+    animation: u-ai-side-panel-full-in fn.use-var(transition, normal) fn.use-var(transition, ease);
 
     #{fn.bem($root-name, card)} {
+      border: none;
       border-radius: 0;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      animation: u-ai-side-panel-fade 160ms cubic-bezier(0.33, 1, 0.68, 1);
+      animation: u-ai-side-panel-fade fn.use-var(transition, fast) fn.use-var(transition, ease);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: u-ai-side-panel-fade 160ms cubic-bezier(0.33, 1, 0.68, 1);
+    animation: u-ai-side-panel-fade fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
   @include m.e(card) {
@@ -45,9 +46,7 @@ $root-name: ai-side-panel;
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    border-radius: fn.use-var(radius, large);
-    background-color: fn.use-var(bg-color, top);
-    box-shadow: fn.use-var(shadow, sm);
+    @include shared.floating-card(large);
   }
 
   // 面板头部：无下分割线，靠留白与卡片边界区分内容区
