@@ -5,8 +5,9 @@ import type { Returned, CssTransitionOptions } from './type'
 
 const parseTime = (time: string): number => {
   const t = time.trim()
-  if (t.endsWith('ms')) return parseFloat(t)
-  return parseFloat(t) * 1000
+  const value = parseFloat(t)
+  if (Number.isNaN(value)) return 0
+  return t.endsWith('ms') ? value : value * 1000
 }
 
 /**
