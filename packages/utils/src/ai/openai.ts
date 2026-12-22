@@ -26,6 +26,7 @@ export interface OpenAIBodyOptions {
 interface OpenAIMessage {
   role: string
   content?: unknown
+  reasoning_content?: string
   tool_calls?: unknown[]
   tool_call_id?: string
 }
@@ -72,6 +73,7 @@ function toOpenAIMessages(messages: readonly AiMessage[], systemPrompt?: string)
       if (!msg.content && !toolCalls?.length) continue
 
       const item: OpenAIMessage = { role: 'assistant', content: msg.content || '' }
+      if (msg.reasoning) item.reasoning_content = msg.reasoning
       if (toolCalls?.length) {
         item.tool_calls = toolCalls.map((call) => ({
           id: call.id,
@@ -168,10 +170,11 @@ export async function parseOpenAISSEStream(
   let lastIndex = -1
 
   const flushToolCalls = () => {
-    if (!handlers.onToolCall) return
-    for (const call of accumulated.values()) {
-      if (call.id && call.name) {
-        handlers.onToolCall({ id: call.id, name: call.name, arguments: call.arguments })
+    if (handlers.onToolCall) {
+      for (const call of accumulated.values()) {
+        if (call.id && call.name) {
+          handlers.onToolCall({ id: call.id, name: call.name, arguments: call.arguments })
+        }
       }
     }
     accumulated.clear()
@@ -219,10 +222,19 @@ export async function parseOpenAISSEStream(
           call = { id: '', name: '', arguments: '' }
           accumulated.set(index, call)
         }
-        if (typeof tc.id === 'string') call.id = tc.id
+        let hadNewId = false
+        if (typeof tc.id === 'string' && tc.id && tc.id !== call.id) {
+          call.id = tc.id
+          hadNewId = true
+        }
         const fn = isRecord(tc.function) ? tc.function : undefined
-        if (typeof fn?.name === 'string') call.name += fn.name
-        if (typeof fn?.arguments === 'string') call.arguments += fn.arguments
+        const nameDelta = typeof fn?.name === 'string' ? fn.name : ''
+        const argumentsDelta = typeof fn?.arguments === 'string' ? fn.arguments : ''
+        if (nameDelta) call.name += nameDelta
+        if (argumentsDelta) call.arguments += argumentsDelta
+        if (call.id && (hadNewId || nameDelta || argumentsDelta)) {
+          handlers.onToolCallDelta?.({ id: call.id, name: call.name || undefined, argumentsDelta })
+        }
       }
     }
   }

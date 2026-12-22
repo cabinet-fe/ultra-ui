@@ -30,6 +30,8 @@ keywords:
     AiProviderConfig,
     AiTokenUsage,
     AiStreamHandlers,
+    AiToolCallDelta,
+    onToolCallDelta,
     reasoning_effort,
     stream_options,
     include_usage,
@@ -123,6 +125,8 @@ export interface AiMessage {
   /** 用户消息附件（图片转 OpenAI image_url 内容分片，非图片附件转本地文本上下文） */
   attachments?: ReadonlyArray<AiAttachment>
   toolCalls?: ReadonlyArray<AiToolCall>
+  /** assistant 消息上的思考过程文本（thinking 模式下多轮/工具调用回传必需） */
+  reasoning?: string
   toolCallId?: string
 }
 
@@ -143,10 +147,23 @@ export interface AiTokenUsage {
   cacheCreationTokens?: number
 }
 
+/** 工具调用的流式增量分片 */
+export interface AiToolCallDelta {
+  /** 调用 id（由模型生成） */
+  id: string
+  /** 当前已知的工具名（尚未完整时可选） */
+  name?: string
+  /** 本次分片新增的参数 JSON 片段 */
+  argumentsDelta: string
+}
+
 /** SSE 流事件回调（请求错误由请求层处理，不经此抛出） */
 export interface AiStreamHandlers {
   onTextDelta(delta: string): void
   onReasoningDelta?(delta: string): void
+  /** 工具调用的流式增量分片（拿到 id 后实时推送） */
+  onToolCallDelta?(delta: AiToolCallDelta): void
+  /** 一次完整的工具调用（流式参数片段在内部累积完整后抛出） */
   onToolCall?(call: AiToolCall): void
   /** 流式末包 usage；接口未返回时不调用 */
   onUsage?(usage: AiTokenUsage): void
@@ -294,7 +311,7 @@ export function requestOpenAIResponsesStream(
 | 参数             | 类型                      | 默认 | 必填 | 约束                                                                                         |
 | ---------------- | ------------------------- | ---- | :--: | -------------------------------------------------------------------------------------------- |
 | `model`          | `string`                  | —    |  是  | 写入请求体 `model`                                                                           |
-| `messages`       | `readonly AiMessage[]`    | —    |  是  | 转 wire 格式：图片附件转 `image_url` 分片，非图片附件并入文本内容，toolCalls 转 `tool_calls` |
+| `messages`       | `readonly AiMessage[]`    | —    |  是  | 转 wire 格式：图片附件转 `image_url` 分片，非图片附件并入文本内容，assistant `reasoning` 转 `reasoning_content`，toolCalls 转 `tool_calls` |
 | `systemPrompt`   | `string`                  | —    |  否  | 存在时作为首条 system 消息                                                                   |
 | `tools`          | `readonly AiTool[]`       | —    |  否  | 非空才写 `tools` 字段                                                                        |
 | `stream`         | `boolean`                 | 否   |  否  | 写入请求体 `stream`；`true` 时附 `stream_options.include_usage`                              |
@@ -307,7 +324,7 @@ export function requestOpenAIResponsesStream(
 | 参数             | 类型                      | 默认 | 必填 | 约束                                                                                          |
 | ---------------- | ------------------------- | ---- | :--: | --------------------------------------------------------------------------------------------- |
 | `model`          | `string`                  | —    |  是  | 写入请求体 `model`                                                                            |
-| `messages`       | `readonly AiMessage[]`    | —    |  是  | 转 `input` 项：用户消息附件转 `input_text` / `input_image` 分片，toolCalls 转 `function_call`，tool 结果转 `function_call_output` |
+| `messages`       | `readonly AiMessage[]`    | —    |  是  | 转 `input` 项：用户消息附件转 `input_text` / `input_image` 分片，assistant `reasoning` 转 `{ type: 'reasoning', summary: [], content: [{ type: 'reasoning_text', text }] }`，toolCalls 转 `function_call`，tool 结果转 `function_call_output` |
 | `systemPrompt`   | `string`                  | —    |  否  | 存在时写入 `instructions`（不产生 system 消息项）                                              |
 | `tools`          | `readonly AiTool[]`       | —    |  否  | 非空才写 `tools`；扁平结构 `{ type: 'function', name, description, parameters }`               |
 | `stream`         | `boolean`                 | 否   |  否  | 写入请求体 `stream`；Responses API 不需要 `stream_options`                                    |
@@ -333,7 +350,7 @@ input 项转换细节：
 - 只处理以 `data:` 开头的行；`data: [DONE]` 结束标记跳过；单帧 JSON 解析失败静默跳过。
 - 文本增量 `choices[0].delta.content` → `onTextDelta`。
 - 思考增量兼容 `delta.reasoning_content`（DeepSeek 风格）与 `delta.reasoning`，均触发 `onReasoningDelta`。
-- `delta.tool_calls` 按 `index` 累积参数分片，同一调用完整后才触发 `onToolCall`；流结束统一 flush。
+- `delta.tool_calls` 按 `index` 累积参数分片：一旦拿到 `id`，每次出现新 `id`、工具名增量或参数增量时实时触发 `onToolCallDelta`；同一调用完整后触发 `onToolCall`，流结束统一 flush。
 - `usage` 解析：`prompt_tokens`/`input_tokens`、`completion_tokens`/`output_tokens` 任一命中即触发 `onUsage`；缓存命中来源 `prompt_tokens_details.cached_tokens` / `input_tokens_details.cached_tokens` / `prompt_cache_hit_tokens` / `cache_read_input_tokens` / `cached_tokens`；未命中缺省时为 `prompt − 命中`；`cache_creation_input_tokens` 映射 `cacheCreationTokens`。无 usage 不触发。
 
 ### Responses API SSE 解析规则（parseOpenAIResponsesSSEStream）
@@ -342,7 +359,7 @@ input 项转换细节：
 
 - `response.output_text.delta` 的 `delta` → `onTextDelta`。
 - `response.reasoning_summary_text.delta` 与 `response.reasoning_text.delta` 的 `delta` → `onReasoningDelta`。
-- 工具调用按 `item_id` 累积：`response.output_item.added`（`item.type === 'function_call'`）登记 `call_id` / `name`，`response.function_call_arguments.delta` 累积参数；以 `response.output_item.done` 的完整 item 为准触发一次 `onToolCall`（`id` 取 `item.call_id`）。流结束仍缺 `done` 时统一 flush 累积结果。
+- 工具调用按 `item_id` 累积：`response.output_item.added`（`item.type === 'function_call'`）登记 `call_id` / `name`（有 `call_id` 即推送首次 `onToolCallDelta`），`response.function_call_arguments.delta` 累积参数并实时触发 `onToolCallDelta`；以 `response.output_item.done` 的完整 item 为准触发一次 `onToolCall`（`id` 取 `item.call_id`）。流结束仍缺 `done` 时统一 flush 累积结果。
 - `response.completed` / `response.incomplete` 的 `response.usage` → `onUsage`（`input_tokens` / `output_tokens` 风格，缓存字段同 chat 模式）。
 - `response.failed`（取 `response.error.message`）与顶层 `error` 事件（取 `message`）**抛出异常**：`requestOpenAIResponsesStream` 内部捕获后经 `onError` 上报；直接使用解析函数时由调用方自行捕获。
 - `data: [DONE]`、未知事件与单帧 JSON 解析失败静默跳过；`signal` 中断即停止读取且不 flush。
@@ -405,6 +422,7 @@ async function streamOnce(signal: AbortSignal) {
     {
       onTextDelta: (delta) => console.log(delta),
       onReasoningDelta: (delta) => console.log('[思考]', delta),
+      onToolCallDelta: (delta) => console.log('[工具分片]', delta.id, delta.argumentsDelta),
       onToolCall: (call) => console.log(call.id, call.name, call.arguments),
       onUsage: (usage) => console.log(usage.totalTokens),
       onError: (error) => console.error(error.message)

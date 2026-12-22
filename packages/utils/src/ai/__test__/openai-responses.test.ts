@@ -4,7 +4,13 @@ import { buildOpenAIResponsesBody, parseOpenAIResponsesSSEStream } from '../open
 import type { AiMessage, AiStreamHandlers } from '../types'
 
 function baseHandlers(): AiStreamHandlers {
-  return { onTextDelta: vi.fn(), onReasoningDelta: vi.fn(), onToolCall: vi.fn(), onUsage: vi.fn() }
+  return {
+    onTextDelta: vi.fn(),
+    onReasoningDelta: vi.fn(),
+    onToolCallDelta: vi.fn(),
+    onToolCall: vi.fn(),
+    onUsage: vi.fn()
+  }
 }
 
 /** 把字符串切成多个网络分片，验证跨 chunk 的 SSE 解析 */
@@ -131,6 +137,36 @@ describe('buildOpenAIResponsesBody', () => {
     ])
   })
 
+  it('assistant 消息携带 reasoning 时在输出前插入 reasoning 输入项', () => {
+    const messages: AiMessage[] = [
+      { role: 'user', content: '删除 /tmp/app.log' },
+      {
+        role: 'assistant',
+        content: '',
+        reasoning: '需要调用删除工具并等待确认',
+        toolCalls: [{ id: 'call_1', name: 'deleteFile', arguments: '{"path":"/tmp/app.log"}' }]
+      },
+      { role: 'tool', content: 'deleted', toolCallId: 'call_1' }
+    ]
+    const body = buildOpenAIResponsesBody({ model: 'm', messages })
+
+    expect(body.input).toEqual([
+      { role: 'user', content: '删除 /tmp/app.log' },
+      {
+        type: 'reasoning',
+        summary: [],
+        content: [{ type: 'reasoning_text', text: '需要调用删除工具并等待确认' }]
+      },
+      {
+        type: 'function_call',
+        call_id: 'call_1',
+        name: 'deleteFile',
+        arguments: '{"path":"/tmp/app.log"}'
+      },
+      { type: 'function_call_output', call_id: 'call_1', output: 'deleted' }
+    ])
+  })
+
   it('缺省将 reasoningLevel 写入 reasoning.effort，applyReasoning 可自定义', () => {
     const body = buildOpenAIResponsesBody({
       model: 'm',
@@ -207,6 +243,22 @@ describe('parseOpenAIResponsesSSEStream', () => {
       id: 'call_1',
       name: 'get_weather',
       arguments: '{"city":"北京"}'
+    })
+    expect(handlers.onToolCallDelta).toHaveBeenCalledTimes(3)
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(1, {
+      id: 'call_1',
+      name: 'get_weather',
+      argumentsDelta: ''
+    })
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(2, {
+      id: 'call_1',
+      name: 'get_weather',
+      argumentsDelta: '{"city"'
+    })
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(3, {
+      id: 'call_1',
+      name: 'get_weather',
+      argumentsDelta: ':"北京"}'
     })
   })
 

@@ -44,6 +44,8 @@ export interface AiMessage {
   attachments?: ReadonlyArray<AiAttachment>
   /** assistant 消息上的工具调用列表 */
   toolCalls?: ReadonlyArray<AiToolCall>
+  /** assistant 消息上的思考过程文本（thinking 模式下多轮/工具调用回传必需） */
+  reasoning?: string
   /** role 为 tool 时关联的工具调用 id */
   toolCallId?: string
 }
@@ -83,10 +85,22 @@ export interface AiTokenUsage {
   cacheCreationTokens?: number
 }
 
+/** 工具调用的流式增量分片 */
+export interface AiToolCallDelta {
+  /** 调用 id（由模型生成） */
+  id: string
+  /** 当前已知的工具名（尚未完整时可选） */
+  name?: string
+  /** 本次分片新增的参数 JSON 片段 */
+  argumentsDelta: string
+}
+
 /** OpenAI 兼容 SSE 流事件回调（请求错误由请求层统一处理，不经此抛出） */
 export interface AiStreamHandlers {
   onTextDelta(delta: string): void
   onReasoningDelta?(delta: string): void
+  /** 工具调用的流式增量分片（带 id 后实时推送） */
+  onToolCallDelta?(delta: AiToolCallDelta): void
   /** 一次完整的工具调用（流式参数片段在内部累积完整后才抛出） */
   onToolCall?(call: AiToolCall): void
   /** 本次请求的 token 用量（流式末包）；接口未返回时不调用，不填 0 充数 */

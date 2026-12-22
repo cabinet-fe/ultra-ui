@@ -70,7 +70,7 @@ export function formatFileAttachmentText(att: AiAttachment): string {
 }
 
 /**
- * 泵取 SSE 流：跨 chunk 逐行切分，把每个 `data:` 帧的载荷交给 onData。
+ * 泵取 SSE 流：跨 chunk 索引扫描逐行切分，把每个 `data:` 帧的载荷交给 onData。
  * 读流抛出的异常原样向外传播，由调用方决定错误处理；signal 中断即停止读取。
  */
 export async function pumpSSEData(
@@ -82,6 +82,21 @@ export async function pumpSSEData(
   const decoder = new TextDecoder()
   let buffer = ''
 
+  const consumeLines = () => {
+    let pos = 0
+    let newlineIndex: number
+    while ((newlineIndex = buffer.indexOf('\n', pos)) !== -1) {
+      const line = buffer.slice(pos, newlineIndex).trim()
+      pos = newlineIndex + 1
+      if (line.startsWith('data:')) {
+        onData(line.slice(5).trim())
+      }
+    }
+    if (pos > 0) {
+      buffer = buffer.slice(pos)
+    }
+  }
+
   try {
     // 递归泵取代替 while 循环，避免 await-in-loop
     const pump = async (): Promise<void> => {
@@ -89,23 +104,21 @@ export async function pumpSSEData(
       if (done || signal?.aborted) return
 
       buffer += decoder.decode(value, { stream: true })
-
-      let newlineIndex: number
-      while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
-        const line = buffer.slice(0, newlineIndex).trim()
-        buffer = buffer.slice(newlineIndex + 1)
-        if (line.startsWith('data:')) {
-          onData(line.slice(5).trim())
-        }
-      }
+      consumeLines()
 
       return pump()
     }
 
     await pump()
 
-    if (buffer.trim().startsWith('data:')) {
-      onData(buffer.trim().slice(5).trim())
+    if (!signal?.aborted) {
+      // flush 残余多字节 UTF-8 字符，再处理尾部完整行与残余行
+      buffer += decoder.decode()
+      consumeLines()
+      const tail = buffer.trim()
+      if (tail.startsWith('data:')) {
+        onData(tail.slice(5).trim())
+      }
     }
   } finally {
     reader.releaseLock()

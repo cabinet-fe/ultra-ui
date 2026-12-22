@@ -4,7 +4,13 @@ import { buildOpenAIBody, parseOpenAICompletionText, parseOpenAISSEStream } from
 import type { AiMessage, AiStreamHandlers } from '../types'
 
 function baseHandlers(): AiStreamHandlers {
-  return { onTextDelta: vi.fn(), onReasoningDelta: vi.fn(), onToolCall: vi.fn(), onUsage: vi.fn() }
+  return {
+    onTextDelta: vi.fn(),
+    onReasoningDelta: vi.fn(),
+    onToolCallDelta: vi.fn(),
+    onToolCall: vi.fn(),
+    onUsage: vi.fn()
+  }
 }
 
 /** 把字符串切成多个网络分片，验证跨 chunk 的 SSE 解析 */
@@ -198,6 +204,38 @@ describe('buildOpenAIBody', () => {
       { role: 'user', content: '北京天气' }
     ])
   })
+
+  it('assistant 消息携带 reasoning 时原样写入 reasoning_content', () => {
+    const messages: AiMessage[] = [
+      { role: 'user', content: '删除 /tmp/app.log' },
+      {
+        role: 'assistant',
+        content: '',
+        reasoning: '需要调用删除工具并等待确认',
+        toolCalls: [{ id: 'c1', name: 'deleteFile', arguments: '{"path":"/tmp/app.log"}' }]
+      },
+      { role: 'tool', content: 'deleted', toolCallId: 'c1' }
+    ]
+
+    const body = buildOpenAIBody({ model: 'm', messages })
+
+    expect(body.messages).toEqual([
+      { role: 'user', content: '删除 /tmp/app.log' },
+      {
+        role: 'assistant',
+        content: '',
+        reasoning_content: '需要调用删除工具并等待确认',
+        tool_calls: [
+          {
+            id: 'c1',
+            type: 'function',
+            function: { name: 'deleteFile', arguments: '{"path":"/tmp/app.log"}' }
+          }
+        ]
+      },
+      { role: 'tool', tool_call_id: 'c1', content: 'deleted' }
+    ])
+  })
 })
 
 describe('parseOpenAISSEStream', () => {
@@ -300,6 +338,65 @@ describe('parseOpenAISSEStream', () => {
       name: 'beta',
       arguments: '{"y":2}'
     })
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(1, {
+      id: 'call_1',
+      name: 'alpha',
+      argumentsDelta: ''
+    })
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(2, {
+      id: 'call_1',
+      name: 'alpha',
+      argumentsDelta: '{"x":1}'
+    })
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(3, {
+      id: 'call_2',
+      name: 'beta',
+      argumentsDelta: '{"y":2}'
+    })
+  })
+
+  it('无新 id/name/argumentsDelta 的空 tool_calls 分片不重复触发 onToolCallDelta', async () => {
+    const handlers = baseHandlers()
+    await parseOpenAISSEStream(
+      sseStream([
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"f","arguments":""}}]}}]}\n\n',
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":""}}]}}]}\n\n',
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{}"}}]}}]}\n\n'
+      ]),
+      undefined,
+      handlers
+    )
+
+    expect(handlers.onToolCallDelta).toHaveBeenCalledTimes(2)
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(1, {
+      id: 'call_1',
+      name: 'f',
+      argumentsDelta: ''
+    })
+    expect(handlers.onToolCallDelta).toHaveBeenNthCalledWith(2, {
+      id: 'call_1',
+      name: 'f',
+      argumentsDelta: '{}'
+    })
+  })
+
+  it('支持跨字节分片的多字节 UTF-8 与无尾换行残余行 flush', async () => {
+    const handlers = baseHandlers()
+    const bytes = new TextEncoder().encode('data: {"choices":[{"delta":{"content":"你好世界"}}]}')
+    // 在中文字符中间切开字节流，且末尾不带 \n
+    const part1 = bytes.slice(0, bytes.length - 5)
+    const part2 = bytes.slice(bytes.length - 5)
+    let i = 0
+    const chunks = [part1, part2]
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (i < chunks.length) controller.enqueue(chunks[i++]!)
+        else controller.close()
+      }
+    })
+
+    await parseOpenAISSEStream(stream, undefined, handlers)
+    expect(handlers.onTextDelta).toHaveBeenCalledWith('你好世界')
   })
 
   it('signal 已中断时不再处理后续分片', async () => {

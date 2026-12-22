@@ -29,6 +29,7 @@ interface ResponsesInputItem {
   type?: string
   role?: string
   content?: unknown
+  summary?: unknown[]
   call_id?: string
   name?: string
   arguments?: string
@@ -68,6 +69,13 @@ function toResponsesInput(messages: readonly AiMessage[]): ResponsesInputItem[] 
       // 跳过无内容且无工具调用的空 assistant 占位（如中止或失败轮次遗留），避免干扰后续对话
       if (!msg.content && !toolCalls?.length) continue
 
+      if (msg.reasoning) {
+        result.push({
+          type: 'reasoning',
+          summary: [],
+          content: [{ type: 'reasoning_text', text: msg.reasoning }]
+        })
+      }
       if (msg.content) {
         result.push({
           type: 'message',
@@ -228,11 +236,19 @@ export async function parseOpenAIResponsesSSEStream(
     if (type === 'response.output_item.added') {
       const item = isRecord(event.item) ? event.item : undefined
       if (item?.type === 'function_call' && typeof item.id === 'string') {
-        accumulated.set(item.id, {
+        const call: AccumulatedFunctionCall = {
           id: typeof item.call_id === 'string' ? item.call_id : '',
           name: typeof item.name === 'string' ? item.name : '',
           arguments: typeof item.arguments === 'string' ? item.arguments : ''
-        })
+        }
+        accumulated.set(item.id, call)
+        if (call.id) {
+          handlers.onToolCallDelta?.({
+            id: call.id,
+            name: call.name || undefined,
+            argumentsDelta: call.arguments
+          })
+        }
       }
       return
     }
@@ -242,6 +258,13 @@ export async function parseOpenAIResponsesSSEStream(
       const call = accumulated.get(itemId)
       if (call && typeof event.delta === 'string') {
         call.arguments += event.delta
+        if (call.id && event.delta) {
+          handlers.onToolCallDelta?.({
+            id: call.id,
+            name: call.name || undefined,
+            argumentsDelta: event.delta
+          })
+        }
       }
       return
     }
