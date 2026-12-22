@@ -46,7 +46,7 @@ src/
 
 ## 依赖要点
 
-`markstream-vue` 为流式 markdown 渲染（可选 peer 如 mermaid / katex 不内置）；其余 peer 见 `package.json`。
+`smooth-mark` 为流式/全量 markdown 解析与渲染分发引擎（零运行时依赖、无内置 CSS，内部渲染器位于 `components/_shared/markdown/`）；其余 peer 见 `package.json`。
 
 ## 验证
 

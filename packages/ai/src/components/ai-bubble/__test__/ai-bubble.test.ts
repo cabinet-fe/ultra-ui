@@ -1,21 +1,11 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createApp, defineComponent, h, nextTick } from 'vue'
+import { createApp, h, nextTick } from 'vue'
 
 import { UAiBubble } from '..'
 import type { ChatMessage } from '../../../chat/types'
 import type { AiBubbleProps } from '../../../types'
-
-vi.mock('markstream-vue', () => ({
-  default: defineComponent({
-    props: { content: { type: String, default: '' }, customFlag: { type: String, default: '' } },
-    setup(props) {
-      return () =>
-        h('div', { class: 'md-stub', 'data-custom': props.customFlag || undefined }, props.content)
-    }
-  })
-}))
 
 let warnSpy: ReturnType<typeof vi.spyOn>
 
@@ -81,16 +71,24 @@ describe('UAiBubble', () => {
     unmount()
   })
 
-  it('assistant 消息渲染 MarkdownRender、状态行及自定义 #default / #actions 插槽', () => {
+  it('assistant 消息渲染 AiMarkdown、状态行及自定义 #default / #actions 插槽', () => {
     const errMsg: ChatMessage = {
       id: 'a1',
       role: 'assistant',
       content: '部分输出',
       status: 'error'
     }
-    const m1 = mountBubble({ message: errMsg, isLast: true, rendererProps: { customFlag: 'yes' } })
-    expect(m1.host.querySelector('.md-stub')?.textContent).toBe('部分输出')
-    expect(m1.host.querySelector('.md-stub')?.getAttribute('data-custom')).toBe('yes')
+    const m1 = mountBubble({
+      message: errMsg,
+      isLast: true,
+      rendererProps: {
+        renderer: {
+          paragraph: (node, ctx) => h('p', { class: 'custom-p' }, ctx.render(node.children))
+        }
+      }
+    })
+    expect(m1.host.querySelector('.u-ai-md')?.textContent).toBe('部分输出')
+    expect(m1.host.querySelector('.u-ai-md p.custom-p')?.textContent).toBe('部分输出')
     expect(m1.host.querySelector('.u-ai-bubble__status')?.textContent).toBe('生成出错')
     m1.unmount()
 
@@ -122,10 +120,29 @@ describe('UAiBubble', () => {
           )
       }
     )
-    expect(m3.host.querySelector('.md-stub')).toBeFalsy()
+    expect(m3.host.querySelector('.u-ai-md')).toBeFalsy()
     expect(m3.host.querySelector('.custom-body')?.textContent).toBe('原始文本|streaming:true')
     expect(m3.host.querySelector('.custom-actions')?.textContent).toBe('dur:3000|copy:true')
     m3.unmount()
+  })
+
+  it('assistant 正文中的 Markdown 图片点击触发 preview-image', () => {
+    const onPreviewImage = vi.fn()
+    const msg: ChatMessage = {
+      id: 'a-img',
+      role: 'assistant',
+      content: '![说明](https://example.com/a.png)',
+      status: 'done'
+    }
+    const { host, unmount } = mountBubble({ message: msg, onPreviewImage })
+
+    const img = host.querySelector<HTMLImageElement>('.u-ai-md img.u-ai-md__image')
+    expect(img).toBeTruthy()
+    expect(img?.getAttribute('src')).toBe('https://example.com/a.png')
+    expect(img?.getAttribute('alt')).toBe('说明')
+    img!.click()
+    expect(onPreviewImage).toHaveBeenCalledWith('https://example.com/a.png', '说明')
+    unmount()
   })
 
   it('showActions 与 showRegenerate 控制操作区显示逻辑', () => {

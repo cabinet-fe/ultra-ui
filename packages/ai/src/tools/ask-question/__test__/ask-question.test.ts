@@ -1,23 +1,13 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { createApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 
 import type { ChatMessage, ChatTransport } from '../../../chat/types'
 import { summarizeArguments } from '../../../components/_shared/tool-format'
 import UAiChat from '../../../components/ai-chat/ai-chat.vue'
 import type { AiChatExposed } from '../../../types'
 import type { AskQuestionItem } from '../ask-question'
-
-// happy-dom 环境下用桩组件替换 MarkdownRender，仅验证组件自身逻辑
-vi.mock('markstream-vue', () => ({
-  default: defineComponent({
-    props: { content: { type: String, default: '' } },
-    setup(props) {
-      return () => h('div', { class: 'md-stub' }, props.content)
-    }
-  })
-}))
 
 function mountAiChat(transport: ChatTransport) {
   const host = document.createElement('div')
@@ -152,7 +142,7 @@ describe('内置提问工具', () => {
     })
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('明白了')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('明白了')
     })
     // 轮次结束后提问卡片收进完成态步骤组，展开后摘要才在 DOM 里
     const group = host.querySelector<HTMLElement>('.u-ai-step-group')!
@@ -420,13 +410,13 @@ describe('内置提问工具', () => {
     await nextTick()
     click(actionButton(host, '提交')!)
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('好的')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('好的')
     })
 
     const groups = [...host.querySelectorAll('.u-ai-step-group')]
     expect(groups).toHaveLength(1)
     const group = groups[0]!
-    const answer = host.querySelector('.md-stub')!
+    const answer = host.querySelector('.u-ai-md')!
     expect(group.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     click(group.querySelector('.u-ai-step-group__bar')!)

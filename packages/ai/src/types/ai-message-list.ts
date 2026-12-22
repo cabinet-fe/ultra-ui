@@ -2,6 +2,7 @@ import type { DeconstructValue } from '@veltra/utils'
 import type { Component } from 'vue'
 
 import type { ChatMessage, ChatTool, ChatToolMeta } from '../chat/types'
+import type { AiMarkdownOptions } from './ai-markdown'
 
 export interface AiMessageListProps {
   /** 会话消息列表 */
@@ -20,8 +21,8 @@ export interface AiMessageListProps {
   tools?: (ChatTool | ChatToolMeta)[] | Record<string, ChatTool | ChatToolMeta | undefined>
   /** 按工具名覆写图标 */
   toolIcons?: Record<string, Component>
-  /** 透传给内部 MarkdownRender 的属性 */
-  rendererProps?: Record<string, unknown>
+  /** smooth-mark Markdown 渲染定制配置 */
+  rendererProps?: AiMarkdownOptions
 }
 
 export interface AiMessageListEmits {

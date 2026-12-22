@@ -1,7 +1,6 @@
 /**
  * 把 renderTo: 'reply' 的调用插回正文。
- * markstream 的 MarkdownRender 只接收一整段 content，自定义组件按节点类型或自定义标签替换，
- * 没有按字符偏移挂 Vue 节点的接口。这里只算出切点，由同一个气泡的插槽渲染「前文 + 卡片 + 后文」。
+ * 只算出切点，供同一个气泡的插槽按顺序渲染「前文 + 卡片 + 后文」。
  */
 
 export interface ReplyAnchor {

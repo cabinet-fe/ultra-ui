@@ -1,4 +1,5 @@
 import type { ChatMessage } from '../chat/types'
+import type { AiMarkdownOptions } from './ai-markdown'
 
 export interface AiBubbleProps {
   /** 待渲染的消息对象 */
@@ -11,8 +12,8 @@ export interface AiBubbleProps {
   showRegenerate?: boolean
   /** 本轮总用时（ms） */
   duration?: number
-  /** 透传给 MarkdownRender 的属性 */
-  rendererProps?: Record<string, unknown>
+  /** smooth-mark Markdown 渲染定制配置 */
+  rendererProps?: AiMarkdownOptions
 }
 
 export interface AiBubbleEmits {

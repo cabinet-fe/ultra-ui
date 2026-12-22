@@ -87,13 +87,12 @@
                         v-for="part in shownReplyParts(content, item.pieces, streaming)"
                         :key="part.key"
                       >
-                        <MarkdownRender
+                        <AiMarkdown
                           v-if="part.kind === 'text'"
-                          mode="chat"
-                          :fade="false"
-                          v-bind="rendererProps"
                           :content="part.text"
                           :final="part.final"
+                          :options="rendererProps"
+                          @preview-image="handlePreviewImage"
                         />
                         <ReplyToolCard
                           v-else
@@ -145,13 +144,12 @@
                     v-for="part in shownReplyParts(content, blockPieces(block), streaming)"
                     :key="part.key"
                   >
-                    <MarkdownRender
+                    <AiMarkdown
                       v-if="part.kind === 'text'"
-                      mode="chat"
-                      :fade="false"
-                      v-bind="rendererProps"
                       :content="part.text"
                       :final="part.final"
+                      :options="rendererProps"
+                      @preview-image="handlePreviewImage"
                     />
                     <ReplyToolCard
                       v-else
@@ -251,7 +249,6 @@ import { UIcon, UScroll } from '@veltra/desktop'
 import type { ScrollPosition } from '@veltra/desktop'
 import { ArrowDown } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
-import MarkdownRender from 'markstream-vue'
 import {
   computed,
   getCurrentInstance,
@@ -278,6 +275,7 @@ import type {
 import type { AiOrbExposed, AiOrbReaction, AiOrbStatus } from '../../types/ai-orb'
 import { AiChatDIKey } from '../_shared/di'
 import { formatDuration } from '../_shared/format-duration'
+import { AiMarkdown } from '../_shared/markdown'
 import { normalizeToolsMap } from '../_shared/tool-call-brief'
 import { clipText } from '../_shared/tool-format'
 import { useStickScroll } from '../_shared/use-stick-scroll'

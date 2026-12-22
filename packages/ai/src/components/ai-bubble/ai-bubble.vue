@@ -16,13 +16,12 @@
     <!-- assistant（及非 user）消息：只渲染正文 / 状态 / 操作 -->
     <template v-else>
       <slot :message="message" :content="renderedContent" :streaming="isStreaming">
-        <MarkdownRender
+        <AiMarkdown
           v-if="renderedContent || isStreaming"
-          mode="chat"
           :content="renderedContent"
           :final="!isStreaming"
-          :fade="false"
-          v-bind="rendererProps"
+          :options="rendererProps"
+          @preview-image="emitPreview"
         />
       </slot>
 
@@ -73,13 +72,13 @@ import './style'
 import { message as toast, UButton } from '@veltra/desktop'
 import { CircleCheck, Copy, Refresh } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
-import MarkdownRender from 'markstream-vue'
 import { computed, getCurrentInstance, inject, onBeforeUnmount, ref } from 'vue'
 
 import type { ChatAttachment, ChatMessage } from '../../chat/types'
 import type { AiBubbleEmits, AiBubbleProps } from '../../types'
 import { AiChatDIKey } from '../_shared/di'
 import { formatDuration } from '../_shared/format-duration'
+import { AiMarkdown } from '../_shared/markdown'
 import { useStreamThrottle } from '../_shared/use-stream-throttle'
 import { UAiAttachments } from '../ai-attachments'
 
@@ -152,12 +151,16 @@ const handleRegenerate = () => {
 }
 
 /** 图片预览：优先派发 preview-image 事件；未显式监听时回落 DI 全屏图片预览 */
-const handlePreview = (att: ChatAttachment) => {
-  emit('preview-image', att.dataUrl, att.name)
+const emitPreview = (src: string, alt?: string) => {
+  emit('preview-image', src, alt)
   const vnodeProps = instance?.vnode.props
   if (!vnodeProps?.onPreviewImage && !vnodeProps?.['onPreview-image']) {
-    di?.previewImage?.(att.dataUrl, att.name)
+    di?.previewImage?.(src, alt)
   }
+}
+
+const handlePreview = (att: ChatAttachment) => {
+  emitPreview(att.dataUrl, att.name)
 }
 
 onBeforeUnmount(() => clearTimeout(copyTimer))

@@ -8,15 +8,6 @@ import type { ChatMessage, ChatToolCall, ChatToolMeta } from '../../../chat/type
 import type { AiMessageListExposed, AiMessageListProps } from '../../../types'
 import type { AiOrbStatus } from '../../../types/ai-orb'
 
-vi.mock('markstream-vue', () => ({
-  default: defineComponent({
-    props: { content: { type: String, default: '' } },
-    setup(props) {
-      return () => h('div', { class: 'md-stub' }, props.content)
-    }
-  })
-}))
-
 /** 粒子球渲染器桩：记下收到的状态（happy-dom 无 WebGL，真实渲染器只会返回 null） */
 const orb = vi.hoisted(() => {
   const renderer = {
@@ -352,7 +343,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
       ]
     })
     const card = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.md-stub')!
+    const answer = host.querySelector('.u-ai-md')!
     expect(card.textContent).toContain('q1')
     expect(answer.textContent).toBe('后补的说明')
     expect(isAfter(card, answer)).toBe(true)
@@ -368,7 +359,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
       toolCalls: [{ id: 'q1', name: 'askQuestion', arguments: '{}', status: 'pending' }]
     })
     const card = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.md-stub')!
+    const answer = host.querySelector('.u-ai-md')!
     expect(answer.textContent).toBe('已经写完的回复')
     expect(isAfter(answer, card)).toBe(true)
     unmount()
@@ -394,7 +385,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
       ]
     })
     const bubble = host.querySelector('.u-ai-bubble--assistant')!
-    const stubs = [...bubble.querySelectorAll('.md-stub')]
+    const stubs = [...bubble.querySelectorAll('.u-ai-md')]
     const card = bubble.querySelector('.u-ai-message-list__reply-tool')!
     expect(host.querySelectorAll('.u-ai-bubble--assistant')).toHaveLength(1)
     expect(stubs.map((el) => el.textContent)).toEqual(['先说一句', '再补充'])
@@ -429,12 +420,12 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
       ]
     })
     const bubble = host.querySelector('.u-ai-bubble--assistant')!
-    const stubs = [...bubble.querySelectorAll('.md-stub')]
+    const stubs = [...bubble.querySelectorAll('.u-ai-md')]
     const card = bubble.querySelector('.u-ai-message-list__reply-tool')!
     expect(stubs).toHaveLength(2)
-    expect(stubs[0]?.textContent).toContain('const a = 1')
-    expect(stubs[0]?.textContent).toContain('```')
-    expect(stubs[1]?.textContent).toBe('\n结尾')
+    expect(stubs[0]?.querySelector('pre code')?.textContent).toContain('const a = 1')
+    expect(stubs[0]?.textContent).not.toContain('```')
+    expect(stubs[1]?.textContent?.trim()).toBe('结尾')
     expect(isAfter(stubs[0]!, card)).toBe(true)
     expect(isAfter(card, stubs[1]!)).toBe(true)
     unmount()
@@ -529,7 +520,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     expect(host.querySelectorAll('.u-ai-step-group')).toHaveLength(1)
     expect(host.querySelector('.u-ai-step-group.is-settled')).toBeTruthy()
     expect(host.querySelector('.u-ai-message-list__reply-tool')).toBeFalsy()
-    expect(host.querySelector('.md-stub')?.textContent).toBe('最终回复')
+    expect(host.querySelector('.u-ai-md')?.textContent).toBe('最终回复')
 
     app.unmount()
     host.remove()
@@ -563,7 +554,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     await nextTick()
 
     expect(host.querySelectorAll('.u-ai-bubble__actions')).toHaveLength(1)
-    expect(host.querySelector('.u-ai-bubble--assistant .md-stub')?.textContent).toBe('最终结论')
+    expect(host.querySelector('.u-ai-bubble--assistant .u-ai-md')?.textContent).toBe('最终结论')
 
     app.unmount()
     host.remove()
@@ -643,7 +634,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
 
     const outerBubbles = [...host.querySelectorAll('.u-ai-bubble--assistant')]
     expect(outerBubbles).toHaveLength(1)
-    expect(outerBubbles[0]!.querySelector('.md-stub')?.textContent).toBe(
+    expect(outerBubbles[0]!.querySelector('.u-ai-md')?.textContent).toBe(
       '已完成全部 6 张表的创建。'
     )
     expect(host.querySelector('.u-ai-message-list__reply-tool')).toBeFalsy()
@@ -700,7 +691,7 @@ describe('UAiMessageList reply 卡片相对正文的位置', () => {
     expect(group).toBeTruthy()
     expect(group.querySelector('.u-ai-step-group__title')?.textContent).toBe('已完成')
     expect(host.querySelectorAll('.u-ai-bubble--assistant')).toHaveLength(1)
-    expect(host.querySelector('.md-stub')?.textContent).toBe('这是最终结论')
+    expect(host.querySelector('.u-ai-md')?.textContent).toBe('这是最终结论')
     unmount()
   })
 })

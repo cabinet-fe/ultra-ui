@@ -82,6 +82,7 @@ const messages = ref<ChatMessage[]>([
 
 ```ts
 import type {
+  AiMarkdownOptions,
   AskQuestionAnswer,
   AskQuestionItem,
   ChatJob,
@@ -108,7 +109,7 @@ export interface AiMessageListProps {
   /** 工具定义或元信息（数组或按 name 索引的映射），显式传值优先于 DI */
   tools?: (ChatTool | ChatToolMeta)[] | Record<string, ChatTool | ChatToolMeta | undefined>
   toolIcons?: Record<string, Component>
-  rendererProps?: Record<string, unknown>
+  rendererProps?: AiMarkdownOptions
 }
 
 export interface AiMessageListEmits {
@@ -134,7 +135,7 @@ export interface AiBubbleProps {
   showRegenerate?: boolean
   /** 本轮用时（ms），非空时在操作区左侧展示「用时 Xs」 */
   duration?: number
-  rendererProps?: Record<string, unknown>
+  rendererProps?: AiMarkdownOptions
 }
 
 export interface AiBubbleEmits {

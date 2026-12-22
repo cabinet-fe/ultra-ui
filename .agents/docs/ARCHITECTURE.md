@@ -47,7 +47,7 @@ CI：`.github/workflows/release.yml`（手动触发或 dev 分支公开发版：
 | 框架                    | Vue 3.5+（Composition API + `<script setup>`）                                                 | peer；playground 另用 vue-router                                  |
 | 样式                    | SCSS（sass-embedded）+ BEM + CSS 变量                                                          | `@use 'pkg:@veltra/styles/...'`，构建需 `NodePackageImporter`     |
 | 表格渲染 / IO           | `infinitable`（npm 统一入口：`/sheet` 子路径 + `/sheet/io` 导入导出 + 主入口公式 API，自包含） | sheet / desktop / playground 直连                                 |
-| 富文本 / PDF / Markdown | Lexical、pdfjs-dist（desktop）；markstream-vue（ai）                                           | 见各包 dependencies                                               |
+| 富文本 / PDF / Markdown | Lexical、pdfjs-dist（desktop）；smooth-mark（ai）                                              | 见各包 dependencies                                               |
 | 版式文档 OFD            | 自研 `@veltra/ofd-core`（DecompressionStream + DOMParser，零依赖）                             | desktop file-viewer 组件壳调用                                    |
 | 构建 / 包管理           | Vite+（`vp`）、workspaces `packages/*` + `playground`                                          | 根 `vite.config.ts` 只管 test/lint/fmt/run/staged；库 pack 在包内 |
 | 测试                    | Vitest（`vp test`）、happy-dom                                                                 | 根 test.projects 列出参与包                                       |

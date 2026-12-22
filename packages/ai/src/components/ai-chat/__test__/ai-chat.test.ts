@@ -31,16 +31,6 @@ import type { AiChatExposed, AiChatProps } from '../../../types'
 import { STREAM_THROTTLE_MS } from '../../_shared/use-stream-throttle'
 import UAiChat from '../ai-chat.vue'
 
-// happy-dom 环境下用桩组件替换 MarkdownRender，仅验证组件自身逻辑
-vi.mock('markstream-vue', () => ({
-  default: defineComponent({
-    props: { content: { type: String, default: '' } },
-    setup(props) {
-      return () => h('div', { class: 'md-stub' }, props.content)
-    }
-  })
-}))
-
 function mountAiChat(options: {
   transport: AiChatProps['transport']
   tools?: AiChatProps['tools']
@@ -141,7 +131,7 @@ describe('UAiChat', () => {
     expect(userBubble?.textContent).toContain('你好')
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('你好，我是助手')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('你好，我是助手')
     })
     unmount()
   })
@@ -203,7 +193,7 @@ describe('UAiChat', () => {
     chat.value?.send('检查库表')
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('我先查一下库表情况。')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('我先查一下库表情况。')
       expect(host.querySelector('.u-ai-step-group')).toBeTruthy()
     })
     // 会话仍在运行，中间消息已 done 但不能提前出现复制和重新生成按钮
@@ -218,7 +208,7 @@ describe('UAiChat', () => {
     expect(host.querySelectorAll('.u-ai-step-group')).toHaveLength(1)
     expect(host.querySelector('.u-ai-step-group.is-settled')).toBeTruthy()
     expect(host.querySelectorAll('.u-ai-bubble--assistant')).toHaveLength(1)
-    expect(host.querySelector('.u-ai-bubble--assistant .md-stub')?.textContent).toBe(
+    expect(host.querySelector('.u-ai-bubble--assistant .u-ai-md')?.textContent).toBe(
       '最终回复：已为你完成检查。'
     )
 
@@ -635,7 +625,7 @@ describe('UAiChat', () => {
     expect(host.querySelectorAll('.u-ai-step-group')).toHaveLength(1)
     const stepLine = host.querySelector('.u-ai-step-group')!
     const panel = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.md-stub')!
+    const answer = host.querySelector('.u-ai-md')!
     expect(panel.querySelector('.u-ai-question-card__q')?.textContent).toContain('用哪种数据库？')
     expect(answer.textContent).toContain('我先确认几个关键取舍')
     expect(isAfter(stepLine, answer)).toBe(true)
@@ -686,7 +676,7 @@ describe('UAiChat', () => {
 
     const bars = [...host.querySelectorAll('.u-ai-step-group')]
     const panels = [...host.querySelectorAll('.u-ai-message-list__reply-tool')]
-    const answers = [...host.querySelectorAll('.md-stub')]
+    const answers = [...host.querySelectorAll('.u-ai-md')]
     expect(bars).toHaveLength(2)
     expect(panels[0]!.querySelector('.u-ai-question-card__result')?.textContent).toContain(
       'PostgreSQL'
@@ -722,7 +712,7 @@ describe('UAiChat', () => {
     })
     const stepLine = host.querySelector('.u-ai-step-group')!
     const panel = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.md-stub')!
+    const answer = host.querySelector('.u-ai-md')!
     expect(isAfter(stepLine, answer)).toBe(true)
     expect(isAfter(answer, panel)).toBe(true)
     unmount()
@@ -743,10 +733,10 @@ describe('UAiChat', () => {
 
     await vi.waitFor(() => {
       expect(host.querySelector('.u-ai-question-card__q')?.textContent).toContain('用哪种数据库？')
-      expect(host.querySelector('.md-stub')?.textContent).toContain('补充说明')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('补充说明')
     })
     const panel = host.querySelector('.u-ai-message-list__reply-tool')!
-    const answer = host.querySelector('.md-stub')!
+    const answer = host.querySelector('.u-ai-md')!
     expect(isAfter(panel, answer)).toBe(true)
     unmount()
   })
@@ -769,7 +759,7 @@ describe('UAiChat', () => {
       expect(host.querySelector('.u-ai-question-card__q')?.textContent).toContain('用哪种数据库？')
     })
     const bubble = host.querySelector('.u-ai-bubble--assistant')!
-    const stubs = [...bubble.querySelectorAll('.md-stub')]
+    const stubs = [...bubble.querySelectorAll('.u-ai-md')]
     const panel = bubble.querySelector('.u-ai-message-list__reply-tool')!
     expect(stubs.map((el) => el.textContent)).toEqual(['先说一句', '再补充'])
     expect(isAfter(stubs[0]!, panel)).toBe(true)
@@ -910,7 +900,7 @@ describe('UAiChat', () => {
     await new Promise((resolve) => setTimeout(resolve, STREAM_THROTTLE_MS + 20))
     steps.shift()?.()
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('答案')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('答案')
     })
     // 落定渲染与正文渲染可能相差一拍（慢速 CI 尤甚），轮询等待而非同步断言
     await waitForStepLineSettled(host, 1)
@@ -928,7 +918,7 @@ describe('UAiChat', () => {
     chat.value?.send('hi')
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('答案')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('答案')
     })
 
     // 落定后：行定格为完成态摘要，思考块随列表收起而卸载
@@ -1023,7 +1013,7 @@ describe('UAiChat', () => {
     // 首条 content 到达、该段闭合：段不重挂（key 稳定），列表保持展开
     steps.shift()?.()
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('答案是 2')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('答案是 2')
     })
     expect(host.querySelector('.u-ai-step-group__content')).toBeTruthy()
     expect(host.querySelector('.u-ai-step-group__title')?.textContent).toBe('执行了 1 个步骤')
@@ -1054,7 +1044,7 @@ describe('UAiChat', () => {
     expect(host.querySelector('.u-ai-step-group__count')?.textContent).toBe('2 步')
     expect(host.querySelector('.u-ai-tool-call')).toBeFalsy()
     expect(host.querySelector('.u-ai-reasoning')).toBeFalsy()
-    expect(host.querySelector('.md-stub')?.textContent).toContain('答案是 2')
+    expect(host.querySelector('.u-ai-md')?.textContent).toContain('答案是 2')
 
     host.querySelector<HTMLElement>('.u-ai-step-group__bar')!.click()
     await nextTick()
@@ -1091,7 +1081,7 @@ describe('UAiChat', () => {
     chat.value?.send('1+1 等于几')
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('答案是 2')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('答案是 2')
     })
     expect(host.querySelector('.u-ai-step-group__title')?.textContent).toBe('执行了 1 个步骤')
 
@@ -1129,13 +1119,13 @@ describe('UAiChat', () => {
     expect(bars).toHaveLength(2)
     expect(bars[0]?.querySelector('.u-ai-step-group__title')?.textContent).toBe('执行了 2 个步骤')
     expect(bars[1]?.querySelector('.u-ai-step-group__title')?.textContent).toBe('search')
-    expect(host.querySelector('.md-stub')?.textContent).toContain('先介绍一下')
+    expect(host.querySelector('.u-ai-md')?.textContent).toContain('先介绍一下')
     expect(
-      bars[0].compareDocumentPosition(host.querySelector('.md-stub')!) &
+      bars[0].compareDocumentPosition(host.querySelector('.u-ai-md')!) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     expect(
-      host.querySelector('.md-stub')!.compareDocumentPosition(bars[1]) &
+      host.querySelector('.u-ai-md')!.compareDocumentPosition(bars[1]) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
 
@@ -1149,7 +1139,7 @@ describe('UAiChat', () => {
     expect(settledBars[0]?.querySelector('.u-ai-step-group__title')?.textContent).toBe(
       '执行了 3 个步骤'
     )
-    expect(host.querySelector('.md-stub')?.textContent).toContain('先介绍一下')
+    expect(host.querySelector('.u-ai-md')?.textContent).toContain('先介绍一下')
     unmount()
   })
 
@@ -1161,7 +1151,7 @@ describe('UAiChat', () => {
 
     chat.value?.send('hi')
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('你好')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('你好')
     })
     expect(host.querySelector('.u-ai-step-group')).toBeFalsy()
     unmount()
@@ -1183,7 +1173,7 @@ describe('UAiChat', () => {
 
     steps.shift()?.()
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('答案')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('答案')
       expect(host.querySelector('.u-ai-thinking-icon.is-active')).toBeFalsy()
     })
     unmount()
@@ -1285,7 +1275,7 @@ describe('UAiChat', () => {
 
     chat.value?.send('hi')
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('第一段')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('第一段')
     })
     expect(host.querySelector('.u-ai-message-list__to-latest')).toBeFalsy()
 
@@ -1297,7 +1287,7 @@ describe('UAiChat', () => {
     expect(host.querySelector('.u-ai-message-list__to-latest')).toBeTruthy()
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('第二段')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('第二段')
     })
     expect(host.querySelector('.u-ai-message-list__to-latest')).toBeTruthy()
     unmount()
@@ -1332,7 +1322,7 @@ describe('UAiChat', () => {
       handlers!.onTextDelta('首块')
       await nextTick()
       await nextTick()
-      expect(host.querySelector('.md-stub')?.textContent).toBe('首块')
+      expect(host.querySelector('.u-ai-md')?.textContent).toBe('首块')
       expect(scrollSpy).toHaveBeenCalledTimes(1)
 
       await vi.advanceTimersByTimeAsync(10)
@@ -1342,26 +1332,26 @@ describe('UAiChat', () => {
       handlers!.onTextDelta('中2')
       await nextTick()
       await nextTick()
-      expect(host.querySelector('.md-stub')?.textContent).toBe('首块')
+      expect(host.querySelector('.u-ai-md')?.textContent).toBe('首块')
       expect(scrollSpy).toHaveBeenCalledTimes(1)
 
       await vi.advanceTimersByTimeAsync(STREAM_THROTTLE_MS)
       handlers!.onTextDelta('续')
       await nextTick()
       await nextTick()
-      expect(host.querySelector('.md-stub')?.textContent).toBe('首块中1中2续')
+      expect(host.querySelector('.u-ai-md')?.textContent).toBe('首块中1中2续')
       expect(scrollSpy).toHaveBeenCalledTimes(2)
 
       await vi.advanceTimersByTimeAsync(10)
       handlers!.onTextDelta('尾')
       await nextTick()
-      expect(host.querySelector('.md-stub')?.textContent).toBe('首块中1中2续')
+      expect(host.querySelector('.u-ai-md')?.textContent).toBe('首块中1中2续')
 
       finish()
       await Promise.resolve()
       await nextTick()
       await nextTick()
-      expect(host.querySelector('.md-stub')?.textContent).toBe('首块中1中2续尾')
+      expect(host.querySelector('.u-ai-md')?.textContent).toBe('首块中1中2续尾')
 
       unmount()
     } finally {
@@ -1408,7 +1398,7 @@ describe('UAiChat', () => {
       handlers!.onTextDelta('最终答案')
       finish()
       await vi.waitFor(() => {
-        expect(host.querySelector('.md-stub')?.textContent).toBe('最终答案')
+        expect(host.querySelector('.u-ai-md')?.textContent).toBe('最终答案')
         expect(host.querySelector('.u-ai-step-group__title')?.textContent).toBe('执行了 1 个步骤')
       })
 
@@ -2043,7 +2033,7 @@ describe('UAiChat', () => {
 
     chatRef.value?.send('你好')
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('受控回答')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('受控回答')
     })
     expect(messages.value.some((m) => m.role === 'assistant' && m.content === '受控回答')).toBe(
       true
@@ -2240,7 +2230,7 @@ describe('UAiChat', () => {
     startBtn.click()
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('回答:第二条')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('回答:第二条')
     })
     expect(host.textContent).toContain('已停止生成')
     expect(host.querySelector('.u-ai-message-queue')).toBeFalsy()
@@ -2463,7 +2453,7 @@ describe('UAiChat', () => {
 
     chat.value?.send('你好')
     await vi.waitFor(() => {
-      expect(host.querySelector('.md-stub')?.textContent).toContain('回复')
+      expect(host.querySelector('.u-ai-md')?.textContent).toContain('回复')
     })
     expect(host.querySelector('.u-ai-chat__clear-wrap')?.classList.contains('is-disabled')).toBe(
       false
@@ -2475,7 +2465,7 @@ describe('UAiChat', () => {
         '有什么可以帮你？'
       )
     })
-    expect(host.querySelector('.md-stub')).toBeFalsy()
+    expect(host.querySelector('.u-ai-md')).toBeFalsy()
     unmount()
   })
 

@@ -29,7 +29,8 @@ keywords:
     token 用量,
     contextWindow,
     readonly,
-    createQuestionToolMeta
+    createQuestionToolMeta,
+    AiMarkdownOptions
   ]
 ---
 
@@ -68,8 +69,14 @@ const transport = createOpenAITransport({
 ## API 签名
 
 ```ts
-import type { AskQuestionAnswer, AskQuestionItem, ChatSessionTransport } from '@veltra/ai'
-import type { Component } from 'vue'
+import type {
+  AiMarkdownOptions,
+  AskQuestionAnswer,
+  AskQuestionItem,
+  ChatSessionTransport
+} from '@veltra/ai'
+import type { EngineOptions, ParseOptions, ParserExtension, Renderer, RenderOptions } from 'smooth-mark'
+import type { Component, VNodeChild } from 'vue'
 
 export interface AiChatProps {
   /** 传输层（必填）；函数型 ChatTransport 或 kind: 'session' 会话对象 */
@@ -96,14 +103,29 @@ export interface AiChatProps {
   accept?: string
   /** 单个附件最大字节数，默认 10485760（10MB） */
   maxAttachmentSize?: number
-  /** 透传给内部 MarkdownRender（markstream-vue）的属性 */
-  rendererProps?: Record<string, unknown>
+  /** smooth-mark Markdown 渲染定制配置 */
+  rendererProps?: AiMarkdownOptions
   /** 是否展示 token 用量明细（缓存命中/未命中），默认 false */
   tokenUsageDetail?: boolean
   /** 覆盖包内 toolName → icon 映射（精确名优先于内置名称规则） */
   toolIcons?: Record<string, Component>
   /** 只读：不展示输入区、欢迎语不可发送、队列无插队/编辑/移除，默认 false */
   readonly?: boolean
+}
+
+export interface AiMarkdownOptions {
+  /** 覆盖默认扩展（缺省含 gfm、math 与 note/info/tip/warning/caution/danger/error 容器，不含 raw html） */
+  extensions?: readonly ParserExtension[]
+  /** 流式阶段未闭合行内语法策略，默认 'optimistic' */
+  inlineUnclosed?: EngineOptions['inlineUnclosed']
+  /** 内置高频命名实体未命中时的外部解码钩子 */
+  decodeEntity?: ParseOptions['decodeEntity']
+  /** 覆盖任意 AST 节点的 Vue VNode 渲染函数（与默认表合并；TableCellNode 无 header 字段，覆写 tableCell 且需区分 th/td 时须同时覆写 tableRow） */
+  renderer?: Partial<Renderer<VNodeChild>>
+  /** 未命中渲染函数时的兜底渲染函数 */
+  fallback?: RenderOptions<VNodeChild>['fallback']
+  /** 是否在新标签页打开外链（附 rel="noopener noreferrer"），默认 true */
+  openLinksInNewTab?: boolean
 }
 
 export interface AiChatEmits {
@@ -357,7 +379,7 @@ export type ChatTransport = (
 | `placeholder`       | `string`                                | `'输入消息，Enter 发送，Shift + Enter 换行'` |  否  | 生成中占位文案固定为「会话进行中，发送的消息将进入待发送队列」                                                                                                       |
 | `accept`            | `string`                                | `—`（不限制）                                |  否  | 透传文件选择的 accept，缺省支持任意附件；图片读取为 dataUrl 并可点击预览，非图片在本地提取文本上下文                                                                 |
 | `maxAttachmentSize` | `number`                                | `10485760`                                   |  否  | 字节；超限忽略该文件并 `console.warn('[UAiChat] 附件 <name> 超过大小限制，已忽略')`                                                                                  |
-| `rendererProps`     | `Record<string, unknown>`               | —                                            |  否  | 透传 markstream-vue 的 `MarkdownRender`（mermaid/katex 等需宿主自装 peer 并经此打开）                                                                                |
+| `rendererProps`     | `AiMarkdownOptions`                     | —                                            |  否  | 定制 `smooth-mark` 解析与 Vue 节点渲染（支持 `extensions`、`inlineUnclosed`、`decodeEntity`、`renderer`、`fallback`、`openLinksInNewTab`）                        |
 | `tokenUsageDetail`  | `boolean`                               | `false`                                      |  否  | 为 true 时用量环明细面板再列有数据的缓存命中/未命中；接口无 usage 时不显示用量环                                                                                     |
 | `toolIcons`         | `Record<string, Component>`             | —                                            |  否  | 键为工具名，精确名覆盖内置名称规则                                                                                                                                   |
 | `readonly`          | `boolean`                               | `false`                                      |  否  | 不渲染输入区，欢迎语点击不发送，队列无插队/编辑/移除                                                                                                                 |
@@ -398,7 +420,7 @@ export type ChatTransport = (
 - 思考过程折叠块（在展开的步骤列表内）：折叠头是四角星图标（思考中主星呼吸旋转 + 副星错相闪烁，静止为干净四角星）+ 标题（`思考中…` / `思考了 12s` / `思考过程`，亚秒级不报耗时；耗时按消息 id 记忆，折叠卸载重挂载不丢失）+ 最新一行思考；点击头部展开完整内容（限高 220px，区内可滚动）。
 - 工具卡片默认折叠（含进行中）：折叠头为「图标 + 工具名 + 参数摘要（如 `src/a.ts`、`git status`、提问首题文案）」。展开后的参数 / 结果 / 错误 / `view` 直接以浅底圆角等宽文本块展示原始数据（不渲染「参数 / 结果 / 错误 / 视图」标题行，错误块着危险色）；单标量参数或空参数已被头部摘要完整覆盖时省去参数块。自动展开的例外：`awaiting-confirm` 待确认且 body 有内容、有卡片内 `render` 或 `tool-<name>` 插槽的进行中调用（`renderTo` 为 `reply` / `panel` 的自定义渲染不在步骤内卡片 body 中，不触发自动展开）、`terminal` 终结工具（答复 UI 即卡片内容）。用户手动切换过折叠态后不再随状态自动变化。侧边面板（`renderTo: 'panel'`）头部带刷新、全屏放大 / 还原与关闭按钮：点击刷新可重新挂载渲染面板内组件；全屏时铺满整个组件区域（含输入区），还原回到右侧列，切换聚焦的调用时自动退出全屏。
 - 内置提问表单交互：无边框浅底选项，单选左侧使用 `1, 2, 3, 4` 数字序号徽标且点击预设选项后（非最后一题）自动跳转到下一题，多选（`multiple: true`）直接复用内部 `UCheckbox` 组件（多选时勾选预设项与自定义输入可共存）；支持 `header` 分类短标签与结构化选项 `{ label, description }`（`label` 含 `(推荐)` / `(Recommended)` 自动剥离并渲染「推荐」徽标）；支持内联自定义输入与回车确认（规避 IME 组合选词误触），底部提供「跳过」（不回答全部问题，直接提交，结果每项为 `skipped: true`），非输入框聚焦时支持数字键 `1`–`9` 选选项、`Enter` 前进/提交与 `←`/`→` 切换题目；提交后仅在回复流外层常驻展示问答摘要，不再收入步骤行。Session 模式下，服务端 `question/requested` 携带 `callId` 时自动关联对应 `tool/call` 在流内原位渲染 `UAiQuestionCard` 并切断前后步骤组（不重复显示底部提问栏）；历史回放或需自定义参数/结果解析时通过 `createQuestionToolMeta` 传入 `tools`。
-- 消息渲染基于 markstream-vue（`MarkdownRender`，`mode="chat"`），代码块 / 行内代码 / 表格 / 引用 / 链接等配色已映射到 `@veltra/styles` 的 `--u-*` 主题 token，跟随宿主亮暗主题自动切换；`rendererProps` 可继续透传 markstream-vue 的其余 props。
+- 消息渲染基于 `smooth-mark`（流式阶段使用增量 AST 引擎并默认 `inlineUnclosed: 'optimistic'` 防闪烁，终态走全量解析；顶层闭合块按稳定 `id` / `version` 跳过重渲染）。默认启用 GFM（表格/任务列表/删除线/自动链接）、LaTeX 数学（等宽占位）与常用提示容器（`note` / `info` / `tip` / `warning` / `caution` / `danger` / `error`），不启用 raw `html()`，外链默认新标签页打开并拦截危险协议，正文图片点击触发 `preview-image`。样式直接消费 `@veltra/styles` 的 `--u-*` 主题 token，跟随宿主亮暗主题自动切换；可通过 `rendererProps`（`AiMarkdownOptions`）按节点覆盖 Vue 渲染函数、自定义扩展或兜底渲染。
 - 会话导航：会话达到 3 轮且消息列表溢出可滚动时，在内容列左缘出现一列圆点指示器（当前视口所在轮次高亮、已读轮次变淡）；鼠标悬停单个圆点时在其右侧浮现该轮的提问与回答前缀摘要，点击圆点滚动到该轮顶部并取消吸底。
 - 消息、队列、输入区限宽 800px 居中，纵向滚动条悬浮于会话主列右缘（不贴 800px 内容区）；空会话（只有 tool 消息视为空）时输入区垂直居中。token 展示：数字 <1000 原样，≥1000 用 K、≥100 万用 M（最多 1 位小数，整数不带 `.0`，如 1500 → 1.5K）。
 - 队列：生成中提交的消息进入「待发送队列」条，可「立即开始」（中断当前会话插队）、取回输入框编辑（按原锚点插回）、移出。

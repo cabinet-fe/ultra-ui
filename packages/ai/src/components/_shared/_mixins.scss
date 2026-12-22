@@ -1,7 +1,7 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
 
-/** 等宽字体栈：仓库无对应 token，按惯例写死（markstream 代码块 / tool-data 等宽区共用） */
+/** 等宽字体栈：仓库无对应 token，按惯例写死（Markdown 代码块 / tool-data 等宽区共用） */
 $mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
 /** 状态色图标：panel-icon / step-line-icon / tool-call-status 的 is-* 着色一致 */

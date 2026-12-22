@@ -13,6 +13,7 @@ import type {
   ChatTransport
 } from '../chat/types'
 import type { ChatModelOption } from '../providers'
+import type { AiMarkdownOptions } from './ai-markdown'
 
 export interface AiChatProps {
   /** 传输层（必填）；函数型 ChatTransport 或 session 对象，可使用 createOpenAITransport / createServerTransport */
@@ -46,8 +47,8 @@ export interface AiChatProps {
   accept?: string
   /** 单个附件最大字节数，默认 10MB */
   maxAttachmentSize?: number
-  /** 透传给内部 MarkdownRender 的属性 */
-  rendererProps?: Record<string, unknown>
+  /** smooth-mark Markdown 渲染定制配置 */
+  rendererProps?: AiMarkdownOptions
   /**
    * 是否展示 token 用量明细（缓存命中 / 未命中；缺字段不显示）。
    * 默认 false：用量环明细面板只列 总 / 输入 / 输出；true 时追加有数据的缓存项。
