@@ -4,7 +4,7 @@
       <h3>基础用法 · user 气泡展示附件，assistant 气泡渲染 markdown 与操作区</h3>
       <div class="stack" style="width: 100%">
         <UAiBubble :message="userMessage" />
-        <UAiBubble :message="assistantMessage" is-last :duration="3200" />
+        <UAiBubble :message="assistantMessage" is-last :duration-ms="3200" />
       </div>
       <p class="tip">
         操作区（用时 / 复制 / 重新生成）只在 is-last 且 status 为 done、error、aborted 时出现。
@@ -41,15 +41,20 @@
         <UAiBubble :message="abortedMessage" :show-actions="false" />
       </div>
       <p class="tip">
-        流式只需把 status 置为 streaming 并持续改写 message.content，增量渲染节流由组件负责； error
-        / aborted 会在正文下方给出状态文案。
+        流式只需把 status 置为 streaming 并持续追加 text part（或传入
+        :content），增量渲染节流由组件负责； error / aborted 会在正文下方给出状态文案。
       </p>
     </section>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { type ChatMessage, UAiBubble } from '@veltra/ai'
+import {
+  type ChatAssistantMessage,
+  type ChatMessage,
+  type ChatTextPart,
+  UAiBubble
+} from '@veltra/ai'
 import { UButton } from '@veltra/desktop'
 import { onBeforeUnmount, reactive, ref } from 'vue'
 
@@ -62,17 +67,23 @@ const userMessage: ChatMessage = {
   attachments: createSampleAttachments().slice(0, 2)
 }
 
-const assistantMessage: ChatMessage = {
+const assistantMessage: ChatAssistantMessage = {
   id: 'a-1',
   role: 'assistant',
   status: 'done',
-  content: [
-    '按三层拆：',
-    '',
-    '- **接入层**：只做协议转换',
-    '- **领域层**：承载用例',
-    '- **基础设施层**：实现外部依赖'
-  ].join('\n')
+  parts: [
+    {
+      type: 'text',
+      id: 't-1',
+      text: [
+        '按三层拆：',
+        '',
+        '- **接入层**：只做协议转换',
+        '- **领域层**：承载用例',
+        '- **基础设施层**：实现外部依赖'
+      ].join('\n')
+    }
+  ]
 }
 
 const FULL_SHOWCASE = [
@@ -151,11 +162,17 @@ const FULL_SHOWCASE = [
   '![示例图片](https://invalid.example.invalid/not-found.png)'
 ].join('\n')
 
-const showcaseMessage = reactive<ChatMessage>({
+const showcaseTextPart = reactive<ChatTextPart>({
+  type: 'text',
+  id: 't-showcase',
+  text: FULL_SHOWCASE
+})
+
+const showcaseMessage = reactive<ChatAssistantMessage>({
   id: 'a-showcase',
   role: 'assistant',
   status: 'done',
-  content: FULL_SHOWCASE
+  parts: [showcaseTextPart]
 })
 
 const streamPlaying = ref(false)
@@ -170,19 +187,19 @@ const stopStream = () => {
 const showFullShowcase = () => {
   stopStream()
   showcaseMessage.status = 'done'
-  showcaseMessage.content = FULL_SHOWCASE
+  showcaseTextPart.text = FULL_SHOWCASE
 }
 
 const playStream = () => {
   stopStream()
   showcaseMessage.id = `a-showcase-${Date.now()}`
-  showcaseMessage.content = ''
+  showcaseTextPart.text = ''
   showcaseMessage.status = 'streaming'
   streamPlaying.value = true
   let cursor = 0
   streamTimer = setInterval(() => {
     cursor = Math.min(cursor + 18, FULL_SHOWCASE.length)
-    showcaseMessage.content = FULL_SHOWCASE.slice(0, cursor)
+    showcaseTextPart.text = FULL_SHOWCASE.slice(0, cursor)
     if (cursor >= FULL_SHOWCASE.length) {
       showcaseMessage.status = 'done'
       stopStream()
@@ -192,24 +209,24 @@ const playStream = () => {
 
 onBeforeUnmount(stopStream)
 
-const streamingMessage: ChatMessage = {
+const streamingMessage: ChatAssistantMessage = {
   id: 'a-stream',
   role: 'assistant',
   status: 'streaming',
-  content: '正在按段落流式输出，'
+  parts: [{ type: 'text', id: 't-stream', text: '正在按段落流式输出，' }]
 }
 
-const errorMessage: ChatMessage = {
+const errorMessage: ChatAssistantMessage = {
   id: 'a-error',
   role: 'assistant',
   status: 'error',
-  content: '已生成的内容会保留。'
+  parts: [{ type: 'text', id: 't-error', text: '已生成的内容会保留。' }]
 }
 
-const abortedMessage: ChatMessage = {
+const abortedMessage: ChatAssistantMessage = {
   id: 'a-aborted',
   role: 'assistant',
   status: 'aborted',
-  content: '回答在生成中途被停止。'
+  parts: [{ type: 'text', id: 't-aborted', text: '回答在生成中途被停止。' }]
 }
 </script>

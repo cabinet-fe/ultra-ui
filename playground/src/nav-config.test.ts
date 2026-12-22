@@ -59,7 +59,6 @@ describe('searchNavItems 匹配与排序', () => {
 
     const expectedAiPaths = [
       '/ai-chat/index',
-      '/ai-db-modeling/index',
       '/ai-chat/ai-composer/index',
       '/ai-chat/ai-context-picker/index',
       '/ai-chat/ai-context-usage/index',

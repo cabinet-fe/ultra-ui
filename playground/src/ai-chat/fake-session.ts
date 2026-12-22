@@ -1,5 +1,5 @@
 import { sleep } from '@cat-kit/core'
-import type { ChatSessionAdapter, ChatSessionEvent } from '@veltra/ai'
+import type { ChatFetchHistoryOptions, ChatSessionAdapter, ChatSessionEvent } from '@veltra/ai'
 
 /** 服务端模式欢迎语，与 send 关键词分流对齐 */
 export const SESSION_WELCOME = [
@@ -225,7 +225,10 @@ export function createFakeSessionAdapter(): ChatSessionAdapter {
       return [
         ...head,
         ...questionSteps(),
-        ...closing(assistantId, '已收到作答（session.respond，未走 resolveAskQuestion）。')
+        ...closing(
+          assistantId,
+          '已收到作答（通过统一交互接口 respondInteraction → session.respond）。'
+        )
       ]
     }
     if (kind === 'approval') {
@@ -303,7 +306,7 @@ export function createFakeSessionAdapter(): ChatSessionAdapter {
       }
       waiter.done()
     },
-    async fetchHistory() {
+    async fetchHistory(_options?: ChatFetchHistoryOptions) {
       return { events: [], hasMore: false }
     },
     async selectModel() {}

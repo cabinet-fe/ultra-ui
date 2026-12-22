@@ -22,7 +22,7 @@ ultra-ui/
 │   └── mobile/               # @veltra/mobile 移动端组件库（同名组件为主、API 按 NutUI 惯例可分叉）
 ├── playground/               # 预览应用 + 参考服务
 │   ├── src/                  # desktop / mobile / icons / ai / sheet 演示页
-│   └── server/               # 填报存取 + DeepSeek 代理 + AI 建模内存库（同端口 7799）
+│   └── server/               # 填报存取 + DeepSeek 代理 + AI 建模（SQLite 持久化，同端口 7799）
 ├── scripts/                  # 发版与发布范围解析、样式跟随校验、主题入口与 DESIGN.md 生成校验、字体拉取与索引生成、变更范围测试、git 本地配置
 ├── agent-docs/               # 面向 docs-mcp 的检索文档，docs-gen 技能撰写与其内置脚本推送
 ├── .agents/                  # Agent 项目文档与本地技能
@@ -40,7 +40,7 @@ ultra-ui/
 | directives   | `packages/directives`   | `vFocus` / `vClickOutside` / `vRipple`                                                                    | `src/index.ts`                                                                                                                                             |
 | desktop      | `packages/desktop`      | 桌面端 UI 主包；`install` 全局注册                                                                        | `src/index.ts`、`src/install.ts`                                                                                                                           |
 | sheet        | `packages/sheet`        | USheet、工具系统（模型/命令/公式/SheetGrid 直取 `infinitable` 的 `/sheet` 子路径，IO 取 `/sheet/io`）     | `src/index.ts`                                                                                                                                             |
-| ai           | `packages/ai`           | UAiChat / useChat / transport                                                                             | `src/index.ts`                                                                                                                                             |
+| ai           | `packages/ai`           | UAiChat / useChat / transport（含 `@veltra/ai/chat` 无头入口）                                            | `src/index.ts`、`src/chat/index.ts`                                                                                                                        |
 | ofd-core     | `packages/ofd-core`     | 零依赖 OFD（GB/T 33190）解析渲染内核，SVG 页面输出；private 不发版，打包进 desktop                        | `src/index.ts`                                                                                                                                             |
 | icons        | `packages/icons`        | SVG → Vue 图标                                                                                            | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                                                                                                         |
 | mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                          | `src/index.ts`                                                                                                                                             |

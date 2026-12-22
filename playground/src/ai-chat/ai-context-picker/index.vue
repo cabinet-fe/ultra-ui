@@ -3,10 +3,17 @@
     <section>
       <h3>基础用法 · 「+」触发器，面板含本地上传与自定义 items</h3>
       <div class="row">
-        <UAiContextPicker :items="items" @select="picked = $event.label" />
-        <span class="hint">{{ picked ? `已选：${picked}` : '点击 + 展开面板' }}</span>
+        <UAiContextPicker
+          :items="items"
+          @select="picked = `上下文：${$event.label}`"
+          @pick-files="picked = `文件：${$event.map((f) => f.name).join('、')}`"
+        />
+        <span class="hint">{{ picked ? `已选 ${picked}` : '点击 + 展开面板' }}</span>
       </div>
-      <p class="tip">select 只给业务信号，读取文件走 add-attachments（已转成 ChatAttachment）。</p>
+      <p class="tip">
+        select 只给业务信号，选择本地文件走 pick-files（回传原始 File[]，可直连 UAiComposer 的
+        addFiles）。
+      </p>
     </section>
 
     <section>

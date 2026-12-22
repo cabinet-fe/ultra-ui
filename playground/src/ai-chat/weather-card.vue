@@ -1,24 +1,24 @@
 <template>
   <div class="weather-card">
-    <template v-if="data">
+    <template v-if="result">
       <div class="weather-card__head">
         <div class="weather-card__place">
-          <span class="weather-card__city">{{ data.city }}</span>
-          <span v-if="data.region" class="weather-card__region">{{ data.region }}</span>
+          <span class="weather-card__city">{{ result.city }}</span>
+          <span v-if="result.region" class="weather-card__region">{{ result.region }}</span>
         </div>
         <span class="weather-card__emoji" aria-hidden="true">{{ weatherEmoji }}</span>
       </div>
 
       <div class="weather-card__temp">
-        {{ data.temperature }}<span class="weather-card__unit">°C</span>
+        {{ result.temperature }}<span class="weather-card__unit">°C</span>
       </div>
-      <div class="weather-card__desc">{{ data.weather }} · 体感 {{ data.feelsLike }}°</div>
+      <div class="weather-card__desc">{{ result.weather }} · 体感 {{ result.feelsLike }}°</div>
 
       <div class="weather-card__meta">
-        <span class="weather-card__chip">最高 {{ data.high }}°</span>
-        <span class="weather-card__chip">最低 {{ data.low }}°</span>
-        <span class="weather-card__chip">湿度 {{ data.humidity }}%</span>
-        <span class="weather-card__chip">风速 {{ data.wind }}</span>
+        <span class="weather-card__chip">最高 {{ result.high }}°</span>
+        <span class="weather-card__chip">最低 {{ result.low }}°</span>
+        <span class="weather-card__chip">湿度 {{ result.humidity }}%</span>
+        <span class="weather-card__chip">风速 {{ result.wind }}</span>
       </div>
     </template>
 
@@ -31,12 +31,10 @@
 </template>
 
 <script lang="ts" setup>
-import type { ChatToolCall } from '@veltra/ai'
+import { isToolAborted, type ChatToolRenderProps } from '@veltra/ai'
 import { computed } from 'vue'
 
 defineOptions({ name: 'WeatherCard' })
-
-const props = defineProps<{ toolCall: ChatToolCall }>()
 
 interface WeatherResult {
   city: string
@@ -52,21 +50,9 @@ interface WeatherResult {
   wind: string
 }
 
-/** 工具结果为序列化 JSON；解析失败则按无数据处理（展示加载/错误态） */
-const data = computed<WeatherResult | null>(() => {
-  if (!props.toolCall.result) return null
-  try {
-    return JSON.parse(props.toolCall.result) as WeatherResult
-  } catch {
-    return null
-  }
-})
+const { toolCall, result } = defineProps<ChatToolRenderProps<{ city: string }, WeatherResult>>()
 
-const isStopped = computed(
-  () =>
-    props.toolCall.status === 'rejected' ||
-    (props.toolCall.status === 'error' && !!props.toolCall.error?.includes('Abort'))
-)
+const isStopped = computed(() => toolCall.status === 'rejected' || isToolAborted(toolCall))
 
 /** WMO 天气码 → emoji */
 function wmoEmoji(code: number): string {
@@ -80,7 +66,7 @@ function wmoEmoji(code: number): string {
   return '🌤️'
 }
 
-const weatherEmoji = computed(() => (data.value ? wmoEmoji(data.value.code) : '🌤️'))
+const weatherEmoji = computed(() => (result ? wmoEmoji(result.code) : '🌤️'))
 </script>
 
 <style scoped>

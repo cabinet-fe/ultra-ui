@@ -1,7 +1,7 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础用法 · items + activeKey，点击圆点 emit('jump', key)</h3>
+      <h3>基础用法 · 左侧波浪刻度线，点击 emit('jump', key)</h3>
       <div class="row" style="gap: 16px; align-items: flex-start">
         <div
           style="
@@ -26,7 +26,24 @@
           </div>
         </div>
       </div>
-      <p class="tip">只画圆点，不负责定位；activeKey 由宿主按可视轮次维护，已读轮次自动淡化。</p>
+      <p class="tip">刻度线随 hover 形成波峰，activeKey 由宿主按可视轮次维护，已读轮次自动淡化。</p>
+    </section>
+
+    <section>
+      <h3>placement · 左侧（默认）与右侧对称停靠</h3>
+      <div
+        class="row"
+        style="
+          justify-content: space-between;
+          align-items: center;
+          padding: 12px;
+          border: 1px solid var(--u-border-color);
+          border-radius: var(--u-radius-default);
+        "
+      >
+        <UAiSessionNav :items="items" :active-key="activeKey" placement="left" />
+        <UAiSessionNav :items="items" :active-key="activeKey" placement="right" />
+      </div>
     </section>
 
     <section>
@@ -61,8 +78,38 @@ const items: AiSessionNavItem[] = [
     question: '侧边面板全屏要注意什么？',
     answer: '父容器需 position: relative。'
   },
-  { key: 't-4', index: 3, question: '圆点如何贴列表左侧？', answer: '外层容器绝对定位或弹性布局。' }
+  {
+    key: 't-4',
+    index: 3,
+    question: '刻度线如何贴列表左侧？',
+    answer: '外层容器绝对定位或弹性布局。'
+  },
+  {
+    key: 't-5',
+    index: 4,
+    question: '悬浮预览卡展示什么？',
+    answer: '提问标题与回答摘要，最多两行。'
+  },
+  { key: 't-6', index: 5, question: '窄屏会隐藏导航吗？', answer: 'UAiChat 在 680px 以下隐藏。' },
+  {
+    key: 't-7',
+    index: 6,
+    question: '已读轮次如何区分？',
+    answer: 'is-read 使用更浅的文字透明度。'
+  },
+  {
+    key: 't-8',
+    index: 7,
+    question: '键盘如何操作轮次导航？',
+    answer: 'Tab 聚焦按钮，Enter 跳转对应轮次。'
+  },
+  {
+    key: 't-9',
+    index: 8,
+    question: '如何切换停靠方向？',
+    answer: '通过 placement 指定 left 或 right。'
+  }
 ]
 
-const activeKey = ref('t-3')
+const activeKey = ref('t-5')
 </script>

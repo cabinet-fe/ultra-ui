@@ -20,19 +20,15 @@
     <section>
       <h3>toolbar-left / toolbar-right · 上下文、用量、模型全靠插槽装配</h3>
       <UAiComposer v-model="slotText">
-        <template #toolbar-left="{ disabled, addAttachments }">
-          <UAiContextPicker
-            :items="contexts"
-            :disabled="disabled"
-            @add-attachments="addAttachments"
-          />
+        <template #toolbar-left="{ disabled, addFiles }">
+          <UAiContextPicker :items="contexts" :disabled="disabled" @pick-files="addFiles" />
         </template>
         <template #toolbar-right="{ disabled }">
           <UAiContextUsage :usage="usage" :last-request-usage="usage" :context-window="128_000" />
           <UAiModelPicker v-model="model" :models="models" :disabled="disabled" />
         </template>
       </UAiComposer>
-      <p class="tip">插槽作用域已给出 disabled / addAttachments，宿主不必再判禁用。</p>
+      <p class="tip">插槽作用域已给出 disabled / addFiles / addAttachments，宿主不必再判禁用。</p>
     </section>
   </div>
 </template>

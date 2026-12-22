@@ -32,28 +32,23 @@
 
 <script lang="ts" setup>
 import type { ChatToolRenderProps } from '@veltra/ai'
+import { currentTheme } from '@veltra/styles/theme'
 import Chart from 'chart.js/auto'
 import type { ChartConfiguration } from 'chart.js/auto'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { ChartSpec, RenderStatsInput } from './render-stats-input'
+import { resolveChartTheme, withAlpha, type ChartTheme } from './stats-chart-theme'
 import { exportStatsPdf } from './stats-pdf-export'
 
 defineOptions({ name: 'StatsReport' })
 
-const props = defineProps<ChatToolRenderProps>()
+const { toolCall, args } = defineProps<ChatToolRenderProps<RenderStatsInput>>()
 
-/**
- * 渲染载荷在工具入参（非结果）里，由 AI 按查询结果组装；
- * 流式未完成时 JSON 解析失败，按生成中态展示。
- */
-const input = computed<RenderStatsInput | null>(() => {
-  try {
-    return JSON.parse(props.toolCall.arguments || 'null') as RenderStatsInput | null
-  } catch {
-    return null
-  }
-})
+/** 渲染载荷直接来自框架预解析的强类型 args；流式参数未闭合时为 undefined */
+const input = computed<RenderStatsInput | null>(() =>
+  args && Array.isArray(args.charts) ? args : null
+)
 
 /** 图表画布：v-for 函数 ref 按 index 收集（更新时重灌、卸载时销毁 Chart 实例） */
 const canvases: (HTMLCanvasElement | null)[] = []
@@ -65,40 +60,143 @@ function setCanvas(index: number, el: unknown) {
 const charts: Chart[] = []
 
 /** 单图配置：pie 取首个系列；bar / line 多系列，第二系列起挂右侧副轴（沿用 stats 卡片口径） */
-function buildChartConfig(chart: ChartSpec, color: string): ChartConfiguration {
+function buildChartConfig(chart: ChartSpec, theme: ChartTheme): ChartConfiguration {
   const { labels, series } = chart.data
+  const font = (size: number) => ({ family: theme.fontFamily, size })
+  const legendLabels = {
+    color: theme.text.main,
+    usePointStyle: true,
+    boxWidth: 8,
+    boxHeight: 8,
+    padding: 14,
+    font: font(12)
+  }
+  const tooltip = {
+    backgroundColor: theme.surface,
+    titleColor: theme.text.title,
+    bodyColor: theme.text.main,
+    borderColor: theme.border,
+    borderWidth: 1,
+    cornerRadius: Math.min(theme.radius, 8),
+    padding: 10,
+    boxPadding: 4,
+    usePointStyle: true,
+    titleFont: { ...font(12), weight: '600' as const },
+    bodyFont: font(12)
+  }
+
   if (chart.type === 'pie') {
+    const first = series[0]
+    const colors = labels.map((_, index) => theme.palette[index % theme.palette.length]!)
     return {
       type: 'pie',
-      data: { labels, datasets: [{ label: series[0].name, data: series[0].values }] },
+      data: {
+        labels,
+        datasets: first
+          ? [
+              {
+                label: first.name,
+                data: first.values,
+                backgroundColor: colors,
+                borderColor: theme.surface,
+                borderWidth: 2,
+                hoverBackgroundColor: colors,
+                hoverBorderColor: theme.surface,
+                hoverBorderWidth: 2,
+                hoverOffset: 6
+              }
+            ]
+          : []
+      },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color } } }
+        layout: { padding: 4 },
+        plugins: { legend: { display: true, position: 'bottom', labels: legendLabels }, tooltip }
       }
     }
   }
+
   const secondary = series.length > 1
+  const tick = { color: theme.text.second, padding: 8, font: font(11) }
   return {
     type: chart.type,
     data: {
       labels,
       datasets: series.map((item, index) => {
-        const dataset = { label: item.name, data: item.values, borderWidth: 2 }
-        if (secondary && index > 0) Object.assign(dataset, { yAxisID: 'y1' })
-        if (chart.type === 'line') Object.assign(dataset, { pointRadius: 3, tension: 0.25 })
-        return dataset
+        const color = theme.palette[index % theme.palette.length]!
+        const yAxisID = secondary && index > 0 ? 'y1' : 'y'
+        if (chart.type === 'bar') {
+          return {
+            label: item.name,
+            data: item.values,
+            yAxisID,
+            backgroundColor: withAlpha(color, 0.82),
+            hoverBackgroundColor: color,
+            borderColor: color,
+            borderWidth: 0,
+            borderRadius: Math.min(theme.radius, 6),
+            borderSkipped: 'bottom' as const,
+            maxBarThickness: 44,
+            categoryPercentage: 0.72,
+            barPercentage: 0.86,
+            pointStyle: 'rectRounded' as const
+          }
+        }
+        return {
+          label: item.name,
+          data: item.values,
+          yAxisID,
+          borderColor: color,
+          backgroundColor: withAlpha(color, 0.12),
+          fill: !secondary,
+          borderWidth: 2.5,
+          tension: 0.35,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          pointBackgroundColor: color,
+          pointBorderColor: theme.surface,
+          pointBorderWidth: 2,
+          pointHoverBorderColor: theme.surface,
+          pointHoverBorderWidth: 2,
+          pointStyle: 'circle' as const
+        }
       })
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color } } },
+      layout: { padding: { top: 4, right: 6, bottom: 0, left: 0 } },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: secondary, position: 'top', align: 'end', labels: legendLabels },
+        tooltip
+      },
       scales: {
-        x: { ticks: { color } },
-        y: { ticks: { color }, grid: { color: 'rgb(128 128 128 / 20%)' } },
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { ...tick, maxRotation: 0, autoSkipPadding: 12 }
+        },
+        y: {
+          beginAtZero: true,
+          grid: {
+            color: (context) => (context.tick.value === 0 ? theme.zeroLine : theme.grid),
+            drawTicks: false
+          },
+          border: { display: false, dash: [4, 4] },
+          ticks: { ...tick, maxTicksLimit: 6 }
+        },
         ...(secondary
-          ? { y1: { position: 'right', ticks: { color }, grid: { drawOnChartArea: false } } }
+          ? {
+              y1: {
+                position: 'right' as const,
+                beginAtZero: true,
+                grid: { display: false },
+                border: { display: false },
+                ticks: { ...tick, maxTicksLimit: 6 }
+              }
+            }
           : {})
       }
     }
@@ -117,18 +215,15 @@ function renderCharts() {
   for (const [index, spec] of specs.entries()) {
     const canvas = canvases[index]
     if (!canvas) continue
-    // 坐标轴 / 图例文字跟随主题文字色（图表不随主题热切换，重建即刷新）
-    charts.push(new Chart(canvas, buildChartConfig(spec, getComputedStyle(canvas).color)))
+    const theme = resolveChartTheme(getComputedStyle(canvas))
+    charts.push(new Chart(canvas, buildChartConfig(spec, theme)))
   }
 }
 
 // 面板头部刷新按钮经 refreshKey 重挂载本组件，onMounted 重建图表；
-// 面板切换聚焦到另一次调用时 arguments 变化，watch 重灌对应图表
+// 面板切换聚焦到另一次调用时 args 变化，主题切换时 currentTheme 变化，均重灌图表
 onMounted(renderCharts)
-watch(
-  () => props.toolCall.arguments,
-  () => nextTick(renderCharts)
-)
+watch([() => args, currentTheme], () => nextTick(renderCharts))
 onBeforeUnmount(destroyCharts)
 
 /** 导出目标（带内边距与底色的内容区 ref）；导出中禁用入口防重复触发，失败就地提示不静默 */

@@ -50,7 +50,7 @@ import { UButton } from '@veltra/desktop'
 - 侧栏 `UDualNav`，一级：Icons / Desktop / Mobile / AI Chat / Sheet。AI Chat 与 Sheet 是独立顶层入口，不挂 Desktop 分类下。
 - 导航数据集中在 `src/nav-config.ts`（`demoMeta`、`buildPlaygroundMenus()`）。新增 Desktop 页：建 `src/desktop/<component-name>/index.vue` 并在 `demoMeta` 登记。
 - 路径：`src/<dir>/index.vue` → `/<dir>/index`；mobile 页路由 name 为 `mobile-<name>`（与 desktop 同名目录不冲突）。
-- 路由由 `import.meta.glob` 扫描 `desktop` / `mobile` / `icons` / `ai-chat` / `sheet` 生成。glob 首段为字面段，所以 `sheet-big-data`、`sheet-data-entry`、`ai-db-modeling` **必须在 `src/router.ts` 显式 `import.meta.glob` 并入 modules**。默认重定向 `/` → `/desktop/button/index`。
+- 路由由 `import.meta.glob` 扫描 `desktop` / `mobile` / `icons` / `ai-chat` / `sheet` 生成。glob 首段为字面段，所以 `sheet-big-data`、`sheet-data-entry` **必须在 `src/router.ts` 显式 `import.meta.glob` 并入 modules**。默认重定向 `/` → `/desktop/button/index`。
 
 ## Vite 要点
 
@@ -63,15 +63,14 @@ import { UButton } from '@veltra/desktop'
 ## 参考服务（dev-only，不进发布产物）
 
 - **填报**：`GET` / `PUT /data-entry/forms/:formId/cells`（批量 upsert，空值删除），SQLite 表 `data_entry_cells` 按 `(form_id, sheet_key, row_index, col_index)` 稀疏存多 sheet 数据。前端经 `/report-api` 代理。
-- **AI 建模**：`server/ai-db.ts` 内存库（表含可选 `module` 中文业务模块、列定义、1-1/1-n/n-n 关系、行数据，进程重启即空），9 个端点挂 `/ai-db`（tables / rows / stats / relationships），形状或引用非法回 400、资源不存在回 404。前端经 `/ai-db-api` 代理（rewrite 到 `/ai-db`，与 SPA 路由 `/ai-db-modeling` 不同串）。单测 `server/ai-db.test.ts`。
+- **AI 建模**：`server/ai-db.ts` 领域模型 + Hono 子应用，`server/ai-db-store.ts` 经 SQLite 持久化（复用 `server/data/report-hub.db`，表含可选 `module` 中文业务模块、列定义、1-1/1-n/n-n 关系、行数据），9 个端点挂 `/ai-db`（tables / rows / stats / relationships），形状或引用非法回 400、资源不存在回 404。前端经 `/ai-db-api` 代理（rewrite 到 `/ai-db`）。单测 `server/ai-db.test.ts`、`server/ai-db-store.test.ts`。
 - **DeepSeek 代理**：`POST /ai/chat/completions` 转发到 `api.deepseek.com`，`content` / `reasoning_content` / `tool_calls` 原样透传；`GET /ai/models` 返回 `deepseek-v4-flash` / `deepseek-v4-pro`（含推理等级）。Key 读 `playground/.env` 的 `DEEPSEEK_API_KEY`（回退 `VITE_DEEPSEEK_KEY`），**不下发浏览器**。上游与模型映射可用 `DEEPSEEK_BASE_URL` / `DEEPSEEK_V4_FLASH_MODEL` / `DEEPSEEK_V4_PRO_MODEL` 覆盖。
 - vite proxy 用正则 `^/ai(?:/|$)`，避免把 `/ai-chat` 页面路由也代理走。
 - 细节见 `server/README.md`。
 
 ## 主要演示页
 
-- `src/ai-chat/index.vue`：同一页切换两种 transport。客户端驱动走 `/ai` 代理 + Open-Meteo 天气终结工具 + 右侧面板 + 待发送队列；服务端驱动用 `createServerTransport` + `fake-session.ts` 页内 fake adapter，**不请求真实 session HTTP/WS**，演示未知工具卡 / 提问 / 审批横幅 / 作业条。
-- `src/ai-db-modeling/index.vue`：UAiChat 客户端驱动建模，单一会话页。`api.ts` 为 `/ai-db-api` REST 封装；`tools.ts` 10 个 `ChatTool`（建/改/删表、读写数据、`renderStats`、关系读写、`renderErDiagram` 纯本地渲染入口）。`stats-report.vue` 按 toolCall 状态分流，Chart.js 出图，底部常驻 PNG/PDF 导出（均点击时动态 import）；`stats-pdf-layout.ts` 为 PDF 排版纯函数。`er-view.vue` 为 ER 画布（模块 chip 过滤 + 完整 erd-editor），`erd-document.ts` 负责转 erd-editor v3 storage 文档。
+- `src/ai-chat/index.vue`：同一页切换客户端驱动 / 服务端驱动 / 原子组件组合。客户端驱动走 `/ai` 代理，延迟工具合并了基础演示工具、数据库建模工具（`db-modeling/`：`api.ts`、`tools.ts`、`stats-report.vue`、`er-view.vue`、`er-panel.vue` 等，`queryData` 标记 `omitFromHistory`，`renderDataTable` 以纯 JSON 入参在右侧面板用 UTable 虚拟滚动渲染长表格 `data-table-panel.vue`）以及本地 Excel 解析与分析工具（`excel/store.ts`、`excel/tools.ts`，基于 `infinitable/sheet/io` 在浏览器本地解析，原始数据不进模型上下文，`previewExcelRows` / `analyzeExcelData` 标记 `omitFromHistory`）；`exportDbExcel` 复用 `queryData` 参数查询 AI 数据库并在本地生成 `.xlsx`，以 `renderTo: 'reply'` 回复卡片（`excel/excel-export-card.vue`）提供下载按钮，文件字节暂存在 `excel/db-export.ts` 内存注册表，下载后立即释放，未下载按 TTL / 数量上限淘汰。工具栏标签展示已上传的 `.xlsx` / `.csv` 文件。服务端驱动用 `createServerTransport` + `fake-session.ts` 页内 fake adapter，**不请求真实 session HTTP/WS**。
 - `src/sheet/index.vue`：数据结构观察区 JSON 块懒渲染，超 1 万行截断（避免 65 万 span 的整页卡顿），完整数据仍可复制。
 - `src/sheet-big-data/index.vue`：1 万 / 5 万 / 10 万行 × 12 列，mulberry32 seed（默认 42）可复现。`sheet.setCells` 一次批量写入（单 undo 单元）**先于挂载**，使「批量写入」与「首次渲染」分开计时。含样式池去重、冻结、`findAll` 查找、xlsx 导出计时。
 - `src/sheet-data-entry/index.vue`：年度预算填报，多 sheet + 行列合计公式 + 跨表联动；提交前校验定位、提交后整表锁定；单元格级只读 `setRangeReadonly` / `setCellReadonly`；按「sheet + 格」防抖保存到 `/report-api/data-entry`。

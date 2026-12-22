@@ -134,7 +134,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (reason) {
     // fetch 主动 abort 时保留 AbortError（对话框架按中断处理，不当业务错误回灌）
     if (reason instanceof DOMException && reason.name === 'AbortError') throw reason
-    throw new Error('AI 建模内存库不可达，请确认参考服务已启动（bun run server）')
+    throw new Error('AI 建模服务不可达，请确认参考服务已启动（bun run server）')
   }
   if (!response.ok || !data?.ok) {
     const message = data?.error?.message

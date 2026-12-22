@@ -58,8 +58,7 @@ const config = {
       // AI 会话代理：只匹配 /ai 与 /ai/*，避免把 /ai-chat SPA 路由也代理走。
       // Vite 字符串上下文是前缀匹配，必须用正则锁定边界。
       '^/ai(?:/|$)': { target: REFERENCE_SERVER, changeOrigin: true },
-      // AI 数据库建模演示：/ai-db-api → 参考服务 /ai-db（内存数据库）。
-      // 前缀含 -api 后与 SPA 路由 /ai-db-modeling 不同串，不会误代理页面路由。
+      // AI 数据库建模工具：/ai-db-api → 参考服务 /ai-db（内存数据库）。
       '/ai-db-api': {
         target: REFERENCE_SERVER,
         changeOrigin: true,

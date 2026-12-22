@@ -18,11 +18,11 @@ import ErView from './er-view.vue'
 
 defineOptions({ name: 'ErPanel' })
 
-const props = defineProps<ChatToolRenderProps>()
+const { toolCall } = defineProps<ChatToolRenderProps<{ summary?: string }>>()
 
 /** 入参流式生成中或本地校验未完成（renderErDiagram 无网络请求，等待极短） */
 const generating = computed(() =>
-  ['pending', 'running', 'awaiting-confirm'].includes(props.toolCall.status)
+  ['streaming', 'pending', 'running', 'awaiting-confirm'].includes(toolCall.status)
 )
 </script>
 

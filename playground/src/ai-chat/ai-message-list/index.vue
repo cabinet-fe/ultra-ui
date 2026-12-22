@@ -10,7 +10,7 @@
           overflow: hidden;
         "
       >
-        <UAiMessageList :messages="messages" :tools="tools" :welcome="welcome" />
+        <UAiMessageList :messages="messages" :tools="tools" :suggestions="suggestions" />
       </div>
       <p class="tip">
         组件自身 height: 100%，必须由父容器给出明确高度才会滚动；轮次 ≥3
@@ -61,7 +61,7 @@ const tools: ChatToolMeta[] = [
   { name: 'openAdminPage', label: '打开后台页面', renderTo: 'panel' }
 ]
 
-const welcome = ['总结 @veltra/ai 的独立组件清单', '如何监听 open-panel 事件？']
+const suggestions = ['总结 @veltra/ai 的独立组件清单', '如何监听 open-panel 事件？']
 
 const messages: ChatMessage[] = [
   {
@@ -74,16 +74,20 @@ const messages: ChatMessage[] = [
     id: 'a-1',
     role: 'assistant',
     status: 'done',
-    reasoning: '定位 exports 与 sideEffects 规则…',
-    content: '组件内置 `import "./style"`，按需导入即自动带上样式。',
-    toolCalls: [
+    parts: [
+      { type: 'reasoning', id: 'r-1', text: '定位 exports 与 sideEffects 规则…', durationMs: 1200 },
       {
+        type: 'tool',
         id: 'tc-1',
-        name: 'searchDocs',
-        arguments: '{"query":"sideEffects"}',
-        status: 'success',
-        result: '{"matched":true}'
-      }
+        toolCall: {
+          id: 'tc-1',
+          name: 'searchDocs',
+          arguments: '{"query":"sideEffects"}',
+          status: 'success',
+          result: '{"matched":true}'
+        }
+      },
+      { type: 'text', id: 't-1', text: '组件内置 `import "./style"`，按需导入即自动带上样式。' }
     ]
   },
   { id: 'turn-2', role: 'user', content: 'renderTo: "panel" 的工具怎么展示？' },
@@ -91,14 +95,22 @@ const messages: ChatMessage[] = [
     id: 'a-2',
     role: 'assistant',
     status: 'done',
-    content: '卡片里留「查看面板」入口，点击向外 emit `open-panel(toolCallId)`。',
-    toolCalls: [
+    parts: [
       {
+        type: 'tool',
         id: 'tc-2',
-        name: 'openAdminPage',
-        arguments: '{"page":"order-list"}',
-        status: 'success',
-        result: '{"opened":true}'
+        toolCall: {
+          id: 'tc-2',
+          name: 'openAdminPage',
+          arguments: '{"page":"order-list"}',
+          status: 'success',
+          result: '{"opened":true}'
+        }
+      },
+      {
+        type: 'text',
+        id: 't-2',
+        text: '卡片里留「查看面板」入口，点击向外 emit `open-panel(toolCallId)`。'
       }
     ]
   },
@@ -107,7 +119,7 @@ const messages: ChatMessage[] = [
     id: 'a-3',
     role: 'assistant',
     status: 'done',
-    content: '父级给出明确高度，轮次够多且溢出时导航才出现。'
+    parts: [{ type: 'text', id: 't-3', text: '父级给出明确高度，轮次够多且溢出时导航才出现。' }]
   }
 ]
 
@@ -117,8 +129,10 @@ const streamingMessages: ChatMessage[] = [
     id: 's-2',
     role: 'assistant',
     status: 'streaming',
-    reasoning: '先确认节流与终态判定…',
-    content: '1. 增量改写 content'
+    parts: [
+      { type: 'reasoning', id: 'sr-1', text: '先确认节流与终态判定…', durationMs: 1400 },
+      { type: 'text', id: 'st-1', text: '1. 按时间线顺序追加 parts 中的 text 片段' }
+    ]
   }
 ]
 </script>

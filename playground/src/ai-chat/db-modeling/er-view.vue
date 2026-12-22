@@ -75,10 +75,18 @@ function filterByModule(module: string | null): {
   }
 }
 
-/** 过滤后的库 → 编辑器文档（每次重生成，布局重置为初始坐标） */
+/** erd-editor 顶部工具栏占高（px），画布视口 = 元素高度 - 工具栏 */
+const EDITOR_TOOLBAR_HEIGHT = 30
+
+/** 过滤后的库 → 编辑器文档（按当前画布尺寸计算首屏取景；布局重置为初始坐标） */
 function currentDocument(): string {
   const filtered = filterByModule(selectedModule.value)
-  return toErdDocumentValue(filtered.tables, filtered.relationships)
+  const element = editor.value
+  const viewport =
+    element && element.clientWidth > 0 && element.clientHeight > EDITOR_TOOLBAR_HEIGHT
+      ? { width: element.clientWidth, height: element.clientHeight - EDITOR_TOOLBAR_HEIGHT }
+      : undefined
+  return toErdDocumentValue(filtered.tables, filtered.relationships, viewport)
 }
 
 // chip 切换：重新生成文档整体替换（编辑器内手动拖拽 / 布局不保留，不回写服务端）
@@ -117,14 +125,16 @@ onMounted(async () => {
 .er-view {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   height: 100%;
   min-height: 0;
+  padding: 0 12px 12px;
+  box-sizing: border-box;
   overflow: hidden;
 }
 
 .er-view__modules {
   flex: none;
-  margin-bottom: 8px;
 }
 
 .er-view__canvas {
@@ -132,6 +142,9 @@ onMounted(async () => {
   flex: 1;
   min-height: 0;
   width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--u-border-color);
+  border-radius: var(--u-radius-default);
 }
 
 .er-view__tip {

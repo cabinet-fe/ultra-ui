@@ -27,7 +27,8 @@
 <script lang="ts" setup>
 import {
   type AiStepItem,
-  type ChatMessage,
+  type ChatAssistantMessage,
+  type ChatReasoningPart,
   type ChatToolCall,
   type ChatToolMeta,
   UAiStepGroup
@@ -39,12 +40,11 @@ const tools: ChatToolMeta[] = [
   { name: 'deleteFile', label: '删除文件' }
 ]
 
-const msg: ChatMessage = {
-  id: 'm-1',
-  role: 'assistant',
-  status: 'done',
-  reasoning: '先检索组件导出边界，再清理过期缓存。',
-  content: '已完成检查。'
+const reasoningPart: ChatReasoningPart = {
+  type: 'reasoning',
+  id: 'r-1',
+  text: '先检索组件导出边界，再清理过期缓存。',
+  durationMs: 1800
 }
 
 const call = (id: string, name: string, status: ChatToolCall['status']): ChatToolCall => ({
@@ -54,25 +54,50 @@ const call = (id: string, name: string, status: ChatToolCall['status']): ChatToo
   status
 })
 
+const searchCall = call('tc-1', 'searchDocs', 'success')
+
+const msg: ChatAssistantMessage = {
+  id: 'm-1',
+  role: 'assistant',
+  status: 'done',
+  parts: [
+    reasoningPart,
+    { type: 'tool', id: searchCall.id, toolCall: searchCall },
+    { type: 'text', id: 't-1', text: '已完成检查。' }
+  ]
+}
+
 const settledSteps: AiStepItem[] = [
-  { key: 's-reason', kind: 'reasoning', message: msg },
-  { key: 's-search', kind: 'tool', message: msg, toolCall: call('tc-1', 'searchDocs', 'success') }
+  { key: 's-reason', kind: 'reasoning', part: reasoningPart, message: msg },
+  { key: 's-search', kind: 'tool', message: msg, toolCall: searchCall }
 ]
+
+const liveReasoningPart: ChatReasoningPart = {
+  type: 'reasoning',
+  id: 'r-live',
+  text: '先检索组件导出边界，再清理过期缓存。',
+  streaming: false,
+  durationMs: 1200
+}
+
+const confirmCall = call('tc-confirm', 'deleteFile', 'awaiting-confirm')
+
+const liveMsg: ChatAssistantMessage = {
+  id: 'm-live',
+  role: 'assistant',
+  status: 'streaming',
+  parts: [liveReasoningPart, { type: 'tool', id: confirmCall.id, toolCall: confirmCall }]
+}
 
 // live 演示：末步待确认，点允许/拒绝后由 respond 改状态
 const liveSteps = ref<AiStepItem[]>([
-  { key: 'l-reason', kind: 'reasoning', message: { ...msg, status: 'streaming', content: '' } },
-  {
-    key: 'l-tool',
-    kind: 'tool',
-    message: { ...msg, status: 'streaming', content: '' },
-    toolCall: call('tc-confirm', 'deleteFile', 'awaiting-confirm')
-  }
+  { key: 'l-reason', kind: 'reasoning', part: liveReasoningPart, message: liveMsg },
+  { key: 'l-tool', kind: 'tool', message: liveMsg, toolCall: confirmCall }
 ])
 
 const respond = (id: string, approved: boolean) => {
   for (const step of liveSteps.value) {
-    if (step.toolCall?.id !== id) continue
+    if (step.kind !== 'tool' || step.toolCall.id !== id) continue
     step.toolCall.status = approved ? 'success' : 'rejected'
   }
 }

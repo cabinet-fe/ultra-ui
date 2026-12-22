@@ -22,11 +22,14 @@
         class="composed-demo__list"
         :messages="messages"
         :welcome="welcomeItems"
+        welcome-title="组合模式 · 独立组件示例"
+        :get-suggestions="getDemoSuggestions"
         :running="running"
         :tools="demoTools"
         @respond="respondToolCall"
         @regenerate="regenerate"
-        @welcome-click="(text) => handleSend(text, [])"
+        @edit="editAndResend"
+        @welcome-click="(text) => submitOrSend(text, [])"
         @open-panel="openPanel"
         @preview-image="openPreview"
       />
@@ -43,12 +46,12 @@
         />
       </div>
 
-      <UAiApprovalBanner :approvals="approvals" @respond="handleApprovalRespond" />
+      <UAiApprovalBanner :interactions="approvals" @respond="handleApprovalRespond" />
 
       <UAiMessageQueue
         :queue="queue"
         @start-now="startQueued"
-        @edit="handleQueueEdit"
+        @edit="startEdit"
         @remove="removeQueued"
       />
 
@@ -56,17 +59,18 @@
 
       <UAiComposer
         ref="composerRef"
+        v-model:attachments="composerAttachments"
         :running="running"
         placeholder="输入消息，Enter 发送（此组合刻意不放置清除会话按钮）"
-        @send="handleSend"
+        @send="submitOrSend"
         @abort="abort"
         @preview-image="openPreview"
       >
-        <template #toolbar-left="{ addAttachments, disabled }">
+        <template #toolbar-left="{ addFiles, disabled }">
           <UAiContextPicker
             :items="contextItems"
             :disabled="disabled"
-            @add-attachments="addAttachments"
+            @pick-files="addFiles"
             @select="handleContextSelect"
           />
         </template>
@@ -100,24 +104,22 @@
       :tool-call="activePanelCall"
       :tool="toolMap[activePanelCall.name]"
       @refresh="handlePanelRefresh"
-      @close="activePanelCallId = null"
+      @close="closePanel"
     />
   </ULayout>
 </template>
 
 <script lang="ts" setup>
 import {
-  type AiChatEmits,
   type AiComposerExposed,
   type AiContextPickerItem,
   type AskQuestionAnswer,
   type AskQuestionItem,
+  type ChatApprovalInteraction,
   type ChatAttachment,
   type ChatJob,
   type ChatModelOption,
-  type ChatPendingApproval,
   type ChatTool,
-  type ChatToolCall,
   type ChatTransport,
   UAiApprovalBanner,
   UAiComposer,
@@ -130,11 +132,14 @@ import {
   UAiQuestionCard,
   UAiReasoningPicker,
   UAiSidePanel,
-  useChat
+  defineTool,
+  useChat,
+  useChatPanel,
+  useQueueEditor
 } from '@veltra/ai'
 import { UButton, UImagePreviewer, ULayout, message } from '@veltra/desktop'
 import { Books, Delete, Folder, Link, Monitor, Sun } from '@veltra/icons/normal'
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue'
 
 import AdminPanel from './admin-panel.vue'
 import WeatherCard from './weather-card.vue'
@@ -189,6 +194,23 @@ const welcomeItems = [
   '模拟危险操作：删除 /tmp/demo.log（需确认）'
 ]
 
+async function getDemoSuggestions(history: ChatMessage[]): Promise<string[]> {
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const lastUser = [...history].reverse().find((m) => m.role === 'user')
+  const content = lastUser?.content ?? ''
+  if (/审批|确认|删除/.test(content)) {
+    return ['查询北京天气（reply 流卡片即答复）', '打开后台用户信息面板（右侧 UAiSidePanel）']
+  }
+  if (/天气/.test(content)) {
+    return ['展示思考过程与流式代码回答', '模拟危险操作：删除 /tmp/demo.log（需确认）']
+  }
+  return [
+    '查询北京天气（reply 流卡片即答复）',
+    '打开后台用户信息面板（右侧 UAiSidePanel）',
+    '模拟危险操作：删除 /tmp/demo.log（需确认）'
+  ]
+}
+
 const waitMs = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
     if (signal?.aborted) {
@@ -220,8 +242,28 @@ const streamChunks = (
   )
 }
 
+const ADMIN_PAGE_TITLES: Record<string, string> = {
+  'user-form': '编辑用户信息',
+  'sales-chart': '查看销售图表',
+  'order-list': '管理订单列表'
+}
+
 const demoTools: ChatTool[] = [
-  {
+  defineTool<
+    { city: string },
+    {
+      city: string
+      region: string
+      weather: string
+      code: number
+      temperature: number
+      feelsLike: number
+      low: number
+      high: number
+      humidity: number
+      wind: string
+    }
+  >({
     name: 'getWeather',
     description: '查询城市实时天气',
     label: '查天气',
@@ -230,7 +272,7 @@ const demoTools: ChatTool[] = [
     renderTo: 'reply',
     terminal: true,
     parameters: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },
-    execute: async ({ city }: { city: string }, { signal }) => {
+    execute: async ({ city }, { signal }) => {
       await waitMs(450, signal)
       return {
         city: city || '北京',
@@ -245,20 +287,20 @@ const demoTools: ChatTool[] = [
         wind: '11 km/h'
       }
     }
-  },
-  {
+  }),
+  defineTool<{ path: string }, { deleted: string; confirmed: boolean }>({
     name: 'deleteFile',
     description: '删除指定文件（需要审批确认）',
     label: '删除文件',
     icon: Delete,
     needsConfirm: true,
     parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-    execute: async ({ path }: { path: string }, { signal }) => {
+    execute: async ({ path }, { signal }) => {
       await waitMs(450, signal)
       return { deleted: path, confirmed: true }
     }
-  },
-  {
+  }),
+  defineTool<{ page: string }, { page: string; opened: boolean }>({
     name: 'openAdminPage',
     description: '在右侧侧边面板打开后台管理页面',
     label: '打开后台页面',
@@ -266,25 +308,13 @@ const demoTools: ChatTool[] = [
     render: AdminPanel,
     renderTo: 'panel',
     panelWidth: 420,
-    panelTitle: (toolCall) => {
-      try {
-        const page = JSON.parse(toolCall.arguments || '{}').page as string
-        const titleMap: Record<string, string> = {
-          'user-form': '编辑用户信息',
-          'sales-chart': '查看销售图表',
-          'order-list': '管理订单列表'
-        }
-        return titleMap[page] ?? '后台页面'
-      } catch {
-        return '后台页面'
-      }
-    },
+    panelTitle: (args) => (args?.page ? (ADMIN_PAGE_TITLES[args.page] ?? '后台页面') : '后台页面'),
     parameters: { type: 'object', properties: { page: { type: 'string' } }, required: ['page'] },
-    execute: async ({ page }: { page: string }, { signal }) => {
+    execute: async ({ page }, { signal }) => {
       await waitMs(350, signal)
       return { page, opened: true }
     }
-  }
+  })
 ]
 
 const toolMap = computed<Record<string, ChatTool>>(() =>
@@ -296,7 +326,8 @@ let mockCallSeq = 0
 /** 纯前端模拟流式传输层，无需后端代理即可演示完整组件协作 */
 const mockTransport: ChatTransport = async (request, handlers) => {
   const last = request.messages[request.messages.length - 1]
-  if (last?.role === 'tool') {
+  // v3 消息模型中，工具执行完成后末条即为包含 tool part 的 assistant 消息
+  if (last?.role === 'assistant') {
     await streamChunks(
       ['工具已执行完成。', '你可以继续输入指令，或在右侧面板中直接操作、刷新或全屏查看。'],
       handlers.onTextDelta,
@@ -387,7 +418,7 @@ const mockTransport: ChatTransport = async (request, handlers) => {
   await streamChunks(
     [
       '### 原子组件自由组合示例\n\n',
-      '本页完全脱离 `UAiChat`，由独立组件拼装而成：',
+      '本页完全脱离 `UAiChat`，由 `useChat` + `useChatPanel` + `useQueueEditor` 与独立组件拼装而成：',
       '\n- 消息渲染：`UAiMessageList` + `UAiBubble` + `UAiStepGroup`',
       '\n- 工具栏：`UAiContextPicker` + `UAiContextUsage` + `UAiModelPicker` + `UAiReasoningPicker`',
       '\n- 状态编排：`UAiMessageQueue`、`UAiJobBar`、`UAiApprovalBanner`、`UAiQuestionCard`',
@@ -408,19 +439,6 @@ const mockTransport: ChatTransport = async (request, handlers) => {
   }
 }
 
-const chatProps = reactive({
-  transport: mockTransport,
-  tools: demoTools,
-  models: demoModels,
-  systemPrompt: '你是脱离 UAiChat 组合构建的独立组件工作台助手'
-})
-
-const chatEmit = ((event: string, arg: unknown) => {
-  if (event === 'error' && arg instanceof Error) {
-    message.error(arg.message)
-  }
-}) as AiChatEmits
-
 const {
   messages,
   model,
@@ -432,34 +450,33 @@ const {
   send,
   abort,
   regenerate,
+  editAndResend,
   respondToolCall,
   enqueue,
   startQueued,
   removeQueued
-} = useChat({ props: chatProps, emit: chatEmit })
+} = useChat({
+  transport: mockTransport,
+  tools: demoTools,
+  models: demoModels,
+  systemPrompt: '你是脱离 UAiChat 组合构建的独立组件工作台助手',
+  onError: (err) => message.error(err.message)
+})
 
 const currentModel = computed(() => demoModels.find((item) => item.id === model.value))
 const reasoningLevels = computed(() => currentModel.value?.reasoningLevels ?? [])
 
 const composerRef = useTemplateRef<AiComposerExposed>('composerRef')
-const editingSuccessor = ref<string | null | undefined>(undefined)
+const composerAttachments = ref<ChatAttachment[]>([])
 
-const handleQueueEdit = (id: string) => {
-  const index = queue.value.findIndex((item) => item.id === id)
-  if (index === -1) return
-  editingSuccessor.value = queue.value[index + 1]?.id ?? null
-  const removed = removeQueued(id)
-  if (removed) composerRef.value?.setContent(removed.content)
-}
-
-const handleSend = (content: string, attachments: ChatAttachment[]) => {
-  if (editingSuccessor.value !== undefined) {
-    enqueue(content, attachments, editingSuccessor.value ?? undefined)
-    editingSuccessor.value = undefined
-    return
-  }
-  send(content, attachments)
-}
+const { startEdit, submitOrSend } = useQueueEditor({
+  queue,
+  removeQueued,
+  enqueue,
+  composer: composerRef,
+  attachments: composerAttachments,
+  send
+})
 
 const handleContextSelect = (item: AiContextPickerItem) => {
   const contentMap: Record<string, string> = {
@@ -479,41 +496,10 @@ const handleContextSelect = (item: AiContextPickerItem) => {
   composerRef.value?.focus()
 }
 
-/** 面板工具管理：脱离 UAiChat 时由宿主自行追踪 panelCalls 与当前聚焦 call */
+/** 面板工具管理：直接复用 useChatPanel，无需手动扫描消息和监听变化 */
 const panelWidth = ref(420)
 const panelFullscreen = ref(false)
-const activePanelCallId = ref<string | null>(null)
-
-const panelCalls = computed<ChatToolCall[]>(() => {
-  const calls: ChatToolCall[] = []
-  for (const msg of messages.value) {
-    if (msg.role !== 'assistant' || !msg.toolCalls) continue
-    for (const call of msg.toolCalls) {
-      if (toolMap.value[call.name]?.renderTo === 'panel') calls.push(call)
-    }
-  }
-  return calls
-})
-
-const activePanelCall = computed(() => {
-  if (!activePanelCallId.value) return null
-  return panelCalls.value.find((call) => call.id === activePanelCallId.value) ?? null
-})
-
-const panelOpen = computed(() => activePanelCall.value != null)
-
-watch(
-  () => panelCalls.value[panelCalls.value.length - 1]?.id,
-  (id) => {
-    if (id) activePanelCallId.value = id
-  }
-)
-
-const openPanel = (toolCallId: string) => {
-  if (panelCalls.value.some((call) => call.id === toolCallId)) {
-    activePanelCallId.value = toolCallId
-  }
-}
+const { activePanelCall, panelOpen, openPanel, closePanel } = useChatPanel({ messages, toolMap })
 
 const handlePanelRefresh = () => {
   message.info('已刷新侧边面板渲染实例')
@@ -562,7 +548,7 @@ const handleQuestionSubmit = (answers: AskQuestionAnswer[]) => {
 }
 
 /** 独立 UAiApprovalBanner 与 UAiJobBar 示例状态 */
-const approvals = ref<ChatPendingApproval[]>([])
+const approvals = ref<ChatApprovalInteraction[]>([])
 const jobs = ref<ChatJob[]>([])
 let jobTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -570,10 +556,13 @@ const triggerBannerAndJobDemo = () => {
   clearTimeout(jobTimer)
   approvals.value = [
     {
-      approvalId: 'appr-demo-1',
-      toolName: 'syncDatabase',
-      reason: '执行敏感操作：同步生产库只读索引缓存',
-      rpcId: 'rpc-demo-1'
+      id: 'rpc-demo-1',
+      kind: 'approval',
+      payload: {
+        approvalId: 'appr-demo-1',
+        toolName: 'syncDatabase',
+        reason: '执行敏感操作：同步生产库只读索引缓存'
+      }
     }
   ]
   jobs.value = [
@@ -587,17 +576,17 @@ const triggerBannerAndJobDemo = () => {
   }, 1800)
 }
 
-const handleApprovalRespond = (rpcId: string, approved: boolean) => {
-  approvals.value = approvals.value.filter((item) => item.rpcId !== rpcId)
+const handleApprovalRespond = (id: string, approved: boolean) => {
+  approvals.value = approvals.value.filter((item) => item.id !== id)
   message[approved ? 'success' : 'info'](approved ? '已允许审批请求' : '已拒绝审批请求')
 }
 
-const triggerStreamingDemo = () => handleSend('展示思考过程与流式代码回答', [])
-const triggerPanelDemo = () => handleSend('打开后台用户信息面板', [])
+const triggerStreamingDemo = () => submitOrSend('展示思考过程与流式代码回答', [])
+const triggerPanelDemo = () => submitOrSend('打开后台用户信息面板', [])
 
 const triggerQueueDemo = () => {
   if (!running.value) {
-    handleSend('展示思考过程与流式代码回答', [])
+    submitOrSend('展示思考过程与流式代码回答', [])
   }
   enqueue('排队问题：请补充组件插槽扩展要点')
 }

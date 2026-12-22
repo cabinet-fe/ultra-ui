@@ -9,7 +9,7 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 - 桌面 UI：`@veltra/desktop` 及底层 utils / styles / compositions / directives / icons
 - 电子表格：`@veltra/sheet`（USheet）；模型/公式/IO/网格来自 npm 包 `infinitable`（`/sheet` 子路径，IO 在 `/sheet/io` 子路径）
 - 版式文档：`@veltra/ofd-core`（零依赖 OFD 解析渲染内核，SVG 页面输出；desktop `u-file-viewer` 的 ofd 预览只做组件壳）
-- AI 对话：`@veltra/ai`（UAiChat、useChat、可插拔 transport）
+- AI 对话：`@veltra/ai`（UAiChat、useChat 与 `@veltra/ai/chat` 无头入口、可插拔 transport）
 - 移动 UI：`@veltra/mobile`（`um-` BEM 前缀，API 与 desktop 同名组件对齐、按 NutUI 移动惯例允许分叉）
 
 对外交付：npm 包。文档站 `ultra-ui-doc` 在本仓库外。`playground` 不发布，但是官方参考实现：组件预览，以及填报单元格存取、DeepSeek AI 代理，宿主可对照接入。
@@ -25,7 +25,7 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 | 进程                              | 端口 | 职责                                                                                                             |
 | --------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
 | playground 前端（Vite）           | 7788 | 组件/图标/AI/Sheet 演示                                                                                          |
-| playground 参考服务（Bun + Hono） | 7799 | 填报单元格存取（SQLite 仅本地）+ DeepSeek `/ai` 代理（Key 不下发浏览器）+ AI 建模内存库 `/ai-db`（进程重启即空） |
+| playground 参考服务（Bun + Hono） | 7799 | 填报单元格存取、AI 建模（`/ai-db`，SQLite 持久化）与 DeepSeek `/ai` 代理（Key 不下发浏览器） |
 
 分层（库内）：
 

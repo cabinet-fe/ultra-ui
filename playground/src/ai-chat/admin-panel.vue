@@ -47,7 +47,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { ChatToolRenderProps } from '@veltra/ai'
+import { isToolAborted, type ChatToolRenderProps } from '@veltra/ai'
 import { defineTableColumns, message, type FormExposed } from '@veltra/desktop'
 import {
   UButton,
@@ -66,26 +66,16 @@ import { computed, reactive, useTemplateRef } from 'vue'
  * 后台系统页面面板：openAdminPage 工具的 renderTo: 'panel' 渲染组件。
  * 按工具参数中的 page 展示对应后台页面，可直接在面板中操作（表单/图表/列表）。
  */
-const props = defineProps<ChatToolRenderProps>()
+const { toolCall, args } = defineProps<ChatToolRenderProps<{ page?: string }>>()
 
-const page = computed(() => {
-  try {
-    return JSON.parse(props.toolCall.arguments || '{}').page as string | undefined
-  } catch {
-    return undefined
-  }
-})
+const page = computed(() => args?.page)
 
 /** 工具执行中展示加载态；终态不再继续显示加载中 */
 const loading = computed(() =>
-  ['pending', 'running', 'awaiting-confirm'].includes(props.toolCall.status)
+  ['streaming', 'pending', 'running', 'awaiting-confirm'].includes(toolCall.status)
 )
 
-const stopped = computed(
-  () =>
-    props.toolCall.status === 'rejected' ||
-    (props.toolCall.status === 'error' && !!props.toolCall.error?.includes('Abort'))
-)
+const stopped = computed(() => toolCall.status === 'rejected' || isToolAborted(toolCall))
 
 const formRef = useTemplateRef<FormExposed>('formRef')
 
