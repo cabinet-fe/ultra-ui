@@ -189,7 +189,7 @@ const visitsDisplay = {
   ]
 }
 
-describe('AI 数据库内存库：初始状态', () => {
+describe('AI 数据库建模库：初始状态', () => {
   it('全新实例 /tables 与 /relationships 均返回空集合', async () => {
     const app = createAiDbApp()
 

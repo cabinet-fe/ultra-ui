@@ -4,8 +4,9 @@ import type { Context } from 'hono'
 import { ERROR_CODES, type ConnectorError } from './errors'
 
 /**
- * AI 数据库建模演示的内存数据库（dev-only，进程重启即空）：
- * 表（列定义）/ 关系（1-1、1-n、n-n）/ 行数据全存进程内存。
+ * AI 数据库建模演示的领域模型（dev-only）：
+ * 表（列定义）/ 关系（1-1、1-n、n-n）/ 行数据在进程内以工作集形式操作，
+ * 服务端经 ai-db-store.ts 接入 SQLite 持久化。
  * 纯函数操作集 + Hono 子应用，由 server/dev.ts 挂到 /ai-db。
  */
 
@@ -107,14 +108,14 @@ function checkFilterValue(value: unknown, column: ColumnDef): string | null {
   return checkScalarByType(value, column.type, `过滤条件「${column.name}」的值`)
 }
 
-/** 内存库状态：表定义 / 行数据 / 关系（纯函数操作集的唯一可变载体） */
+/** 建模库工作集：表定义 / 行数据 / 关系（纯函数操作集的唯一可变载体） */
 export interface AiDb {
   tables: Map<string, TableDef>
   rows: Map<string, RowData[]>
   relationships: RelationshipDef[]
 }
 
-/** 新建空内存库；aiDbApp 用进程内单例，测试各自创建隔离实例 */
+/** 新建空工作集；服务端从 SQLite 恢复，测试各自创建隔离实例 */
 export function createAiDb(): AiDb {
   return { tables: new Map(), rows: new Map(), relationships: [] }
 }
@@ -727,10 +728,10 @@ async function readJsonBody(
 }
 
 /**
- * AI 建模内存库 Hono 子应用（9 个端点，缺资源 404、形状/引用非法 400），
- * 由 server/dev.ts 挂到 /ai-db；默认自带进程内单例库，测试可传入隔离实例。
+ * AI 建模库 Hono 子应用（9 个端点，缺资源 404、形状/引用非法 400），
+ * 由 server/dev.ts 挂到 /ai-db；测试可传入隔离实例，onChange 用于写入成功后落盘。
  */
-export function createAiDbApp(db: AiDb = createAiDb()): Hono {
+export function createAiDbApp(db: AiDb = createAiDb(), onChange?: (db: AiDb) => void): Hono {
   const app = new Hono()
 
   app.get('/tables', (c) => c.json({ ok: true, tables: [...db.tables.values()] }))
@@ -741,12 +742,13 @@ export function createAiDbApp(db: AiDb = createAiDb()): Hono {
     const result = validateTableDef(body.value)
     if (!result.ok) return c.json({ ok: false, error: result.error }, 400)
     if (db.tables.size >= MAX_TABLES) {
-      return c.json({ ok: false, error: invalid(`内存库最多 ${MAX_TABLES} 张表`) }, 400)
+      return c.json({ ok: false, error: invalid(`最多 ${MAX_TABLES} 张表`) }, 400)
     }
     if (db.tables.has(result.value.name)) {
       return c.json({ ok: false, error: invalid(`表已存在：${result.value.name}`) }, 400)
     }
     addTable(db, result.value)
+    onChange?.(db)
     return c.json({ ok: true, table: result.value })
   })
 
@@ -764,6 +766,7 @@ export function createAiDbApp(db: AiDb = createAiDb()): Hono {
       return c.json({ ok: false, error: invalid(`表已存在：${result.value.name}`) }, 400)
     }
     const prunedRelationships = replaceTable(db, name, result.value)
+    onChange?.(db)
     return c.json({ ok: true, table: result.value, prunedRelationships })
   })
 
@@ -774,6 +777,7 @@ export function createAiDbApp(db: AiDb = createAiDb()): Hono {
       return c.json({ ok: false, error: invalid(`表不存在：${name}`) }, 404)
     }
     const removedRelationships = removeTable(db, name)
+    onChange?.(db)
     return c.json({ ok: true, removedRelationships })
   })
 
@@ -786,6 +790,7 @@ export function createAiDbApp(db: AiDb = createAiDb()): Hono {
     const result = validateRowsInput(table, db.rows.get(name) ?? [], body.value)
     if (!result.ok) return c.json({ ok: false, error: result.error }, 400)
     addRows(db, name, result.value)
+    onChange?.(db)
     return c.json({
       ok: true,
       inserted: result.value.length,
@@ -844,11 +849,9 @@ export function createAiDbApp(db: AiDb = createAiDb()): Hono {
     const result = validateRelationships(db, body.value)
     if (!result.ok) return c.json({ ok: false, error: result.error }, 400)
     setRelationships(db, result.value)
+    onChange?.(db)
     return c.json({ ok: true, relationships: result.value })
   })
 
   return app
 }
-
-/** 进程内单例子应用：server/dev.ts 挂载到 /ai-db */
-export const aiDbApp = createAiDbApp()

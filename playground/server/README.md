@@ -1,6 +1,6 @@
 # playground dev services（data-entry + DeepSeek AI proxy + ai-db）
 
-playground 本地参考服务：在线填报单元格存取（SQLite）+ DeepSeek AI 会话代理 + AI 数据库建模内存库。报表 DataConnector 已迁至下游，本服务不再提供 `test` / `describe` / `query`。
+playground 本地参考服务：在线填报单元格存取（SQLite）+ DeepSeek AI 会话代理 + AI 数据库建模（SQLite 持久化）。报表 DataConnector 已迁至下游，本服务不再提供 `test` / `describe` / `query`。
 
 - 只存在于 playground（devDependencies），**不进任何发布产物**。
 - 前端经 vite proxy 访问：填报走 `/report-api`（vite dev 自动转发到本服务）。
@@ -58,7 +58,7 @@ curl http://localhost:7799/ai/models
 
 ## AI 数据库建模（ai-db）
 
-`server/ai-db.ts`：内存数据库（表 / 列定义 / 1-1·1-n·n-n 关系 / 行数据，进程重启即空，无任何持久化），由 `server/dev.ts` 挂到 `/ai-db`。数据模型与校验均为纯函数 + Hono 子应用，单测见 `server/ai-db.test.ts`。
+`server/ai-db.ts`：领域模型与校验（表 / 列定义 / 1-1·1-n·n-n 关系 / 行数据），纯函数 + Hono 子应用；`server/ai-db-store.ts` 将工作集持久化到与填报共用的 SQLite 文件（`REPORT_HUB_DB` 可覆盖，默认 `server/data/report-hub.db`）的 `ai_db_tables` / `ai_db_rows` / `ai_db_relationships` 表，每次写入后事务落盘，重启后自动恢复，由 `server/dev.ts` 挂到 `/ai-db`。单测见 `server/ai-db.test.ts`、`server/ai-db-store.test.ts`。
 
 | 端点                            | 请求体                                                                  | 成功                                 | 说明                                                                                           |
 | ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -74,4 +74,4 @@ curl http://localhost:7799/ai/models
 
 - 形状 / 引用非法（列类型枚举外、关系引用不存在的表或列、行数据列不匹配等）回 400，错误结构沿用 `server/errors.ts` 的 `ConnectorError`；路径资源（表）不存在回 404。
 - `display` 展示投影（行查询与统计两个端点共有，供前端直接渲染中文表格）：`columns` 为展示列（`label` = 列 comment 缺省回退列名，主键列不进展示列）；行查询的 `display.rows` 与 `rows` 一一对齐，外键列（作为某条关系 from 端的列）的值解析为关联表可读名称——按 to 端行数据匹配 `row[to.column] === 值`，展示值取目标行首个「string 且非主键且非外键」列的值，空值 / 无候选列 / 无匹配行回退原值；未登记关系的列按普通列展示。统计的 `display` 另含 `dimensionLabels`（维度列名 → 中文标题）、`aggregationLabels`（`count` → `计数`，`sum__x` 等 → `总和(标题)` / `平均(标题)` / `最小(标题)` / `最大(标题)`）、`groupRows`（每组一行，键为中文，维度值为外键时已解析）与 `detail`（明细行的展示投影）。
-- 前端经 vite proxy `/ai-db-api` 访问（rewrite 到 `/ai-db`，前缀与 SPA 路由 `/ai-db-modeling` 区分）。
+- 前端经 vite proxy `/ai-db-api` 访问（rewrite 到 `/ai-db`）。
