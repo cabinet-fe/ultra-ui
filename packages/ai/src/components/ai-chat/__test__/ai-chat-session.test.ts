@@ -358,15 +358,27 @@ describe('UAiChat Session', () => {
     await nextTick()
     await nextTick()
 
+    const panel = document.body.querySelector('.u-ai-context-usage__panel')!
+    expect(panel.querySelector('.u-ai-context-usage__header')?.textContent?.trim()).toBe(
+      '上下文窗口'
+    )
+    expect(panel.querySelector('.u-ai-context-usage__percent')?.textContent?.trim()).toBe(
+      '85% 已使用'
+    )
+    expect(panel.querySelector('.u-ai-context-usage__window-text')?.textContent?.trim()).toBe(
+      '8.5K / 10K tokens'
+    )
+
     const rows: Record<string, string> = {}
-    document.body
-      .querySelectorAll('.u-ai-context-usage__panel .u-ai-context-usage__row')
-      .forEach((row) => {
-        const label = row.querySelector('.u-ai-context-usage__label')?.textContent?.trim() ?? ''
-        rows[label] = row.querySelector('.u-ai-context-usage__value')?.textContent?.trim() ?? ''
-      })
-    expect(rows['上下文上限']).toBe('8.5K / 10K · 85%')
+    panel.querySelectorAll('.u-ai-context-usage__row').forEach((row) => {
+      const label = row.querySelector('.u-ai-context-usage__label')?.textContent?.trim() ?? ''
+      rows[label] = row.querySelector('.u-ai-context-usage__value')?.textContent?.trim() ?? ''
+    })
     expect(rows['总计']).toBe('8.5K')
+    expect(rows['输入']).toBe('7.5K')
+    expect(rows['输出']).toBe('1K')
+    expect(rows['可用']).toBe('1.5K')
+    expect(rows['缓存命中率']).toBe('16%')
     expect(rows['缓存命中']).toBe('1.2K')
   })
 

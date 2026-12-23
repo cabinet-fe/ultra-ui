@@ -61,7 +61,7 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
 
 导出子路径：`@veltra/desktop`（组件 + 类型）、`/install`（全局注册）、`/style`（全量样式）、`/types`（Props / Emits / Exposed 聚合）、`/*`（深度）。peer 见 `package.json`。
 
-- **SFC 声明走 vue-tsc 通道**：`pack.dts` 必须是 `{ vue: { vueCompilerOptions: { skipTemplateCodegen: true } } }`，不能退回 `dts: true`——默认 tsc 生成器不认识 `.vue`，`dist/index.d.ts` 的相对引用会大面积悬空（宿主 `TS7016`）；`skipTemplateCodegen` 关掉模板代码生成，否则 `__VLS_Elements` 这类只存在于 vue-tsc 程序内的类型会写进 d.ts。
+- **SFC 声明走 `tsrs` + `@vue/content-mapper` 通道**：`pack.dts` 显式设为 `tsrs`（`runExternalCode: true`）配合 `tsconfig.json` 的 `contentMappers`（显式写 `extensions: [".vue"]` 兼容当前 `tsdown`；`@vue/content-mapper` v4 已移除 `skipTemplateCodegen`）；`vite.config.ts` 通过 `scripts/sfc-ts-resolver.ts` 适配 `@vue/compiler-sfc`（无需 `@typescript/typescript6`）。细节同 `packages/mobile/AGENTS.md` 的「打包」节。
 - **SFC 里引用跨包类型要写模块本身**：`import type { ColorType } from '../../types'`（barrel 转发 utils）会让声明产物落成 `index_d_exports.ColorType`，宿主 `skipLibCheck: false` 报 `TS2694`。直接写 `from '@veltra/utils'`。
 - **`exports` 的深路径用「带扩展名的 `./*` + `./*.js`」两条通配**（`types` 指向 `./dist/*.d.ts`、`import` 指向 `./dist/*.js`）；原先无扩展名的 `types: "./dist/*"` 让 `tsc` 报 `TS2882`/`TS2307`、Node ESM 报 `ERR_MODULE_NOT_FOUND`。`./types` 是显式条目（目录/index 型，通配表达不了）。细节同 `packages/mobile/AGENTS.md` 的「打包」节。
 

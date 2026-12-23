@@ -28,6 +28,8 @@ jobs:
     env:
       # vp config（postinstall）在 CI 不装本地 hook dispatcher（官方开关）。
       VP_GIT_HOOKS: 0
+      # tsconfig 启用了 @vue/content-mapper，vp lint 底层 tsrs-lint 需显式允许外部映射器
+      TSRS_LINT_RUN_EXTERNAL_CODE: '1'
     steps:
       - name: 检出代码
         uses: actions/checkout@v7

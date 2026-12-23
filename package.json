@@ -24,10 +24,10 @@
   ],
   "type": "module",
   "scripts": {
-    "build": "vp run --concurrency-limit 2 -r build",
-    "build:packages": "vp run --concurrency-limit 2 --filter '@veltra/*' build",
-    "ci:verify": "bun run style:check && vp run --concurrency-limit 2 --filter '@veltra/*' build && vp lint && vp test && bun run scripts/verify-release-tarballs.ts",
-    "lint": "vp lint",
+    "build": "vp run -r build",
+    "build:packages": "vp run --filter '@veltra/*' build",
+    "ci:verify": "bun run style:check && vp run --filter '@veltra/*' build && bun run lint && vp test && bun run scripts/verify-release-tarballs.ts",
+    "lint": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp lint",
     "fmt": "vp fmt",
     "dev": "vp run -r dev",
     "test": "vp test",
@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@cat-kit/cli": "^1.0.6",
-    "@cat-kit/tsconfig": "^2.0.1",
+    "@cat-kit/tsconfig": "^2.1.0",
     "@changesets/cli": "^3.2.0",
     "@codemirror/autocomplete": "catalog:",
     "@codemirror/commands": "catalog:",
@@ -65,14 +65,14 @@
     "@veltra/styles": "workspace:*",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitejs/plugin-vue-jsx": "^5.1.7",
+    "@vue/content-mapper": "4.0.0-alpha.17",
     "happy-dom": "^21.0.4",
     "sass-embedded": "2.1.0",
-    "typescript": "^6.0.3",
+    "typescript": "7.1.2",
     "unplugin-vue": "^8.0.1",
     "unplugin-vue-jsx": "^0.10.0",
     "vite-plus": "catalog:",
-    "vue": "catalog:",
-    "vue-tsc": "~3.4.3"
+    "vue": "catalog:"
   },
   "simple-git-hooks": {
     "commit-msg": "bun cat-cli verify-commit",
@@ -80,8 +80,8 @@
   },
   "packageManager": "bun@1.4.0",
   "catalog": {
-    "@cat-kit/core": "^1.2.2",
-    "@cat-kit/fe": "^1.2.2",
+    "@cat-kit/core": "^1.3.0",
+    "@cat-kit/fe": "^1.3.0",
     "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-java": "6.0.3",

@@ -2,13 +2,10 @@
   "extends": "@cat-kit/tsconfig/tsconfig.vue.json",
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
     "rootDir": "./src",
     "outDir": "./dist",
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
     "customConditions": ["veltra-dev"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "src/env.d.ts"],
-  "exclude": ["node_modules"]
+  "contentMappers": [{ "package": "@vue/content-mapper", "extensions": [".vue"] }],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"]
 }

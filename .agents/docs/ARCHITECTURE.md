@@ -43,7 +43,7 @@ CI：`.github/workflows/release.yml`（手动触发或 dev 分支公开发版：
 
 | 层                      | 选型                                                                                           | 备注                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 语言 / runtime          | TypeScript ^6、Bun（packageManager bun@1.4）                                                   | 库代码 ESM                                                        |
+| 语言 / runtime          | TypeScript ^7.1（含 `@vue/content-mapper` + `tsrs`）、Bun（packageManager bun@1.4）            | 库代码 ESM；Vue 构建经 `scripts/sfc-ts-resolver.ts` 适配 `compiler-sfc` |
 | 框架                    | Vue 3.5+（Composition API + `<script setup>`）                                                 | peer；playground 另用 vue-router                                  |
 | 样式                    | SCSS（sass-embedded）+ BEM + CSS 变量                                                          | `@use 'pkg:@veltra/styles/...'`，构建需 `NodePackageImporter`     |
 | 表格渲染 / IO           | `infinitable`（npm 统一入口：`/sheet` 子路径 + `/sheet/io` 导入导出 + 主入口公式 API，自包含） | sheet / desktop / playground 直连                                 |

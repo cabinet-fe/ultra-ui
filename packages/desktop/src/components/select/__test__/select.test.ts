@@ -79,7 +79,8 @@ async function typeQuery(host: HTMLElement, text: string) {
 async function clickOption(option: HTMLElement) {
   option.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   await nextTick()
-  await sleep(50)
+  // 等待 dropdown 离开过渡完成（2 个 rAF + 50ms 兜底定时器）
+  await sleep(120)
 }
 
 describe('USelect', () => {

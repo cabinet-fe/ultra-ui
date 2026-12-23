@@ -24,8 +24,6 @@ const config = {
   test: {
     include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
     globals: true,
-    environment: 'node',
-    fsModuleCache: true,
     passWithNoTests: true
   },
 

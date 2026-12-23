@@ -2,13 +2,9 @@
   "extends": "@cat-kit/tsconfig/tsconfig.web.json",
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
     "rootDir": "./src",
     "outDir": "./dist",
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
     "customConditions": ["veltra-dev"]
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["src/**/*.ts"]
 }

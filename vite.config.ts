@@ -50,7 +50,20 @@ export default defineConfig({
   },
 
   fmt: {
-    ignorePatterns: ['**/dist/**', '**/CHANGELOG.md', '.changeset/**', '**/components.d.ts'],
+    ignorePatterns: [
+      '**/dist/**',
+      '**/CHANGELOG.md',
+      '.changeset/**',
+      '**/components.d.ts',
+      // 脚本生成物与第三方字体 CSS（部分文件由脚本做精确内容校验，禁止格式化改写）
+      'packages/styles/fonts/**',
+      'packages/styles/src/theme/font-loaders.ts',
+      'packages/styles/src/theme/presets/index.ts',
+      'packages/icons/src/normal.ts',
+      'packages/icons/src/colorful.ts',
+      'packages/icons/src/vue/**',
+      'agent-docs/design.md'
+    ],
     semi: false,
     singleQuote: true,
     bracketSpacing: true,
@@ -64,5 +77,5 @@ export default defineConfig({
 
   run: { cache: { scripts: true, tasks: true } },
 
-  staged: { '*.{ts,tsx,vue,js}': 'vp check --fix' }
+  staged: { '*.{ts,tsx,vue,js}': 'env TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --fix' }
 })

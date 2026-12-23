@@ -5,3 +5,5 @@
 export const packageName = '@veltra/icons' as const
 export * from './normal'
 export * from './colorful'
+// normal / colorful 存在同名 FontColor，根入口显式取 normal 版本；彩色版从 @veltra/icons/colorful 引入
+export { FontColor } from './normal'

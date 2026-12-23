@@ -11,9 +11,6 @@
       </UIcon>
       <span :class="[cls.e('name'), isActive && 'u-shine']">{{ toolTitle }}</span>
       <span v-if="summary" :class="cls.e('summary')">{{ summary }}</span>
-      <span v-if="toolCall.durationMs != null" :class="cls.e('duration')">
-        {{ formatDuration(toolCall.durationMs) }}
-      </span>
       <slot name="header-extra" :tool-call="toolCall" />
       <span
         v-if="showInlineConfirm"
@@ -72,7 +69,6 @@ import { computed, inject } from 'vue'
 import type { ChatToolCall } from '../../chat/types'
 import type { AiToolCallEmits, AiToolCallProps } from '../../types'
 import { AiChatDIKey, useAiLocale } from '../_shared/di'
-import { formatDuration } from '../_shared/format-duration'
 import {
   cardHasBody,
   isSettledStatus,

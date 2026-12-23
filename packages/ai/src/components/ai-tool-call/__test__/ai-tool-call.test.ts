@@ -51,13 +51,13 @@ function mountToolCall(
 }
 
 describe('UAiToolCall', () => {
-  it('无 DI 下传入 tool 与 toolIcons 正确解析标题、图标、耗时与美化后的通用数据块', async () => {
+  it('无 DI 下传入 tool 与 toolIcons 正确解析标题、图标与美化后的通用数据块，不展示单次工具耗时', async () => {
     const OverrideIcon = defineComponent({
       setup: () => () => h('svg', { class: 'icon-override' })
     })
     const MetaIcon = defineComponent({ setup: () => () => h('svg', { class: 'icon-meta' }) })
 
-    // 1. 仅 toolIcons 覆写 + 通用 <pre> 展示美化缩进的参数 / 结果 / view + 耗时
+    // 1. 仅 toolIcons 覆写 + 通用 <pre> 展示美化缩进的参数 / 结果 / view，头部不展示工具耗时
     const m1 = mountToolCall({
       toolCall: {
         id: 't1',
@@ -74,7 +74,7 @@ describe('UAiToolCall', () => {
     expect(m1.host.querySelector('.icon-override')).toBeTruthy()
     expect(m1.host.querySelector('.u-ai-tool-call__name')?.textContent).toBe('custom_exec')
     expect(m1.host.querySelector('.u-ai-tool-call__summary')?.textContent).toBe('ls')
-    expect(m1.host.querySelector('.u-ai-tool-call__duration')?.textContent?.trim()).toBe('2s')
+    expect(m1.host.querySelector('.u-ai-tool-call__duration')).toBeFalsy()
     expect(m1.host.querySelector('.u-ai-tool-call.is-active')).toBeTruthy()
 
     const blocks = [...m1.host.querySelectorAll('.u-ai-tool-call__data')].map(

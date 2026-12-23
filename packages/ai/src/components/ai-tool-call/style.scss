@@ -63,13 +63,6 @@ $root-name: ai-tool-call;
     color: fn.use-var(text-color, second);
   }
 
-  @include m.e(duration) {
-    flex-shrink: 0;
-    color: fn.use-var(text-color, second);
-    font-size: fn.use-var(font-size-assist, default);
-    font-variant-numeric: tabular-nums;
-  }
-
   @include m.e(confirm) {
     flex-shrink: 0;
     @include m.flex(flex, flex-start, center);

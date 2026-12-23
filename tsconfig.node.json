@@ -1,13 +1,6 @@
 {
   "extends": "@cat-kit/tsconfig/tsconfig.bun.json",
-  "compilerOptions": {
-    "composite": true,
-    "declaration": true,
-    "rootDir": ".",
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
-    "customConditions": ["veltra-dev"]
-  },
+  "compilerOptions": { "composite": true, "rootDir": ".", "customConditions": ["veltra-dev"] },
   "include": [
     "vite.config.ts",
     "packages/*/vite.config.ts",
