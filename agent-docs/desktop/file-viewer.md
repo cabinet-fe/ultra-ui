@@ -1,6 +1,6 @@
 ---
 title: UFileViewer 文件查看器
-description: 多格式文件预览面板：传入 files 即可预览图片、视频、PDF、Excel/CSV、Word、OFD 版式文档与文本，带文件侧栏、缩放/平移/图片旋转，顶栏 #actions 插槽注入下载等自定义操作；open 传入布尔值切换为 Teleport 到 body 的全屏模态。
+description: "多格式文件预览面板：传入 files 即可预览图片、视频、PDF、Excel/CSV、Word、OFD 版式文档与文本，带文件侧栏、缩放/平移/图片旋转，顶栏 #actions 插槽注入下载等自定义操作；open 传入布尔值切换为 Teleport 到 body 的全屏模态。"
 aliases: [FileViewer, file-viewer, 文件预览, 预览器, 文件查看, OFD 预览, 版式文档]
 keywords:
   [
