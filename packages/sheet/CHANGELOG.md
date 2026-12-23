@@ -1,5 +1,11 @@
 # @veltra/sheet
 
+## 4.3.3
+
+### Patch Changes
+
+- 70f26e3: 升级 `@cat-kit/core` 与 `@cat-kit/fe` peer 依赖范围至 `^1.3.0`。
+
 ## 4.3.2
 
 ### Patch Changes

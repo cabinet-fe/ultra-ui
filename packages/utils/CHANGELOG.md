@@ -1,5 +1,15 @@
 # @veltra/utils
 
+## 2.9.0
+
+### Minor Changes
+
+- 70f26e3: 新增 OpenAI Chat / Responses 协议的思考内容（`reasoning`）回传与 `onToolCallDelta` 工具调用参数分片回调，并在 SSE 泵取结束时 flush 残余多字节字符与尾行。
+
+### Patch Changes
+
+- 70f26e3: 升级 `@cat-kit/core` 与 `@cat-kit/fe` peer 依赖范围至 `^1.3.0`。
+
 ## 2.8.6
 
 No changes in this release.

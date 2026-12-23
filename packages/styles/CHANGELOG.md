@@ -1,5 +1,11 @@
 # @veltra/styles
 
+## 2.9.0
+
+### Patch Changes
+
+- 70f26e3: 升级 `@cat-kit/core` 与 `@cat-kit/fe` peer 依赖范围至 `^1.3.0`。
+
 ## 2.8.6
 
 ### Patch Changes

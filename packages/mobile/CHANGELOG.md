@@ -1,5 +1,11 @@
 # @veltra/mobile
 
+## 1.5.12
+
+### Patch Changes
+
+- 70f26e3: 升级 `@cat-kit/core` 与 `@cat-kit/fe` peer 依赖范围至 `^1.3.0`。
+
 ## 1.5.11
 
 ### Patch Changes

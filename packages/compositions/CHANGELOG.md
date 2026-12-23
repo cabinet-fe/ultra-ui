@@ -1,5 +1,12 @@
 # @veltra/compositions
 
+## 2.9.0
+
+### Patch Changes
+
+- 70f26e3: 升级 `@cat-kit/core` 与 `@cat-kit/fe` peer 依赖范围至 `^1.3.0`。
+- 70f26e3: 修复 `useCssTransition` 在 CSS 过渡时长为空串或非法值时返回 `NaN` 的问题，现统一回退为 `0`。
+
 ## 2.8.6
 
 ### Patch Changes
