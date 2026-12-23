@@ -309,7 +309,7 @@ export interface AiSessionNavEmits {
 | `UAiMessageList` | `messages` | `running=false`、`readonly=false`、`showWelcome=true`、`showNavigator=true`；按 `ChatAssistantMessage.parts` 顺序渲染，向下 `provide` 合并后的 `tools`/`toolIcons`/`toolIconMatcher`/`locale`/`slots` |
 | `UAiBubble` | `message` | `isLast=false`、`editable=false`、`showActions=undefined`、`showRegenerate=undefined`；`durationMs` 单位 ms（`<60s` 显示 `Xs`，`>=60s` 显示 `Xm Ys`）；用户消息在 `editable: true` 时可原地编辑重发 |
 | `UAiStepGroup` | `steps` | `live=false`、`defaultExpanded=undefined`；多个工具并行活跃时头部自动切换为「正在执行 N 个工具 · …」；`endStatus` 仅 `'error' \| 'aborted'` 着危险色 |
-| `UAiToolCall` | `toolCall` | `defaultExpanded=undefined`；未传 `autoCollapse` 时，自定义卡片内 `render`/插槽保持展开，通用卡片与 `panel` 工具完成后自动折叠；卡片头部直接显示 `toolCall.durationMs` |
+| `UAiToolCall` | `toolCall` | `defaultExpanded=undefined`；未传 `autoCollapse` 时，自定义卡片内 `render`/插槽保持展开，通用卡片与 `panel` 工具完成后自动折叠；卡片头部不渲染 `toolCall.durationMs` |
 | `UAiReasoning` | `content` | `thinking=false`、`defaultExpanded=false`；展开区限高 `220px` 且流式自动吸底；`durationMs >= 1000` 时标题显示「思考了 …」，亚秒级显示 `locale.thoughtProcess` |
 | `UAiQuestionCard` | `questions` | `answers` 非空切入只读摘要态；支持 `questionKey` 隔离草稿、单选自动跳下一题、多选 `UCheckbox`、`(推荐)` 徽标与键盘快捷键（`1-9` / `Enter` / `←` `→`） |
 | `UAiSidePanel` | 无（全可选） | `refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=false`；切换 `toolCall.id` 或按 `Escape` 自动退出全屏 |

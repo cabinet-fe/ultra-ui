@@ -29,7 +29,7 @@ keywords:
 
 # @veltra/icons 图标库
 
-`@veltra/icons` 把 SVG 源文件编译成可 tree-shake 的 Vue SFC 图标组件：`@veltra/icons/normal` 导出 206 个单色图标，`@veltra/icons/colorful` 导出 13 个多色图标，每条导出都是一个无 props 的组件，按名称导入后放进 `UIcon`（`@veltra/desktop`）的默认插槽渲染；根入口 `@veltra/icons` 额外导出 `packageName` 常量，并把两个集合重名的 `FontColor` 从 `export *` 中丢弃。
+`@veltra/icons` 把 SVG 源文件编译成可 tree-shake 的 Vue SFC 图标组件：`@veltra/icons/normal` 导出 206 个单色图标，`@veltra/icons/colorful` 导出 13 个多色图标，每条导出都是一个无 props 的组件，按名称导入后放进 `UIcon`（`@veltra/desktop`）的默认插槽渲染；根入口 `@veltra/icons` 额外导出 `packageName` 常量，并显式重导出 `normal` 集的单色 `FontColor`。
 
 ## 快速上手
 
@@ -96,7 +96,7 @@ export * from './colorful'
 
 | 用法                  | 类型                                                                        | 默认                      | 必填 | 约束                                                                                                                                          |
 | --------------------- | --------------------------------------------------------------------------- | ------------------------- | :--: | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 导入路径              | `'@veltra/icons/normal'` \| `'@veltra/icons/colorful'` \| `'@veltra/icons'` | —                         |  是  | 单色图标从 `normal` 导入，多色图标从 `colorful` 导入；根入口覆盖两者但不含 `FontColor`，按需场景优先用子路径                                  |
+| 导入路径              | `'@veltra/icons/normal'` \| `'@veltra/icons/colorful'` \| `'@veltra/icons'` | —                         |  是  | 单色图标从 `normal` 导入，多色图标从 `colorful` 导入；根入口覆盖两者且 `FontColor` 默认指向 `normal` 单色版，按需场景优先用子路径 |
 | 导出名                | PascalCase 具名导出                                                         | —                         |  是  | 由 kebab 文件名按 `-` 分段、每段首字母大写推导（`circle-check-filled` → `CircleCheckFilled`）；无 `Icon` 后缀；必须与「完整导出清单」逐字一致 |
 | 尺寸                  | `UIcon` 的 `size`，或图标自身 `style` 的 `width`/`height`                   | `1em × 1em`（`UIcon` 内） |  否  | `<svg>` 无宽高；放进 `UIcon` 由 `size` 决定，脱离 `UIcon` 必须自带尺寸样式                                                                    |
 | 颜色                  | CSS `currentColor`                                                          | 继承父级 `color`          |  否  | `normal` 集合跟随父级 `color`；`colorful` 集合用源文件固定配色，忽略 `currentColor`                                                           |
@@ -148,7 +148,7 @@ export * from './colorful'
   Title, Txt, UnknownFile, Video, Word
 ```
 
-两个集合合计 218 个不同图标名（206 + 13，`FontColor` 在两边都有、只算一个）。根入口 `@veltra/icons` 的 `export *` 丢弃冲突的 `FontColor`，因此从根入口实际可导入其余 217 个图标名与 `packageName` 常量；`FontColor` 必须从子路径导入。
+两个集合合计 218 个不同图标名（206 + 13，`FontColor` 在两边都有、只算一个）。根入口 `@veltra/icons` 显式重导出 `normal` 集的单色 `FontColor`，因此从根入口可导入全部 218 个图标名与 `packageName` 常量；多色版 `FontColor` 必须从 `@veltra/icons/colorful` 导入。
 
 ## 典型示例
 
@@ -219,7 +219,7 @@ const matched = computed(() =>
 > - 图标名必须以「完整导出清单」与 barrel（`packages/icons/src/normal.ts`、`colorful.ts`）为准，禁止凭 Element Plus / Ant Design 等开源库的记忆写名字：那些名字在本库大多不存在，本库没有 `SwitchButton`、`Forward`、`Switch`。
 > - 导出名没有 `Icon` 后缀：写 `Search`，不是 `SearchIcon`；也没有字符串名用法（本库没有 `<u-icon name="search">`，图标组件必须导入后放进 `UIcon` 默认插槽）。
 > - `input`、`select`、`table`、`switch` 等与 HTML 标签或关键字同名的表单控件图标统一改为 `Form*` 前缀：`FormInput`、`FormSelect`、`FormTable`、`FormSwitch`，根表单容器图标是 `FormContainer`；不要猜 HTML 标签同名导出。
-> - `FontColor` 在 `normal` 与 `colorful` 两个集合各有一个；根入口 `export *` 丢弃同名冲突导出，`@veltra/icons` 不导出 `FontColor`，导入它必须写子路径。
+> - `FontColor` 在 `normal` 与 `colorful` 两个集合各有一个；根入口 `@veltra/icons` 显式导出 `normal` 单色版，需要多色版必须从 `@veltra/icons/colorful` 导入。
 > - `colorful` 图标不受 `UIcon` 或父级 `color` 影响，固定源文件配色；需要跟随主题色时改用 `normal` 集合。
 > - 禁止 `import * as Icons from '@veltra/icons'` 后全量注册：根入口覆盖两个集合，按需场景必须从子路径按名称导入。
 > - `UIcon` 只有 `size` 一个 prop，没有 `color` 属性；给 `u-icon` 写 `color` 不会生效，着色靠父级 CSS `color`。
@@ -272,14 +272,12 @@ import { UIcon } from '@veltra/desktop'
 </template>
 ```
 
-### 导出 `FontColor` 报错 `does not provide an export named 'FontColor'`
+### 导入了 `FontColor` 却拿到单色版而不是多色版
 
-原因：`FontColor` 在两个集合中重名，根入口 `@veltra/icons` 的 `export *` 丢弃了冲突导出，根入口根本没有这条导出。修复：从子路径导入并指明集合：
+原因：`FontColor` 在两个集合中重名，根入口 `@veltra/icons` 显式重导出的是 `normal` 单色版。修复：按集合子路径导入并指明集合：
 
 ```ts
-// 根入口没有 FontColor，下面这行会报 does not provide an export named 'FontColor'
-// import { FontColor } from '@veltra/icons'
-import { FontColor } from '@veltra/icons/normal' // 单色版
+import { FontColor } from '@veltra/icons/normal' // 单色版（与根入口一致）
 import { FontColor as ColorfulFontColor } from '@veltra/icons/colorful' // 多色版
 ```
 

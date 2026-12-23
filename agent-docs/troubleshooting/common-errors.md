@@ -322,9 +322,9 @@ const approvers = [
 
 整表只读加局部可编辑的完整实现见 `agent-docs/recipes/readonly-form.md`。
 
-## 症状：从根 `@veltra/icons` 全量导入导致包体积大，或 `FontColor` 导入得到 `undefined`
+## 症状：从根 `@veltra/icons` 全量导入导致包体积大，或误拿到单色 `FontColor`
 
-原因：`@veltra/icons` 两个集合合计 218 个不同图标名（`normal` 206 + `colorful` 13，重名 `FontColor` 只算一个）。根入口 `export *` 对同名冲突是两边都不导出，因此根入口实际可导入其余 217 个图标名与 `packageName` 常量；全量导入时集合内全部图标 SFC 进入产物。修复：按集合子路径按名称导入：
+原因：`@veltra/icons` 两个集合合计 218 个不同图标名（`normal` 206 + `colorful` 13，重名 `FontColor` 只算一个）。根入口 `@veltra/icons` 显式重导出了 `normal` 集的单色 `FontColor`，同时全量导入会使集合内全部图标 SFC 进入产物。修复：按集合子路径按名称导入：
 
 ```ts
 import { Excel } from '@veltra/icons/colorful' // 多色图标
@@ -332,7 +332,7 @@ import { Excel } from '@veltra/icons/colorful' // 多色图标
 import { Search } from '@veltra/icons/normal' // 单色图标
 ```
 
-`packageName` 常量仍从根入口取：`import { packageName } from '@veltra/icons'`。需要 `FontColor` 时必须从子路径导入（根入口因两个集合同名冲突没有该导出）。详见 `agent-docs/icons.md`。
+`packageName` 常量仍从根入口取：`import { packageName } from '@veltra/icons'`。需要多色版 `FontColor` 时必须从 `@veltra/icons/colorful` 导入。详见 `agent-docs/icons.md`。
 
 ## 报错 `Error: Workbook.endBatch：没有进行中的批量`
 

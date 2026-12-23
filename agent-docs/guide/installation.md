@@ -41,8 +41,8 @@ Ultra UI 是 npm 作用域 `@veltra/*` 下的 Vue 3 组件与能力库。本指�
 - 包管理器：本文用 `bun`，`npm` / `pnpm` / `yarn` 命令等价替换。
 - `@veltra/desktop` 的 peer 依赖必须由宿主安装（清单核自 `packages/desktop/package.json` 的 `peerDependencies`）：
   - `vue` `>=3.5.44`
-  - `@cat-kit/core` `>=1.2.1`
-  - `@cat-kit/fe` `>=1.2.1`
+  - `@cat-kit/core` `>=1.3.0`
+  - `@cat-kit/fe` `>=1.3.0`
   - `@veltra/icons`
   - `@veltra/styles`
   - `@veltra/utils`
