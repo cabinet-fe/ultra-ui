@@ -23,7 +23,7 @@
     }
   },
   "dependencies": {
-    "@floating-ui/dom": "^1.8.0",
+    "@floating-ui/dom": "^1.8.1",
     "@formkit/drag-and-drop": "^0.9.0"
   },
   "devDependencies": {

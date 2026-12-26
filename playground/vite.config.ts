@@ -6,8 +6,11 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import { NodePackageImporter } from 'sass-embedded'
 import { defineConfig } from 'vite-plus'
 
+import { registerSfcTsResolver } from '../scripts/sfc-ts-resolver'
 // 参考服务（data-entry + DeepSeek，同一端口）：前端经 /report-api、/ai 代理访问
 import { REPORT_SERVER_PORT } from './server/port'
+
+registerSfcTsResolver()
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(__dirname, '..')

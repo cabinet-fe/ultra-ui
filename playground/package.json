@@ -23,16 +23,16 @@
     "@veltra/sheet": "workspace:*",
     "@veltra/styles": "workspace:*",
     "@veltra/utils": "workspace:*",
-    "chart.js": "^4.6.3",
-    "html-to-image": "^1.11.13",
+    "chart.js": "^4.6.4",
+    "html-to-image": "^2.3.5",
     "infinitable": "catalog:",
     "pdf-fontkit": "^1.8.9",
     "pdf-lib": "^1.17.1",
     "vue": "catalog:",
-    "vue-router": "^5.7.5"
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
-    "@hono/node-server": "^2.1.13",
-    "hono": "^5.0.3"
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.5"
   }
 }

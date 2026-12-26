@@ -60,16 +60,16 @@
     "@codemirror/state": "catalog:",
     "@codemirror/theme-one-dark": "catalog:",
     "@codemirror/view": "catalog:",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@veltra/styles": "workspace:*",
-    "@vitejs/plugin-vue": "^6.1.1",
-    "@vitejs/plugin-vue-jsx": "^5.1.7",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vitejs/plugin-vue-jsx": "^5.1.8",
     "@vue/content-mapper": "4.0.0-alpha.17",
     "happy-dom": "^21.0.4",
-    "sass-embedded": "2.1.0",
+    "sass-embedded": "2.3.0",
     "typescript": "7.1.2",
-    "unplugin-vue": "^8.0.1",
+    "unplugin-vue": "^8.1.0",
     "unplugin-vue-jsx": "^0.10.0",
     "vite-plus": "catalog:",
     "vue": "catalog:"
@@ -95,9 +95,9 @@
     "@codemirror/search": "6.7.3",
     "@codemirror/state": "6.7.6",
     "@codemirror/theme-one-dark": "6.1.3",
-    "@codemirror/view": "6.44.3",
+    "@codemirror/view": "6.44.5",
     "infinitable": "^0.4.0",
-    "vite-plus": "1.11.0",
-    "vue": "^3.5.47"
+    "vite-plus": "1.12.0",
+    "vue": "^3.5.48"
   }
 }
