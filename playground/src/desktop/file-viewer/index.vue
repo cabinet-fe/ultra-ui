@@ -52,36 +52,70 @@ import type { FileViewerItem } from '@veltra/desktop'
 import { UButton, UFilePicker, UFileViewer, USegment, USwitch } from '@veltra/desktop'
 import { computed, ref, shallowRef } from 'vue'
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><rect width="800" height="450" fill="#7db9e8"/><text x="60" y="140" font-family="sans-serif" font-size="72" font-weight="700" fill="#1f2d3d">Ultra UI</text></svg>`
-
 // src 用字面量 URL：Vite 只能静态分析字面量，变量形式的 new URL 不会 emit 样本文件
 const sampleFiles: FileViewerItem[] = [
   {
-    id: 'image',
-    name: 'demo.svg',
-    kind: 'image',
-    size: 18_432,
-    src: `data:image/svg+xml,${encodeURIComponent(svg)}`
+    id: 'xlsx',
+    name: '2026年度集团经营与财务分析.xlsx',
+    size: 241_973,
+    src: new URL('./samples/2026年度集团经营与财务分析.xlsx', import.meta.url).href
   },
   {
     id: 'pdf',
-    name: 'ebook-32p.pdf',
-    kind: 'pdf',
-    size: 1_284_096,
-    src: new URL('./samples/ebook-32p.pdf', import.meta.url).href
+    name: '2026年度经营审计与产品报告.pdf',
+    size: 190_788,
+    src: new URL('./samples/2026年度经营审计与产品报告.pdf', import.meta.url).href
+  },
+  {
+    id: 'docx',
+    name: '企业云平台项目技术方案.docx',
+    size: 165_964,
+    src: new URL('./samples/企业云平台项目技术方案.docx', import.meta.url).href
   },
   {
     id: 'ofd',
-    name: 'invoice-2024.ofd',
-    kind: 'ofd',
-    size: 642_048,
-    src: new URL('./samples/invoice-2024.ofd', import.meta.url).href
+    name: 'invoice-2026.ofd',
+    size: 50_948,
+    src: new URL('./samples/invoice-2026.ofd', import.meta.url).href
+  },
+  {
+    id: 'image',
+    name: 'platform-poster.jpg',
+    mime: 'image/jpeg',
+    size: 296_061,
+    src: new URL('./samples/platform-poster.jpg', import.meta.url).href
+  },
+  {
+    id: 'video',
+    name: 'product-launch.mp4',
+    mime: 'video/mp4',
+    size: 652_842,
+    src: new URL('./samples/product-launch.mp4', import.meta.url).href
+  },
+  {
+    id: 'csv',
+    name: '2026Q4订单流水明细.csv',
+    size: 25_704,
+    src: new URL('./samples/2026Q4订单流水明细.csv', import.meta.url).href
+  },
+  {
+    id: 'text',
+    name: '架构与发版规范.md',
+    size: 3_781,
+    src: new URL('./samples/架构与发版规范.md', import.meta.url).href
   }
 ]
 
 const files = shallowRef<FileViewerItem[]>([...sampleFiles])
-const items = computed(() => files.value.map((f) => ({ label: f.name, value: f.id! })))
-const active = ref('image')
+const items = computed(() =>
+  files.value.map((f) => ({
+    label: f.id?.startsWith('local-')
+      ? f.name
+      : f.name.slice(f.name.lastIndexOf('.') + 1).toUpperCase(),
+    value: f.id!
+  }))
+)
+const active = ref('xlsx')
 const sampleId = ref('image')
 const modalOpen = ref(false)
 const modalActive = ref('pdf')
