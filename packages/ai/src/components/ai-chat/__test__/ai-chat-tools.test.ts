@@ -71,7 +71,9 @@ describe('UAiChat Tools', () => {
     chat.value?.send('杭州天气？')
 
     await vi.waitFor(() => {
-      expect(host.querySelector('.u-ai-side-panel__title')?.textContent).toBe('杭州天气详情')
+      expect(
+        host.querySelector('.u-tabs-bar__item.is-active .u-ai-side-panel__tab-label')?.textContent
+      ).toBe('杭州天气详情')
       expect(host.querySelector('.weather-panel')?.textContent).toBe('杭州:24°C/晴')
     })
   })
@@ -393,11 +395,26 @@ describe('UAiChat Tools', () => {
     const { host, chat } = mountAiChat({ transport, tools: [previewTool] })
     chat.value?.send('预览两个文件')
 
-    // 自动聚焦最新调用 b.ts
+    // 自动聚焦最新调用 b.ts，且标签栏同时列出 a.ts 与 b.ts
     await vi.waitFor(() => {
-      expect(host.querySelector('.u-ai-side-panel__title')?.textContent).toBe('b.ts')
+      const tabLabels = [...host.querySelectorAll('.u-ai-side-panel__tab-label')].map(
+        (el) => el.textContent
+      )
+      expect(tabLabels).toEqual(['a.ts', 'b.ts'])
+      expect(
+        host.querySelector('.u-tabs-bar__item.is-active .u-ai-side-panel__tab-label')?.textContent
+      ).toBe('b.ts')
       expect(host.querySelector('.panel-preview')?.textContent).toBe('file:b.ts')
     })
+
+    // 点击标签栏第一项直接切到 a.ts，再切回 b.ts
+    const tabBtns = [...host.querySelectorAll<HTMLButtonElement>('.u-tabs-bar__item')]
+    tabBtns[0]!.click()
+    await nextTick()
+    expect(host.querySelector('.panel-preview')?.textContent).toBe('file:a.ts')
+    tabBtns[1]!.click()
+    await nextTick()
+    expect(host.querySelector('.panel-preview')?.textContent).toBe('file:b.ts')
 
     // 刷新按钮重建面板内组件
     const beforeRefresh = mountCount
@@ -413,12 +430,24 @@ describe('UAiChat Tools', () => {
     await nextTick()
     expect(host.querySelector('.u-ai-side-panel.is-fullscreen')).toBeFalsy()
 
-    // 关闭面板
-    host.querySelector<HTMLButtonElement>('.u-ai-side-panel__close')!.click()
+    // 关闭单个标签 b.ts 自动切回相邻标签 a.ts
+    host
+      .querySelectorAll<HTMLButtonElement>('.u-tabs-bar__item')[1]!
+      .querySelector<HTMLElement>('.u-tabs-bar__close')!
+      .click()
+    await nextTick()
+    expect(host.querySelectorAll('.u-tabs-bar__item')).toHaveLength(1)
+    expect(host.querySelector('.panel-preview')?.textContent).toBe('file:a.ts')
+
+    // 关闭最后一个标签自动收起整个侧边面板
+    host
+      .querySelector<HTMLButtonElement>('.u-tabs-bar__item')!
+      .querySelector<HTMLElement>('.u-tabs-bar__close')!
+      .click()
     await nextTick()
     expect(host.querySelector('.u-ai-side-panel')).toBeFalsy()
 
-    // 展开步骤组并点击第一个工具卡的「查看面板」切回 a.ts
+    // 展开步骤组并点击第一个工具卡的「查看面板」重新打开并恢复 a.ts 标签
     await expandStepGroup(host)
     const cards = [...host.querySelectorAll<HTMLElement>('.u-ai-tool-call')]
     cards[0]!.querySelector<HTMLElement>('.u-collapse__header')!.click()
@@ -426,8 +455,26 @@ describe('UAiChat Tools', () => {
     cards[0]!.querySelector<HTMLButtonElement>('.u-ai-tool-call__panel-entry button')!.click()
     await nextTick()
 
-    expect(host.querySelector('.u-ai-side-panel__title')?.textContent).toBe('a.ts')
+    expect(host.querySelectorAll('.u-tabs-bar__item')).toHaveLength(1)
+    expect(
+      host.querySelector('.u-tabs-bar__item.is-active .u-ai-side-panel__tab-label')?.textContent
+    ).toBe('a.ts')
     expect(host.querySelector('.panel-preview')?.textContent).toBe('file:a.ts')
+
+    // 点击卡片「查看面板」同样可把已关闭的 b.ts 恢复进标签栏
+    cards[1]!.querySelector<HTMLElement>('.u-collapse__header')!.click()
+    await nextTick()
+    cards[1]!.querySelector<HTMLButtonElement>('.u-ai-tool-call__panel-entry button')!.click()
+    await nextTick()
+    expect(
+      [...host.querySelectorAll('.u-ai-side-panel__tab-label')].map((el) => el.textContent)
+    ).toEqual(['a.ts', 'b.ts'])
+    expect(host.querySelector('.panel-preview')?.textContent).toBe('file:b.ts')
+
+    // 点击面板右上角关闭按钮关闭整个面板
+    host.querySelector<HTMLButtonElement>('.u-ai-side-panel__close')!.click()
+    await nextTick()
+    expect(host.querySelector('.u-ai-side-panel')).toBeFalsy()
   })
 
   it('terminal 工具成功直接收敛不再请求模型，失败时照常回灌；maxToolRounds 限制循环收敛', async () => {

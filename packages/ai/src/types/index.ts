@@ -23,7 +23,12 @@ export type { AiQuestionCardEmits, AiQuestionCardProps } from './ai-question-car
 export type { AiReasoningProps } from './ai-reasoning'
 export type { AiReasoningPickerEmits, AiReasoningPickerProps } from './ai-reasoning-picker'
 export type { AiSessionNavEmits, AiSessionNavItem, AiSessionNavProps } from './ai-session-nav'
-export type { AiSidePanelEmits, AiSidePanelExposed, AiSidePanelProps } from './ai-side-panel'
+export type {
+  AiSidePanelEmits,
+  AiSidePanelExposed,
+  AiSidePanelProps,
+  AiSidePanelTab
+} from './ai-side-panel'
 export type { AiStepGroupEmits, AiStepGroupProps, AiStepItem } from './ai-step-group'
 export type { AiToolCallEmits, AiToolCallProps } from './ai-tool-call'
 export type { AiLocale, AiPopoverAlignment, AiPopoverDirection, AiPopoverPlacement } from './common'

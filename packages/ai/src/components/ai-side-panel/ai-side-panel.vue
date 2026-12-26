@@ -1,11 +1,34 @@
 <template>
   <aside :class="[cls.b, bem.is('fullscreen', fullscreen)]">
     <div :class="cls.e('card')">
-      <div :class="cls.e('header')">
-        <UIcon v-if="headerIcon" :class="[cls.e('icon'), statusClass]">
-          <component :is="headerIcon" />
-        </UIcon>
-        <span :class="cls.e('title')">{{ panelTitle }}</span>
+      <div :class="[cls.e('header'), bem.is('tabbed', hasTabs)]">
+        <div v-if="hasTabs" :class="cls.e('tabs')">
+          <UTabsHorizontal
+            v-model="resolvedActiveTab"
+            :items="tabItems"
+            size="small"
+            :closable="tabsClosable"
+            @close="handleTabClose"
+          >
+            <template #default="{ item }">
+              <span :class="cls.e('tab')" :title="item.name ?? item.key">
+                <UIcon
+                  v-if="tabMetaMap.get(item.key)?.icon"
+                  :class="[cls.e('tab-icon'), tabStatusClass(tabMetaMap.get(item.key)?.status)]"
+                >
+                  <component :is="tabMetaMap.get(item.key)!.icon" />
+                </UIcon>
+                <span :class="cls.e('tab-label')">{{ item.name ?? item.key }}</span>
+              </span>
+            </template>
+          </UTabsHorizontal>
+        </div>
+        <template v-else>
+          <UIcon v-if="headerIcon" :class="[cls.e('icon'), statusClass]">
+            <component :is="headerIcon" />
+          </UIcon>
+          <span :class="cls.e('title')">{{ panelTitle }}</span>
+        </template>
         <slot name="header-actions" :fullscreen="fullscreen" :refresh="refresh" />
         <button
           v-if="refreshable"
@@ -49,11 +72,13 @@
             :tool-call="toolCall"
             :args="parsedArgs"
             :result="parsedResult"
+            :active-tab="resolvedActiveTab"
             :refresh-key="refreshKey"
           >
             <component
               :is="resolvedTool.render"
               v-if="resolvedTool?.render && toolCall"
+              :key="toolCall.id"
               :tool-call="toolCall"
               :args="parsedArgs"
               :result="parsedResult"
@@ -73,14 +98,18 @@
 
 <script lang="ts" setup>
 import './style'
-import { UIcon, UScroll } from '@veltra/desktop'
+import { UIcon, UScroll, UTabsHorizontal, type TabItem } from '@veltra/desktop'
 import { Close, Maximum, Recover, Refresh } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
 import { computed, onWatcherCleanup, ref, watch } from 'vue'
 
-import type { ChatToolCall } from '../../chat/types'
-import type { _AiSidePanelExposed, AiSidePanelProps } from '../../types'
-import { useToolCallBrief } from '../_shared/tool-call-brief'
+import type { ChatToolCall, ChatToolCallStatus } from '../../chat/types'
+import type { _AiSidePanelExposed, AiSidePanelProps, AiSidePanelTab } from '../../types'
+import {
+  resolveToolPanelTitle,
+  toolStatusClass,
+  useToolCallBrief
+} from '../_shared/tool-call-brief'
 import { formatToolData } from '../_shared/tool-format'
 
 defineOptions({ name: 'UAiSidePanel' })
@@ -92,14 +121,19 @@ const {
   toolIconMatcher,
   title,
   icon,
+  tabs,
+  tabsClosable = true,
   refreshable = true,
   fullscreenable = true,
   closable = true
-} = defineProps<Omit<AiSidePanelProps, 'fullscreen'>>()
+} = defineProps<Omit<AiSidePanelProps, 'fullscreen' | 'activeTab'>>()
 
 const fullscreen = defineModel<boolean>('fullscreen', { default: false })
+const activeTab = defineModel<string | undefined>('activeTab')
 
 const emit = defineEmits<{
+  /** 点击关闭单个标签页时触发 */
+  (e: 'close-tab', key: string): void
   /** 点击刷新按钮时触发 */
   (e: 'refresh'): void
   /** 点击关闭按钮时触发 */
@@ -112,6 +146,7 @@ defineSlots<{
     toolCall?: ChatToolCall
     args: Record<string, unknown> | undefined
     result: unknown
+    activeTab: string | undefined
     refreshKey: number
   }): unknown
   /** 头部自定义操作区（位于刷新按钮之前） */
@@ -120,11 +155,43 @@ defineSlots<{
 
 const cls = bem('ai-side-panel')
 
-// 切换聚焦的工具调用时仅在全屏态才退出全屏，避免冗余 emit
+const hasTabs = computed(() => Boolean(tabs?.length))
+
+const tabItems = computed<TabItem[]>(() =>
+  (tabs ?? []).map((tab) => {
+    const item: TabItem = { key: tab.key, name: tab.label }
+    if (tab.closable !== undefined) item.closable = tab.closable
+    return item
+  })
+)
+
+const tabMetaMap = computed(() => {
+  const map = new Map<string, AiSidePanelTab>()
+  if (tabs) {
+    for (const tab of tabs) map.set(tab.key, tab)
+  }
+  return map
+})
+
+const resolvedActiveTab = computed<string | undefined>({
+  get: () => activeTab.value ?? toolCall?.id ?? tabs?.[0]?.key,
+  set: (key) => {
+    if (key !== undefined) activeTab.value = key
+  }
+})
+
+const tabStatusClass = (status: ChatToolCallStatus | undefined) =>
+  status ? toolStatusClass(status) : ''
+
+const handleTabClose = (item: TabItem) => {
+  emit('close-tab', item.key)
+}
+
+// 无标签栏模式切换聚焦的工具调用时退出全屏；有标签栏时允许全屏下直接切换标签
 watch(
   () => toolCall?.id,
   () => {
-    if (fullscreen.value) fullscreen.value = false
+    if (!hasTabs.value && fullscreen.value) fullscreen.value = false
   }
 )
 
@@ -170,10 +237,7 @@ const headerIcon = computed(() => icon ?? (toolCall ? briefIcon.value : undefine
 /** 面板标题：显式 title > panelTitle > label > name */
 const panelTitle = computed(() => {
   if (title !== undefined) return title
-  const t = resolvedTool.value
-  const pt = t?.panelTitle
-  if (typeof pt === 'function' && toolCall) return pt(parsedArgs.value, toolCall)
-  return (typeof pt === 'string' ? pt : undefined) ?? t?.label ?? toolCall?.name ?? ''
+  return resolveToolPanelTitle(toolCall, resolvedTool.value, parsedArgs.value)
 })
 
 /** 未提供 render 时的兜底展示：包含 error / result / view 并美化格式化 */

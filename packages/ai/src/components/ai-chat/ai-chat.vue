@@ -146,6 +146,10 @@
       :tool="resolveToolMeta(activePanelCall, toolMap)"
       :tool-icons="toolIcons"
       :tool-icon-matcher="toolIconMatcher"
+      :tabs="panelTabs"
+      :active-tab="activePanelCall.id"
+      @update:active-tab="openPanel"
+      @close-tab="closeTab"
       @close="closePanel"
     />
   </ULayout>
@@ -375,7 +379,12 @@ const currentModel = computed(() => resolvedModels.value.find((m) => m.id === mo
 const currentContextWindow = computed(() => currentModel.value?.contextWindow)
 const reasoningLevels = computed(() => currentModel.value?.reasoningLevels ?? [])
 
-const { activePanelCall, panelOpen, openPanel, closePanel } = useChatPanel({ messages, toolMap })
+const { activePanelCall, panelTabs, panelOpen, openPanel, closeTab, closePanel } = useChatPanel({
+  messages,
+  toolMap,
+  toolIcons: () => toolIcons,
+  toolIconMatcher: () => toolIconMatcher
+})
 
 const previewOpen = ref(false)
 const previewTarget = shallowRef<{ src: string; alt?: string } | null>(null)
@@ -534,7 +543,7 @@ useResizeObserver({
 // 应用默认宽（平分容器宽度）；面板已打开时切换聚焦保持当前宽度（含用户拖拽结果）
 watch(activePanelCall, (call, prevCall) => {
   if (!call) return
-  const toolWidth = toolMap.value[call.name]?.panelWidth
+  const toolWidth = resolveToolMeta(call, toolMap.value)?.panelWidth
   const width = toolWidth ?? (prevCall ? undefined : defaultPanelWidth())
   if (typeof width !== 'number') return
   panelWidth.value = clampPanelWidth(width)

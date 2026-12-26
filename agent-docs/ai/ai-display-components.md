@@ -216,15 +216,29 @@ export interface AiQuestionCardEmits {
   (e: 'submit', answers: AskQuestionAnswer[]): void
 }
 
+export interface AiSidePanelTab {
+  key: string
+  label: string
+  icon?: Component
+  status?: ChatToolCallStatus
+  closable?: boolean
+}
+
 export interface AiSidePanelProps {
   toolCall?: ChatToolCall
   tool?: ChatTool | ChatToolMeta
   toolIcons?: Record<string, Component>
   toolIconMatcher?: (name: string) => Component | undefined
-  /** 标题优先级：title > tool.panelTitle > tool.label > toolCall.name */
+  /** 标题优先级：title > tool.panelTitle > tool.label > toolCall.name（传入 tabs 时由标签栏承载） */
   title?: string
   icon?: Component
-  /** 支持 v-model:fullscreen；切换 toolCall.id 或按 Escape 退出全屏 */
+  /** 面板标签页列表；非空时头部切换为水平标签栏 */
+  tabs?: readonly AiSidePanelTab[]
+  /** 当前激活标签 key，支持 v-model:active-tab */
+  activeTab?: string
+  /** 标签是否可关闭，默认 true；可被单个 tab.closable 覆写 */
+  tabsClosable?: boolean
+  /** 支持 v-model:fullscreen；无标签栏时切换 toolCall.id 或按 Escape 退出全屏，有标签栏时全屏切换标签保持全屏 */
   fullscreen?: boolean
   /** 默认 true */
   refreshable?: boolean
@@ -236,6 +250,8 @@ export interface AiSidePanelProps {
 
 export interface AiSidePanelEmits {
   (e: 'update:fullscreen', fullscreen: boolean): void
+  (e: 'update:activeTab', key: string): void
+  (e: 'close-tab', key: string): void
   (e: 'refresh'): void
   (e: 'close'): void
 }
@@ -312,7 +328,7 @@ export interface AiSessionNavEmits {
 | `UAiToolCall` | `toolCall` | `defaultExpanded=undefined`；未传 `autoCollapse` 时，自定义卡片内 `render`/插槽保持展开，通用卡片与 `panel` 工具完成后自动折叠；卡片头部不渲染 `toolCall.durationMs` |
 | `UAiReasoning` | `content` | `thinking=false`、`defaultExpanded=false`；展开区限高 `220px` 且流式自动吸底；`durationMs >= 1000` 时标题显示「思考了 …」，亚秒级显示 `locale.thoughtProcess` |
 | `UAiQuestionCard` | `questions` | `answers` 非空切入只读摘要态；支持 `questionKey` 隔离草稿、单选自动跳下一题、多选 `UCheckbox`、`(推荐)` 徽标与键盘快捷键（`1-9` / `Enter` / `←` `→`） |
-| `UAiSidePanel` | 无（全可选） | `refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=false`；切换 `toolCall.id` 或按 `Escape` 自动退出全屏 |
+| `UAiSidePanel` | 无（全可选） | `tabsClosable=true`、`refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=false`；传入 `tabs` 时头部渲染水平标签栏并允许全屏内切换标签，无 `tabs` 时切换 `toolCall.id` 或按 `Escape` 自动退出全屏 |
 | `UAiMessageQueue` | `queue` | `readonly=false`（`true` 隐藏操作按钮）；空数组不渲染 |
 | `UAiJobBar` | `jobs` | `defaultExpanded=true`；`status === 'running'` 文字带 `u-shine` 扫光；空数组不渲染 |
 | `UAiApprovalBanner` | 无 | 读取 `interactions ?? approvals ?? []`；`filterUnlinked=true` 时仅保留无 `callId` 项；`loadingIds` 命中时禁用重复点击；过滤为空不渲染 |
@@ -324,7 +340,7 @@ export interface AiSessionNavEmits {
 - **`UAiBubble`**：事件 `regenerate()`、`edit(content, attachments?)`、`copy(content)`、`preview-image(src, alt?)`；插槽 `default="{ message, content, streaming }"`、`#actions="{ message, durationMs, copied, canCopy, copy, regenerate }"`、`#actions-append="{ message, copied, canCopy, copy, regenerate }"`。
 - **`UAiStepGroup`**：事件 `respond(toolCallId, approved)`、`open-panel(toolCallId)`；插槽 `#header="{ steps, live, expanded, currentStep, activeTools, settledTitle }"`、`default="{ steps }"`、`#step="{ step, index }"`。
 - **`UAiToolCall`**：事件 `respond(approved)`、`open-panel(toolCallId)`；插槽 `#header-extra="{ toolCall }"`、`default="{ toolCall, args, result }"`。
-- **`UAiSidePanel`**：事件 `update:fullscreen`、`refresh`、`close`；插槽 `#header-actions="{ fullscreen, refresh }"`、`default="{ toolCall, args, result, refreshKey }"`；Exposed `fullscreen`、`refresh()`（重建内部渲染实例）。
+- **`UAiSidePanel`**：事件 `update:fullscreen`、`update:activeTab`、`close-tab(key)`、`refresh`、`close`；插槽 `#header-actions="{ fullscreen, refresh }"`、`default="{ toolCall, args, result, activeTab, refreshKey }"`；Exposed `fullscreen`、`refresh()`（重建内部渲染实例）。
 - **`UAiApprovalBanner`**：事件 `respond(id, approved)`；插槽 `default="{ item, loading, approve, reject }"`、`#actions="{ item, loading, approve, reject }"`。
 - **`UAiQuestionCard` / `UAiMessageQueue` / `UAiSessionNav`**：分别派发 `submit(answers)`、`start-now(id)` / `edit(id)` / `remove(id)`、`jump(key)`；`UAiReasoning` 仅提供 `default` 插槽，`UAiJobBar` 无事件与插槽。
 
@@ -384,8 +400,11 @@ const messages = ref<ChatMessage[]>([
   }
 ])
 
-// useChatPanel 自动聚焦新出现的 panel 工具并在消息清空时自动关闭
-const { activePanelCall, openPanel, closePanel } = useChatPanel({ messages, toolMap })
+// useChatPanel 自动聚焦新出现的 panel 工具，生成 panelTabs 并在消息清空或标签全关时关闭面板
+const { activePanelCall, panelTabs, openPanel, closeTab, closePanel } = useChatPanel({
+  messages,
+  toolMap
+})
 
 const handlePreviewImage = (src: string, alt?: string) => {
   if (!src) return
@@ -413,6 +432,10 @@ const handlePreviewImage = (src: string, alt?: string) => {
       v-model:fullscreen="fullscreen"
       :tool-call="activePanelCall"
       :tool="toolMap[activePanelCall.name]"
+      :tabs="panelTabs"
+      :active-tab="activePanelCall.id"
+      @update:active-tab="openPanel"
+      @close-tab="closeTab"
       @close="closePanel"
     />
     <UImagePreviewer

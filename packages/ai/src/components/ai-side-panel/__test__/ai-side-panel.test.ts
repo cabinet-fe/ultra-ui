@@ -241,4 +241,73 @@ describe('UAiSidePanel', () => {
     expect(unmounts).toBe(2)
     unmount()
   })
+
+  it('传入 tabs 时渲染水平标签栏，支持切换、单个关闭、全屏切标签不退出与 slot 透传 activeTab', async () => {
+    const TabIconA = defineComponent({ setup: () => () => h('svg', { class: 'tab-icon-a' }) })
+    const TabIconB = defineComponent({ setup: () => () => h('svg', { class: 'tab-icon-b' }) })
+    const activeTab = ref('t2')
+    const fullscreen = ref(true)
+    const onCloseTab = vi.fn()
+    const tabs = ref([
+      { key: 't1', label: '审计报告.pdf', icon: TabIconA, status: 'success' as const },
+      { key: 't2', label: '统计报告', icon: TabIconB, status: 'running' as const },
+      { key: 't3', label: '固定页', closable: false }
+    ])
+
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({
+      render: () =>
+        h(
+          UAiSidePanel,
+          {
+            tabs: tabs.value,
+            activeTab: activeTab.value,
+            fullscreen: fullscreen.value,
+            'onUpdate:activeTab': (key: string) => {
+              activeTab.value = key
+            },
+            'onUpdate:fullscreen': (val: boolean) => {
+              fullscreen.value = val
+            },
+            onCloseTab
+          },
+          {
+            default: (scope: { activeTab?: string }) =>
+              h('div', { class: 'tab-body' }, scope.activeTab)
+          }
+        )
+    })
+    app.mount(host)
+
+    // 渲染全部标签，激活项与图标状态正确，无单标题元素
+    const tabItems = [...host.querySelectorAll<HTMLButtonElement>('.u-tabs-bar__item')]
+    expect(tabItems).toHaveLength(3)
+    expect(host.querySelector('.u-ai-side-panel__title')).toBeFalsy()
+    expect(tabItems[1]!.classList.contains('is-active')).toBe(true)
+    expect(host.querySelector('.tab-icon-a')).toBeTruthy()
+    expect(host.querySelector('.tab-icon-b')).toBeTruthy()
+    expect(host.querySelector('.u-ai-side-panel__tab-icon.is-active')).toBeTruthy()
+    expect(host.querySelector('.tab-body')?.textContent).toBe('t2')
+
+    // closable: false 的标签不渲染关闭按钮
+    expect(tabItems[0]!.querySelector('.u-tabs-bar__close')).toBeTruthy()
+    expect(tabItems[2]!.querySelector('.u-tabs-bar__close')).toBeFalsy()
+
+    // 点击第一个标签切换，且全屏态保持不变
+    tabItems[0]!.click()
+    await nextTick()
+    expect(activeTab.value).toBe('t1')
+    expect(host.querySelector('.tab-body')?.textContent).toBe('t1')
+    expect(fullscreen.value).toBe(true)
+
+    // 点击第二个标签的关闭按钮触发 close-tab 事件（不切换选中）
+    tabItems[1]!.querySelector<HTMLElement>('.u-tabs-bar__close')!.click()
+    await nextTick()
+    expect(onCloseTab).toHaveBeenCalledWith('t2')
+    expect(activeTab.value).toBe('t1')
+
+    app.unmount()
+    host.remove()
+  })
 })

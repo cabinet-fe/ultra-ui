@@ -64,6 +64,34 @@ export function resolveToolLabel(
   return META_TOOL_LABELS[targetName] ?? targetName
 }
 
+/** 解析工具调用的入参对象（JSON 不完整时为 undefined；`call_tool` 自动解包目标 arguments） */
+export function parseToolCallArgs(
+  call: ChatToolCall | undefined
+): Record<string, unknown> | undefined {
+  const raw = parseToolArgs<Record<string, unknown>>(call?.arguments)
+  if (call?.name === CALL_TOOL_NAME && raw && typeof raw.name === 'string') {
+    return raw.arguments && typeof raw.arguments === 'object' && !Array.isArray(raw.arguments)
+      ? (raw.arguments as Record<string, unknown>)
+      : undefined
+  }
+  return raw
+}
+
+/** 解析面板工具的展示标题：panelTitle（函数或字符串）> label > 元工具默认名 > name */
+export function resolveToolPanelTitle(
+  call: ChatToolCall | undefined,
+  tool?: ChatTool | ChatToolMeta,
+  parsedArgs?: Record<string, unknown>
+): string {
+  if (!call) return ''
+  const pt = tool?.panelTitle
+  if (typeof pt === 'function') {
+    const args = parsedArgs !== undefined ? parsedArgs : parseToolCallArgs(call)
+    return pt(args, call)
+  }
+  return (typeof pt === 'string' ? pt : undefined) ?? resolveToolLabel(call, tool)
+}
+
 /** 头部状态点配色：状态 → status class */
 const STATUS_CLASS: Record<string, string> = {
   streaming: 'is-active',
@@ -99,7 +127,7 @@ export function resolveToolHeaderIcon(
   return (
     tool?.icon ??
     resolveToolIcon(
-      call.name,
+      resolveToolCallName(call),
       toolIcons ?? di?.toolIcons?.value,
       toolIconMatcher ?? di?.toolIconMatcher?.value
     )
@@ -164,16 +192,7 @@ export function useToolCallBrief(
   const toolTitle = computed(() => resolveToolLabel(current.value, tool.value))
 
   /** 已解析参数（JSON 不完整时为 undefined，不抛错；`call_tool` 自动解包 arguments） */
-  const parsedArgs = computed(() => {
-    const c = current.value
-    const raw = parseToolArgs<Record<string, unknown>>(c?.arguments)
-    if (c?.name === CALL_TOOL_NAME && raw && typeof raw.name === 'string') {
-      return raw.arguments && typeof raw.arguments === 'object' && !Array.isArray(raw.arguments)
-        ? (raw.arguments as Record<string, unknown>)
-        : undefined
-    }
-    return raw
-  })
+  const parsedArgs = computed(() => parseToolCallArgs(current.value))
 
   /** 已解析结果（JSON 解析成功返回对象，否则原样字符串） */
   const parsedResult = computed(() => parseToolResult(current.value?.result))

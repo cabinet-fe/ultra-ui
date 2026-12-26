@@ -56,6 +56,36 @@ $root-name: ai-side-panel;
     gap: fn.use-var(gap, small);
     padding: fn.use-var(gap, default);
     padding-bottom: fn.use-var(gap, small);
+
+    @include m.is(tabbed) {
+      padding: fn.use-var(gap, small) fn.use-var(gap, default);
+    }
+  }
+
+  @include m.e(tabs) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  @include m.e(tab) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: 168px;
+  }
+
+  @include m.e(tab-icon) {
+    flex-shrink: 0;
+    font-size: fn.use-var(font-size-main, small);
+    @include shared.tool-status-color;
+  }
+
+  @include m.e(tab-label) {
+    min-width: 0;
+    @include m.ellipsis;
   }
 
   // 头部图标做成圆角底托，状态色只作用于图标本身

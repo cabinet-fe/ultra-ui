@@ -240,12 +240,17 @@ export function serializeTableMarkdown(node: TableNode): string
 export function useChatPanel(options: {
   messages: MaybeRefOrGetter<readonly ChatMessage[]>
   toolMap: MaybeRefOrGetter<Record<string, ChatTool | ChatToolMeta | undefined>>
+  toolIcons?: MaybeRefOrGetter<Record<string, Component> | undefined>
+  toolIconMatcher?: MaybeRefOrGetter<((name: string) => Component | undefined) | undefined>
 }): {
   panelCalls: ComputedRef<readonly ChatToolCall[]>
+  openPanelCalls: ComputedRef<readonly ChatToolCall[]>
+  panelTabs: ComputedRef<AiSidePanelTab[]>
   activePanelCallId: Ref<string | null>
   activePanelCall: ComputedRef<ChatToolCall | null>
   panelOpen: ComputedRef<boolean>
   openPanel: (toolCallId: string) => void
+  closeTab: (toolCallId: string) => void
   closePanel: () => void
 }
 
@@ -338,7 +343,7 @@ export function useQueueEditor(options: {
 ### 内置编排行为
 
 - **统一交互停靠**：客户端与 Session 模式下挂起的提问（`kind: 'question'`）与审批（`kind: 'approval'`）统一固定停靠在输入区上方，不随消息列表滚动；流内对应工具卡与提问卡通过 `dockedInteractionCallIds` 抑制重复控件，回答或审批完成后摘要留在流内原位。
-- **有序 `parts` 渲染与并行工具**：一轮对话在单条 `ChatAssistantMessage.parts` 中按到达顺序累积 `reasoning` / `tool` / `text` / `custom`。相邻 `parallel: true` 工具并行执行时，步骤行实时展示「正在执行 N 个工具 · …」；`renderTo: 'reply'` 工具直接渲染于回复流外层并切分前后步骤段；`renderTo: 'panel'` 自动在右侧 `UAiSidePanel` 打开聚焦，容器宽度 `< 680px` 时侧面板降级为右侧浮层抽屉并隐藏会话导航。
+- **有序 `parts` 渲染与并行工具**：一轮对话在单条 `ChatAssistantMessage.parts` 中按到达顺序累积 `reasoning` / `tool` / `text` / `custom`。相邻 `parallel: true` 工具并行执行时，步骤行实时展示「正在执行 N 个工具 · …」；`renderTo: 'reply'` 工具直接渲染于回复流外层并切分前后步骤段；`renderTo: 'panel'` 自动在右侧 `UAiSidePanel` 打开聚焦，并通过头部多标签栏展示会话内全部已打开的面板工具（支持切换与单个关闭标签，点击卡片「查看面板」可恢复已关闭标签），容器宽度 `< 680px` 时侧面板降级为右侧浮层抽屉并隐藏会话导航。
 - **Markdown 渲染**：基于 `smooth-mark`，流式阶段默认 `inlineUnclosed: 'optimistic'`；流式转终态若内容以前缀衔接，原地调用 `engine.end()` 封口保留已有 DOM 不重排；默认安全过滤危险协议（`sanitizeUrl`），代码块与表格内置复制按钮（表格按 `serializeTableMarkdown` 序列化为标准 GFM）。
 
 ## 典型示例
