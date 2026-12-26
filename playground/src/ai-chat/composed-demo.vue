@@ -11,7 +11,8 @@
         <span class="composed-demo__badge">无 UAiChat 壳层 · 自由组合模式（无清除会话按钮）</span>
         <div class="composed-demo__actions">
           <UButton size="small" plain @click="triggerStreamingDemo">思考与流式回答</UButton>
-          <UButton size="small" plain @click="triggerPanelDemo">打开后台面板</UButton>
+          <UButton size="small" plain @click="triggerPanelDemo">后台表单</UButton>
+          <UButton size="small" plain @click="triggerChartPanelDemo">销售图表</UButton>
           <UButton size="small" plain @click="triggerQuestionDemo">独立提问卡</UButton>
           <UButton size="small" plain @click="triggerBannerAndJobDemo">作业与审批横幅</UButton>
           <UButton size="small" plain @click="triggerQueueDemo">演示入队</UButton>
@@ -61,7 +62,8 @@
         ref="composerRef"
         v-model:attachments="composerAttachments"
         :running="running"
-        placeholder="输入消息，Enter 发送（此组合刻意不放置清除会话按钮）"
+        :resolve-attachment="resolveDemoAttachment"
+        placeholder="输入消息，Enter 发送（支持上传文件后输入「预览文件」在右侧面板预览）"
         @send="submitOrSend"
         @abort="abort"
         @preview-image="openPreview"
@@ -103,6 +105,10 @@
       v-model:fullscreen="panelFullscreen"
       :tool-call="activePanelCall"
       :tool="toolMap[activePanelCall.name]"
+      :tabs="panelTabs"
+      :active-tab="activePanelCall.id"
+      @update:active-tab="openPanel"
+      @close-tab="closeTab"
       @refresh="handlePanelRefresh"
       @close="closePanel"
     />
@@ -118,6 +124,7 @@ import {
   type ChatApprovalInteraction,
   type ChatAttachment,
   type ChatJob,
+  type ChatMessage,
   type ChatModelOption,
   type ChatTool,
   type ChatTransport,
@@ -142,6 +149,8 @@ import { Books, Delete, Folder, Link, Monitor, Sun } from '@veltra/icons/normal'
 import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue'
 
 import AdminPanel from './admin-panel.vue'
+import { formatFileSize, registerUploadedFile } from './file-preview/store'
+import { createPreviewFileTool } from './file-preview/tools'
 import WeatherCard from './weather-card.vue'
 
 defineOptions({ name: 'AiChatComposedDemo' })
@@ -314,8 +323,26 @@ const demoTools: ChatTool[] = [
       await waitMs(350, signal)
       return { page, opened: true }
     }
-  })
+  }),
+  createPreviewFileTool({ defer: false })
 ]
+
+async function resolveDemoAttachment(file: File): Promise<ChatAttachment | undefined> {
+  const entry = registerUploadedFile(file)
+  if (
+    (entry.kind === 'image' && !file.name.toLowerCase().endsWith('.svg')) ||
+    entry.kind === 'text'
+  ) {
+    return undefined
+  }
+  return {
+    name: file.name,
+    mimeType: file.type || 'application/octet-stream',
+    size: file.size,
+    dataUrl: '',
+    textContent: `已上传本地文件（fileId: "${entry.fileId}"，类型：${entry.kind}，大小：${formatFileSize(entry.size)}）。`
+  }
+}
 
 const toolMap = computed<Record<string, ChatTool>>(() =>
   Object.fromEntries(demoTools.map((item) => [item.name, item]))
@@ -343,7 +370,27 @@ const mockTransport: ChatTransport = async (request, handlers) => {
   const prompt = last?.content ?? ''
   const attachmentNames = last?.attachments?.map((a) => a.name) ?? []
 
-  if (/面板|后台|panel/i.test(prompt)) {
+  if (
+    /预览|preview/i.test(prompt) ||
+    (attachmentNames.length > 0 && /文件|打开|查看/i.test(prompt))
+  ) {
+    await streamChunks(
+      ['识别到文件预览请求，调用 `previewFile` 在右侧面板打开文件预览器…'],
+      (d) => handlers.onReasoningDelta?.(d),
+      request.signal,
+      110
+    )
+    if (request.signal.aborted) return
+    handlers.onToolCall?.({
+      id: `mock-call-${++mockCallSeq}`,
+      name: 'previewFile',
+      arguments: JSON.stringify(attachmentNames.length ? { fileIds: attachmentNames } : {})
+    })
+    handlers.onUsage?.({ promptTokens: 420, completionTokens: 60, totalTokens: 480 })
+    return
+  }
+
+  if (/面板|后台|图表|订单|panel/i.test(prompt)) {
     await streamChunks(
       ['分析用户意图：需要打开后台系统界面。\n', '准备调用 `openAdminPage` 并挂载到右侧面板…'],
       (d) => handlers.onReasoningDelta?.(d),
@@ -497,9 +544,12 @@ const handleContextSelect = (item: AiContextPickerItem) => {
 }
 
 /** 面板工具管理：直接复用 useChatPanel，无需手动扫描消息和监听变化 */
-const panelWidth = ref(420)
+const panelWidth = ref(520)
 const panelFullscreen = ref(false)
-const { activePanelCall, panelOpen, openPanel, closePanel } = useChatPanel({ messages, toolMap })
+const { activePanelCall, panelTabs, panelOpen, openPanel, closeTab, closePanel } = useChatPanel({
+  messages,
+  toolMap
+})
 
 const handlePanelRefresh = () => {
   message.info('已刷新侧边面板渲染实例')
@@ -583,6 +633,7 @@ const handleApprovalRespond = (id: string, approved: boolean) => {
 
 const triggerStreamingDemo = () => submitOrSend('展示思考过程与流式代码回答', [])
 const triggerPanelDemo = () => submitOrSend('打开后台用户信息面板', [])
+const triggerChartPanelDemo = () => submitOrSend('打开后台销售图表', [])
 
 const triggerQueueDemo = () => {
   if (!running.value) {

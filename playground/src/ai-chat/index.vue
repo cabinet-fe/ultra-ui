@@ -3,15 +3,15 @@
     <div class="ai-chat-page__toolbar">
       <u-segment v-model="mode" :items="modeItems" size="small" />
       <span class="ai-chat-page__hint">{{ modeHint }}</span>
-      <div v-if="mode === 'client'" class="ai-chat-page__excel-bar">
+      <div v-if="mode === 'client' && uploadedFiles.length" class="ai-chat-page__file-bar">
         <u-tag
-          v-for="file in loadedExcelFiles"
+          v-for="file in uploadedFiles"
           :key="file.fileId"
           size="small"
           closable
-          @close="removeExcelFile(file.fileId)"
+          @close="handleRemoveUploadedFile(file.fileId)"
         >
-          {{ file.name }}（{{ file.sheets.reduce((sum, s) => sum + s.rowCount, 0) }} 行）
+          {{ formatUploadedTag(file) }}
         </u-tag>
       </div>
     </div>
@@ -57,6 +57,14 @@ import { dbTools } from './db-modeling/tools'
 import { loadedExcelFiles, parseAndRegisterExcelFile, removeExcelFile } from './excel/store'
 import { excelTools } from './excel/tools'
 import { createFakeSessionAdapter, SESSION_WELCOME } from './fake-session'
+import {
+  formatFileSize,
+  registerUploadedFile,
+  removeUploadedFile,
+  uploadedFiles,
+  type UploadedFileSummary
+} from './file-preview/store'
+import { filePreviewTools } from './file-preview/tools'
 import WeatherCard from './weather-card.vue'
 
 type ChatMode = 'client' | 'session' | 'composed'
@@ -77,25 +85,59 @@ const modeHint = computed(() => {
   return '脱离 UAiChat，使用独立组件自由编排（自定义上下文/用量环/模型推理/侧边面板，无清除会话按钮）'
 })
 
-async function resolveExcelAttachment(file: File): Promise<ChatAttachment | undefined> {
+function formatUploadedTag(file: UploadedFileSummary): string {
+  const excel = loadedExcelFiles.value.find((item) => item.fileId === file.fileId)
+  if (excel) {
+    const rows = excel.sheets.reduce((sum, s) => sum + s.rowCount, 0)
+    return `${file.name}（${rows} 行）`
+  }
+  return `${file.name}（${formatFileSize(file.size)}）`
+}
+
+function handleRemoveUploadedFile(fileId: string): void {
+  removeUploadedFile(fileId)
+  removeExcelFile(fileId)
+}
+
+async function resolveClientAttachment(file: File): Promise<ChatAttachment | undefined> {
   const lower = file.name.toLowerCase()
-  if (!lower.endsWith('.xlsx') && !lower.endsWith('.csv')) return undefined
-  const summary = await parseAndRegisterExcelFile(file)
-  const totalRows = summary.sheets.reduce((sum, s) => sum + s.rowCount, 0)
-  const sheetDesc = summary.sheets
-    .map((s) => `${s.name}（${s.rowCount} 行，${s.colCount} 列）`)
-    .join('、')
-  message.success(
-    `已在本地解析「${summary.name}」（${summary.sheets.length} 个工作表，${totalRows} 行）`
-  )
+  if (lower.endsWith('.xlsx') || lower.endsWith('.csv')) {
+    const summary = await parseAndRegisterExcelFile(file)
+    registerUploadedFile(file, summary.fileId)
+    const totalRows = summary.sheets.reduce((sum, s) => sum + s.rowCount, 0)
+    const sheetDesc = summary.sheets
+      .map((s) => `${s.name}（${s.rowCount} 行，${s.colCount} 列）`)
+      .join('、')
+    message.success(
+      `已在本地解析「${summary.name}」（${summary.sheets.length} 个工作表，${totalRows} 行）`
+    )
+    return {
+      name: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      size: file.size,
+      dataUrl: '',
+      textContent:
+        `已在本地解析为 Excel 文件（fileId: "${summary.fileId}"，工作表：${sheetDesc}）。` +
+        '原始行数据未加载进上下文，请使用 inspectExcelSheet / analyzeExcelData / previewExcelRows 工具分析；' +
+        '如需在右侧面板预览原文件，可调用 previewFile 工具传入该 fileId。'
+    }
+  }
+
+  const entry = registerUploadedFile(file)
+  // 图片与纯文本交回 UAiComposer 默认读取（保留图片缩略图/dataUrl 与文本抽取），同时已登记可供 previewFile 预览
+  if ((entry.kind === 'image' && !lower.endsWith('.svg')) || entry.kind === 'text') {
+    return undefined
+  }
+
+  message.success(`已加载「${entry.name}」，可要求助手在右侧面板预览`)
   return {
     name: file.name,
     mimeType: file.type || 'application/octet-stream',
     size: file.size,
     dataUrl: '',
     textContent:
-      `已在本地解析为 Excel 文件（fileId: "${summary.fileId}"，工作表：${sheetDesc}）。` +
-      '原始行数据未加载进上下文，请使用 inspectExcelSheet / analyzeExcelData / previewExcelRows 工具分析。'
+      `已上传本地文件（fileId: "${entry.fileId}"，类型：${entry.kind}，大小：${formatFileSize(entry.size)}）。` +
+      '如需在右侧面板直接预览此文件，请调用 previewFile 工具传入该 fileId。'
   }
 }
 
@@ -105,7 +147,12 @@ function handleAttachmentError(err: Error): void {
 
 const clientSystemPrompt = [
   '当前可用工具均为延迟加载（需先调用 search_tools 搜索，再用 call_tool 执行）。',
-  '涉及数学计算、天气、文件操作、后台页面、订单/用户查询、汇率换算、UUID、JSON 格式化、目录列表、发送通知、数据库建模或 Excel 数据分析时，请先调用 search_tools 查找并调用对应工具，不要心算或编造结果。',
+  '涉及数学计算、天气、文件操作、文件预览、后台页面、订单/用户查询、汇率换算、UUID、JSON 格式化、目录列表、发送通知、数据库建模或 Excel 数据分析时，请先调用 search_tools 查找并调用对应工具，不要心算或编造结果。',
+  '',
+  '## 文件预览流程',
+  '1. 用户上传的任意文件（PDF / DOCX / OFD / Excel / CSV / 图片 / 视频 / 文本与代码等）均已保留在本地缓存中。',
+  '2. 用户希望在右侧面板预览上传的文件时，直接调用 previewFile 工具（可传 fileIds / 文件名，省略则预览全部已上传文件）；不确定文件清单时可先调用 listUploadedFiles。',
+  '3. 右侧面板支持多标签栏：同一会话可连续打开文件预览、后台页面、ER 图、统计报告、数据表格等多个面板工具并随时切换。',
   '',
   '## 数据库建模工作流程',
   '1. 需求不明确时，先调用内置 askQuestion 工具追问（1~4 题，单选给出推荐项，模块/字段类用 multiple: true）。',
@@ -125,10 +172,10 @@ const clientSystemPrompt = [
 const clientWelcome = [
   '算一下 128*46，并看看北京天气怎么样',
   '打开后台的用户编辑表单（右侧面板，可拖拽调宽）',
+  '在右侧面板预览我上传的文件（支持 PDF / DOCX / OFD / Excel / 图片 / 视频 / 文本）',
   '帮我设计一个博客系统：文章、作者、评论、标签（先问我具体需求）',
   '做一个进销存数据库：商品、供应商、采购单，并渲染 ER 图',
-  '分析我加载的 Excel 表格：先看结构，再按大区统计销售额和利润并用图表展示',
-  '给用户 u-1001 发送一条邮件通知（延迟工具 + 审批确认）'
+  '分析我加载的 Excel 表格：先看结构，再按大区统计销售额和利润并用图表展示'
 ]
 
 const sessionTransport = createServerTransport(createFakeSessionAdapter())
@@ -498,7 +545,9 @@ const clientTools: ChatTool[] = [
   // 数据库建模工具（全部 defer: true，queryData 标记 omitFromHistory: true）
   ...dbTools,
   // Excel 本地解析与分析工具（全部 defer: true，previewExcelRows / analyzeExcelData 标记 omitFromHistory: true）
-  ...excelTools
+  ...excelTools,
+  // 本地上传文件预览工具（全部 defer: true，通过 UFileViewer 渲染在右侧面板）
+  ...filePreviewTools
   // 提问工具 askQuestion 由 UAiChat 内置自动注入，无需手动创建
 ]
 
@@ -510,7 +559,7 @@ const activeSystemPrompt = computed(() =>
   mode.value === 'session' ? undefined : clientSystemPrompt
 )
 const activeResolveAttachment = computed(() =>
-  mode.value === 'session' ? undefined : resolveExcelAttachment
+  mode.value === 'session' ? undefined : resolveClientAttachment
 )
 const activeWelcome = computed(() => (mode.value === 'session' ? SESSION_WELCOME : clientWelcome))
 const activeWelcomeTitle = computed(() =>
@@ -533,6 +582,13 @@ async function getFollowUpSuggestions(messages: ChatMessage[]): Promise<string[]
     return rest.slice(0, 3)
   }
 
+  if (toolNames.has('previewFile') || /预览/.test(text)) {
+    return [
+      '打开后台的销售图表（在右侧面板新增第二个标签页）',
+      '查看当前全部已上传文件清单',
+      '帮我总结这份文件内容的核心要点'
+    ]
+  }
   if (toolNames.has('analyzeExcelData') || /excel|销售|利润/i.test(text)) {
     return [
       '把各地区销售额和利润做成图表展示',
@@ -584,11 +640,13 @@ async function getFollowUpSuggestions(messages: ChatMessage[]): Promise<string[]
   white-space: nowrap;
 }
 
-.ai-chat-page__excel-bar {
+.ai-chat-page__file-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  max-width: 45%;
+  overflow-x: auto;
 }
 
 .ai-chat-page__chat {

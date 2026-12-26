@@ -19,6 +19,30 @@
     </section>
 
     <section>
+      <h3>tabs + v-model:active-tab · 多面板工具标签栏切换与关闭</h3>
+      <div style="position: relative; height: 260px; display: flex">
+        <UAiSidePanel
+          v-if="tabs.length"
+          v-model:active-tab="activeTab"
+          :tabs="tabs"
+          style="width: 520px"
+          @close-tab="handleCloseTab"
+          @close="tabs = []"
+        >
+          <div class="stack" style="padding: 12px">
+            <strong>当前激活标签：{{ activeTab }}</strong>
+            <span>悬停标签显示关闭按钮，点击可关闭单个标签页。</span>
+          </div>
+        </UAiSidePanel>
+        <UButton v-else size="small" plain @click="resetTabs">重置标签页</UButton>
+      </div>
+      <p class="tip">
+        传入 tabs 时头部自动切换为水平标签栏，溢出时出现左右滚动按钮；UAiChat
+        会自动接入会话内全部面板工具。
+      </p>
+    </section>
+
+    <section>
       <h3>tool-call · 工具没有 render 时兜底展示 result 原文</h3>
       <div style="position: relative; height: 200px; display: flex">
         <UAiSidePanel title="节点巡检" :tool-call="toolCall" style="width: 360px" />
@@ -45,12 +69,36 @@
 </template>
 
 <script lang="ts" setup>
-import { type ChatToolCall, UAiSidePanel } from '@veltra/ai'
+import { type AiSidePanelTab, type ChatToolCall, UAiSidePanel } from '@veltra/ai'
 import { UButton } from '@veltra/desktop'
+import { ChartPie, Monitor, View } from '@veltra/icons/normal'
 import { ref } from 'vue'
 
 const open = ref(true)
 const fullscreen = ref(false)
+
+const initialTabs: AiSidePanelTab[] = [
+  { key: 'preview', label: '审计报告.pdf', icon: View, status: 'success' },
+  { key: 'stats', label: '季度统计报告', icon: ChartPie, status: 'success' },
+  { key: 'admin', label: '编辑用户信息', icon: Monitor, status: 'running' }
+]
+const tabs = ref<AiSidePanelTab[]>([...initialTabs])
+const activeTab = ref('preview')
+
+const handleCloseTab = (key: string) => {
+  const idx = tabs.value.findIndex((item) => item.key === key)
+  if (idx === -1) return
+  const next = tabs.value.filter((item) => item.key !== key)
+  tabs.value = next
+  if (activeTab.value === key) {
+    activeTab.value = next[idx]?.key ?? next[idx - 1]?.key ?? ''
+  }
+}
+
+const resetTabs = () => {
+  tabs.value = [...initialTabs]
+  activeTab.value = initialTabs[0]!.key
+}
 
 const toolCall: ChatToolCall = {
   id: 'call-1',
