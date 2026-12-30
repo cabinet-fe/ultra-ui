@@ -146,11 +146,11 @@ function handleReset() {
   - `minLen` / `maxLen` / `length`（字符串/数组长度）、`min` / `max`（数字）：`number | [阈值, 错误文案]`；空值（`null`、`undefined`、`''`、空数组）跳过这些规则。
   - `match`：`RegExp | string | [RegExp, string]` 正则匹配。
   - `preset`：`'email' | 'phone' | 'num' | 'url' | 'idCard'` 预设规则，如 `preset: 'email'`。
-  - `validator`：`(value, data) => Promise<string> | string`，返回错误文案表示不通过、空串或 resolve 空表示通过；最后执行。
-- `field:update(field, value)` 在 model 字段任何写入时触发（用户编辑、编程写入、回显、`reset`）。`v-if` 显隐其它字段时，相邻控件不会被 Vue 按位置复用。
-- `showModified`：开启后字段当前值与基准不同时，在控件下方展示「变更前」（文案由 `modifiedLabel` 定，默认 `'变更前：'`）。基准优先取 `initialModel`，未传时取最近一次 `model` 引用变更的快照（与 `reset` 同源）。变更判定：`null`、`undefined`、`''` 视为相同；对象与数组经 `JSON.stringify` 比较。
-- `validate()` 异步返回 `Promise<boolean>`，失败滚动到首个错误项；`validate(['username'])` 只校验指定字段，列表外与不存在的字段视为通过。字段值每次变化自动重校验。
-- `reset()` 同步：把 `model` 恢复为最近一次 `props.model` **引用**变更时的快照（替换整个 model 对象才刷新快照），清除校验并抑制本次重校验；恢复写入触发 `field:update`。`clearValidate()` 只清错误文本。
+  - `validator`：`(value, data) => Promise<string | void | undefined> | string | void | undefined`，返回错误文案表示不通过、空串或 `undefined` 表示通过；最后执行。
+- `field:update(field, value)` 在 model 字段任何写入时触发（用户编辑、编程写入、回显、`reset`、组合对象/数组字段深层属性变更）。`v-if` 显隐其它字段时，相邻控件不会被 Vue 按位置复用。
+- `showModified`：开启后字段当前值与基准不同时，在控件下方展示「变更前」（文案由 `modifiedLabel` 定，默认 `'变更前：'`）。基准优先取 `initialModel`，未传时取最近一次 `model` 引用变更的快照（与 `reset` 同源）。变更判定：`null`、`undefined`、`''` 视为相同，`NaN` 与 `NaN` 视为相同，`Date` 比较时间戳，对象与数组做键序无关的深比较。
+- `validate()` 异步返回 `Promise<boolean>`，失败滚动到首个错误项；`validate(['username'])` 只校验指定字段，列表外、不存在、只读与 `span: 0` 隐藏字段视为通过。字段值每次变化自动重校验。
+- `reset()` 同步：把 `model` 恢复为最近一次 `props.model` **引用**变更时的快照（替换整个 model 对象才刷新快照；清理新增键并深拷贝恢复 `Date`/数组/嵌套对象），清除校验并抑制本次自动重校验（不拦截同 tick 显式 `validate()`）；恢复写入触发 `field:update`。`clearValidate()` 清错误文本并作废在途异步校验结果。
 - 组件样式随组件模块自动按需加载（v2.4.0 起）：模板、`h()` / render 函数、函数式 API 一律显式 import 组件，样式自动跟随，无需任何插件或样式子路径（`@veltra/vite` resolver 已废弃）。`h()` / `render` 函数里的组件漏写 import 时运行时报 `ReferenceError: UButton is not defined`：
 
   ```ts

@@ -147,9 +147,9 @@ export interface FormExposed {
 
 模板 ref（`FormExposed`，成员已解包可直接调用）：
 
-- `validate(keys?: string[]): Promise<boolean>` — **异步**。不传 `keys` 校验全部已注册字段；传 `keys` 仅校验指定字段，列表外与不存在的字段视为通过。返回 `Promise<boolean>`，全部通过为 `true`。失败时等 `nextTick` 后把首个错误文本（`.um-form-item__error-text`）滚动到视口中央（`scrollIntoView({ block: 'center' })`），保证小屏上错误可见。仅声明了 `field` 且带 `rules` 的字段参与校验。字段值每次变化会自动重校验，`reset()` 期间抑制。
-- `clearValidate(): void` — **同步**。清空全部字段的错误文本。
-- `reset(): void` — **同步**。把 `model` 按字段恢复为最近一次 `props.model` **引用**变更时的快照（浅监听，替换整个 model 对象才会刷新快照；递归恢复普通对象、数组深拷贝），随后清除校验并抑制本次触发的重校验。`model` 或快照缺失时为空操作。恢复写入会触发 `field:update`。
+- `validate(keys?: string[]): Promise<boolean>` — **异步**。不传 `keys` 校验全部已注册字段；传 `keys` 仅校验指定字段，列表外与不存在的字段视为通过。返回 `Promise<boolean>`，全部通过为 `true`。失败时等 `nextTick` 后把首个错误文本（`.um-form-item__error-text`）滚动到视口中央（`scrollIntoView({ block: 'center' })`），保证小屏上错误可见。仅声明了 `field` 且带 `rules` 的非只读字段参与校验（只读字段自动跳过并清除残留错误）。字段值每次变化会自动重校验（含组合对象/数组字段深层变更），`reset()` 期间仅抑制自动重校验，不拦截同 tick 显式 `validate()`。
+- `clearValidate(): void` — **同步**。清空全部字段的错误文本，并作废在途异步 `validator` 结果。
+- `reset(): void` — **同步**。把 `model` 按字段恢复为最近一次 `props.model` **引用**变更时的快照（浅监听，替换整个 model 对象才会刷新快照；清理快照外新增的键、原地递归恢复普通对象、深拷贝恢复数组 / `Date` / 嵌套对象以防污染快照），随后清除校验并抑制本次触发的自动重校验。`model` 或快照缺失时为空操作。恢复写入会触发 `field:update`。
 - `el: HTMLElement | null | undefined` — 表单根 `<form>` 元素。`FormExposed` 经 `DeconstructValue` 解包了 `ShallowRef`，`formRef.value.el` 直接就是元素，无需再取 `.value`。
 
 事件：
@@ -230,7 +230,7 @@ const roles = [
 
 ### showModified 变更前展示
 
-基准优先取 `initialModel`；未传时取最近一次 `model` 引用变更的快照（与 `reset()` 同源）。变更判定：`null`、`undefined`、`''` 三者视为相同；对象与数组经 `JSON.stringify` 序列化后比较；其余值不相等即已变更。移动端「变更前」按**纯文本**渲染（数组以 `、` 连接、对象输出 JSON，空值显示 `-`），不克隆只读控件。
+基准优先取 `initialModel`；未传时取最近一次 `model` 引用变更的快照（与 `reset()` 同源）。变更判定：`null`、`undefined`、`''` 三者视为相同，`NaN` 与 `NaN` 视为相同，`Date` 比较时间戳，对象与数组做键序无关的深比较；其余值不相等即已变更。移动端「变更前」按**纯文本**渲染（数组以 `、` 连接、对象输出 JSON，空值显示 `-`），不克隆只读控件。
 
 ```vue
 <script setup lang="ts">

@@ -9,6 +9,7 @@ src/
 ├── index.ts              # 聚合导出 dom + helper + reactive + shared + types
 ├── ai/                   # OpenAI 兼容请求层（chat/completions 与 Responses API：请求体构造、SSE 解析、requestAiText；shared.ts 为内部共享实现不导出）
 ├── dom/                  # class-name, expand-transition, highlight, position, style, z-index
+├── form/                 # index.ts（getFieldValue / isFieldModified / validateField）
 ├── helper/               # make-bem, tween, frame, create-increase, create-toggle, overflow-nav, vue 等
 ├── reactive/proxy.ts     # 响应式代理
 ├── shared/               # 共享常量（FORM_EMPTY_CONTENT 等）
@@ -44,6 +45,7 @@ src/
 | `helper/tween`    | `Tween` | 补间动画     |
 | `helper/frame`    | `frame` | rAF 封装     |
 | `dom/z-index`     | —       | z-index 管理 |
+| `form`            | `getFieldValue()`、`isFieldModified()`、`validateField()` | 表单字段路径读取、变更判定、字段规则校验 |
 | `ai`              | `requestAiText()`、`buildOpenAIBody()`、`parseOpenAISSEStream()`、`buildOpenAIResponsesBody()`、`parseOpenAIResponsesSSEStream()`、`requestOpenAIResponsesStream()`、`postOpenAI()` | OpenAI 兼容请求 + SSE 解析（chat/completions 与 Responses API） |
 
 ## 依赖

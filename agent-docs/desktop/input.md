@@ -62,7 +62,7 @@ export type PresetRule = 'email' | 'phone' | 'num' | 'url' | 'idCard'
 export interface ValidateRule {
   /** 是否必填；传字符串时作为校验失败提示 */
   required?: boolean | string
-  /** 声明于类型，当前校验实现未读取，写了无效果（不存在元组第二项失败提示的行为） */
+  /** 精确长度（string 或数组）；元组第二项为失败提示，默认文案「该项长度必须等于{length}」 */
   length?: number | [number, string]
   /** 最小值；元组第二项为失败提示 */
   min?: number | [number, string]
@@ -76,8 +76,11 @@ export interface ValidateRule {
   match?: RegExp | [RegExp, string] | string
   /** 预设规则，取值见 PresetRule */
   preset?: PresetRule
-  /** 自定义校验；返回非空字符串表示失败且该字符串为提示，返回 Promise 时异步校验 */
-  validator?: (value: any, data: Record<string, any>) => Promise<string> | string
+  /** 自定义校验；返回非空字符串表示失败且该字符串为提示，返回空串 / undefined / void 表示通过，支持 Promise */
+  validator?: (
+    value: any,
+    data: Record<string, any>
+  ) => Promise<string | void | undefined> | string | void | undefined
 }
 
 /** 组件通用属性 */

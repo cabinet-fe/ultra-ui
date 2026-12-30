@@ -19,7 +19,10 @@ export interface ValidateRule {
   maxLen?: number | [number, string]
   match?: RegExp | [RegExp, string] | string
   preset?: PresetRule
-  validator?: (value: any, data: Record<string, any>) => Promise<string> | string
+  validator?: (
+    value: any,
+    data: Record<string, any>
+  ) => Promise<string | void | undefined> | string | void | undefined
 }
 
 export interface FormComponentProps extends ComponentProps {

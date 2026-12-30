@@ -21,19 +21,24 @@ function mountEmpty(props: Record<string, unknown> = {}) {
   }
 }
 
-describe('UEmpty block', () => {
-  it('默认 inline-block，不输出 is-block 类', () => {
+describe('UEmpty', () => {
+  it('默认渲染为 div.u-empty 并展示默认文案', () => {
     const ctx = mountEmpty()
+    const root = ctx.root()!
 
-    expect(ctx.root()!.className).toBe('u-empty')
+    expect(root.tagName).toBe('DIV')
+    expect(root.className).toBe('u-empty')
+    expect(root.textContent?.trim()).toBe('暂无数据')
 
     ctx.unmount()
   })
 
-  it('block 时输出 is-block 类', () => {
-    const ctx = mountEmpty({ block: true })
+  it('支持自定义 text 与 size', () => {
+    const ctx = mountEmpty({ text: '列表为空', size: 64 })
+    const root = ctx.root()!
 
-    expect(ctx.root()!.className).toBe('u-empty is-block')
+    expect(root.textContent?.trim()).toBe('列表为空')
+    expect(root.querySelector<HTMLElement>('.u-icon')?.style.fontSize).toBe('64px')
 
     ctx.unmount()
   })

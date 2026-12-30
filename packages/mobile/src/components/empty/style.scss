@@ -1,4 +1,6 @@
-@use 'pkg:@veltra/styles/mixins' as m with ($namespace: um);
+@use 'pkg:@veltra/styles/mixins' as m with (
+  $namespace: um
+);
 @use 'pkg:@veltra/styles/functions' as fn;
 @use '../../styles/tokens' as t;
 
@@ -6,12 +8,13 @@
 $root-name: empty;
 
 @include m.b($root-name) {
+  @include m.flex($justify: center);
+  flex-direction: column;
+  gap: t.use-var(spacing-md);
+  width: 100%;
+  height: 100%;
   color: fn.use-var(text-color, assist);
   text-align: center;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: t.use-var(spacing-md);
   user-select: none;
 
   // 图标占位：以 1em 跟随 size 缩放（移动端包内暂无 UIcon，直接承载图标 svg）

@@ -12,6 +12,8 @@ export * from './dom/style'
 
 export * from './dom/z-index'
 
+export * from './form'
+
 export * from './helper/create-increase'
 
 export * from './helper/create-toggle'

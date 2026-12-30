@@ -54,7 +54,7 @@
 import './style'
 import { o } from '@cat-kit/core'
 import { Copy, Minus, Plus, Warning } from '@veltra/icons/normal'
-import { bem } from '@veltra/utils'
+import { bem, validateField } from '@veltra/utils'
 import { computed, h, shallowRef, toRaw, triggerRef, useSlots, watch } from 'vue'
 
 import type {
@@ -69,7 +69,6 @@ import type {
   RenderReturn
 } from '../../types'
 import { UButton } from '../button'
-import { validateField } from '../form-item/validate'
 import { UIcon } from '../icon'
 import { UTable } from '../table'
 import type { TableRowNode } from '../table/node/row'

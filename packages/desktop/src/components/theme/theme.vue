@@ -113,7 +113,7 @@
           </u-scroll>
         </template>
 
-        <u-empty v-else block :text="changedOnly ? '当前暂无已修改的配置项' : '没有匹配的配置项'" />
+        <u-empty v-else :text="changedOnly ? '当前暂无已修改的配置项' : '没有匹配的配置项'" />
       </main>
     </div>
   </div>

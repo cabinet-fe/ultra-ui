@@ -1,6 +1,6 @@
 ---
 title: Ultra UI 总览
-description: Ultra UI（@veltra/*）是面向 Vue 3 的组件与能力库，包含 94 篇桌面组件文档、44 篇移动端组件文档（@veltra/mobile）、AI 对话（UAiChat / 17 个独立 AI 组件 / useChat）、电子表格（USheet / Workbook）、组合式函数、utils 工具、指令、主题系统与跨主题 DESIGN.md 设计规范；本篇是全部 181 篇文档的路由表。
+description: Ultra UI（@veltra/*）是面向 Vue 3 的组件与能力库，包含 94 篇桌面组件文档、44 篇移动端组件文档（@veltra/mobile）、AI 对话（UAiChat / 17 个独立 AI 组件 / useChat）、电子表格（USheet / Workbook）、组合式函数、utils 工具、指令、主题系统与跨主题 DESIGN.md 设计规范；本篇是全部 184 篇文档的路由表。
 aliases:
   [
     ultra-ui,
@@ -266,6 +266,7 @@ createApp(App).mount('#app')
 | useDnD                                  | 拖拽排序：列表拖拽换位组合式函数                   | `compositions/use-dnd.md`             |
 | useDrag                                 | 元素拖拽：单元素自由拖拽                           | `compositions/use-drag.md`            |
 | useFallbackProps / useFormFallbackProps | 属性多级回退：props 未传时按链取默认               | `compositions/use-fallback-props.md`  |
+| useFormFields / useFormItem / useNodeInterceptor | 表单核心：字段注册校验、表单项逻辑、快照 reset 与插槽节点拦截 | `compositions/use-form.md` |
 | useModel                                | 双向绑定：自定义组件的 modelValue 封装             | `compositions/use-model.md`           |
 | usePop                                  | 浮层定位：弹层锚点定位与翻转                       | `compositions/use-pop.md`             |
 | useReactiveSize                         | 元素响应式宽高：按容器尺寸切档                     | `compositions/use-reactive-size.md`   |
@@ -292,6 +293,7 @@ createApp(App).mount('#app')
 | vnode      | VNode 判断与提取工具                                                    | `utils/vnode.md`      |
 | animation  | 动画与帧工具                                                            | `utils/animation.md`  |
 | reactive   | 响应式与上下文辅助                                                      | `utils/reactive.md`   |
+| form       | 表单字段路径读取、规则校验与变更判定（getFieldValue / validateField / isFieldModified） | `utils/form.md`       |
 | text-nav   | 文本高亮、溢出导航与通用类型工具                                        | `utils/text-nav.md`   |
 | ai-request | OpenAI 兼容 AI 文本请求与 SSE 解析（chat/completions 与 Responses API） | `utils/ai-request.md` |
 

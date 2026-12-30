@@ -1,10 +1,10 @@
 <template>
-  <span :class="cls.b">
+  <div :class="cls.b">
     <span :class="cls.e('icon')" :style="{ fontSize: withUnit(size, 'px') }">
       <Empty />
     </span>
     <div :class="cls.e('text')">{{ text }}</div>
-  </span>
+  </div>
 </template>
 
 <script lang="ts" setup>

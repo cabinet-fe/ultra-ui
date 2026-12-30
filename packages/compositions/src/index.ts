@@ -10,6 +10,8 @@ export * from './use-fallback-props'
 
 export * from './use-focus'
 
+export * from './use-form'
+
 export * from './use-user-action'
 
 export * from './use-model'

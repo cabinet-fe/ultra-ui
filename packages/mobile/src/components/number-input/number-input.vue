@@ -238,10 +238,47 @@ function getValidValue<T extends undefined | number>(val: T): T {
   return val
 }
 
+function formatCurrency(input: string, caret: number) {
+  const clean = (s: string) => {
+    const [int = '', ...frac] = s
+      .replace(/[^\d.-]/g, '')
+      .replace(/(?!^)-/g, '')
+      .split('.')
+    return frac.length ? `${int}.${frac.join('')}` : int
+  }
+  const raw = clean(input)
+  const [int = '', frac] = raw.split('.')
+  const neg = int[0] === '-' ? '-' : ''
+  const digits = neg ? int.slice(1) : int
+  let out = digits.slice(0, digits.length % 3 || 3)
+  for (let i = out.length; i < digits.length; i += 3) out += ',' + digits.slice(i, i + 3)
+  const formatted = neg + out + (frac !== undefined ? `.${frac}` : '')
+  const left =
+    caret <= 0 ? 0 : caret >= input.length ? raw.length : clean(input.slice(0, caret)).length
+  let cursor = 0
+  for (let count = 0; count < left && cursor < formatted.length; cursor++) {
+    if (formatted[cursor] !== ',') count++
+  }
+  return { formatted, raw, cursor }
+}
+
 function handleUpdateModelValue(input: string): void {
-  const newVal = parseDisplayed(input)
-  model.value = getValidValue(newVal)
-  displayed.value = input
+  if (!props.currency) {
+    model.value = getValidValue(parseDisplayed(input))
+    displayed.value = input
+    return
+  }
+
+  const el = inputDom.value
+  const { formatted, raw, cursor } = formatCurrency(input, el?.selectionStart ?? input.length)
+  if (el) {
+    if (el.value !== formatted) el.value = formatted
+    if (el === document.activeElement && el.selectionStart !== cursor) {
+      el.setSelectionRange(cursor, cursor)
+    }
+  }
+  model.value = getValidValue(parseDisplayed(raw))
+  displayed.value = formatted
 }
 
 function handleClear(): void {

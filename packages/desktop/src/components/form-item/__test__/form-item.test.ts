@@ -166,4 +166,87 @@ describe('UFormItem readonly class', () => {
     app.unmount()
     host.remove()
   })
+
+  it('UFormItem 向下透传 disabled / readonly / size，且组合对象字段深层变更触发重校验', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ range: { min: 10, max: 5 }, locked: 'v', unlock: 'v' })
+    const formRef = ref<any>()
+    const updates: [string, unknown][] = []
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          {
+            ref: formRef,
+            model,
+            readonly: true,
+            'onField:update': (field: string, value: unknown) => updates.push([field, value])
+          },
+          {
+            default: () => [
+              h(
+                UFormItem,
+                {
+                  field: 'range',
+                  label: '区间',
+                  readonly: false,
+                  rules: {
+                    validator: (v: { min: number; max: number }) =>
+                      v.min > v.max ? '最小不能大于最大' : ''
+                  }
+                },
+                { default: () => h(UInput, { modelValue: String(model.range.min) }) }
+              ),
+              h(
+                UFormItem,
+                {
+                  field: 'locked',
+                  label: '禁用项',
+                  readonly: false,
+                  disabled: true,
+                  size: 'small'
+                },
+                { default: () => h(UInput, { modelValue: model.locked }) }
+              ),
+              h(
+                UFormItem,
+                { field: 'unlock', label: '解锁项', readonly: false },
+                { default: () => h(UInput, { modelValue: model.unlock }) }
+              )
+            ]
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+
+    // 1. 组合对象字段先校验失败，再修改嵌套属性 min 自动重校验清除错误
+    expect(await formRef.value.validate(['range'])).toBe(false)
+    await nextTick()
+    expect(host.querySelector('.u-form-item')!.classList.contains('is-error')).toBe(true)
+    expect(host.querySelector('.u-form-item__error-text')?.textContent?.trim()).toBe(
+      '最小不能大于最大'
+    )
+
+    model.range.min = 1
+    // watch 触发异步 validateField，等微任务与 DOM 更新完成
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+    expect(host.querySelector('.u-form-item')!.classList.contains('is-error')).toBe(false)
+    expect(updates.some(([field]) => field === 'range')).toBe(true)
+
+    // 2. UFormItem 的 disabled / size / readonly=false 透传到内部 UInput
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('input')]
+    expect(inputs).toHaveLength(3)
+    expect(inputs[1]!.disabled).toBe(true)
+    expect(inputs[1]!.closest('.u-input')!.classList.contains('u-input--small')).toBe(true)
+    expect(inputs[2]!.disabled).toBe(false)
+
+    app.unmount()
+    host.remove()
+  })
 })

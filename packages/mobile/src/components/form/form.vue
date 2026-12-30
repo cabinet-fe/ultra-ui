@@ -11,7 +11,7 @@
       <UFormItem v-if="!isFormItem && field" v-bind="formItemProps">
         <component
           :is="node"
-          :model-value="modelValue ?? o(model ?? {}).get(field)"
+          :model-value="modelValue ?? getFieldValue(model, field)"
           @update:model-value="handleUpdateValue(field, $event)"
         />
         <div v-if="shouldShowModified(field)" :class="cls.e('data-before')">
@@ -28,15 +28,18 @@
 <script lang="ts" setup>
 import './style'
 import { o } from '@cat-kit/core'
-import { FORM_EMPTY_CONTENT, provideFormContext } from '@veltra/utils'
+import { useFormFields, useNodeInterceptor } from '@veltra/compositions'
+import {
+  FORM_EMPTY_CONTENT,
+  getFieldValue,
+  isFieldModified,
+  provideFormContext
+} from '@veltra/utils'
 import { nextTick, toRef, useTemplateRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { FormEmits, FormProps, _FormExposed } from '../../types/form'
 import { UFormItem } from '../form-item'
-import { isFieldModified } from './is-field-modified'
-import { useFormFields } from './use-form-fields'
-import { useNodeInterceptor } from './use-node-interceptor'
 
 defineOptions({ name: 'UForm' })
 
@@ -96,15 +99,15 @@ function handleUpdateValue(field: string, value: any) {
 }
 
 function getBaselineFieldValue(field: string) {
-  return o(getBaselineModel() ?? {}).get(field)
+  return getFieldValue(getBaselineModel(), field)
 }
 
 function shouldShowModified(field: string) {
   if (!props.showModified) return false
   const baseline = getBaselineModel()
   if (!baseline || !props.model) return false
-  const current = o(props.model).get(field)
-  const initial = o(baseline).get(field)
+  const current = getFieldValue(props.model, field)
+  const initial = getFieldValue(baseline, field)
   return isFieldModified(current, initial)
 }
 

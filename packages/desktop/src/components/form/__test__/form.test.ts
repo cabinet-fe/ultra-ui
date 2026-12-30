@@ -215,4 +215,246 @@ describe('UForm slot identity', () => {
     app.unmount()
     host.remove()
   })
+
+  it('showModified 变更前副本不劫持编辑控件的模板 ref', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ name: '旧值' })
+    const initialModel = { name: '旧值' }
+    const inputRef = ref<any>()
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { model, initialModel, showModified: true },
+          { default: () => h(UInput, { ref: inputRef, field: 'name', label: '名称' }) }
+        )
+      }
+    })
+
+    app.mount(host)
+    await nextTick()
+    expect(inputRef.value?.el).toBeTruthy()
+
+    model.name = '新值'
+    await nextTick()
+    expect(inputRef.value?.el).toBeTruthy()
+
+    model.name = '旧值'
+    await nextTick()
+    expect(inputRef.value?.el).toBeTruthy()
+
+    app.unmount()
+    host.remove()
+  })
+})
+
+describe('UForm 校验与生命周期回归', () => {
+  it('reset 后同 tick 手动调用 validate 正常执行校验', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ username: '' })
+    const formRef = ref<any>()
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { ref: formRef, model },
+          {
+            default: () =>
+              h(UInput, { field: 'username', label: '用户名', rules: { required: '必填' } })
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    model.username = 'alice'
+    await nextTick()
+
+    formRef.value.reset()
+    expect(await formRef.value.validate()).toBe(false)
+
+    app.unmount()
+    host.remove()
+  })
+
+  it('clearValidate 作废在途异步 validator，旧结果不刷回错误', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    let resolveValidator!: (msg: string) => void
+    const model = reactive({ username: 'alice' })
+    const formRef = ref<any>()
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { ref: formRef, model },
+          {
+            default: () =>
+              h(UInput, {
+                field: 'username',
+                label: '用户名',
+                rules: {
+                  validator: () =>
+                    new Promise<string>((resolve) => {
+                      resolveValidator = resolve
+                    })
+                }
+              })
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    const pending = formRef.value.validate()
+    formRef.value.clearValidate()
+    resolveValidator('用户名已存在')
+
+    expect(await pending).toBe(true)
+    await nextTick()
+    expect(host.querySelector('.u-form-item__error-text')).toBeNull()
+
+    app.unmount()
+    host.remove()
+  })
+
+  it('span=0 隐藏字段与只读字段不阻塞 validate', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ hidden: '', locked: '', open: '' })
+    const formRef = ref<any>()
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { ref: formRef, model, readonly: true },
+          {
+            default: () => [
+              h(UInput, {
+                field: 'hidden',
+                label: '隐藏',
+                span: 0,
+                readonly: false,
+                rules: { required: '隐藏必填' }
+              }),
+              h(UInput, { field: 'locked', label: '只读', rules: { required: '只读必填' } }),
+              h(UInput, {
+                field: 'open',
+                label: '开放',
+                readonly: false,
+                rules: { required: '开放必填' }
+              })
+            ]
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    // hidden 与 locked 均跳过，仅 open 校验失败
+    expect(await formRef.value.validate(['hidden', 'locked'])).toBe(true)
+    expect(await formRef.value.validate()).toBe(false)
+
+    model.open = 'ok'
+    await nextTick()
+    expect(await formRef.value.validate()).toBe(true)
+
+    app.unmount()
+    host.remove()
+  })
+
+  it('切换 model 或 field 后卸载字段，不再留下僵尸 watch', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const modelRef = ref(reactive({ a: '1' }))
+    const show = ref(true)
+    const updates: [string, unknown][] = []
+    let validatorCalls = 0
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          {
+            model: modelRef.value,
+            'onField:update': (field: string, value: unknown) => updates.push([field, value])
+          },
+          {
+            default: () =>
+              show.value
+                ? h(UInput, {
+                    field: 'a',
+                    label: 'A',
+                    rules: {
+                      validator: () => {
+                        validatorCalls++
+                      }
+                    }
+                  })
+                : null
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    const model2 = reactive({ a: '2' })
+    modelRef.value = model2
+    await nextTick()
+
+    show.value = false
+    await nextTick()
+    updates.length = 0
+    validatorCalls = 0
+
+    model2.a = '3'
+    await nextTick()
+
+    expect(updates).toEqual([])
+    expect(validatorCalls).toBe(0)
+
+    app.unmount()
+    host.remove()
+  })
+
+  it('裸控件透传 labelWidth / labelPosition（含 kebab）与 size 到自动生成的表单项', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ a: '', b: '' })
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { model, labelWidth: '100px', labelPosition: 'left', size: 'default' },
+          {
+            default: () => [
+              h(UInput as any, { field: 'a', label: 'A', 'label-width': '180px', size: 'small' }),
+              h(UInput as any, { field: 'b', label: 'B', 'label-position': 'top' })
+            ]
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    const items = [...host.querySelectorAll<HTMLElement>('.u-form-item')]
+    expect(items[0]!.classList.contains('u-form-item--small')).toBe(true)
+    expect(items[0]!.querySelector<HTMLElement>('.u-form-item__label')!.style.width).toBe('180px')
+    expect(items[1]!.classList.contains('is-label-top')).toBe(true)
+
+    app.unmount()
+    host.remove()
+  })
 })

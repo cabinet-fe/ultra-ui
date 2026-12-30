@@ -103,16 +103,11 @@ export interface FormFieldItem {
   clearValidate?: () => void
 }
 
-export interface FormContextModel {
-  errors: Map<any, string[] | undefined>
-  fields: Record<string, { required?: unknown }>
-}
-
 /** 上下文对象形状（provideFormContext 的入参；该接口本身未单独导出） */
 interface DIContext {
   formProps: Partial<FormContextProps> & Record<string, any>
   registerField: (field: string, item: FormFieldItem) => void
-  unregisterField: (field: string) => void
+  unregisterField: (field: string, item?: FormFieldItem) => void
   /** 未传 keys 时校验全部已注册字段 */
   validateFields?: (keys?: string[]) => Promise<boolean>
   shouldValidate?: () => boolean
@@ -123,9 +118,9 @@ interface DIContext {
 /** 向后代提供表单上下文；必须在 setup 中调用（内部使用 provide） */
 export function provideFormContext(context: DIContext): void
 
-/** 注入表单上下文；表单外调用时各字段为 undefined */
+/** 注入表单上下文；表单外调用时 inForm 为 false，其余字段为 undefined */
 export function injectFormContext(): {
-  /** 是否在表单中。实现恒为 true（见注意事项），判断在表单内应检查 formProps 是否存在 */
+  /** 是否位于表单上下文内：provideFormContext 作用域内为 true，外部为 false */
   inForm: boolean
 } & Partial<DIContext>
 ```
@@ -146,7 +141,7 @@ export function injectFormContext(): {
 | ------------------- | ------------------------------------------------- | :--: | ------------------------------------------------------------------- |
 | `formProps`         | `Partial<FormContextProps> & Record<string, any>` |  是  | 表单属性来源，控件据此回退 size / disabled / readonly               |
 | `registerField`     | `(field, item) => void`                           |  是  | `item.validate` 必填且返回 `Promise<boolean>`；`clearValidate` 可选 |
-| `unregisterField`   | `(field: string) => void`                         |  是  | 注销字段                                                            |
+| `unregisterField`   | `(field: string, item?: FormFieldItem) => void`   |  是  | 注销字段；传入 `item` 时仅注销该注册实例，不传则清空该 `field` 全部注册 |
 | `validateFields`    | `(keys?) => Promise<boolean>`                     |  否  | 全部通过 resolve `true`，任一失败 reject 或 resolve `false`         |
 | `shouldValidate`    | `() => boolean`                                   |  否  | 控件据此决定是否触发校验                                            |
 | `handleFieldUpdate` | `(field, value) => void`                          |  是  | 字段 model 更新（watch 触发）                                       |
@@ -221,7 +216,8 @@ watchEffect(() => {
 
 > [!WARNING]
 >
-> - `injectFormContext()` 返回的 `inForm` 恒为 `true`：源码以 `!!context` 计算，未提供上下文时 `context` 为 `{}`（真值）。判断是否在表单内必须检查 `formProps` 等字段是否存在，禁止依赖 `inForm`。
+> - `injectFormContext()` 返回的 `inForm` 在 `provideFormContext` 作用域内为 `true`，外部为 `false`（旧版恒为 `true` 的缺陷已修复）；未提供上下文时其余字段均为 `undefined`。
+> - `unregisterField(field, item?)` 推荐传入对应的 `item` 引用，避免同名 `field` 交替卸载时误删新挂载项的注册。
 > - 表单控件用 `field` 绑定 model 时禁止再写 `v-model`，两者互斥。
 > - `middleProxy` 的 `set` 收到点路径、`get` 只收到当前层字段名，两者口径不同。
 > - `middleProxy` 的 `changed` 是微任务时机，回调内读到的已是最终值；回调参数数组在回调后即被清空，需要留存时先复制。

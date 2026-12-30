@@ -31,7 +31,7 @@ keywords:
 
 `@veltra/desktop` 导出表单项容器 `UFormItem`。它为字段渲染 label、必填星标、悬浮提示（`tips`）与校验错误文本，并把内部控件的 `change` 冒泡到表单。
 
-单字段控件只要写 `field`，`UForm` 会自动为它生成一个 `UFormItem`，并把控件上的 `label` / `rules` / `tips` / `span` / `readonly` 透传给该表单项——所以**单字段场景不需要手写 `UFormItem`**。仅在以下两种场景显式使用：控件值需转换或多控件组合成一个字段。此时把 `field` 写在 `UFormItem` 上，内部控件自行处理 `v-model`（或 `:model-value` / `@update:model-value`），**内部控件不要再写 `field`**（否则会被 `UForm` 再包一层表单项，形成双重绑定）。
+单字段控件只要写 `field`，`UForm` 会自动为它生成一个 `UFormItem`，并把控件上的 `label` / `labelWidth` / `labelPosition` / `size` / `rules` / `tips` / `span` / `readonly` 透传给该表单项——所以**单字段场景不需要手写 `UFormItem`**。仅在以下两种场景显式使用：控件值需转换或多控件组合成一个字段。此时把 `field` 写在 `UFormItem` 上，内部控件自行处理 `v-model`（或 `:model-value` / `@update:model-value`），**内部控件不要再写 `field`**（否则会被 `UForm` 再包一层表单项，形成双重绑定）。
 
 ## 快速上手
 
@@ -94,8 +94,11 @@ export interface ValidateRule {
   match?: RegExp | [RegExp, string] | string
   /** 预设规则：'email' | 'phone' | 'num' | 'url' | 'idCard' */
   preset?: PresetRule
-  /** 自定义校验；返回错误文案表示不通过，返回空串或 resolve 空表示通过。最后执行 */
-  validator?: (value: any, data: Record<string, any>) => Promise<string> | string
+  /** 自定义校验；返回非空错误文案表示不通过，返回空串 / undefined / void 表示通过。最后执行 */
+  validator?: (
+    value: any,
+    data: Record<string, any>
+  ) => Promise<string | void | undefined> | string | void | undefined
 }
 
 /** 表单项属性（继承 FormComponentProps，此处已展开） */
@@ -150,13 +153,13 @@ export interface FormItemExposed {}
 | `labelWidth`    | `string \| number`                  | `100`（全局配置） |          否           | number 单位 px；回退链：自身 → UForm `labelWidth` → 全局配置                               |
 | `labelPosition` | `'top' \| 'left'`                   | `'left'`          |          否           | 回退链：自身 → UForm `labelPosition`；`'top'` 时忽略 `labelWidth` 且不追加冒号             |
 
-`required: true` 的默认文案为「该项不能为空」；`preset` 各档默认文案：`email`「邮箱格式不正确」、`phone`「手机号格式不正确」、`num`「数字格式不正确」、`url`「链接格式不正确」、`idCard`「身份证格式不正确」。空值（`null`、`undefined`、`''`、空数组）跳过 `min` / `max` / `minLen` / `maxLen` / `match` / `preset` 校验。
+`required: true` 的默认文案为「该项不能为空」；`preset` 各档默认文案：`email`「邮箱格式不正确」（支持 `.`/`+`/`%`）、`phone`「手机号格式不正确」、`num`「数字格式不正确」、`url`「链接格式不正确」（支持 `http:`/`https:`/`ftp:`、端口与 `localhost`）、`idCard`「身份证格式不正确」（支持大小写 `X`/`x`）。空值（`null`、`undefined`、`''`、空数组）跳过 `length` / `min` / `max` / `minLen` / `maxLen` / `match` / `preset` 校验。
 
 ## 方法与事件
 
 - `change(...args)` — 默认插槽内任意控件触发 `change` 时冒泡，`args` 与该控件的 `change` 参数完全一致。编程写入 `model` 不触发 `change`，只触发 `UForm` 的 `field:update`。
-- 校验行为 — Item 带 `field` 时注册进表单：`model[field]` 每次变化自动重新校验（`reset()` 期间抑制）；异步 `validator` 采用递增序号，仅采纳最新一次结果。错误文本渲染在内容区下方，`readonly` 或表单 `noTips` 时不显示。
-- 错误态描红 — 校验失败的 Item 带 `is-error` 类，其下控件的边框转 `--u-color-danger`（含 hover 与聚焦，压住 primary 蓝色描边），聚焦光晕转 `--u-focus-ring-danger`。覆盖 `UInput`、`UMultiSelect`、`UMultiTreeSelect`、`UAutoComplete`、`UTextarea`（more 模式）、`UExpressionEditor`（描红目标是其视觉盒 `__shell`）、`UCodeEditor` 与 `URichTextEditor`。其余控件无内置描红，需自行按 `is-error` 定制。
+- 校验行为 — Item 带 `field` 时注册进表单：`model[field]` 每次变化（含组合对象/数组字段的深层属性修改）自动重新校验（`reset()` 期间抑制）；异步 `validator` 采用递增序号，仅采纳最新一次结果，`clearValidate()` 会作废在途异步结果。只读与 `span: 0` 隐藏项自动跳过校验并清除残留错误；错误文本渲染在内容区下方，`readonly` 或表单 `noTips` 时不显示。
+- 错误态描红 — 校验失败的 Item 带 `is-error` 类，其下控件的边框转 `--u-color-danger`（含 hover 与聚焦，压住 primary 蓝色描边），聚焦光晕转 `--u-focus-ring-danger`。覆盖 `UInput`、`UMultiSelect`、`UMultiTreeSelect`、`UAutoComplete`、`UDateRangePicker`、`UCascade`（单选与多选）、`UTextarea`（more 模式）、`UExpressionEditor`（描红目标是其视觉盒 `__shell`）、`UCodeEditor` 与 `URichTextEditor`。其余控件无内置描红，需自行按 `is-error` 定制。
 - 暴露 — 无公开方法；`FormItemExposed` 为空类型，模板 ref 上无可调用成员。
 
 ## 典型示例
@@ -248,12 +251,12 @@ const formData = reactive({ status: undefined as boolean | undefined })
 > [!WARNING]
 >
 > - 本库的组合字段写法是 `field` 写在 `UFormItem`、内部控件用 `v-model`（值需转换时用 `:model-value` / `@update:model-value`），**不是**控件上再写一遍 `field`；控件带 `field` 会被 `UForm` 拦截成独立表单项，导致双重绑定。
-> - 单字段控件只需在控件上写 `field`：`UForm` 自动生成 `UFormItem`，并把控件的 `label` / `rules` / `tips` / `span` / `readonly` 透传给该表单项（即控件上的这些属性最终挂在自动生成的 `UFormItem` 上）。仅在控件值需转换、多控件组合一个字段、自定义 label、单项覆盖布局这几种场景才手写 `UFormItem`。
-> - 根节点按解析后的 `readonly` 输出 `is-readonly` 类（v2.7.2 起）：只读的 label 次级色与值的浅色圆角条挂在 `.u-form-item.is-readonly` 上，不再挂在 `.u-form.is-readonly` 上，定制只读表单项样式时写该选择器。`UFormItem` 的 `readonly` 只决定这些视觉与错误提示位，不下发给内部控件——`UForm` 只读时要让内部控件可编辑，`UFormItem` 与内部控件都要写 `:readonly="false"`。
+> - 单字段控件只需在控件上写 `field`：`UForm` 自动生成 `UFormItem`，并把控件的 `label` / `labelWidth` / `labelPosition` / `size` / `rules` / `tips` / `span` / `readonly` 透传给该表单项（即控件上的这些属性最终挂在自动生成的 `UFormItem` 上）。仅在控件值需转换、多控件组合一个字段、自定义 label、单项覆盖布局这几种场景才手写 `UFormItem`。
+> - 根节点按解析后的 `readonly` 输出 `is-readonly` 类（v2.7.2 起）：只读的 label 次级色与值的浅色圆角条挂在 `.u-form-item.is-readonly` 上，不再挂在 `.u-form.is-readonly` 上，定制只读表单项样式时写该选择器。位于 `UForm` 内的 `UFormItem` 会将自身解析后的 `readonly` / `disabled` / `size` 经表单上下文继续下发给内部控件（控件自身显式值仍优先），手写 `UFormItem` 局部解锁只需在 `UFormItem` 上写 `:readonly="false"`，无需在内部控件重复书写。
 > - `UFormItem` 必须位于 `UForm` 内：校验依赖表单注入的 `model` 与 `validateFields`，脱离表单时 `rules` 静默不校验。
 > - 与 Element Plus / Ant Design 不同，本库不需要为每个字段手写表单项容器；给单个控件套 `UFormItem` 且内部控件再写 `field` 是错误的双包写法。
 > - 内部控件 `change` 冒泡为 Item 的 `change`；编程写入 `model` 只触发 `UForm` 的 `field:update`，监听不到 `change`。
-> - `span: 0` 会让整个表单项不渲染，仅用于动态隐藏字段。
+> - `span: 0` 会让整个表单项不渲染，并自动跳过校验，仅用于动态隐藏字段。
 
 ## 常见问题
 
@@ -261,13 +264,9 @@ const formData = reactive({ status: undefined as boolean | undefined })
 
 原因：`UFormItem` 漏写 `field`。修复：补上与 `model` 对应的字段路径，如 `field="priceRange"`；不需要 label 时也必须写 `field` 才能挂上校验。
 
-### 换了 `field` 值后旧字段仍在校验
+### 只读表单里显式 `UFormItem` 局部解锁
 
-原因：`field` 动态变更会先注销旧字段再注册新字段，若新旧 Item 同时存在且指向同一 `field` 会相互覆盖注册。修复：保证同一 `field` 同一时刻只有一个 `UFormItem`（或带 `field` 的控件）在渲染，用 `v-if` 切换时配合 `key`。
-
-### 只读表单里可编辑字段仍带只读灰条，或控件仍是纯文本
-
-原因：手写 `UFormItem` 时 `readonly=false` 只写了一处。`UFormItem` 的 `readonly=false` 去掉灰条、恢复错误提示位，内部控件的 `readonly=false` 才让控件可编辑，两者互不下发。修复：两处都写：
+在 `UForm` 设 `readonly` 时，只需给对应 `UFormItem` 写 `:readonly="false"`，即可同时移除只读灰条、恢复错误提示位并解锁内部控件：
 
 ```vue
 <script setup lang="ts">
@@ -280,7 +279,7 @@ const formData = reactive({ opinion: '' })
 <template>
   <u-form :model="formData" readonly>
     <u-form-item label="审批意见" field="opinion" :readonly="false">
-      <u-input v-model="formData.opinion" :readonly="false" />
+      <u-input v-model="formData.opinion" />
     </u-form-item>
   </u-form>
 </template>

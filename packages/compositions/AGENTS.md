@@ -12,6 +12,7 @@ Vue 3 组合式函数集合，为组件库提供可复用的有状态逻辑。
 | `use-drag`            | `useDrag`                                  | 拖拽                                                        |
 | `use-fallback-props`  | `useFallbackProps`, `useFormFallbackProps` | 多级属性回退                                                |
 | `use-focus`           | `useFocus`                                 | 焦点管理                                                    |
+| `use-form`            | `useFormFields`, `useFormItem`, `useNodeInterceptor`, `forkUnmountedVNode` | 表单字段注册/快照重置、表单项校验与上下文透传、插槽控件拦截与预览节点派生 |
 | `use-user-action`     | `useUserAction`                            | 用户动作期阻断 model 回流                                   |
 | `use-model`           | `useModel`                                 | 双向绑定（local / proxy）                                   |
 | `use-pop`             | `usePop`                                   | 浮层定位（`@floating-ui/dom`）                              |

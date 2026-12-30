@@ -145,9 +145,9 @@ async function handleSubmit() {
 
 - `readonly` 的优先级是「控件自身 > `UForm`」：`UForm` 写了 `readonly` 后，控件上写 `:readonly="false"` 即为可编辑；不写则继承表单的只读。
 - 裸控件（直接写 `field`）上写 `:readonly="false"` 即整项解锁：`UForm` 会把它透传给自动生成的表单项，该表单项不带 `is-readonly`——没有只读灰条与次级 label，并保留错误提示位。
-- 手写 `UFormItem` 时 `UFormItem` 与内部控件都要写 `:readonly="false"`：`UFormItem` 的只读只决定灰条、label 颜色与错误提示位，不下发给内部控件；只写在 `UFormItem` 上时内部控件仍继承表单的只读。
+- 手写 `UFormItem` 时只需在 `UFormItem` 上写 `:readonly="false"`：位于 `UForm` 内的 `UFormItem` 会将解析后的 `readonly`（及 `disabled` / `size`）下发给内部控件，去掉灰条、恢复错误提示位并同时解锁内部控件。
 - 组合控件整项解锁（v2.7.2 起）：`USelect` / `UTreeSelect` / `UDatePicker` / `UTimePicker` / `UCascade` / `UAutoComplete` / `UPalette` / `UCheckboxGroup` / `UMultiSelect` / `UMultiTreeSelect` / `UConditionEditor` / `UCodeEditor` 内部的输入框、复选框、下拉以组合控件自身的 `readonly` 为准，不再继承表单的只读；移动端 `UCheckboxGroup` 同理（v1.5.7 起）。
-- `rules` 只写在可编辑字段上：校验不区分只读，`validate()` 全量校验时会连只读字段一起校验，历史数据不合规的只读字段会让提交失败。
+- 只读字段自动跳过校验：`validate()` 对 `readonly` 为 `true` 的字段自动跳过并清除残留错误，共用编辑/审批表单时无需手动剥离只读字段上的 `rules`。
 - 桌面端可编辑字段比只读字段多占一行错误提示位的高度；移动端错误文本出现时才占位。
 
 ## 注意事项

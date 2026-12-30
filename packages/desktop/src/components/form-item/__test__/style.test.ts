@@ -122,4 +122,11 @@ describe('UFormItem 样式', () => {
       }
     })
   })
+
+  describe('错误态描红覆盖', () => {
+    it('包含日期范围选择器与多选级联选择器', () => {
+      expect(css).toContain('.u-form-item.is-error .u-date-range-picker')
+      expect(css).toContain('.u-form-item.is-error .u-cascade.is-multiple')
+    })
+  })
 })

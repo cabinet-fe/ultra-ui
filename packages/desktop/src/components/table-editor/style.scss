@@ -26,6 +26,8 @@ $root-name: table-editor;
     #{fn.bem(multi-select)},
     #{fn.bem(multi-tree-select)},
     #{fn.bem(auto-complete)},
+    #{fn.bem(date-range-picker)},
+    #{fn.bem(cascade)}.is-multiple,
     #{fn.bem(textarea--more)} {
       &,
       &:hover,

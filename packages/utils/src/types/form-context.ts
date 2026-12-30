@@ -2,11 +2,6 @@ import { type InjectionKey, inject, provide } from 'vue'
 
 import type { ComponentSize } from './component-common'
 
-export interface FormContextModel {
-  errors: Map<any, string[] | undefined>
-  fields: Record<string, { required?: unknown }>
-}
-
 export interface FormContextProps {
   labelWidth?: string | number
   labelPosition?: 'top' | 'left'
@@ -27,7 +22,7 @@ export interface FormFieldItem {
 type DIContext = {
   formProps: FormPropsLike
   registerField: (field: string, item: FormFieldItem) => void
-  unregisterField: (field: string) => void
+  unregisterField: (field: string, item?: FormFieldItem) => void
   /** 校验指定字段，未传 keys 时校验全部已注册字段 */
   validateFields?: (keys?: string[]) => Promise<boolean>
   shouldValidate?: () => boolean
@@ -42,6 +37,6 @@ export function provideFormContext(context: DIContext): void {
 }
 
 export function injectFormContext(): { inForm: boolean } & Partial<DIContext> {
-  const context = inject(FormComponentDIKey, undefined) || {}
+  const context = inject(FormComponentDIKey, undefined)
   return { inForm: !!context, ...context }
 }

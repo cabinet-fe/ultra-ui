@@ -65,7 +65,7 @@ export type PresetRule = 'email' | 'phone' | 'num' | 'url' | 'idCard'
 export interface ValidateRule {
   /** 是否必填。true 用默认文案「该项不能为空」，字符串为自定义文案 */
   required?: boolean | string
-  /** 声明于类型，当前校验实现未读取，写了无效果 */
+  /** 精确长度，对 string 与数组生效。[length, 文案]；默认文案「该项长度必须等于{length}」 */
   length?: number | [number, string]
   /** 最小值。[min, 文案]；值须为 number，默认文案「该项必须大于等于{min}」 */
   min?: number | [number, string]
@@ -73,14 +73,17 @@ export interface ValidateRule {
   max?: number | [number, string]
   /** 最小长度，对 string 与数组生效。[minLen, 文案]；默认文案「该项长度必须大于等于{minLen}」 */
   minLen?: number | [number, string]
-  /** 最大长度，对 string 与数组生效。[maxLen, 文案]；默认文案「该项长度必须小于等于:{maxLen}」 */
+  /** 最大长度，对 string 与数组生效。[maxLen, 文案]；默认文案「该项长度必须小于等于{maxLen}」 */
   maxLen?: number | [number, string]
   /** 正则匹配。值须为 string，默认文案「该项不匹配正则:{source}」 */
   match?: RegExp | [RegExp, string] | string
   /** 预设规则：email / phone / num / url / idCard */
   preset?: PresetRule
-  /** 自定义校验，最后执行；返回非空字符串为错误文案，支持 Promise */
-  validator?: (value: any, data: Record<string, any>) => Promise<string> | string
+  /** 自定义校验，最后执行；返回非空字符串为错误文案，返回空串 / undefined / void 表示通过，支持 Promise */
+  validator?: (
+    value: any,
+    data: Record<string, any>
+  ) => Promise<string | void | undefined> | string | void | undefined
 }
 
 /** 表单组件通用属性（本组件全部支持） */

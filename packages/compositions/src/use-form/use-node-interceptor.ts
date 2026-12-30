@@ -1,4 +1,3 @@
-import { o } from '@cat-kit/core'
 import { extractNormalVNodes } from '@veltra/utils'
 import { cloneVNode, useSlots, type VNode } from 'vue'
 
@@ -12,23 +11,32 @@ export type SlotRenderItem = {
   renderKey: string | number | symbol
 }
 
+const FORM_ITEM_KEYS = [
+  'label',
+  'labelPosition',
+  'labelWidth',
+  'size',
+  'rules',
+  'span',
+  'tips',
+  'readonly',
+  'field'
+] as const
+
+const KEY_PAIRS = FORM_ITEM_KEYS.map(
+  (k) => [k, k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)] as const
+)
+
 function getVNodeTypeName(node: VNode): string {
   const type = node.type as { name?: string; __name?: string } | string
   if (typeof type === 'string') return type
-  if (typeof type === 'object' && type) return type.name || type.__name || ''
-  return ''
+  return type && typeof type === 'object' ? type.name || type.__name || '' : ''
 }
 
-/**
- * 从源 vnode 派生一份未挂载副本。
- * Vue 的 cloneVNode 会拷贝 el/component，同一源 vnode 渲两次会把实例从编辑控件抢走。
- */
+/** 派生未挂载 VNode 副本；清空挂载态与 ref，防止预览节点抢走编辑控件实例或 ref */
 export function forkUnmountedVNode(node: VNode, extra?: Record<string, unknown>): VNode {
   const forked = extra ? cloneVNode(node, extra) : cloneVNode(node)
-  forked.el = null
-  forked.component = null
-  forked.anchor = null
-  forked.suspense = null
+  forked.el = forked.component = forked.anchor = forked.suspense = forked.ref = null
   return forked
 }
 
@@ -39,28 +47,17 @@ export function useNodeInterceptor(): { getSlotsNodes: () => SlotRenderItem[] | 
     const nodes = slots.default?.()
     if (!nodes?.length) return null
 
-    const flattedNodes = extractNormalVNodes(nodes)
-
-    const results: SlotRenderItem[] = []
     const seen = new Map<string, number>()
 
-    let i = 0
-    while (i < flattedNodes.length) {
-      const node = flattedNodes[i]!
-      i++
+    return extractNormalVNodes(nodes).map((node) => {
+      const raw = (node.props ?? {}) as Record<string, any>
+      const field = raw.field as string | undefined
+      const formItemProps: Record<string, any> = {}
 
-      const { props, type } = node
-      const field = props?.field as string | undefined
-      const isFormItem = (type as any)?.name === 'UFormItem'
-
-      const formItemProps = o((props ?? {}) as Record<string, any>).pick([
-        'label',
-        'rules',
-        'span',
-        'tips',
-        'readonly',
-        'field'
-      ]) as Record<string, any>
+      for (const [camel, kebab] of KEY_PAIRS) {
+        const value = raw[camel] ?? raw[kebab]
+        if (value !== undefined) formItemProps[camel] = value
+      }
 
       let renderKey: string | number | symbol
       if (node.key != null) {
@@ -72,17 +69,15 @@ export function useNodeInterceptor(): { getSlotsNodes: () => SlotRenderItem[] | 
         renderKey = n === 0 ? `uform:${base}` : `uform:${base}#${n}`
       }
 
-      results.push({
-        isFormItem,
+      return {
+        isFormItem: (node.type as any)?.name === 'UFormItem',
         formItemProps,
         node,
         field,
-        modelValue: props?.['model-value'] ?? props?.modelValue,
+        modelValue: raw['model-value'] ?? raw.modelValue,
         renderKey
-      })
-    }
-
-    return results
+      }
+    })
   }
 
   return { getSlotsNodes }

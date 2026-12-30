@@ -13,7 +13,7 @@
       <u-form-item v-if="!isFormItem && field" v-bind="formItemProps">
         <component
           :is="node"
-          :model-value="modelValue ?? o(model ?? {}).get(field)"
+          :model-value="modelValue ?? getFieldValue(model, field)"
           @update:model-value="handleUpdateValue(field, $event)"
         />
         <div v-if="shouldShowModified(field)" :class="cls.e('data-before')">
@@ -30,16 +30,13 @@
 <script lang="tsx" setup>
 import './style'
 import { o } from '@cat-kit/core'
-import { bem } from '@veltra/utils'
-import { provideFormContext } from '@veltra/utils'
+import { forkUnmountedVNode, useFormFields, useNodeInterceptor } from '@veltra/compositions'
+import { bem, getFieldValue, isFieldModified, provideFormContext } from '@veltra/utils'
 import { nextTick, toRef, useTemplateRef, type VNode } from 'vue'
 
 import type { BreakCols, FormProps, _FormExposed, FormEmits } from '../../types'
 import { UFormItem } from '../form-item'
 import { UGrid } from '../grid'
-import { isFieldModified } from './is-field-modified'
-import { useFormFields } from './use-form-fields'
-import { forkUnmountedVNode, useNodeInterceptor } from './use-node-interceptor'
 
 defineOptions({ name: 'UForm' })
 
@@ -47,7 +44,7 @@ const props = withDefaults(defineProps<FormProps>(), { modifiedLabel: '变更前
 
 const emit = defineEmits<FormEmits>()
 
-defineSlots<{ default(props?: { data: Record<string, any> | undefined }): any }>()
+defineSlots<{ default?: () => any }>()
 
 const cls = bem('form')
 const formItemCls = bem('form-item')
@@ -98,7 +95,7 @@ function handleUpdateValue(field: string, value: any) {
 }
 
 function getBaselineFieldValue(field: string) {
-  return o(getBaselineModel() ?? {}).get(field)
+  return getFieldValue(getBaselineModel(), field)
 }
 
 function createModifiedPreview(node: VNode, field: string) {
@@ -109,8 +106,8 @@ function shouldShowModified(field: string) {
   if (!props.showModified) return false
   const baseline = getBaselineModel()
   if (!baseline || !props.model) return false
-  const current = o(props.model).get(field)
-  const initial = o(baseline).get(field)
+  const current = getFieldValue(props.model, field)
+  const initial = getFieldValue(baseline, field)
   return isFieldModified(current, initial)
 }
 

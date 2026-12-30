@@ -1,8 +1,8 @@
 <template>
-  <span :class="[cls.b, bem.is('block', block)]">
-    <u-icon :size="size"> <Empty /> </u-icon>
+  <div :class="cls.b">
+    <u-icon :size> <Empty /> </u-icon>
     <div>{{ text }}</div>
-  </span>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -15,7 +15,7 @@ import { UIcon } from '../icon'
 
 defineOptions({ name: 'UEmpty' })
 
-withDefaults(defineProps<EmptyProps>(), { size: 48, text: '暂无数据', block: false })
+const { size = 48, text = '暂无数据' } = defineProps<EmptyProps>()
 
 const cls = bem('empty')
 </script>

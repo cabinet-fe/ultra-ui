@@ -9,11 +9,11 @@
     </section>
 
     <section>
-      <h3>block · 撑满父容器并水平垂直居中</h3>
+      <h3>容器居中 · 默认撑满父容器并水平垂直居中</h3>
       <div style="height: 180px; border: 1px dashed var(--u-border-color)">
-        <u-empty block text="列表为空" />
+        <u-empty text="列表为空" />
       </div>
-      <p class="tip">默认 inline-block，只有父容器高度确定时 block 才看得出居中。</p>
+      <p class="tip">默认 flex 纵向撑满父容器，定高容器内自动水平垂直居中，不定高时水平居中。</p>
     </section>
   </div>
 </template>

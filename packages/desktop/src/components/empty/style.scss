@@ -6,16 +6,12 @@
 $root-name: empty;
 
 @include m.b($root-name) {
+  @include m.flex($justify: center);
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
   font-size: fn.use-var(font-size-main, default);
   color: fn.use-var(text-color, assist);
   text-align: center;
-  display: inline-block;
   user-select: none;
-
-  @include m.is(block) {
-    @include m.flex($justify: center);
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-  }
 }

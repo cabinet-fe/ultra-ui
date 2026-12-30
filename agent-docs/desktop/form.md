@@ -137,9 +137,9 @@ export interface FormExposed {
 
 模板 ref（`FormExposed`，成员已解包可直接调用）：
 
-- `validate(keys?: string[]): Promise<boolean>` — **异步**。不传 `keys` 校验全部已注册字段；传 `keys` 仅校验指定字段，列表外与不存在的字段视为通过。返回 `Promise<boolean>`，全部通过为 `true`。失败时等 `nextTick` 后把首个错误文本（`.u-form-item__error-text`）滚动到视口中央。仅声明了 `field` 且带 `rules` 的字段参与校验。字段值每次变化会自动重校验，`reset()` 期间抑制。
-- `clearValidate(): void` — **同步**。清空全部字段的错误文本。
-- `reset(): void` — **同步**。把 `model` 按字段恢复为最近一次 `props.model` **引用**变更时的快照（浅监听，替换整个 model 对象才会刷新快照；递归恢复普通对象、数组深拷贝），随后清除校验并抑制本次触发的重校验。`model` 或快照缺失时为空操作。恢复写入会触发 `field:update`。
+- `validate(keys?: string[]): Promise<boolean>` — **异步**。不传 `keys` 校验全部已注册字段；传 `keys` 仅校验指定字段，列表外与不存在的字段视为通过。返回 `Promise<boolean>`，全部通过为 `true`。失败时等 `nextTick` 后把首个错误文本（`.u-form-item__error-text`）滚动到视口中央。仅声明了 `field` 且带 `rules` 的可编辑可见字段参与校验（只读与 `span: 0` 隐藏字段自动跳过并清除残留错误）。字段值每次变化会自动重校验（嵌套对象与数组字段支持深层变更触发），`reset()` 期间仅抑制自动重校验，不拦截同 tick 显式 `validate()`。
+- `clearValidate(): void` — **同步**。清空全部字段的错误文本，并作废在途的异步 `validator` 结果，避免旧结果回写错误。
+- `reset(): void` — **同步**。把 `model` 按字段恢复为最近一次 `props.model` **引用**变更时的快照（浅监听，替换整个 model 对象才会刷新快照；清理快照外新增的键、原地递归恢复普通对象、深拷贝恢复数组 / `Date` / 嵌套对象以防污染快照），随后清除校验并抑制本次触发的自动重校验。`model` 或快照缺失时为空操作。恢复写入会触发 `field:update`。
 - `el: HTMLElement | null | undefined` — 表单根 `<form>` 元素；`FormExposed` 已解包，`formRef.value.el` 直接就是元素本身，无需 `.el.value`。
 
 事件：
@@ -238,7 +238,7 @@ const departments = [
 
 ### showModified 变更前展示
 
-基准优先取 `initialModel`；未传时取最近一次 `model` 引用变更的快照（与 `reset()` 同源）。变更判定：`null`、`undefined`、`''` 三者视为相同；对象与数组经 `JSON.stringify` 序列化后比较；其余值不相等即已变更。
+基准优先取 `initialModel`；未传时取最近一次 `model` 引用变更的快照（与 `reset()` 同源）。变更判定：`null`、`undefined`、`''` 三者视为相同，`NaN` 与 `NaN` 视为相同，`Date` 比较时间戳，对象与数组做键序无关的深比较；其余值不相等即已变更。
 
 ```vue
 <script setup lang="ts">
@@ -375,9 +375,9 @@ const formData = reactive({
 > - 本库表单控件没有 `activeValue` / `inactiveValue` 一类的自定义开/关值（`USwitch` 只接受布尔值）；需要值转换时按「自定义控件绑定字段」示例自行映射。
 > - `field:change` 已移除。监听 `model` 写入（含用户编辑、编程写入、回显、`reset`、`quick-edit` 回写）用 `field:update`。需要「仅用户操作」语义时监听具体控件的 `change`，不要再写 `@field:change`。
 > - `reset()` 恢复的是最近一次 `model` **引用**变更时的快照，不是清空；`showModified` 的基准优先取 `initialModel`。两者传入不同对象时，`reset()` 后字段值与「变更前」展示值可以不同。
-> - `showModified` 的变更判定：`null`、`undefined`、`''` 三者视为相同；对象与数组经 `JSON.stringify` 序列化后比较；其余值不相等即判定已变更。
-> - `showModified` 的「变更前」是一份独立的只读 vnode 副本，不会和当前编辑控件共用组件实例。
-> - 插槽列表身份优先用控件上的 `:key`；未写 `:key` 时用「组件名 + field + 同名出现次序」。不要给控件写 `:key="field"` 来规避复用——同一 `field` 出现两次会撞 key。`v-if` 抽掉中间字段时，相邻控件的实例（校验错误、下拉打开、内部状态）不会串过去。同一 `field` 可以出现多次（两处绑定同一 `model` 路径）；`validate()` / `registerField` 仍按 field 名只保留最后挂载的那一项。
+> - `showModified` 的变更判定：`null`、`undefined`、`''` 三者视为相同，`NaN` 与 `NaN` 视为相同，`Date` 比较时间戳，对象与数组做键序无关的深比较；其余值不相等即判定已变更。
+> - `showModified` 的「变更前」是一份独立的只读 vnode 副本（已清空挂载态与模板 `ref`），不会和当前编辑控件共用组件实例或劫持控件 `ref`。
+> - 插槽列表身份优先用控件上的 `:key`；未写 `:key` 时用「组件名 + field + 同名出现次序」。不要给控件写 `:key="field"` 来规避复用——同一 `field` 出现两次会撞 key。`v-if` 抽掉中间字段时，相邻控件的实例（校验错误、下拉打开、内部状态）不会串过去。同一 `field` 可以出现多次（两处绑定同一 `model` 路径），`validate()` / `clearValidate()` 会覆盖同一 `field` 下全部已挂载项，某一项卸载时仅注销自身。
 > - `model` 未传时，控件的修改不会写回任何对象，`field:update` 也不触发。
 
 表单根元素是 `<form>` 且已阻止原生提交（`@submit.prevent`），回车不会刷新页面。
