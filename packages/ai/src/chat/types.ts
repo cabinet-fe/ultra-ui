@@ -18,6 +18,9 @@ export type ChatMessageStatus = 'streaming' | 'done' | 'error' | 'aborted'
 /** 工具渲染目标位置 */
 export type ChatToolRenderTarget = 'inline' | 'reply' | 'panel'
 
+/** 侧边面板工具自动打开时机：'call' 调用即开 | 'success' 成功后开 | 'manual' 仅手动点击 */
+export type ChatToolPanelAutoOpen = 'call' | 'success' | 'manual'
+
 export interface ChatAttachment {
   /** 附件唯一标识（可选） */
   id?: string
@@ -238,8 +241,18 @@ export interface ChatToolMeta<A = any, R = any> {
   renderTo?: ChatToolRenderTarget
   /** 侧边面板默认宽度（px，最小 320），仅 renderTo: 'panel' 时生效 */
   panelWidth?: number
+  /**
+   * 侧边面板语义标签 key，仅 renderTo: 'panel' 时生效。
+   * 同 key 调用会复用同一标签页原地刷新；多个工具返回相同 key 可共享同一标签。
+   * 返回 undefined 或空串时回退到 panelPolicy.tabMode。
+   */
+  panelKey?:
+    | string
+    | ((args: A | undefined, toolCall: ChatToolCall, result: R | undefined) => string | undefined)
+  /** 侧边面板自动打开时机，仅 renderTo: 'panel' 时生效；缺省走 panelPolicy.defaultAutoOpen */
+  panelAutoOpen?: ChatToolPanelAutoOpen
   /** 侧边面板标题，仅 renderTo: 'panel' 时生效；缺省取 label ?? name */
-  panelTitle?: string | ((args: A | undefined, toolCall: ChatToolCall) => string)
+  panelTitle?: string | ((args: A | undefined, toolCall: ChatToolCall, result?: R) => string)
   /** 工具折叠头右侧的一句话摘要生成器 */
   summarize?: (args: A | undefined, toolCall: ChatToolCall) => string
   /** 执行完成后是否自动折叠 */

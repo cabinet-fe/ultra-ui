@@ -23,6 +23,7 @@ afterEach(() => {
 })
 
 const LEVELS: ChatReasoningLevel[] = [
+  { value: '', label: '关闭' },
   { value: 'low', label: '低' },
   { value: 'medium', label: '中' },
   { value: 'high', label: '高' }
@@ -49,7 +50,7 @@ describe('UAiReasoningPicker', () => {
     singleHost.remove()
   })
 
-  it('>=2 档点击与键盘选中触发 update:modelValue 与 change(value, level)', async () => {
+  it('>=2 档展示胶囊滑块并支持键盘切换与关闭档位', async () => {
     const current = ref<string>('low')
     const onChange = vi.fn()
     const host = document.createElement('div')
@@ -71,7 +72,7 @@ describe('UAiReasoningPicker', () => {
     const trigger = host.querySelector<HTMLElement>('.u-ai-reasoning-picker__trigger')!
     expect(trigger).toBeTruthy()
     expect(trigger.textContent).toContain('低')
-    expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
 
     trigger.click()
     await vi.waitFor(() => {
@@ -79,17 +80,25 @@ describe('UAiReasoningPicker', () => {
     })
 
     const panel = document.body.querySelector('.u-ai-reasoning-picker__panel')!
-    expect(panel.querySelector('[role="listbox"]')).toBeTruthy()
-    const options = [...panel.querySelectorAll<HTMLElement>('.u-ai-reasoning-picker__option')]
-    expect(options).toHaveLength(3)
-    expect(options[0]?.classList.contains('is-active')).toBe(true)
+    expect(panel.querySelectorAll('.u-slider__tick')).toHaveLength(4)
+    expect(panel.querySelector('.u-ai-reasoning-particles')).toBeNull()
 
-    options[2]!.click()
+    const sliderThumb = panel.querySelector<HTMLElement>('[role="slider"]')!
+    sliderThumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
     await nextTick()
 
     expect(current.value).toBe('high')
-    expect(onChange).toHaveBeenCalledWith('high', LEVELS[2])
+    expect(panel.querySelector('.u-slider__background .u-ai-reasoning-particles')).toBeTruthy()
+    expect(onChange).toHaveBeenCalledWith('high', LEVELS[3])
     expect(trigger.textContent).toContain('高')
+
+    sliderThumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    await nextTick()
+    expect(current.value).toBe('')
+    expect(panel.querySelector('.u-ai-reasoning-particles')).toBeNull()
+    expect(
+      panel.querySelector('.u-ai-reasoning-picker__slider')?.classList.contains('is-off')
+    ).toBe(true)
 
     app.unmount()
     host.remove()

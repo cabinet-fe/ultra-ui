@@ -1,58 +1,76 @@
 <template>
-  <AiDropdownSelect
+  <UDropdown
     v-if="levels.length > 1"
+    ref="dropdownRef"
+    v-model:visible="visible"
     :class="cls.b"
-    :options
-    :model-value="modelValue"
-    :placeholder
+    trigger="click"
     :direction
     :alignment
     :disabled
-    min-width="140px"
-    label="推理等级"
-    :panel-class="cls.e('panel')"
-    @select="handleSelect"
+    width="auto"
+    min-width="240px"
+    :content-class="cls.e('panel')"
+    @keydown="handlePanelKeyDown"
   >
-    <template #trigger="{ visible, selected, listboxId, handleKeyDown }">
+    <template #trigger>
       <button
+        ref="triggerBtnRef"
         type="button"
         :class="[cls.e('trigger'), bem.is('disabled', disabled)]"
         :disabled
         title="推理等级"
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         :aria-expanded="visible"
-        :aria-controls="listboxId"
-        @keydown="handleKeyDown"
       >
-        <span :class="cls.e('trigger-label')">{{ selected?.label ?? placeholder }}</span>
+        <span :class="cls.e('trigger-label')">{{ triggerLabel }}</span>
         <UIcon :class="cls.e('trigger-arrow')">
           <ArrowDown />
         </UIcon>
       </button>
     </template>
 
-    <template #option="{ option, active }">
-      <div :class="[cls.e('option'), bem.is('active', active)]">
-        <span :class="cls.e('option-label')">{{ option.label }}</span>
-        <UIcon v-if="active" :class="cls.e('check')">
-          <Check />
-        </UIcon>
+    <template #content>
+      <div :class="cls.e('card')">
+        <div :class="cls.e('head')">
+          <span :class="cls.e('title')">推理等级</span>
+          <span :class="[cls.e('level-label'), bem.is('off', isOff)]">
+            {{ activeLevel?.label ?? placeholder }}
+          </span>
+        </div>
+
+        <USlider
+          :class="[cls.e('slider'), bem.is('off', isOff)]"
+          :min="0"
+          :max="levels.length - 1"
+          :step="1"
+          :model-value="activeIndex"
+          :disabled
+          :value-text="formatLevelText"
+          @update:model-value="handleSliderUpdate"
+        >
+          <template #background="{ value }">
+            <ReasoningParticles v-if="!isOff && value === levels.length - 1" />
+          </template>
+        </USlider>
       </div>
     </template>
-  </AiDropdownSelect>
+  </UDropdown>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { UIcon } from '@veltra/desktop'
-import { ArrowDown, Check } from '@veltra/icons/normal'
+import { type DropdownExposed, UDropdown, UIcon, USlider } from '@veltra/desktop'
+import { ArrowDown } from '@veltra/icons/normal'
 import { bem } from '@veltra/utils'
-import { computed } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import type { AiReasoningPickerEmits, AiReasoningPickerProps } from '../../types'
-import AiDropdownSelect, { type AiDropdownSelectOption } from '../_shared/ai-dropdown-select.vue'
+import ReasoningParticles from '../_shared/reasoning-particles.vue'
 
 defineOptions({ name: 'UAiReasoningPicker' })
+
+const isOffReasoning = (value: string) => value === '' || value === 'off' || value === 'none'
 
 const {
   levels,
@@ -66,15 +84,34 @@ const {
 const emit = defineEmits<AiReasoningPickerEmits>()
 
 const cls = bem('ai-reasoning-picker')
+const dropdownRef = useTemplateRef<DropdownExposed>('dropdownRef')
+const triggerBtnRef = useTemplateRef<HTMLButtonElement>('triggerBtnRef')
+const visible = ref(false)
 
-const options = computed<AiDropdownSelectOption[]>(() =>
-  levels.map((level) => ({ value: level.value, label: level.label }))
+const selectedIndex = computed(() =>
+  modelValue === undefined ? -1 : levels.findIndex((level) => level.value === modelValue)
 )
+const activeIndex = computed(() => (selectedIndex.value >= 0 ? selectedIndex.value : 0))
+const activeLevel = computed(() =>
+  selectedIndex.value >= 0 ? levels[selectedIndex.value] : undefined
+)
+const triggerLabel = computed(() => activeLevel.value?.label ?? placeholder)
+const isOff = computed(() => (activeLevel.value ? isOffReasoning(activeLevel.value.value) : false))
 
-const handleSelect = (option: AiDropdownSelectOption) => {
-  if (disabled) return
-  const matched = levels.find((level) => level.value === option.value)
-  emit('update:modelValue', option.value)
-  if (matched) emit('change', matched.value, matched)
+const formatLevelText = (index: number) => levels[index]?.label ?? ''
+
+const handleSliderUpdate = (val: number | [number, number]) => {
+  if (disabled || typeof val !== 'number') return
+  const matched = levels[val]
+  if (!matched) return
+  emit('update:modelValue', matched.value)
+  emit('change', matched.value, matched)
+}
+
+const handlePanelKeyDown = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return
+  e.preventDefault()
+  dropdownRef.value?.close()
+  triggerBtnRef.value?.focus({ preventScroll: true })
 }
 </script>

@@ -1,5 +1,5 @@
 import '@veltra/desktop/components/dropdown/style'
 import '@veltra/desktop/components/icon/style'
-import '@veltra/desktop/components/scroll/style'
-import '../_shared/ai-dropdown-select.scss'
+import '@veltra/desktop/components/slider/style'
+import '../_shared/reasoning-particles.scss'
 import './style.scss'

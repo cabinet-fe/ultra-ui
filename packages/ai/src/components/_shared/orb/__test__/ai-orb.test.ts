@@ -9,66 +9,48 @@ import type { AiOrbStatus } from '../types'
 
 interface FrameRecord {
   dots: { x: number; y: number; r: number; a: number }[]
-  glowStops: string[]
-  glowDraws: number
-  dotDraws: number
+  glow: number
   strokes: number
-  fillStyle: string
 }
 
-function createStub2D(options: { withDrawImage?: boolean } = {}) {
-  const { withDrawImage = false } = options
-  const frames: FrameRecord[] = []
-  let cur: FrameRecord = {
-    dots: [],
-    glowStops: [],
-    glowDraws: 0,
-    dotDraws: 0,
-    strokes: 0,
-    fillStyle: ''
-  }
+function mockSprites() {
+  const addColorStop = vi.fn()
+  const createRadialGradient = vi.fn(() => ({ addColorStop }))
+  const getContext = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockImplementation(function (this: HTMLCanvasElement) {
+      return {
+        canvas: this,
+        createRadialGradient,
+        clearRect() {},
+        fillRect() {}
+      } as unknown as CanvasRenderingContext2D
+    })
+  return { getContext, addColorStop, createRadialGradient }
+}
 
-  const ctx: Record<string, unknown> = {
+function createStub2D() {
+  const frames: FrameRecord[] = []
+  let cur: FrameRecord
+  const ctx = {
     frames,
     globalAlpha: 1,
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    lineCap: 'butt',
-    clearRect: () => {
-      cur = { dots: [], glowStops: [], glowDraws: 0, dotDraws: 0, strokes: 0, fillStyle: '' }
+    clearRect() {
+      cur = { dots: [], glow: 0, strokes: 0 }
       frames.push(cur)
     },
-    createRadialGradient: () => ({
-      addColorStop: (_offset: number, color: string) => cur.glowStops.push(color)
-    }),
-    beginPath: () => {},
-    moveTo: () => {},
-    lineTo: () => {},
-    arc: (x: number, y: number, r: number, _s: number, e: number) => {
-      if (e > 6 && typeof ctx.fillStyle === 'string' && ctx.fillStyle.startsWith('rgb(')) {
-        cur.fillStyle = ctx.fillStyle
-        cur.dots.push({ x, y, r, a: ctx.globalAlpha as number })
-      }
-    },
-    fill: () => {},
-    stroke: () => {
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    stroke() {
       cur.strokes++
+    },
+    drawImage(_img: HTMLCanvasElement, x: number, y: number, w: number, h: number) {
+      if (w > 12) cur.glow = this.globalAlpha
+      else cur.dots.push({ x: x + w / 2, y: y + h / 2, r: w / 2, a: this.globalAlpha })
     }
   }
-
-  if (withDrawImage) {
-    ctx.drawImage = (_img: HTMLCanvasElement, x: number, y: number, w: number, h: number) => {
-      const r = w * 0.5
-      if (w > 12) {
-        cur.glowDraws++
-      } else {
-        cur.dotDraws++
-        cur.dots.push({ x: x + r, y: y + h * 0.5, r, a: ctx.globalAlpha as number })
-      }
-    }
-  }
-
   return ctx as unknown as CanvasRenderingContext2D & { frames: FrameRecord[] }
 }
 
@@ -101,16 +83,15 @@ function createFrameDriver() {
   }
 }
 
-function startRenderer(
-  options: { size?: number; status?: AiOrbStatus; withDrawImage?: boolean } = {}
-) {
-  const ctx = createStub2D({ withDrawImage: options.withDrawImage })
+function startRenderer(options: { size?: number; status?: AiOrbStatus } = {}) {
+  const sprites = mockSprites()
+  const ctx = createStub2D()
   const canvas = createStubCanvas(ctx)
   const driver = createFrameDriver()
   const renderer = createOrbRenderer(canvas, { size: 48, ...options })
   if (!renderer) throw new Error('渲染器创建失败')
   renderer.start()
-  return { ctx, canvas, driver, renderer, last: () => ctx.frames.at(-1)! }
+  return { ctx, canvas, driver, renderer, sprites, last: () => ctx.frames.at(-1)! }
 }
 
 const maxRadiusFromCenter = (dots: { x: number; y: number }[], half = 24) =>
@@ -124,38 +105,27 @@ describe('createOrbRenderer', () => {
 
   it('初始化即画静态首帧；拿不到 2d 上下文时返回 null', () => {
     expect(createOrbRenderer(createStubCanvas(null), { size: 48 })).toBeNull()
-    const ctx = createStub2D()
-    createOrbRenderer(createStubCanvas(ctx), { size: 48 })
+    const { ctx, last, renderer } = startRenderer()
     expect(ctx.frames.length).toBe(1)
-    expect(ctx.frames[0]!.dots.length).toBeGreaterThan(30)
-    const alpha = Number(ctx.frames[0]!.glowStops[0]?.match(/,([\d.]+)\)$/)?.[1])
-    expect(alpha).toBeGreaterThan(0)
-    expect(alpha).toBeLessThan(0.15)
+    expect(last().dots.length).toBeGreaterThan(30)
+    expect(last().glow).toBeGreaterThan(0)
+    const first = last()
+    renderer.stop()
+    renderer.renderOnce()
+    expect(last()).toEqual(first)
   })
 
-  it('支持离屏精灵缓存：主循环走 drawImage，零逐帧 createRadialGradient 与 arc', () => {
-    const offscreenGradients = vi.fn(() => ({ addColorStop: vi.fn() }))
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-      () =>
-        ({
-          fillStyle: '',
-          createRadialGradient: offscreenGradients,
-          beginPath: vi.fn(),
-          arc: vi.fn(),
-          fill: vi.fn()
-        }) as unknown as CanvasRenderingContext2D
-    )
-
-    const { ctx, driver, last } = startRenderer({ withDrawImage: true })
-    expect(offscreenGradients).toHaveBeenCalledTimes(2)
-    expect(last().glowDraws).toBe(1)
-    expect(last().dotDraws).toBeGreaterThan(30)
-    expect(last().glowStops).toHaveLength(0)
-
-    driver.advance(300, 16)
-    // tint 与 px 未变，不重建离屏精灵
-    expect(offscreenGradients).toHaveBeenCalledTimes(2)
-    expect(ctx.frames.length).toBeGreaterThan(3)
+  it('只在换色时重绘两张离屏精灵，动画、重复设色与缩放不重建', () => {
+    const { sprites, driver, renderer } = startRenderer()
+    expect(sprites.createRadialGradient).toHaveBeenCalledTimes(2)
+    driver.advance(300)
+    renderer.resize(30)
+    expect(sprites.createRadialGradient).toHaveBeenCalledTimes(2)
+    renderer.setTint([1, 0, 0])
+    renderer.setTint([1, 0, 0])
+    driver.advance(500)
+    expect(sprites.getContext).toHaveBeenCalledTimes(2)
+    expect(sprites.createRadialGradient).toHaveBeenCalledTimes(4)
   })
 
   it('限制帧率：安静时 30fps（30ms），活跃或过渡中 60fps（12ms 不在 60Hz 掉帧）', () => {
@@ -199,6 +169,11 @@ describe('createOrbRenderer', () => {
     renderer.setStatus('tool-calling')
     driver.advance(1500)
     expect(last().strokes).toBe(2)
+    expect(last().glow).toBe(0)
+    expect(last().dots).toHaveLength(48)
+    for (const { x, y, r } of last().dots) {
+      expect(Math.hypot(x - 24, y - 24) + r).toBeLessThan(24)
+    }
 
     renderer.setStatus('speaking')
     driver.advance(1500)
@@ -232,13 +207,24 @@ describe('createOrbRenderer', () => {
     expect(dimmedMax).toBeLessThan(0.65)
   })
 
-  it('setTint 拷贝数组不产生引用别名；resize 支持 DPR 变更与 stop/start', () => {
-    const { ctx, canvas, driver, renderer, last } = startRenderer()
+  it('从欢迎态缩到工作态立即补画，并从当前球面继续扩散', () => {
+    const { driver, renderer, last } = startRenderer({ size: 42 })
+    driver.advance(500)
+    const before = maxRadiusFromCenter(last().dots, 21) / 21
+    renderer.setStatus('thinking')
+    renderer.resize(30)
+    expect(maxRadiusFromCenter(last().dots, 15) / 15).toBeCloseTo(before)
+    driver.advance(1500)
+    expect(maxRadiusFromCenter(last().dots, 15) / 15).toBeGreaterThan(before)
+  })
+
+  it('setTint 不保留外部引用；resize 支持 DPR 变更与 stop/start', () => {
+    const { ctx, canvas, driver, renderer, sprites } = startRenderer()
     const externalTint: [number, number, number] = [1, 0, 0]
     renderer.setTint(externalTint)
     externalTint[0] = 0
     driver.advance(2000)
-    expect(last().fillStyle).toBe('rgb(255,0,0)')
+    expect(sprites.addColorStop).toHaveBeenCalledWith(0.55, 'rgb(255,0,0)')
 
     renderer.stop()
     const stopped = ctx.frames.length
@@ -254,7 +240,7 @@ describe('createOrbRenderer', () => {
     expect(canvas.width).toBe(192)
 
     renderer.setTint([0, 0, 1])
-    expect(last().fillStyle).toBe('rgb(0,0,255)')
+    expect(sprites.addColorStop).toHaveBeenCalledWith(0.55, 'rgb(0,0,255)')
   })
 })
 
@@ -300,9 +286,7 @@ describe('UAiOrb', () => {
   })
 
   it('离屏状态下切换 prefers-reduced-motion 不会误启动 rAF', async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      createStub2D() as unknown as CanvasRenderingContext2D
-    )
+    mockSprites().getContext.mockReturnValueOnce(createStub2D())
 
     let motionListener: (() => void) | undefined
     const motionMql = {

@@ -81,13 +81,15 @@ export function parseToolCallArgs(
 export function resolveToolPanelTitle(
   call: ChatToolCall | undefined,
   tool?: ChatTool | ChatToolMeta,
-  parsedArgs?: Record<string, unknown>
+  parsedArgs?: Record<string, unknown>,
+  parsedResult?: unknown
 ): string {
   if (!call) return ''
   const pt = tool?.panelTitle
   if (typeof pt === 'function') {
     const args = parsedArgs !== undefined ? parsedArgs : parseToolCallArgs(call)
-    return pt(args, call)
+    const result = parsedResult !== undefined ? parsedResult : parseToolResult(call.result)
+    return pt(args, call, result)
   }
   return (typeof pt === 'string' ? pt : undefined) ?? resolveToolLabel(call, tool)
 }

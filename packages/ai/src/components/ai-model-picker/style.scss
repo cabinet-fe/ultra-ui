@@ -9,7 +9,7 @@ $root-name: ai-model-picker;
 
   @include m.e(trigger) {
     @include shared.toolbar-trigger;
-    max-width: 220px;
+    max-width: 260px;
     min-width: 0;
     color: fn.use-var(text-color, main);
 
@@ -30,8 +30,153 @@ $root-name: ai-model-picker;
     white-space: nowrap;
   }
 
+  @include m.e(trigger-level) {
+    flex-shrink: 0;
+    font-size: fn.use-var(font-size-assist, default);
+    color: fn.use-var(text-color, second);
+  }
+
   @include m.e(trigger-arrow) {
     flex-shrink: 0;
+    font-size: fn.use-var(font-size-assist, default);
+    color: fn.use-var(text-color, second);
+  }
+}
+
+// 面板经 UDropdown Teleport 挂载到 popper 容器，必须在顶层定义
+#{fn.bem($root-name, panel)} {
+  max-width: 320px;
+  padding: 12px 14px;
+  border: 1px solid fn.use-var(border-color);
+  border-radius: fn.use-var(radius, large);
+  background-color: fn.use-var(bg-color, top);
+  box-shadow: fn.use-var(shadow, sm);
+  user-select: none;
+
+  @include m.is(list) {
+    padding: 6px;
+  }
+
+  #{fn.bem($root-name, card)} {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  #{fn.bem($root-name, head)} {
+    @include m.flex(flex, space-between, center);
+    gap: 12px;
+    min-width: 0;
+  }
+
+  #{fn.bem($root-name, model-btn)} {
+    @include m.flex(flex, flex-start, center);
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    border: none;
+    border-radius: fn.use-var(radius, small);
+    background: transparent;
+    color: fn.use-var(text-color, title);
+    font-family: inherit;
+    font-size: fn.use-var(font-size-main, default);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    @include shared.focus-visible-ring;
+
+    &:hover {
+      background-color: fn.use-var(bg-color, hover);
+    }
+  }
+
+  #{fn.bem($root-name, model-name)} {
+    @include m.ellipsis;
+  }
+
+  #{fn.bem($root-name, model-arrow)} {
+    flex-shrink: 0;
+    font-size: fn.use-var(font-size-main, small);
+    color: fn.use-var(text-color, second);
+  }
+
+  #{fn.bem($root-name, level-label)} {
+    flex-shrink: 0;
+    font-size: fn.use-var(font-size-main, small);
+    font-weight: 500;
+    color: fn.use-var(text-color, main);
+
+    @include m.is(off) {
+      color: fn.use-var(text-color, second);
+    }
+  }
+
+  #{fn.bem($root-name, list-wrap)} {
+    min-width: 0;
+    max-height: 280px;
+  }
+
+  #{fn.bem($root-name, list)} {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    outline: none;
+  }
+
+  #{fn.bem($root-name, option)} {
+    @include m.flex(flex, flex-start, center);
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: fn.use-var(radius, small);
+    color: fn.use-var(text-color, main);
+    cursor: pointer;
+    transition:
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease),
+      color fn.use-var(transition, fast) fn.use-var(transition, ease);
+
+    &:hover,
+    &.is-highlighted {
+      background-color: fn.use-var(bg-color, option-hover);
+    }
+
+    @include m.is(active) {
+      background-color: fn.use-var(bg-color, option-selected);
+
+      #{fn.bem($root-name, option-label)},
+      #{fn.bem($root-name, option-check)} {
+        color: fn.use-var(color, primary-text);
+      }
+
+      #{fn.bem($root-name, option-label)} {
+        font-weight: 600;
+      }
+    }
+  }
+
+  #{fn.bem($root-name, option-body)} {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #{fn.bem($root-name, option-head)} {
+    @include m.flex(flex, flex-start, center);
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #{fn.bem($root-name, option-label)} {
+    @include m.ellipsis;
+  }
+
+  #{fn.bem($root-name, option-check)} {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: fn.use-var(font-size-main, default);
+  }
+
+  #{fn.bem($root-name, option-desc)} {
+    margin-top: 2px;
     font-size: fn.use-var(font-size-assist, default);
     color: fn.use-var(text-color, second);
   }

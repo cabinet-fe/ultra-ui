@@ -205,6 +205,8 @@ export interface ChatToolContext {
   ): Promise<ChatInteractionResolution<TResult>>
 }
 
+export type ChatToolPanelAutoOpen = 'call' | 'success' | 'manual'
+
 export interface ChatToolMeta<A = any, R = any> {
   name: string
   icon?: Component
@@ -212,7 +214,11 @@ export interface ChatToolMeta<A = any, R = any> {
   render?: Component
   renderTo?: 'inline' | 'reply' | 'panel'
   panelWidth?: number
-  panelTitle?: string | ((args: A | undefined, toolCall: ChatToolCall) => string)
+  panelKey?:
+    | string
+    | ((args: A | undefined, toolCall: ChatToolCall, result: R | undefined) => string | undefined)
+  panelAutoOpen?: ChatToolPanelAutoOpen
+  panelTitle?: string | ((args: A | undefined, toolCall: ChatToolCall, result?: R) => string)
   summarize?: (args: A | undefined, toolCall: ChatToolCall) => string
   autoCollapse?: boolean
   readonly __resultType?: R

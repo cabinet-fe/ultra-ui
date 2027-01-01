@@ -118,11 +118,11 @@
             :context-window="currentContextWindow"
             :detail="tokenUsageDetail"
           />
-          <UAiModelPicker v-if="resolvedModels.length" v-model="model" :models="resolvedModels" />
-          <UAiReasoningPicker
+          <UAiModelPicker
             v-if="resolvedModels.length"
-            v-model="reasoningLevel"
-            :levels="reasoningLevels"
+            v-model="model"
+            v-model:reasoning-level="reasoningLevel"
+            :models="resolvedModels"
           />
         </template>
 
@@ -147,8 +147,8 @@
       :tool-icons="toolIcons"
       :tool-icon-matcher="toolIconMatcher"
       :tabs="panelTabs"
-      :active-tab="activePanelCall.id"
-      @update:active-tab="openPanel"
+      :active-tab="activeTabKey ?? undefined"
+      @update:active-tab="selectTab"
       @close-tab="closeTab"
       @close="closePanel"
     />
@@ -192,7 +192,6 @@ import { UAiMessageList } from '../ai-message-list'
 import { UAiMessageQueue } from '../ai-message-queue'
 import { UAiModelPicker } from '../ai-model-picker'
 import { AskQuestionRender, UAiQuestionCard } from '../ai-question-card'
-import { UAiReasoningPicker } from '../ai-reasoning-picker'
 import { UAiSidePanel } from '../ai-side-panel'
 import { useChatPanel } from './use-chat-panel'
 import { useQueueEditor } from './use-queue-editor'
@@ -223,6 +222,7 @@ const {
   tokenUsageDetail = false,
   toolIcons,
   toolIconMatcher,
+  panelPolicy,
   clearable = true,
   locale: localeOverride,
   readonly = false
@@ -377,13 +377,22 @@ const canClear = computed(
 
 const currentModel = computed(() => resolvedModels.value.find((m) => m.id === model.value))
 const currentContextWindow = computed(() => currentModel.value?.contextWindow)
-const reasoningLevels = computed(() => currentModel.value?.reasoningLevels ?? [])
 
-const { activePanelCall, panelTabs, panelOpen, openPanel, closeTab, closePanel } = useChatPanel({
+const {
+  activePanelCall,
+  activeTabKey,
+  panelTabs,
+  panelOpen,
+  openPanel,
+  selectTab,
+  closeTab,
+  closePanel
+} = useChatPanel({
   messages,
   toolMap,
   toolIcons: () => toolIcons,
-  toolIconMatcher: () => toolIconMatcher
+  toolIconMatcher: () => toolIconMatcher,
+  panelPolicy: () => panelPolicy
 })
 
 const previewOpen = ref(false)

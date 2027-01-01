@@ -39,28 +39,41 @@ $root-name: ai-reasoning-picker;
   }
 }
 
-// 推理等级选项内嵌于 AiDropdownSelect 面板，经 teleport 挂载到 popper 容器，需顶层定义
+// 面板经 UDropdown Teleport 挂载到 popper 容器，必须在顶层定义
 #{fn.bem($root-name, panel)} {
-  #{fn.bem($root-name, option)} {
+  padding: 12px 14px;
+  border: 1px solid fn.use-var(border-color);
+  border-radius: fn.use-var(radius, large);
+  background-color: fn.use-var(bg-color, top);
+  box-shadow: fn.use-var(shadow, sm);
+  user-select: none;
+
+  #{fn.bem($root-name, card)} {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  #{fn.bem($root-name, head)} {
     @include m.flex(flex, space-between, center);
     gap: 12px;
-    width: 100%;
     min-width: 0;
-    font-size: fn.use-var(font-size-main, small);
-
-    @include m.is(active) {
-      color: fn.use-var(color, primary-text);
-      font-weight: 600;
-    }
   }
 
-  #{fn.bem($root-name, option-label)} {
-    @include m.ellipsis;
-  }
-
-  #{fn.bem($root-name, check)} {
-    flex-shrink: 0;
+  #{fn.bem($root-name, title)} {
     font-size: fn.use-var(font-size-main, default);
-    color: fn.use-var(color, primary-text);
+    font-weight: 600;
+    color: fn.use-var(text-color, title);
+  }
+
+  #{fn.bem($root-name, level-label)} {
+    flex-shrink: 0;
+    font-size: fn.use-var(font-size-main, small);
+    font-weight: 500;
+    color: fn.use-var(text-color, main);
+
+    @include m.is(off) {
+      color: fn.use-var(text-color, second);
+    }
   }
 }

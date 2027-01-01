@@ -1,0 +1,19 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+
+@include m.b(ai-reasoning-particles) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: fn.use-var(text-color, white);
+  background:
+    linear-gradient(
+      180deg,
+      fn.color-a(bg-color, 42, black),
+      transparent 55%,
+      fn.color-a(bg-color, 28, black)
+    ),
+    radial-gradient(ellipse 55% 130% at 20% 80%, fn.use-var(color, info), transparent),
+    radial-gradient(ellipse 65% 140% at 80% 0%, fn.color-a(color, 60, danger), transparent),
+    fn.use-var(color, primary);
+}

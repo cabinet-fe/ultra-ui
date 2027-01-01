@@ -395,7 +395,7 @@ describe('UAiChat Tools', () => {
     const { host, chat } = mountAiChat({ transport, tools: [previewTool] })
     chat.value?.send('预览两个文件')
 
-    // 自动聚焦最新调用 b.ts，且标签栏同时列出 a.ts 与 b.ts
+    // 默认单轮只自动聚焦首个完成的调用 a.ts，标签栏同时列出 a.ts 与 b.ts（不抢焦点）
     await vi.waitFor(() => {
       const tabLabels = [...host.querySelectorAll('.u-ai-side-panel__tab-label')].map(
         (el) => el.textContent
@@ -403,12 +403,15 @@ describe('UAiChat Tools', () => {
       expect(tabLabels).toEqual(['a.ts', 'b.ts'])
       expect(
         host.querySelector('.u-tabs-bar__item.is-active .u-ai-side-panel__tab-label')?.textContent
-      ).toBe('b.ts')
-      expect(host.querySelector('.panel-preview')?.textContent).toBe('file:b.ts')
+      ).toBe('a.ts')
+      expect(host.querySelector('.panel-preview')?.textContent).toBe('file:a.ts')
     })
 
-    // 点击标签栏第一项直接切到 a.ts，再切回 b.ts
+    // 点击标签栏第二项切到 b.ts，再切回 a.ts、回到 b.ts
     const tabBtns = [...host.querySelectorAll<HTMLButtonElement>('.u-tabs-bar__item')]
+    tabBtns[1]!.click()
+    await nextTick()
+    expect(host.querySelector('.panel-preview')?.textContent).toBe('file:b.ts')
     tabBtns[0]!.click()
     await nextTick()
     expect(host.querySelector('.panel-preview')?.textContent).toBe('file:a.ts')
@@ -475,6 +478,56 @@ describe('UAiChat Tools', () => {
     host.querySelector<HTMLButtonElement>('.u-ai-side-panel__close')!.click()
     await nextTick()
     expect(host.querySelector('.u-ai-side-panel')).toBeFalsy()
+  })
+
+  it('UAiChat 透传 panelPolicy 支持 tabKey 复用、panelAutoOpen 与 LRU 上限控制', async () => {
+    const fileTool = defineTool<{ file: string; rev: number }, { ok: boolean }>({
+      name: 'openFile',
+      label: '打开文件',
+      description: '打开文件预览',
+      parameters: {},
+      renderTo: 'panel',
+      panelKey: (args) => (args?.file ? `file:${args.file}` : undefined),
+      panelTitle: (args) => `${args?.file ?? ''}#${args?.rev ?? 0}`,
+      render: defineComponent({
+        props: {
+          args: {
+            type: Object as PropType<{ file?: string; rev?: number } | undefined>,
+            default: undefined
+          }
+        },
+        setup(props) {
+          return () =>
+            h('div', { class: 'reuse-preview' }, `${props.args?.file}:${props.args?.rev}`)
+        }
+      }),
+      execute: () => ({ ok: true })
+    })
+
+    let round = 0
+    const transport: ChatTransport = (_req, handlers) => {
+      round++
+      if (round === 1) {
+        handlers.onToolCall?.({ id: 'f-1', name: 'openFile', arguments: '{"file":"a.ts","rev":1}' })
+        handlers.onToolCall?.({ id: 'f-2', name: 'openFile', arguments: '{"file":"a.ts","rev":2}' })
+        return
+      }
+      handlers.onTextDelta('已更新预览')
+    }
+
+    const { host, chat } = mountAiChat({
+      transport,
+      tools: [fileTool],
+      panelPolicy: { maxTabs: 2 }
+    })
+    chat.value?.send('连续打开 a.ts')
+
+    await vi.waitFor(() => {
+      expect(
+        [...host.querySelectorAll('.u-ai-side-panel__tab-label')].map((el) => el.textContent)
+      ).toEqual(['a.ts#2'])
+      expect(host.querySelector('.reuse-preview')?.textContent).toBe('a.ts:2')
+    })
   })
 
   it('terminal 工具成功直接收敛不再请求模型，失败时照常回灌；maxToolRounds 限制循环收敛', async () => {

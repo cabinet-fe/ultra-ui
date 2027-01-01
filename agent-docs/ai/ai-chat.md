@@ -20,6 +20,7 @@ keywords:
     builtinTools,
     maxToolRounds,
     toolIconMatcher,
+    panelPolicy,
     clearable,
     createQuestionToolMeta,
     AiMarkdownOptions,
@@ -76,6 +77,7 @@ import type {
   ChatTool,
   ChatToolCall,
   ChatToolMeta,
+  ChatToolPanelAutoOpen,
   ChatTransport,
   ChatUserMessage
 } from '@veltra/ai'
@@ -126,6 +128,8 @@ export interface AiChatProps {
   toolIcons?: Record<string, Component>
   /** 自定义工具名到图标的匹配器 */
   toolIconMatcher?: (name: string) => Component | undefined
+  /** 侧边面板多标签复用、数量上限与自动打开策略 */
+  panelPolicy?: AiChatPanelPolicy
   /** 是否展示清除会话按钮，默认 true */
   clearable?: boolean
   /** 国际化文案覆写 */
@@ -236,21 +240,42 @@ export const DEFAULT_EXTENSIONS: readonly ParserExtension[]
 export function sanitizeUrl(raw: string, allowDataImage?: boolean): string | null
 export function serializeTableMarkdown(node: TableNode): string
 
+export interface AiChatPanelPolicy {
+  /** 最大同时打开的标签数（默认 6；传 Infinity 或 <= 0 表示不限制） */
+  maxTabs?: number
+  /** 未声明 tool.panelKey 时的默认复用策略（默认 'call'） */
+  tabMode?: 'call' | 'tool' | 'single'
+  /** 未声明 tool.panelAutoOpen 时的默认自动打开时机（默认 'success'） */
+  defaultAutoOpen?: ChatToolPanelAutoOpen
+  /** 单轮（按 assistant 消息划分）最多自动抢焦点次数（默认 1；Infinity 不限制，0 不自动抢焦点） */
+  maxAutoFocusPerTurn?: number
+  /** 宿主级动态覆写钩子（优先级高于 tool.panelKey / tool.panelAutoOpen） */
+  resolve?: (ctx: {
+    toolCall: ChatToolCall
+    tool: ChatTool | ChatToolMeta | undefined
+    args: Record<string, unknown> | undefined
+    result: unknown
+  }) => { key?: string; autoOpen?: ChatToolPanelAutoOpen } | void
+}
+
 /** 独立拼装时复用侧边面板与队列编辑状态 */
 export function useChatPanel(options: {
   messages: MaybeRefOrGetter<readonly ChatMessage[]>
   toolMap: MaybeRefOrGetter<Record<string, ChatTool | ChatToolMeta | undefined>>
   toolIcons?: MaybeRefOrGetter<Record<string, Component> | undefined>
   toolIconMatcher?: MaybeRefOrGetter<((name: string) => Component | undefined) | undefined>
+  panelPolicy?: MaybeRefOrGetter<AiChatPanelPolicy | undefined>
 }): {
   panelCalls: ComputedRef<readonly ChatToolCall[]>
   openPanelCalls: ComputedRef<readonly ChatToolCall[]>
   panelTabs: ComputedRef<AiSidePanelTab[]>
-  activePanelCallId: Ref<string | null>
+  activeTabKey: Ref<string | null>
+  activePanelCallId: ComputedRef<string | null>
   activePanelCall: ComputedRef<ChatToolCall | null>
   panelOpen: ComputedRef<boolean>
   openPanel: (toolCallId: string) => void
-  closeTab: (toolCallId: string) => void
+  selectTab: (tabKey: string) => void
+  closeTab: (tabKey: string) => void
   closePanel: () => void
 }
 
@@ -290,7 +315,7 @@ export function useQueueEditor(options: {
 | `messages` | `ChatMessage[]` | `[]` | 否 | `v-model:messages`；采用 `ChatUserMessage \| ChatAssistantMessage` 判别联合，助手消息内容存于有序 `parts` |
 | `models` | `ChatModelOption[]` | `undefined` | 否 | 未传且 `transport` 挂有 `.models` 时自动回落；为空数组时不显示模型选择器 |
 | `model` | `string` | `models[0].id` | 否 | `v-model:model`；`models` 非空时自动校正为合法 id |
-| `reasoningLevel` | `string` | `undefined` | 否 | `v-model:reasoning-level`；切换模型时自动校正为该模型 `defaultReasoningLevel` 或首项，无等级则清空 |
+| `reasoningLevel` | `string` | `undefined` | 否 | 支持 `v-model:reasoning-level`。切换模型时保留仍有效的等级，否则回落到 `defaultReasoningLevel` 或首项，无等级时清空。模型有多档推理时，滑轨首档默认使用中性底色，选中末档且该档未关闭推理时显示流光粒子 |
 | `welcome` | `string \| string[]` | `undefined` | 否 | 字符串按单项处理；未传或为空时仅显示粒子球，不展示快捷提问 |
 | `placeholder` | `string` | `'输入消息...'` | 否 | 缺省取 `locale.inputPlaceholder`；生成中占位文案固定为「会话进行中，发送的消息将进入待发送队列」 |
 | `accept` | `string` | `undefined` | 否 | 透传给 `UAiContextPicker`，缺省不限制文件类型 |
@@ -300,6 +325,7 @@ export function useQueueEditor(options: {
 | `tokenUsageDetail` | `boolean` | `false` | 否 | `true` 时在用量环面板追加有数据的缓存命中/未命中/写入行；接口未返回 usage 时不显示用量环 |
 | `toolIcons` | `Record<string, Component>` | `undefined` | 否 | 键为工具名，精确名优先于 `toolIconMatcher` 与内置名称规则 |
 | `toolIconMatcher` | `(name: string) => Component \| undefined` | `undefined` | 否 | 未命中 `toolIcons` 精确名时调用的动态图标匹配函数 |
+| `panelPolicy` | `AiChatPanelPolicy` | `{ maxTabs: 6, tabMode: 'call', defaultAutoOpen: 'success', maxAutoFocusPerTurn: 1 }` | 否 | 控制侧边面板多标签数量上限（LRU 淘汰，`Infinity` 或 `<= 0` 不限）、默认复用策略、默认自动打开时机、单轮最多自动抢焦点次数与宿主级 `resolve` 覆写 |
 | `clearable` | `boolean` | `true` | 否 | `false` 时隐藏工具栏左侧清除会话按钮 |
 | `locale` | `Partial<AiLocale>` | `DEFAULT_AI_LOCALE` | 否 | 局部覆写内置文案（忽略 `undefined` 键），向下透传给消息列表、气泡、输入区与 Markdown |
 | `readonly` | `boolean` | `false` | 否 | `true` 时不渲染输入区，禁止编辑重发、重新生成、欢迎语发送与队列修改 |
@@ -343,7 +369,7 @@ export function useQueueEditor(options: {
 ### 内置编排行为
 
 - **统一交互停靠**：客户端与 Session 模式下挂起的提问（`kind: 'question'`）与审批（`kind: 'approval'`）统一固定停靠在输入区上方，不随消息列表滚动；流内对应工具卡与提问卡通过 `dockedInteractionCallIds` 抑制重复控件，回答或审批完成后摘要留在流内原位。
-- **有序 `parts` 渲染与并行工具**：一轮对话在单条 `ChatAssistantMessage.parts` 中按到达顺序累积 `reasoning` / `tool` / `text` / `custom`。相邻 `parallel: true` 工具并行执行时，步骤行实时展示「正在执行 N 个工具 · …」；`renderTo: 'reply'` 工具直接渲染于回复流外层并切分前后步骤段；`renderTo: 'panel'` 自动在右侧 `UAiSidePanel` 打开聚焦，并通过头部多标签栏展示会话内全部已打开的面板工具（支持切换与单个关闭标签，点击卡片「查看面板」可恢复已关闭标签），容器宽度 `< 680px` 时侧面板降级为右侧浮层抽屉并隐藏会话导航。
+- **有序 `parts` 渲染与并行工具**：一轮对话在单条 `ChatAssistantMessage.parts` 中按到达顺序累积 `reasoning` / `tool` / `text` / `custom`。相邻 `parallel: true` 工具并行执行时，步骤行实时展示「正在执行 N 个工具 · …」；`renderTo: 'reply'` 工具直接渲染于回复流外层并切分前后步骤段；`renderTo: 'panel'` 在右侧 `UAiSidePanel` 通过多标签栏展示，默认 `maxTabs: 6`（LRU 淘汰）、`tabMode: 'call'`、`defaultAutoOpen: 'success'`（历史回填的已 `done` 消息不误弹面板）、`maxAutoFocusPerTurn: 1`（同轮后续完成项在后台建 tab 不抢焦点），可通过工具的 `panelKey` / `panelAutoOpen` 与 `panelPolicy` 定制语义复用与打开时机；容器宽度 `< 680px` 时侧面板降级为右侧浮层抽屉并隐藏会话导航。
 - **Markdown 渲染**：基于 `smooth-mark`，流式阶段默认 `inlineUnclosed: 'optimistic'`；流式转终态若内容以前缀衔接，原地调用 `engine.end()` 封口保留已有 DOM 不重排；默认安全过滤危险协议（`sanitizeUrl`），代码块与表格内置复制按钮（表格按 `serializeTableMarkdown` 序列化为标准 GFM）。
 
 ## 典型示例

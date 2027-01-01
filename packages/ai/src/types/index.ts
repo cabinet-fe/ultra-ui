@@ -1,7 +1,15 @@
 export type { AiApprovalBannerEmits, AiApprovalBannerProps } from './ai-approval-banner'
 export type { AiAttachmentsEmits, AiAttachmentsProps } from './ai-attachments'
 export type { AiBubbleEmits, AiBubbleProps } from './ai-bubble'
-export type { AiChatEmits, AiChatExposed, AiChatProps } from './ai-chat'
+export type {
+  AiChatEmits,
+  AiChatExposed,
+  AiChatPanelPolicy,
+  AiChatPanelPolicyContext,
+  AiChatPanelPolicyOverride,
+  AiChatPanelTabMode,
+  AiChatProps
+} from './ai-chat'
 export type { AiComposerEmits, AiComposerExposed, AiComposerProps } from './ai-composer'
 export type {
   AiContextPickerEmits,

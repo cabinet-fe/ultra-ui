@@ -1,10 +1,10 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础用法 · v-model 绑定等级 value，档位文案取 label</h3>
+      <h3>基础用法 · v-model 绑定等级 value，支持关闭推理档位</h3>
       <div class="row">
         <UAiReasoningPicker v-model="level" :levels="levels" />
-        <span class="hint">当前：{{ level ?? '未选择' }}</span>
+        <span class="hint">当前：{{ level === '' ? '关闭' : (level ?? '未选择') }}</span>
       </div>
     </section>
 
@@ -31,6 +31,7 @@ import { type ChatReasoningLevel, UAiReasoningPicker } from '@veltra/ai'
 import { ref } from 'vue'
 
 const levels: ChatReasoningLevel[] = [
+  { value: '', label: '关闭' },
   { value: 'low', label: '快速' },
   { value: 'medium', label: '均衡' },
   { value: 'high', label: '深度' },

@@ -365,6 +365,7 @@ describe('useChat (v3 headless)', () => {
             {
               id: 'm1',
               reasoningLevels: [
+                { value: '', label: '关闭' },
                 { value: 'low', label: '低' },
                 { value: 'high', label: '高' }
               ],
@@ -381,6 +382,11 @@ describe('useChat (v3 headless)', () => {
     expect(chat.models.value.map((m) => m.id)).toEqual(['m1', 'm2'])
     expect(chat.model.value).toBe('m1')
     expect(chat.reasoningLevel.value).toBe('low')
+
+    // 空字符串关闭档位须视为有效值保留，不被 defaultReasoningLevel 覆盖
+    chat.reasoningLevel.value = ''
+    await nextTick()
+    expect(chat.reasoningLevel.value).toBe('')
 
     chat.model.value = 'm2'
     await nextTick()

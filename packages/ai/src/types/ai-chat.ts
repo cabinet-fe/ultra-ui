@@ -13,12 +13,47 @@ import type {
   ChatTool,
   ChatToolCall,
   ChatToolMeta,
+  ChatToolPanelAutoOpen,
   ChatTransport,
   ChatUserMessage
 } from '../chat/types'
 import type { ChatModelOption } from '../providers'
 import type { AiMarkdownOptions } from './ai-markdown'
 import type { AiLocale } from './common'
+
+/** 侧边面板默认标签复用策略：'call' 每次调用独立标签 | 'tool' 同工具名复用 | 'single' 单标签 */
+export type AiChatPanelTabMode = 'call' | 'tool' | 'single'
+
+/** 侧边面板宿主级策略解析上下文 */
+export interface AiChatPanelPolicyContext {
+  toolCall: ChatToolCall
+  tool: ChatTool | ChatToolMeta | undefined
+  args: Record<string, unknown> | undefined
+  result: unknown
+}
+
+/** 侧边面板宿主级策略覆写结果 */
+export interface AiChatPanelPolicyOverride {
+  key?: string
+  autoOpen?: ChatToolPanelAutoOpen
+}
+
+/** 侧边面板多标签策略（同时用于 UAiChat panelPolicy 与 useChatPanel） */
+export interface AiChatPanelPolicy {
+  /** 最大同时打开的标签数（默认 6；传 Infinity 或 <= 0 表示不限制） */
+  maxTabs?: number
+  /** 未声明 tool.panelKey 时的默认复用策略（默认 'call'） */
+  tabMode?: AiChatPanelTabMode
+  /** 未声明 tool.panelAutoOpen 时的默认自动打开时机（默认 'success'） */
+  defaultAutoOpen?: ChatToolPanelAutoOpen
+  /** 单轮（按 assistant 消息划分）最多自动抢焦点次数（默认 1；Infinity 不限制，0 不自动抢焦点） */
+  maxAutoFocusPerTurn?: number
+  /**
+   * 宿主级动态覆写钩子（适合 Session 模式或集中式规则）。
+   * 返回值优先级高于 tool.panelKey / tool.panelAutoOpen。
+   */
+  resolve?: (ctx: AiChatPanelPolicyContext) => AiChatPanelPolicyOverride | void
+}
 
 export interface AiChatProps {
   /** 传输层（必填）；函数型 ChatTransport 或 session 对象，可使用 createOpenAITransport / createServerTransport */
@@ -80,6 +115,8 @@ export interface AiChatProps {
   toolIcons?: Record<string, Component>
   /** 自定义工具名到图标的匹配器 */
   toolIconMatcher?: (name: string) => Component | undefined
+  /** 侧边面板多标签复用、数量上限与自动打开策略 */
+  panelPolicy?: AiChatPanelPolicy
   /** 是否展示清除会话按钮，默认 true */
   clearable?: boolean
   /** 国际化文案覆写 */

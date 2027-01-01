@@ -400,8 +400,16 @@ const messages = ref<ChatMessage[]>([
   }
 ])
 
-// useChatPanel 自动聚焦新出现的 panel 工具，生成 panelTabs 并在消息清空或标签全关时关闭面板
-const { activePanelCall, panelTabs, openPanel, closeTab, closePanel } = useChatPanel({
+// useChatPanel 管理 renderTo: 'panel' 的语义复用、LRU 上限、自动打开与单轮聚焦节流
+const {
+  activePanelCall,
+  activeTabKey,
+  panelTabs,
+  openPanel,
+  selectTab,
+  closeTab,
+  closePanel
+} = useChatPanel({
   messages,
   toolMap
 })
@@ -433,8 +441,8 @@ const handlePreviewImage = (src: string, alt?: string) => {
       :tool-call="activePanelCall"
       :tool="toolMap[activePanelCall.name]"
       :tabs="panelTabs"
-      :active-tab="activePanelCall.id"
-      @update:active-tab="openPanel"
+      :active-tab="activeTabKey ?? undefined"
+      @update:active-tab="selectTab"
       @close-tab="closeTab"
       @close="closePanel"
     />

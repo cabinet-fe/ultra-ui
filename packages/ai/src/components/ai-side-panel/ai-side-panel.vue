@@ -237,7 +237,7 @@ const headerIcon = computed(() => icon ?? (toolCall ? briefIcon.value : undefine
 /** 面板标题：显式 title > panelTitle > label > name */
 const panelTitle = computed(() => {
   if (title !== undefined) return title
-  return resolveToolPanelTitle(toolCall, resolvedTool.value, parsedArgs.value)
+  return resolveToolPanelTitle(toolCall, resolvedTool.value, parsedArgs.value, parsedResult.value)
 })
 
 /** 未提供 render 时的兜底展示：包含 error / result / view 并美化格式化 */

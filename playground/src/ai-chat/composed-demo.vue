@@ -84,10 +84,11 @@
             :context-window="currentModel?.contextWindow"
             detail
           />
-          <UAiModelPicker v-model="model" :models="demoModels" :disabled="disabled" />
-          <UAiReasoningPicker
-            v-model="reasoningLevel"
-            :levels="reasoningLevels"
+          <UAiModelPicker
+            v-if="demoModels.length"
+            v-model="model"
+            v-model:reasoning-level="reasoningLevel"
+            :models="demoModels"
             :disabled="disabled"
           />
         </template>
@@ -106,8 +107,8 @@
       :tool-call="activePanelCall"
       :tool="toolMap[activePanelCall.name]"
       :tabs="panelTabs"
-      :active-tab="activePanelCall.id"
-      @update:active-tab="openPanel"
+      :active-tab="activeTabKey ?? undefined"
+      @update:active-tab="selectTab"
       @close-tab="closeTab"
       @refresh="handlePanelRefresh"
       @close="closePanel"
@@ -137,7 +138,6 @@ import {
   UAiMessageQueue,
   UAiModelPicker,
   UAiQuestionCard,
-  UAiReasoningPicker,
   UAiSidePanel,
   defineTool,
   useChat,
@@ -164,6 +164,7 @@ const demoModels: ChatModelOption[] = [
     description: '多档推理演示模型（200K 上下文窗口）',
     contextWindow: 200_000,
     reasoningLevels: [
+      { value: '', label: '关闭' },
       { value: 'low', label: '标准' },
       { value: 'high', label: '深度' },
       { value: 'max', label: '极致' }
@@ -467,7 +468,7 @@ const mockTransport: ChatTransport = async (request, handlers) => {
       '### 原子组件自由组合示例\n\n',
       '本页完全脱离 `UAiChat`，由 `useChat` + `useChatPanel` + `useQueueEditor` 与独立组件拼装而成：',
       '\n- 消息渲染：`UAiMessageList` + `UAiBubble` + `UAiStepGroup`',
-      '\n- 工具栏：`UAiContextPicker` + `UAiContextUsage` + `UAiModelPicker` + `UAiReasoningPicker`',
+      '\n- 工具栏：`UAiContextPicker` + `UAiContextUsage` + `UAiModelPicker`',
       '\n- 状态编排：`UAiMessageQueue`、`UAiJobBar`、`UAiApprovalBanner`、`UAiQuestionCard`',
       attSummary
     ],
@@ -511,7 +512,6 @@ const {
 })
 
 const currentModel = computed(() => demoModels.find((item) => item.id === model.value))
-const reasoningLevels = computed(() => currentModel.value?.reasoningLevels ?? [])
 
 const composerRef = useTemplateRef<AiComposerExposed>('composerRef')
 const composerAttachments = ref<ChatAttachment[]>([])
@@ -546,10 +546,16 @@ const handleContextSelect = (item: AiContextPickerItem) => {
 /** 面板工具管理：直接复用 useChatPanel，无需手动扫描消息和监听变化 */
 const panelWidth = ref(520)
 const panelFullscreen = ref(false)
-const { activePanelCall, panelTabs, panelOpen, openPanel, closeTab, closePanel } = useChatPanel({
-  messages,
-  toolMap
-})
+const {
+  activePanelCall,
+  activeTabKey,
+  panelTabs,
+  panelOpen,
+  openPanel,
+  selectTab,
+  closeTab,
+  closePanel
+} = useChatPanel({ messages, toolMap })
 
 const handlePanelRefresh = () => {
   message.info('已刷新侧边面板渲染实例')

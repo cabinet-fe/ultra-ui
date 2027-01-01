@@ -184,11 +184,11 @@ describe('UAiChat Core', () => {
       reasoningLevel: selectedReasoning
     })
 
-    // 初始模型无 reasoningLevels，不展示推理选择器
+    // 初始模型无 reasoningLevels，仅展示模型名，无独立推理选择器
     expect(host.querySelector('.u-ai-model-picker__trigger')?.textContent).toContain('GPT-4o')
     expect(host.querySelector('.u-ai-reasoning-picker__trigger')).toBeFalsy()
 
-    // 切换模型至 o3-mini
+    // 切换模型至 o3-mini（无推理档位的模型直接展开列表，选中有档位模型后自动切至滑块视图）
     host.querySelector<HTMLElement>('.u-ai-model-picker__trigger')!.click()
     await vi.waitFor(() => {
       expect(document.body.querySelector('.u-ai-model-picker__panel')).toBeTruthy()
@@ -202,17 +202,15 @@ describe('UAiChat Core', () => {
     expect(selectedModel.value).toBe('o3-mini')
     expect(selectedReasoning.value).toBe('medium')
 
-    // 推理选择器出现并切换到 high
-    const reasoningTrigger = host.querySelector<HTMLElement>('.u-ai-reasoning-picker__trigger')
-    expect(reasoningTrigger?.textContent).toContain('中')
-    reasoningTrigger!.click()
-    await vi.waitFor(() => {
-      expect(document.body.querySelector('.u-ai-reasoning-picker__panel')).toBeTruthy()
-    })
-    const levelOptions = [
-      ...document.body.querySelectorAll<HTMLElement>('.u-ai-reasoning-picker__option')
-    ]
-    levelOptions[2]!.click()
+    // 滑块视图展示 3 档，键盘 End 切换到 high
+    const sliderThumb = document.body.querySelector<HTMLElement>(
+      '.u-ai-model-picker__panel [role="slider"]'
+    )
+    expect(sliderThumb).toBeTruthy()
+    expect(
+      document.body.querySelectorAll('.u-ai-model-picker__panel .u-slider__tick')
+    ).toHaveLength(3)
+    sliderThumb!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
     await nextTick()
     expect(selectedReasoning.value).toBe('high')
 
@@ -251,9 +249,9 @@ describe('UAiChat Core', () => {
     expect(fallbackMount.host.querySelector('.u-ai-model-picker__trigger')?.textContent).toContain(
       'GPT-5'
     )
-    expect(
-      fallbackMount.host.querySelector('.u-ai-reasoning-picker__trigger')?.textContent
-    ).toContain('中')
+    expect(fallbackMount.host.querySelector('.u-ai-model-picker__trigger')?.textContent).toContain(
+      '中'
+    )
   })
 
   it('clearable 控制清除入口显隐，清除会话会中止运行并重置消息与队列', async () => {

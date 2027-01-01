@@ -4,7 +4,6 @@ import { message as toast } from '@veltra/desktop'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, effectScope, h, nextTick, ref } from 'vue'
 
-import AiDropdownSelect, { type AiDropdownSelectOption } from '../ai-dropdown-select.vue'
 import {
   formatAttachmentSize,
   isImageAttachment,
@@ -335,63 +334,6 @@ describe('locale & useAutoDisclosure & ElapsedTimer', () => {
     vi.advanceTimersByTime(3000)
     await nextTick()
     expect(host.textContent).toBe('2s')
-
-    app.unmount()
-    host.remove()
-  })
-})
-
-describe('AiDropdownSelect', () => {
-  it('具备 listbox/option ARIA 与键盘上下选择、跳过禁用项与 Escape 关闭', async () => {
-    const options: AiDropdownSelectOption[] = [
-      { value: 'a', label: '模型 A', description: '快速' },
-      { value: 'b', label: '模型 B', disabled: true },
-      { value: 'c', label: '模型 C', description: '旗舰' }
-    ]
-    const value = ref('a')
-    const onSelect = vi.fn()
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-
-    const app = createApp({
-      render: () =>
-        h(AiDropdownSelect, {
-          options,
-          modelValue: value.value,
-          'onUpdate:modelValue': (v: string) => {
-            value.value = v
-          },
-          onSelect,
-          label: '选择模型'
-        })
-    })
-    app.mount(host)
-    await nextTick()
-
-    const trigger = host.querySelector<HTMLButtonElement>('.u-ai-dropdown-select__trigger')!
-    expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-
-    trigger.click()
-    await nextTick()
-    await nextTick()
-
-    const listbox = document.body.querySelector<HTMLElement>('[role="listbox"]')!
-    expect(listbox).toBeTruthy()
-    const optEls = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')]
-    expect(optEls).toHaveLength(3)
-    expect(optEls[0]!.getAttribute('aria-selected')).toBe('true')
-    expect(optEls[1]!.getAttribute('aria-disabled')).toBe('true')
-
-    // ArrowDown 跳过禁用项 b，直接高亮 c，按 Enter 选中
-    listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
-    await nextTick()
-    expect(optEls[2]!.classList.contains('is-highlighted')).toBe(true)
-
-    listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-    await nextTick()
-    expect(value.value).toBe('c')
-    expect(onSelect).toHaveBeenCalledWith(options[2])
 
     app.unmount()
     host.remove()

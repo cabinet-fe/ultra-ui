@@ -288,7 +288,8 @@ export function useChat(options: UseChatOptions): UseChatReturn {
       return
     }
     const levels = option.reasoningLevels
-    if (reasoningLevel.value && levels.some((l) => l.value === reasoningLevel.value)) return
+    if (reasoningLevel.value !== undefined && levels.some((l) => l.value === reasoningLevel.value))
+      return
     reasoningLevel.value = option.defaultReasoningLevel ?? levels[0]?.value
   }
 

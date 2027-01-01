@@ -1,6 +1,6 @@
 ---
 title: UAiComposer AI 输入与控件组合件
-description: "@veltra/ai 独立导出的 6 个输入与控制组件：全插槽化输入卡 UAiComposer（支持拖拽上传、剪贴板粘贴与回车策略）、纯拾取器 UAiContextPicker、Token 用量环 UAiContextUsage、模型选择器 UAiModelPicker、推理等级选择器 UAiReasoningPicker 与附件列表 UAiAttachments。"
+description: "@veltra/ai 独立导出的 6 个输入与控制组件：全插槽化输入卡 UAiComposer（支持拖拽上传、剪贴板粘贴与回车策略）、纯拾取器 UAiContextPicker、Token 用量环 UAiContextUsage、一体化模型与推理滑块选择器 UAiModelPicker、独立胶囊滑块推理选择器 UAiReasoningPicker 与附件列表 UAiAttachments。"
 aliases:
   [
     AiComposer,
@@ -31,6 +31,7 @@ keywords:
     allowPasteImage,
     附件上传,
     模型选择,
+    流光粒子,
     用量环
   ]
 ---
@@ -49,7 +50,6 @@ import {
   UAiComposer,
   UAiContextPicker,
   UAiModelPicker,
-  UAiReasoningPicker,
   type ChatAttachment,
   type ChatModel
 } from '@veltra/ai'
@@ -86,10 +86,10 @@ const onAttachmentError = (error: Error, file: File) => {
       <UAiContextPicker :disabled="disabled" @pick-files="addFiles" />
     </template>
     <template #toolbar-right="{ disabled }">
-      <UAiModelPicker v-model="model" :models="models" :disabled="disabled" />
-      <UAiReasoningPicker
-        v-model="reasoningLevel"
-        :levels="models[0]?.reasoningLevels ?? []"
+      <UAiModelPicker
+        v-model="model"
+        v-model:reasoning-level="reasoningLevel"
+        :models="models"
         :disabled="disabled"
       />
     </template>
@@ -205,6 +205,8 @@ export interface AiContextUsageProps {
 export interface AiModelPickerProps {
   models: ChatModel[]
   modelValue?: string
+  /** 当前选中的推理等级，支持 v-model:reasoning-level；无值时按当前模型 defaultReasoningLevel 回落 */
+  reasoningLevel?: string
   /** 默认 '模型' */
   placeholder?: string
   /** 默认 'top' */
@@ -217,6 +219,8 @@ export interface AiModelPickerProps {
 export interface AiModelPickerEmits {
   (e: 'update:modelValue', value: string): void
   (e: 'change', value: string, model: ChatModel): void
+  (e: 'update:reasoningLevel', value: string | undefined): void
+  (e: 'reasoningChange', value: string, level: ChatReasoningLevel): void
 }
 
 export interface AiReasoningPickerProps {
@@ -279,10 +283,14 @@ export interface AiAttachmentsEmits {
 | `UAiContextPicker` | `upload` / `uploadLabel` | `boolean` / `string` | `true` / `'上传附件'` | 否 | `upload: false` 隐藏文件上传入口；`uploadLabel` 缺省取 `locale.uploadAttachment` |
 | `UAiContextPicker` | `accept` / `multiple` | `string` / `boolean` | `undefined` / `true` | 否 | 透传 `UFilePicker`；仅派发原始 `File[]`，不负责文件读取 |
 | `UAiContextUsage` | `usage` / `lastRequestUsage` / `contextWindow` / `detail` | 见签名 | `undefined` / `undefined` / `undefined` / `false` | 否 | `usage` 为空不渲染；`lastRequestUsage` 与 `contextWindow > 0` 同时存在时绘制进度环占比 |
-| `UAiModelPicker` | `models` / `modelValue` / `placeholder` | `ChatModel[]` / `string` / `string` | — / `undefined` / `'模型'` | `models` 必填 | `models` 为空不渲染；`ChatModelOption` 结构兼容 |
-| `UAiReasoningPicker` | `levels` / `modelValue` / `placeholder` | `ChatReasoningLevel[]` / `string` / `string` | — / `undefined` / `'推理'` | `levels` 必填 | 仅 `levels.length > 1` 时渲染 |
+| `UAiModelPicker` | `models` / `modelValue` / `reasoningLevel` / `placeholder` | `ChatModel[]` / `string` / `string` / `string` | — / `undefined` / `undefined` / `'模型'` | `models` 必填 | `models` 为空不渲染；当前模型 `reasoningLevels.length > 1` 时面板默认展示「模型名 > · 当前档位」与 `USlider`，点击模型名弹出独立模型列表气泡（`Escape` 仅关闭内层列表，选中多档模型后保持外层滑块卡片并更新段数） |
+| `UAiReasoningPicker` | `levels` / `modelValue` / `placeholder` | `ChatReasoningLevel[]` / `string` / `string` | — / `undefined` / `'推理'` | `levels` 必填 | 仅 `levels.length > 1` 时渲染；面板使用 `USlider` 胶囊滑块，支持关闭档位（`value` 为 `''` / `'off'` / `'none'`） |
 | 通用浮层属性 | `direction` / `alignment` / `disabled` | 见签名 | 见签名 | 否 | `UAiContextUsage` 无 `disabled`；面板经 `UDropdown` Teleport 挂载 |
 | `UAiAttachments` | `items` / `removable` / `size` | `ChatAttachment[]` / `boolean` / `'compact' \| 'default'` | — / `false` / `'default'` | `items` 必填 | 空数组不渲染；位图（不含 SVG）渲染缩略图，非位图显示扩展名徽标与大小 |
+
+### 推理档位与滑轨背景
+
+`UAiChat` 默认使用 `UAiModelPicker`，按当前模型的 `reasoningLevels` 顺序展示档位。独立的 `UAiReasoningPicker` 使用 `levels` 的顺序。两者的首档滑轨默认使用中性底色。仅当面板展开且选中末档时，滑轨背景显示流光粒子。末档为关闭档（`value` 为 `''`、`'off'` 或 `'none'`）时不显示粒子。系统开启减少动态效果（`prefers-reduced-motion: reduce`）时，粒子保持静止。
 
 ## 方法与事件
 
@@ -296,7 +304,8 @@ export interface AiAttachmentsEmits {
   - 插槽：`#trigger`、`#prepend="{ close }"`、默认插槽 `default="{ close }"`。
 - **`UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments`**
   - `UAiContextUsage` 默认插槽：`default="{ usage, lastRequestUsage, contextWindow, contextPercent, contextText, rows }"`。
-  - `UAiModelPicker` / `UAiReasoningPicker` 事件：`update:modelValue(value)`、`change(value, item)`。
+  - `UAiModelPicker` 事件：`update:modelValue(value)`、`change(value, model)`、`update:reasoningLevel(value)`、`reasoningChange(value, level)`。
+  - `UAiReasoningPicker` 事件：`update:modelValue(value)`、`change(value, level)`。
   - `UAiAttachments` 事件：`remove(index, item)`、`preview(item, index)`；插槽 `#item="{ item, index, isImage, remove, preview }"`。
 
 ## 典型示例
@@ -383,13 +392,14 @@ const handlePreviewImage = (src: string) => {
 
 ### 用量环与模型推理组合工具栏
 
+打开 Pro 模型面板，初始选中的「深度」是末档，显示流光粒子。切换到首档「均衡」后，滑轨恢复中性底色。
+
 ```vue
 <script setup lang="ts">
 import {
   UAiComposer,
   UAiContextUsage,
   UAiModelPicker,
-  UAiReasoningPicker,
   type ChatModel,
   type ChatTokenUsage
 } from '@veltra/ai'
@@ -420,9 +430,6 @@ const usage = ref<ChatTokenUsage>({
 })
 
 const currentModel = computed(() => models.find((item) => item.id === model.value))
-const handleModelChange = (_id: string, target: ChatModel) => {
-  reasoningLevel.value = target.reasoningLevels?.[0]?.value
-}
 </script>
 
 <template>
@@ -436,13 +443,8 @@ const handleModelChange = (_id: string, target: ChatModel) => {
       />
       <UAiModelPicker
         v-model="model"
+        v-model:reasoning-level="reasoningLevel"
         :models="models"
-        :disabled="disabled"
-        @change="handleModelChange"
-      />
-      <UAiReasoningPicker
-        v-model="reasoningLevel"
-        :levels="currentModel?.reasoningLevels ?? []"
         :disabled="disabled"
       />
     </template>
