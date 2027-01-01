@@ -68,7 +68,7 @@ const theme: Theme = {
     fast: '140ms',
     normal: '220ms',
     slow: '380ms',
-    ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+    ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
     easeOut: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
   },
 
