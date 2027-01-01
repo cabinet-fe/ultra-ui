@@ -1,6 +1,6 @@
-import type { DeconstructValue } from '@veltra/utils'
+import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
 
-export interface GridInputProps {
+export interface GridInputProps extends FormComponentProps {
   modelValue?: string
   length?: number
   /**

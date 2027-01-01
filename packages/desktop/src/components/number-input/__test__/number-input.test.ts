@@ -10,13 +10,21 @@ function mountNumberInput(props: Record<string, unknown>) {
   document.body.appendChild(host)
 
   const model = ref(props.modelValue as number | undefined)
+  const events: string[] = []
   const app = createApp({
     render() {
       return h(UNumberInput, {
         ...props,
         modelValue: model.value,
         'onUpdate:modelValue': (value: number | undefined) => {
+          events.push(`update:${value}`)
           model.value = value
+        },
+        onChange: (value: number | undefined) => {
+          events.push(`change:${value}`)
+        },
+        onClear: () => {
+          events.push('clear')
         }
       })
     }
@@ -27,6 +35,7 @@ function mountNumberInput(props: Record<string, unknown>) {
   return {
     host,
     model,
+    events,
     unmount() {
       app.unmount()
       host.remove()
@@ -155,6 +164,152 @@ describe('NumberInput', () => {
 
       simulateInput(input, '123456')
       expect(input.value).toBe('123456')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('displays zero and negative decimals', () => {
+    const zero = mountNumberInput({ modelValue: 0 })
+    const negative = mountNumberInput({ modelValue: -3.5 })
+
+    try {
+      expect(zero.host.querySelector('input')!.value).toBe('0')
+      expect(negative.host.querySelector('input')!.value).toBe('-3.5')
+    } finally {
+      zero.unmount()
+      negative.unmount()
+    }
+  })
+
+  it('corrects precision on focus and formats display on blur', async () => {
+    const { host, model, unmount } = mountNumberInput({ modelValue: 1.239, precision: 2 })
+
+    try {
+      const input = host.querySelector('input')!
+      expect(input.value).toBe('1.24')
+
+      input.focus()
+      input.dispatchEvent(new FocusEvent('focus'))
+      await nextTick()
+      expect(model.value).toBe(1.24)
+
+      simulateInput(input, '2')
+      await nextTick()
+      expect(input.value).toBe('2')
+
+      input.blur()
+      input.dispatchEvent(new FocusEvent('blur'))
+      await nextTick()
+      expect(input.value).toBe('2.00')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('falls back to the model value when blurring illegal text', async () => {
+    const { host, model, unmount } = mountNumberInput({ modelValue: 5 })
+
+    try {
+      const input = host.querySelector('input')!
+      input.focus()
+      input.dispatchEvent(new FocusEvent('focus'))
+      await nextTick()
+
+      simulateInput(input, 'abc')
+      await nextTick()
+      expect(input.value).toBe('abc')
+      expect(model.value).toBe(5)
+
+      input.blur()
+      input.dispatchEvent(new FocusEvent('blur'))
+      await nextTick()
+      expect(input.value).toBe('5')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('clears only after hover and emits update before clear', async () => {
+    const { host, model, events, unmount } = mountNumberInput({ modelValue: 5, clearable: true })
+
+    try {
+      expect(host.querySelector('.u-number-input__clear')!.classList.contains('is-hidden')).toBe(
+        true
+      )
+
+      host.querySelector('.u-number-input')?.dispatchEvent(new MouseEvent('mouseenter'))
+      await nextTick()
+
+      const clear = host.querySelector('.u-number-input__clear')!
+      expect(clear.classList.contains('is-hidden')).toBe(false)
+
+      clear.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+
+      expect(host.querySelector('input')!.value).toBe('')
+      expect(model.value).toBeUndefined()
+      expect(events).toEqual(['update:undefined', 'clear'])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('steps with multiple within min/max and disables unavailable direction', async () => {
+    const { host, model, unmount } = mountNumberInput({
+      modelValue: 8,
+      multiple: 2,
+      min: 4,
+      max: 5,
+      step: 1
+    })
+
+    try {
+      const input = host.querySelector('input')!
+      const [upIcon, downIcon] = Array.from(
+        host.querySelectorAll('.u-number-input__step .u-icon')
+      ) as HTMLElement[]
+
+      expect(input.value).toBe('4')
+      expect(upIcon!.classList.contains('is-disabled')).toBe(false)
+      expect(downIcon!.classList.contains('is-disabled')).toBe(true)
+
+      upIcon!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+      expect(input.value).toBe('5')
+      expect(model.value).toBe(10)
+      expect(upIcon!.classList.contains('is-disabled')).toBe(true)
+
+      upIcon!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+      expect(model.value).toBe(10)
+
+      downIcon!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+      expect(input.value).toBe('4')
+      expect(model.value).toBe(8)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('blocks step actions when disabled', async () => {
+    const { host, model, unmount } = mountNumberInput({ modelValue: 1, step: 1, disabled: true })
+
+    try {
+      const input = host.querySelector('input')!
+      const [upIcon, downIcon] = Array.from(
+        host.querySelectorAll('.u-number-input__step .u-icon')
+      ) as HTMLElement[]
+
+      expect(input.value).toBe('1')
+      expect(upIcon!.classList.contains('is-disabled')).toBe(true)
+      expect(downIcon!.classList.contains('is-disabled')).toBe(true)
+
+      upIcon!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+      expect(model.value).toBe(1)
+      expect(input.value).toBe('1')
     } finally {
       unmount()
     }

@@ -1,112 +1,118 @@
 <template>
-  <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
+  <FormControl>
+    <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
 
-  <div
-    v-else
-    v-bind="$attrs"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
-    :aria-expanded="sheetVisible"
-    aria-haspopup="dialog"
-    @click="handleTriggerClick"
-  >
-    <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
-      {{ displayedValue || placeholder }}
-    </span>
-
-    <span :class="cls.e('icons')">
-      <button
-        v-if="showClear"
-        :class="cls.e('clear')"
-        type="button"
-        aria-label="清除"
-        @click.stop="handleClear"
-      >
-        <Close />
-      </button>
-      <span v-else :class="cls.e('icon')" aria-hidden="true">
-        <Calendar />
+    <div
+      v-else
+      v-bind="$attrs"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
+      :aria-expanded="sheetVisible"
+      aria-haspopup="dialog"
+      @click="handleTriggerClick"
+    >
+      <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
+        {{ displayedValue || placeholder }}
       </span>
-    </span>
-  </div>
 
-  <BottomSheet v-model:visible="sheetVisible" :title="placeholder">
-    <!-- 横向滑动翻页（左滑下一个、右滑上一个，与点击翻页按钮并存）；prevent 阻断滚动链 -->
-    <div :class="cls.e('panel')" v-on="swipeHandlers" @touchmove.prevent>
-      <header :class="cls.e('panel-header')">
+      <span :class="cls.e('icons')">
         <button
-          :class="cls.e('nav')"
+          v-if="showClear"
+          :class="cls.e('clear')"
           type="button"
-          :aria-label="`上一个${navUnit}`"
-          @click="handlePrev"
+          aria-label="清除"
+          @click.stop="handleClear"
         >
-          <Left />
+          <Close />
         </button>
-        <span :class="cls.e('panel-title')">{{ panelTitle }}</span>
-        <button
-          :class="cls.e('nav')"
-          type="button"
-          :aria-label="`下一个${navUnit}`"
-          @click="handleNext"
-        >
-          <Right />
-        </button>
-      </header>
+        <span v-else :class="cls.e('icon')" aria-hidden="true">
+          <Calendar />
+        </span>
+      </span>
+    </div>
 
-      <template v-if="type === 'date'">
-        <ul :class="cls.e('week')">
-          <li v-for="weekDay of weekDays" :key="weekDay" :class="cls.e('week-day')">
-            {{ weekDay }}
-          </li>
-        </ul>
-        <ul :class="cls.e('days')">
+    <BottomSheet v-model:visible="sheetVisible" :title="placeholder">
+      <!-- 横向滑动翻页（左滑下一个、右滑上一个，与点击翻页按钮并存）；prevent 阻断滚动链 -->
+      <div :class="cls.e('panel')" v-on="swipeHandlers" @touchmove.prevent>
+        <header :class="cls.e('panel-header')">
+          <button
+            :class="cls.e('nav')"
+            type="button"
+            :aria-label="`上一个${navUnit}`"
+            @click="handlePrev"
+          >
+            <Left />
+          </button>
+          <span :class="cls.e('panel-title')">{{ panelTitle }}</span>
+          <button
+            :class="cls.e('nav')"
+            type="button"
+            :aria-label="`下一个${navUnit}`"
+            @click="handleNext"
+          >
+            <Right />
+          </button>
+        </header>
+
+        <template v-if="type === 'date'">
+          <ul :class="cls.e('week')">
+            <li v-for="weekDay of weekDays" :key="weekDay" :class="cls.e('week-day')">
+              {{ weekDay }}
+            </li>
+          </ul>
+          <ul :class="cls.e('days')">
+            <li
+              v-for="cell of dayCells"
+              :key="cell.key"
+              :class="[cls.e('cell'), bem.is(cell.type), cellClass(cell)]"
+              role="gridcell"
+              :aria-selected="isSelected(cell.date)"
+              @click="handleSelect(cell)"
+            >
+              {{ cell.date.day }}
+            </li>
+          </ul>
+        </template>
+
+        <ul v-else-if="type === 'month'" :class="cls.e('months')">
           <li
-            v-for="cell of dayCells"
-            :key="cell.key"
-            :class="[cls.e('cell'), bem.is(cell.type), cellClass(cell)]"
+            v-for="cell of monthCells"
+            :key="cell.date.month"
+            :class="[cls.e('cell'), cellClass(cell)]"
             role="gridcell"
             :aria-selected="isSelected(cell.date)"
             @click="handleSelect(cell)"
           >
-            {{ cell.date.day }}
+            {{ cell.date.month }}月
           </li>
         </ul>
-      </template>
 
-      <ul v-else-if="type === 'month'" :class="cls.e('months')">
-        <li
-          v-for="cell of monthCells"
-          :key="cell.date.month"
-          :class="[cls.e('cell'), cellClass(cell)]"
-          role="gridcell"
-          :aria-selected="isSelected(cell.date)"
-          @click="handleSelect(cell)"
-        >
-          {{ cell.date.month }}月
-        </li>
-      </ul>
+        <ul v-else :class="cls.e('years')">
+          <li
+            v-for="cell of yearCells"
+            :key="cell.date.year"
+            :class="[cls.e('cell'), cellClass(cell)]"
+            role="gridcell"
+            :aria-selected="isSelected(cell.date)"
+            @click="handleSelect(cell)"
+          >
+            {{ cell.date.year }}
+          </li>
+        </ul>
+      </div>
+    </BottomSheet>
 
-      <ul v-else :class="cls.e('years')">
-        <li
-          v-for="cell of yearCells"
-          :key="cell.date.year"
-          :class="[cls.e('cell'), cellClass(cell)]"
-          role="gridcell"
-          :aria-selected="isSelected(cell.date)"
-          @click="handleSelect(cell)"
-        >
-          {{ cell.date.year }}
-        </li>
-      </ul>
-    </div>
-  </BottomSheet>
+    <template #preview="{ value }">{{
+      parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT
+    }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { date, Dater } from '@cat-kit/core'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { Calendar, Close, Left, Right } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
+import { FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, shallowRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -125,24 +131,22 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
   clearable: true
 })
 
-const emit = defineEmits<DatePickerEmits>()
-
 const cls = bem('date-picker')
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
+const emitEvent = defineEmits<DatePickerEmits>()
+const localModel = defineModel<DatePickerProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const formats = { date: 'yyyy-MM-dd', month: 'yyyy-MM', year: 'yyyy' } as const
 
 /** 选中格式串：显示与字符串值共用的模板 */
 const formatStr = computed(() => props.format ?? formats[props.type ?? 'date'])
 
-const currentDate = shallowRef<Dater>()
+const currentDate = computed(() => parseModelValue(model.value))
 
 const sheetVisible = shallowRef(false)
 
@@ -162,14 +166,6 @@ function parseModelValue(val?: string | number | Date): Dater | undefined {
   const fallback = date(val)
   return isNaN(fallback.timestamp) ? undefined : fallback
 }
-
-watch(
-  () => props.modelValue,
-  (modelValue) => {
-    currentDate.value = parseModelValue(modelValue)
-  },
-  { immediate: true }
-)
 
 // 面板展开时以选中值（无则今天）定位浏览年月
 watch(sheetVisible, (visible) => {
@@ -311,15 +307,13 @@ function handleTriggerClick() {
 /** 选中即落值并收起（与 desktop 选中关闭一致） */
 function handleSelect(cell: AnyCell) {
   if (cell.disabled) return
-  currentDate.value = date(cell.date.timestamp)
-  emit('update:modelValue', formatModelValue(cell.date))
+  model.value = formatModelValue(cell.date)
   emit('change', cell.date.raw)
   sheetVisible.value = false
 }
 
 function handleClear() {
-  currentDate.value = undefined
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 }
 </script>

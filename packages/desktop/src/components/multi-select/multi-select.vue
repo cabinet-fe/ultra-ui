@@ -1,149 +1,157 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    trigger="click"
-    ref="dropdownRef"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('focus', dropdownVisible)]"
-    :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
-    :content-style="contentStyle"
-    :min-width="minWidth"
-    :width="width"
-    @mouseenter="hovered = true"
-    @mouseleave="hovered = false"
-    :disabled="disabled"
-    @update:visible="handleDropdownVisible"
-  >
-    <template #trigger>
-      <span :class="cls.e('placeholder')" v-if="!filterable && !model?.length">
-        {{ placeholder }}
-      </span>
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      trigger="click"
+      ref="dropdownRef"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('focus', dropdownVisible)]"
+      :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
+      :content-style="contentStyle"
+      :min-width="minWidth"
+      :width="width"
+      @mouseenter="hovered = true"
+      @mouseleave="hovered = false"
+      :disabled="disabled"
+      @update:visible="handleDropdownVisible"
+    >
+      <template #trigger>
+        <span :class="cls.e('placeholder')" v-if="!filterable && !model?.length">
+          {{ placeholder }}
+        </span>
 
-      <div v-if="model?.length || filterable" :class="cls.e('tags')">
-        <u-tag
-          v-for="option of tags"
-          :key="option[valueKey]"
-          :closable="!disabled"
-          size="small"
-          @close="handleClose(option)"
+        <div v-if="model?.length || filterable" :class="cls.e('tags')">
+          <u-tag
+            v-for="option of tags"
+            :key="option[valueKey]"
+            :closable="!disabled"
+            size="small"
+            @close="handleClose(option)"
+          >
+            {{ renderOptionLabel(option) }}
+          </u-tag>
+          <u-tag v-if="restTag" key="__rest__" size="small"> {{ restTag }}+ </u-tag>
+
+          <input
+            v-if="filterable"
+            ref="inputRef"
+            :class="cls.e('input')"
+            v-model="queryString"
+            :placeholder="model?.length ? '' : placeholder"
+            :disabled="disabled"
+            @click.stop="handleInputClick"
+            @input="handleInput"
+            @keydown.enter.prevent="handleCreateByEnter"
+          />
+        </div>
+
+        <u-icon
+          v-if="clearable && model?.length && hovered && !disabled"
+          :class="cls.e('clear')"
+          @click.stop="handleClear"
         >
-          {{ renderOptionLabel(option) }}
-        </u-tag>
-        <u-tag v-if="restTag" key="__rest__" size="small"> {{ restTag }}+ </u-tag>
+          <Close />
+        </u-icon>
 
-        <input
-          v-if="filterable"
-          ref="inputRef"
-          :class="cls.e('input')"
-          v-model="queryString"
-          :placeholder="model?.length ? '' : placeholder"
-          :disabled="disabled"
-          @click.stop="handleInputClick"
-          @input="handleInput"
-          @keydown.enter.prevent="handleCreateByEnter"
-        />
-      </div>
+        <u-icon :class="cls.e('arrow')" v-else><ArrowDown /></u-icon>
+      </template>
 
-      <u-icon
-        v-if="clearable && model?.length && hovered && !disabled"
-        :class="cls.e('clear')"
-        @click.stop="handleClear"
-      >
-        <Close />
-      </u-icon>
+      <template #content>
+        <div :class="cls.e('content-header')">
+          <u-checkbox
+            :model-value="allChecked"
+            :indeterminate="indeterminate"
+            @update:model-value="handleCheckAll"
+            :disabled="max !== undefined"
+            :readonly="readonly"
+          >
+            全选
+          </u-checkbox>
 
-      <u-icon :class="cls.e('arrow')" v-else><ArrowDown /></u-icon>
-    </template>
+          <span> 已选 {{ model?.length }}/{{ max ?? options?.length ?? 0 }} </span>
+        </div>
 
-    <template #content>
-      <div :class="cls.e('content-header')">
-        <u-checkbox
-          :model-value="allChecked"
-          :indeterminate="indeterminate"
-          @update:model-value="handleCheckAll"
-          :disabled="max !== undefined"
-          :readonly="readonly"
-        >
-          全选
-        </u-checkbox>
-
-        <span> 已选 {{ model?.length }}/{{ max ?? options?.length ?? 0 }} </span>
-      </div>
-
-      <!--
+        <!--
         虚拟化启用时内容容器 height 由 useVirtualizer 命令式写入；
         模板不再绑定 totalSize，避免尺寸变化引起重渲染。
       -->
-      <div v-if="loading" :class="cls.e('loading')">
-        <ULoading type="dual-ring" />
+        <div v-if="loading" :class="cls.e('loading')">
+          <ULoading type="dual-ring" />
+        </div>
+        <u-scroll
+          tag="ul"
+          :class="[cls.e('options')]"
+          ref="scrollRef"
+          v-else-if="options.length"
+          :content-class="[cls.e('options-wrap'), bem.is('virtual', virtualEnabled)]"
+        >
+          <template v-if="virtualEnabled">
+            <u-multi-select-option
+              v-for="{ option, index, key, label, offset } of virtualOptions"
+              :option="option"
+              :disabled="isDisabled(option)"
+              :key="key"
+              :style="{ transform: `translateY(${offset}px)` }"
+              @check="handleCheck(option, $event)"
+              :checked="checkedSet.has(option)"
+              :index="index"
+              :measure-element="measureElement"
+            >
+              <slot v-bind="{ option, index }">
+                {{ label }}
+              </slot>
+            </u-multi-select-option>
+          </template>
+
+          <template v-else>
+            <u-multi-select-option
+              v-for="(option, index) of options"
+              :option="option"
+              :disabled="isDisabled(option)"
+              :key="getFieldValue(option, valueKey)"
+              @check="handleCheck(option, $event)"
+              :checked="checkedSet.has(option)"
+            >
+              <slot v-bind="{ option, index }">
+                {{ renderOptionLabel(option) }}
+              </slot>
+            </u-multi-select-option>
+          </template>
+        </u-scroll>
+
+        <div v-else :class="cls.e('empty')">
+          <UEmpty />
+        </div>
+      </template>
+    </u-dropdown>
+
+    <div v-else-if="model?.length" :class="[cls.m(size), cls.e('readonly-tags')]">
+      <div :class="cls.e('tags')">
+        <ReadonlyTags :labels="getLabels(model)" :limit="readonlyVisibilityLimit" size="small" />
       </div>
-      <u-scroll
-        tag="ul"
-        :class="[cls.e('options')]"
-        ref="scrollRef"
-        v-else-if="options.length"
-        :content-class="[cls.e('options-wrap'), bem.is('virtual', virtualEnabled)]"
-      >
-        <template v-if="virtualEnabled">
-          <u-multi-select-option
-            v-for="{ option, index, key, label, offset } of virtualOptions"
-            :option="option"
-            :disabled="isDisabled(option)"
-            :key="key"
-            :style="{ transform: `translateY(${offset}px)` }"
-            @check="handleCheck(option, $event)"
-            :checked="checkedSet.has(option)"
-            :index="index"
-            :measure-element="measureElement"
-          >
-            <slot v-bind="{ option, index }">
-              {{ label }}
-            </slot>
-          </u-multi-select-option>
-        </template>
-
-        <template v-else>
-          <u-multi-select-option
-            v-for="(option, index) of options"
-            :option="option"
-            :disabled="isDisabled(option)"
-            :key="chainObj(option).get(valueKey)"
-            @check="handleCheck(option, $event)"
-            :checked="checkedSet.has(option)"
-          >
-            <slot v-bind="{ option, index }">
-              {{ renderOptionLabel(option) }}
-            </slot>
-          </u-multi-select-option>
-        </template>
-      </u-scroll>
-
-      <div v-else :class="cls.e('empty')">
-        <UEmpty />
-      </div>
-    </template>
-  </u-dropdown>
-
-  <div v-else-if="model?.length" :class="[cls.m(size), cls.e('readonly-tags')]">
-    <div :class="cls.e('tags')">
-      <u-tag v-for="option of tags" :key="option[valueKey]" size="small">
-        {{ renderOptionLabel(option) }}
-      </u-tag>
     </div>
-  </div>
 
-  <template v-else>
-    {{ FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">
+      <ReadonlyTags :labels="getLabels(value)" :limit="readonlyVisibilityLimit" size="small" />
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { o as chainObj } from '@cat-kit/core'
-import { useFormFallbackProps, useVirtualizer } from '@veltra/compositions'
+import { useFormControl, useVirtualizer } from '@veltra/compositions'
 import { ArrowDown, Close } from '@veltra/icons/normal'
-import { bem, fieldKey, FORM_EMPTY_CONTENT, renderLabelTemplate } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
+import { useMultiSelectOptions } from '@veltra/ui-shared'
+import {
+  bem,
+  fieldKey,
+  FORM_EMPTY_CONTENT,
+  getFieldValue,
+  renderLabelTemplate
+} from '@veltra/utils'
 import {
   computed,
   nextTick,
@@ -160,13 +168,13 @@ import type {
   ScrollExposed,
   DropdownExposed
 } from '../../types'
+import { ReadonlyTags } from '../_internal/readonly-tags'
 import { UCheckbox } from '../checkbox'
 import { UDropdown } from '../dropdown'
 import { UEmpty } from '../empty'
 import { UIcon } from '../icon'
 import { ULoading } from '../loading'
 import { UScroll } from '../scroll'
-import { useOptions } from '../select/use-options'
 import { UTag } from '../tag'
 import { MultiSelectDIKey } from './di'
 import UMultiSelectOption from './multi-select-option.vue'
@@ -184,7 +192,13 @@ const props = withDefaults(defineProps<MultiSelectProps>(), {
   minWidth: '220px'
 })
 
-const emit = defineEmits<MultiSelectEmits>()
+const emitEvent = defineEmits<MultiSelectEmits>()
+const localModel = defineModel<Array<string | number>>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('multi-select')
 
@@ -194,49 +208,23 @@ const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
 /** 选项展示文案：labelTemplate 渲染结果优先，未配置模板或引用字段缺失时回退 labelKey 取值 */
 function renderOptionLabel(option: Record<string, any> | undefined) {
   if (!option) return undefined
-  return renderLabelTemplate(props.labelTemplate, option) ?? chainObj(option).get(labelKey.value)
+  return renderLabelTemplate(props.labelTemplate, option) ?? getFieldValue(option, labelKey.value)
 }
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
 
 const scrollRef = shallowRef<ScrollExposed>()
 
 const hovered = shallowRef(false)
 
 const {
-  options: rawOptions,
   queryString,
   loading,
-  allOptions: rawAllOptions
-} = useOptions({ props })
-
-const createdOptions = shallowRef<Record<string, any>[]>([])
-
-const options = computed(() => {
-  const base = rawOptions.value
-  if (!props.creatable || !createdOptions.value.length) return base
-
-  const createdValues = new Set(createdOptions.value.map((o) => chainObj(o).get(valueKey.value)))
-  const deduped = base.filter(
-    (o) => !(o.__isTemp && createdValues.has(chainObj(o).get(valueKey.value)))
-  )
-  const dedupedValues = new Set(deduped.map((o) => chainObj(o).get(valueKey.value)))
-  const toAdd = createdOptions.value.filter(
-    (o) => !dedupedValues.has(chainObj(o).get(valueKey.value))
-  )
-  return [...toAdd, ...deduped]
-})
-
-const allOptions = computed(() => {
-  if (!props.creatable || !createdOptions.value.length) return rawAllOptions.value
-  return [...createdOptions.value, ...rawAllOptions.value]
-})
+  options,
+  optionsMap,
+  promoteTempOption,
+  resolveEnterOption,
+  removeCreatedOption,
+  clearCreatedOptions
+} = useMultiSelectOptions({ props, immediate: true })
 
 const virtualEnabled = computed(() => options.value.length > 80)
 
@@ -251,7 +239,7 @@ const virtualOptions = computed(() => {
   const _options = options.value
   return items.value.map((v) => {
     const option = _options[v.index]!
-    const val = chainObj(option).get(valueKey.value)
+    const val = getFieldValue(option, valueKey.value)
     return {
       option,
       index: v.index,
@@ -270,20 +258,12 @@ const filterable = computed(() => {
   return props.filterable || props.creatable || typeof props.options === 'function'
 })
 
-const model = defineModel<Array<string | number>>()
-
 const checkedSet = shallowReactive<Set<Record<string, any>>>(new Set())
 const allChecked = computed(() => {
   return checkedSet.size === options.value.length
 })
 const indeterminate = computed(() => {
   return checkedSet.size > 0 && !allChecked.value
-})
-
-const optionsMap = computed(() => {
-  return new Map<string | number, Record<string, any>>(
-    allOptions.value.map((option) => [option[valueKey.value], option])
-  )
 })
 
 const dropdownRef = shallowRef<DropdownExposed>()
@@ -335,6 +315,11 @@ const restTag = computed(() => {
   return (model.value?.length ?? 0) - tags.value.length
 })
 
+function getLabels(values: (string | number)[]) {
+  const map = optionsMap.value
+  return values.map((value) => String(renderOptionLabel(map.get(value)) ?? value))
+}
+
 const dropdownVisible = shallowRef(false)
 
 const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
@@ -371,26 +356,22 @@ const refocusInput = () => {
 const handleCheck = (option: Record<string, any>, checked: boolean) => {
   if (checked) {
     if (option.__isTemp && props.creatable) {
-      const created: Record<string, any> = {
-        [labelKey.value]: chainObj(option).get(labelKey.value),
-        [valueKey.value]: chainObj(option).get(valueKey.value)
-      }
-      createdOptions.value = [...createdOptions.value, created]
+      const created = promoteTempOption(option)
       checkedSet.add(created)
       internalChange = true
-      model.value = [...(model.value ?? []), chainObj(created).get(valueKey.value)!]
+      model.value = [...(model.value ?? []), getFieldValue(created, valueKey.value)!]
       queryString.value = ''
     } else if (!checkedSet.has(option)) {
       checkedSet.add(option)
       internalChange = true
-      model.value = [...(model.value ?? []), chainObj(option).get(valueKey.value)!]
+      model.value = [...(model.value ?? []), getFieldValue(option, valueKey.value)!]
     }
   } else {
     checkedSet.delete(option)
-    const val = chainObj(option).get(valueKey.value)
+    const val = getFieldValue(option, valueKey.value)
     internalChange = true
     model.value = (model.value ?? []).filter((v) => v !== val)
-    removeCreatedOption(option)
+    removeCreatedOption(val)
   }
 
   emitChange()
@@ -404,14 +385,12 @@ const handleCheckAll = (checked: boolean) => {
       if (!option.__isTemp) checkedSet.add(option)
     })
     internalChange = true
-    model.value = Array.from(checkedSet).map((o) => chainObj(o).get(valueKey.value)!)
+    model.value = Array.from(checkedSet).map((option) => getFieldValue(option, valueKey.value)!)
   } else {
     checkedSet.clear()
     internalChange = true
     model.value = []
-    if (props.creatable) {
-      createdOptions.value = []
-    }
+    if (props.creatable) clearCreatedOptions()
   }
 
   emitChange()
@@ -422,25 +401,17 @@ const handleClear = () => {
   checkedSet.clear()
   internalChange = true
   model.value = []
-  if (props.creatable) {
-    createdOptions.value = []
-  }
+  if (props.creatable) clearCreatedOptions()
   emit('change', [])
 }
 
 const handleClose = (option: Record<string, any>) => {
   checkedSet.delete(option)
-  const val = chainObj(option).get(valueKey.value)
+  const val = getFieldValue(option, valueKey.value)
   internalChange = true
   model.value = (model.value ?? []).filter((v) => v !== val)
-  removeCreatedOption(option)
+  removeCreatedOption(val)
   emitChange()
-}
-
-const removeCreatedOption = (option: Record<string, any>) => {
-  if (!props.creatable || !createdOptions.value.length) return
-  const val = chainObj(option).get(valueKey.value)
-  createdOptions.value = createdOptions.value.filter((o) => chainObj(o).get(valueKey.value) !== val)
 }
 
 const handleCreateByEnter = () => {
@@ -448,39 +419,12 @@ const handleCreateByEnter = () => {
   const qs = queryString.value?.trim()
   if (!qs) return
 
-  const existingCreated = createdOptions.value.find((o) => chainObj(o).get(valueKey.value) === qs)
-  if (existingCreated) {
-    if (!checkedSet.has(existingCreated)) {
-      checkedSet.add(existingCreated)
-      internalChange = true
-      model.value = [...(model.value ?? []), chainObj(existingCreated).get(valueKey.value)!]
-    }
-    queryString.value = ''
-    emitChange()
-    dropdownRef.value?.updateDropdown()
-    return
+  const option = resolveEnterOption(qs)
+  if (!checkedSet.has(option)) {
+    checkedSet.add(option)
+    internalChange = true
+    model.value = [...(model.value ?? []), getFieldValue(option, valueKey.value)!]
   }
-
-  const exactMatch = rawOptions.value.find(
-    (o) => !o.__isTemp && chainObj(o).get(labelKey.value) === qs
-  )
-  if (exactMatch) {
-    if (!checkedSet.has(exactMatch)) {
-      checkedSet.add(exactMatch)
-      internalChange = true
-      model.value = [...(model.value ?? []), chainObj(exactMatch).get(valueKey.value)!]
-    }
-    queryString.value = ''
-    emitChange()
-    dropdownRef.value?.updateDropdown()
-    return
-  }
-
-  const created: Record<string, any> = { [labelKey.value]: qs, [valueKey.value]: qs }
-  createdOptions.value = [...createdOptions.value, created]
-  checkedSet.add(created)
-  internalChange = true
-  model.value = [...(model.value ?? []), qs]
   queryString.value = ''
   emitChange()
   dropdownRef.value?.updateDropdown()

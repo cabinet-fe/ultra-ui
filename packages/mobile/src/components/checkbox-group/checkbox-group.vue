@@ -1,36 +1,40 @@
 <template>
-  <div v-if="!readonly" v-bind="$attrs" :class="[cls.b, cls.m(size), bem.is('divider', divider)]">
-    <UCheckbox
-      v-for="item of items"
-      :key="item[valueKey]"
-      :model-value="getCheckStatus(item)"
-      @update:model-value="handleUpdate($event, item)"
-      :disabled="disabled"
-      :readonly="readonly"
-      :size="size"
-    >
-      {{ item[labelKey] }}
-    </UCheckbox>
-  </div>
-
-  <div v-else-if="model?.length" :class="[cls.m(size), cls.e('readonly-tags')]">
-    <div :class="cls.e('tags')">
-      <UTag v-for="tag of model" :key="tag">
-        {{ getLabel(tag) }}
-      </UTag>
+  <FormControl>
+    <div v-if="!readonly" v-bind="$attrs" :class="[cls.b, cls.m(size), bem.is('divider', divider)]">
+      <UCheckbox
+        v-for="item of items"
+        :key="item[valueKey]"
+        :model-value="getCheckStatus(item)"
+        @update:model-value="handleUpdate($event, item)"
+        :disabled
+        :readonly
+        :size
+      >
+        {{ item[labelKey] }}
+      </UCheckbox>
     </div>
-  </div>
 
-  <template v-else>
-    {{ FORM_EMPTY_CONTENT }}
-  </template>
+    <div v-else-if="model?.length" :class="[cls.m(size), cls.e('readonly-tags')]">
+      <div :class="cls.e('tags')">
+        <UTag v-for="tag of model" :key="tag">
+          {{ getLabel(tag) }}
+        </UTag>
+      </div>
+    </div>
+
+    <template v-else>
+      {{ FORM_EMPTY_CONTENT }}
+    </template>
+
+    <template #preview="{ value }">{{ value.map(getLabel).join('、') }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
-import { fieldKey, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
-import { computed } from 'vue'
+import { useFormControl } from '@veltra/compositions'
+import { useChoiceLabels } from '@veltra/ui-shared'
+import { FORM_EMPTY_CONTENT } from '@veltra/utils'
 
 import { bem } from '../../shared/bem'
 import type { CheckboxGroupEmits, CheckboxGroupProps } from '../../types/checkbox-group'
@@ -40,37 +44,26 @@ import { UTag } from '../tag'
 defineOptions({ name: 'UCheckboxGroup', inheritAttrs: false })
 
 const props = withDefaults(defineProps<CheckboxGroupProps>(), {
-  labelKey: 'label',
-  valueKey: 'value',
   disabled: undefined,
   readonly: undefined
 })
 defineEmits<CheckboxGroupEmits>()
 
-const model = defineModel<any[]>()
-
 const cls = bem('checkbox-group')
 
-const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
-const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
+const { labelKey, valueKey, labels } = useChoiceLabels(props)
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
+const localModel = defineModel<any[]>()
+const { model, FormControl, size, disabled, readonly } = useFormControl(props, localModel)
 
 const getCheckStatus = (item: Record<string, string | number>): boolean => {
   const value = item[valueKey.value]
-  if (!value || !model.value) return false
-  return model.value.includes(value)
+  return model.value?.includes(value) ?? false
 }
 
 const handleUpdate = (checked: boolean, item: Record<string, string | number>) => {
   const value = item[valueKey.value]
-  if (!value) return
+  if (value == null) return
   if (checked) {
     model.value = [...(model.value ?? []), value]
   } else {
@@ -78,9 +71,5 @@ const handleUpdate = (checked: boolean, item: Record<string, string | number>) =
   }
 }
 
-const getLabel = (value: string | number) => {
-  const { items } = props
-  const item = items.find((item) => item[valueKey.value] === value)
-  return item?.[labelKey.value]
-}
+const getLabel = (value: unknown) => labels.value.get(value) ?? value
 </script>

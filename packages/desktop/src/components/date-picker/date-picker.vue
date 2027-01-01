@@ -1,49 +1,58 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="className"
-    trigger="click"
-    width="auto"
-    ref="dropdownRef"
-    @update:visible=""
-    :disabled="disabled"
-  >
-    <template #trigger>
-      <u-input
-        :size="size"
-        :readonly="readonly"
-        native-readonly
-        :clearable="clearable"
-        :placeholder="placeholder"
-        :model-value="displayedValue"
-        :disabled="disabled"
-        @clear="handleClear"
-      >
-        <template #suffix>
-          <u-icon :class="cls.e('icon')"><Calendar /></u-icon>
-        </template>
-      </u-input>
-    </template>
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="className"
+      trigger="click"
+      width="auto"
+      ref="dropdownRef"
+      :disabled
+    >
+      <template #trigger>
+        <u-input
+          :size
+          :readonly
+          native-readonly
+          :clearable
+          :placeholder
+          :model-value="displayedValue"
+          :disabled
+          @clear="handleClear"
+        >
+          <template #suffix>
+            <u-icon :class="cls.e('icon')"><Calendar /></u-icon>
+          </template>
+        </u-input>
+      </template>
 
-    <template #content>
-      <UDatePanel :size :type :disabled-date :date="currentDate" @select:date="handleSelectDate" />
-    </template>
-  </u-dropdown>
+      <template #content>
+        <UDatePanel
+          :size
+          :type
+          :disabled-date
+          :date="currentDate"
+          @select:date="handleSelectDate"
+        />
+      </template>
+    </u-dropdown>
 
-  <template v-else>
-    {{ displayedValue || FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ displayedValue || FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">
+      {{ parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT }}
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { date, Dater } from '@cat-kit/core'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl, useUserAction } from '@veltra/compositions'
 import { Calendar } from '@veltra/icons/normal'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type { DatePickerEmits, DatePickerProps } from '../../types'
 import type { DropdownExposed } from '../../types'
@@ -63,23 +72,21 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
   clearable: true
 })
 
-const emit = defineEmits<DatePickerEmits>()
+const emitEvent = defineEmits<DatePickerEmits>()
+const localModel = defineModel<DatePickerProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('date-picker')
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
 
 const className = computed(() => {
   return [cls.b, cls.m(size.value)]
 })
 
-const dropdownRef = shallowRef<DropdownExposed>()
+const dropdownRef = useTemplateRef<DropdownExposed>('dropdownRef')
 
 const formatStr = computed(() => {
   const { format, type } = props
@@ -112,7 +119,7 @@ function parseModelValue(val?: string | number | Date): Dater | undefined {
 }
 
 watch(
-  () => props.modelValue,
+  model,
   (modelValue) => {
     if (isUserActive()) return
     currentDate.value = parseModelValue(modelValue)
@@ -136,7 +143,7 @@ function formatModelValue(d: Dater) {
 
 const commitSelectedDate = userAction((date: Dater) => {
   currentDate.value = date
-  emit('update:modelValue', formatModelValue(date))
+  model.value = formatModelValue(date)
   emit('change', date.raw)
 })
 
@@ -147,7 +154,7 @@ async function handleSelectDate(date: Dater) {
 
 function handleClear() {
   currentDate.value = undefined
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 }
 </script>

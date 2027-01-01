@@ -136,7 +136,7 @@ createApp(App).mount('#app')
 | UFilePicker                       | 文件选择器：本地文件选择上传                                                 | `desktop/file-picker.md`        |
 | UFileViewer                       | 文件查看器：图片 / 视频 / PDF / 表格 / Word / OFD 在线预览                   | `desktop/file-viewer.md`        |
 | UFloatButton                      | 浮动按钮：悬浮固定位置的操作按钮                                             | `desktop/float-button.md`       |
-| UForm                             | 表单容器：拦截 field 控件自动生成表单项，校验 / showModified / reset         | `desktop/form.md`               |
+| UForm                             | 表单容器：控件通过 field 主动接入并自动生成表单项，校验 / showModified / reset | `desktop/form.md`               |
 | UFormItem                         | 表单项：单字段 label / rules / tips / span 容器与 ValidateRule 校验规则      | `desktop/form-item.md`          |
 | UGanttChart                       | 甘特图：任务时间轴条状图                                                     | `desktop/gantt-chart.md`        |
 | UGrid / UGridItem                 | 栅格布局：24 栅格响应式分栏                                                  | `desktop/grid.md`               |
@@ -227,8 +227,8 @@ createApp(App).mount('#app')
 | UDivider                          | 分割线：水平 / 垂直、虚线、嵌文字对齐                           | `mobile/divider.md`           |
 | UDrawer                           | 抽屉：四向滑出、底部把手下拉关闭                                | `mobile/drawer.md`            |
 | UEmpty                            | 空状态：图标 + 描述文案                                         | `mobile/empty.md`             |
-| UForm                             | 表单容器：校验、失败滚动首条错误、label 默认在上方              | `mobile/form.md`              |
-| UFormItem                         | 表单项：label / rules / change 拦截转发、错误提示               | `mobile/form-item.md`         |
+| UForm                             | 表单容器：校验、失败滚动该字段错误、label 默认在上方              | `mobile/form.md`              |
+| UFormItem                         | 表单项：label / rules / 内部控件 change 转发、错误提示            | `mobile/form-item.md`         |
 | UIcon                             | 图标容器：1em 缩放、加载旋转                                    | `mobile/icon.md`              |
 | UInput                            | 输入框：inputmode / enterkeyhint 透传、autocomplete             | `mobile/input.md`             |
 | ULoading / vLoading               | 加载：指令与组件两种用法                                        | `mobile/loading.md`           |
@@ -266,7 +266,7 @@ createApp(App).mount('#app')
 | useDnD                                  | 拖拽排序：列表拖拽换位组合式函数                   | `compositions/use-dnd.md`             |
 | useDrag                                 | 元素拖拽：单元素自由拖拽                           | `compositions/use-drag.md`            |
 | useFallbackProps / useFormFallbackProps | 属性多级回退：props 未传时按链取默认               | `compositions/use-fallback-props.md`  |
-| useFormFields / useFormItem / useNodeInterceptor | 表单核心：字段注册校验、表单项逻辑、快照 reset 与插槽节点拦截 | `compositions/use-form.md` |
+| useFormFields / useFormItem / useFormControl | 表单核心：字段注册校验、表单项逻辑、控件主动接入与快照 reset | `compositions/use-form.md` |
 | useModel                                | 双向绑定：自定义组件的 modelValue 封装             | `compositions/use-model.md`           |
 | usePop                                  | 浮层定位：弹层锚点定位与翻转                       | `compositions/use-pop.md`             |
 | useReactiveSize                         | 元素响应式宽高：按容器尺寸切档                     | `compositions/use-reactive-size.md`   |

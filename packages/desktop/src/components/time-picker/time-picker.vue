@@ -1,62 +1,67 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="className"
-    trigger="click"
-    width="auto"
-    :disabled="disabled"
-  >
-    <template #trigger>
-      <u-input
-        :size="size"
-        :readonly="readonly"
-        native-readonly
-        :clearable="clearable"
-        :placeholder="placeholder"
-        :model-value="displayedValue"
-        :disabled="disabled"
-        @clear="handleClear"
-      >
-        <template #suffix>
-          <u-icon :class="cls.e('icon')"><Time /></u-icon>
-        </template>
-      </u-input>
-    </template>
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="className"
+      trigger="click"
+      width="auto"
+      :disabled
+    >
+      <template #trigger>
+        <u-input
+          :size
+          :readonly
+          native-readonly
+          :clearable
+          :placeholder
+          :model-value="displayedValue"
+          :disabled
+          @clear="handleClear"
+        >
+          <template #suffix>
+            <u-icon :class="cls.e('icon')"><Time /></u-icon>
+          </template>
+        </u-input>
+      </template>
 
-    <template #content>
-      <div :ref="scrollSelectedToCenter" :class="[cls.e('panel'), cls.em('panel', size)]">
-        <div v-for="col in columns" :key="col.name" :class="cls.e('column')">
-          <div :class="cls.e('spacer')" aria-hidden="true"></div>
-          <div
-            v-for="item in col.values"
-            :key="item.value"
-            :class="[
-              cls.e('item'),
-              bem.is('selected', col.selected === item.value),
-              bem.is('disabled', item.disabled)
-            ]"
-            @click="handleSelect(col.name, item)"
-          >
-            {{ pad(item.value) }}
+      <template #content>
+        <div :ref="scrollSelectedToCenter" :class="[cls.e('panel'), cls.em('panel', size)]">
+          <div v-for="col in columns" :key="col.name" :class="cls.e('column')">
+            <div :class="cls.e('spacer')" aria-hidden="true"></div>
+            <div
+              v-for="item in col.values"
+              :key="item.value"
+              :class="[
+                cls.e('item'),
+                bem.is('selected', col.selected === item.value),
+                bem.is('disabled', item.disabled)
+              ]"
+              @click="handleSelect(col.name, item)"
+            >
+              {{ pad(item.value) }}
+            </div>
+            <div :class="cls.e('spacer')" aria-hidden="true"></div>
           </div>
-          <div :class="cls.e('spacer')" aria-hidden="true"></div>
         </div>
-      </div>
-    </template>
-  </u-dropdown>
+      </template>
+    </u-dropdown>
 
-  <template v-else>
-    {{ displayedValue || FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ displayedValue || FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">
+      {{ parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT }}
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { date, Dater } from '@cat-kit/core'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl, useUserAction } from '@veltra/compositions'
 import { Time } from '@veltra/icons/normal'
-import { bem, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
+import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 
 import type { TimePickerEmits, TimePickerProps } from '../../types'
@@ -66,25 +71,24 @@ import { UInput } from '../input'
 
 defineOptions({ name: 'UTimePicker', inheritAttrs: false })
 
-const props = defineProps<TimePickerProps>()
+const props = withDefaults(defineProps<TimePickerProps>(), {
+  disabled: undefined,
+  readonly: undefined,
+  placeholder: '选择时间',
+  clearable: true
+})
 
-const emit = defineEmits<TimePickerEmits>()
+const emitEvent = defineEmits<TimePickerEmits>()
+const localModel = defineModel<TimePickerProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('time-picker')
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
-
 const className = computed(() => [cls.b, cls.m(size.value)])
-
-const placeholder = computed(() => props.placeholder ?? '选择时间')
-
-const clearable = computed(() => props.clearable ?? true)
 
 const formatStr = computed(() => props.format ?? 'HH:mm:ss')
 
@@ -105,7 +109,7 @@ function parseModelValue(val?: string | number | Date): Dater | undefined {
 }
 
 watch(
-  () => props.modelValue,
+  model,
   (modelValue) => {
     if (isUserActive()) return
     currentTime.value = parseModelValue(modelValue)
@@ -149,7 +153,7 @@ function formatModelValue(d: Dater) {
 
 const commitSelectedTime = userAction((time: Dater) => {
   currentTime.value = time
-  emit('update:modelValue', formatModelValue(time))
+  model.value = formatModelValue(time)
   emit('change', time.raw)
 })
 
@@ -165,7 +169,7 @@ function handleSelect(unit: TimeUnit, item: TimeItem) {
 
 function handleClear() {
   currentTime.value = undefined
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 }
 

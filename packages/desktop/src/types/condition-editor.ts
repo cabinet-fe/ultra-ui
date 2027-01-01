@@ -1,4 +1,4 @@
-import type { ComponentSize, DeconstructValue } from '@veltra/utils'
+import type { DeconstructValue, FormComponentProps } from '@veltra/utils'
 
 import type { VariableItem } from './expression-editor'
 
@@ -41,13 +41,10 @@ export type ConditionNode = ConditionLeaf | ConditionGroup
 /** 顶层表达式 = 根分组 */
 export type ConditionExpression = ConditionGroup
 
-export interface ConditionEditorProps {
+export interface ConditionEditorProps extends FormComponentProps {
   modelValue?: ConditionExpression
   fields?: ConditionField[]
   variables?: VariableItem[]
-  size?: ComponentSize
-  disabled?: boolean
-  readonly?: boolean
 }
 
 export interface ConditionEditorEmits {

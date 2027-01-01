@@ -67,11 +67,11 @@ export default defineConfig({
       sourcemap: true,
       treeshake: {
         moduleSideEffects: [
-          { test: /\/components\/[^/]+\/style\.ts$/, sideEffects: true },
+          { test: /\/components\/(?:.+\/)?style\.ts$/, sideEffects: true },
           { test: /pdf-polyfill\.ts$/, sideEffects: true }
         ]
       },
-      deps: { alwaysBundle: ['@veltra/ofd-core'], onlyBundle: false },
+      deps: { alwaysBundle: ['@veltra/ofd-core', '@veltra/ui-shared'], onlyBundle: false },
       dts: { generator: 'tsrs', tsrs: { runExternalCode: true } },
       css: {
         inject: true,

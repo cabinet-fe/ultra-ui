@@ -1,51 +1,56 @@
 <template>
-  <!-- 放大时原位置的等高占位，避免页面布局位移 -->
-  <div v-if="zoomed" :class="cls.e('placeholder')" :style="{ height: placeholderHeight }" />
+  <FormControl>
+    <!-- 放大时原位置的等高占位，避免页面布局位移 -->
+    <div v-if="zoomed" :class="cls.e('placeholder')" :style="{ height: placeholderHeight }" />
 
-  <Teleport to="body" :disabled="!zoomed">
-    <div
-      ref="zoomWrap"
-      :class="[cls.e('zoom-wrap'), bem.is('zoomed', zoomed), bem.is('zoom-leave', zoomLeaving)]"
-      :style="zoomed ? { zIndex: zoomZIndex } : undefined"
-      tabindex="-1"
-      @keyup.esc="exitZoom"
-    >
-      <div ref="root" v-bind="$attrs" :class="className" :style="rootStyle" @keyup.enter.stop>
-        <div v-if="hasToolbar" :class="cls.e('toolbar')">
-          <!-- 语言下拉只跟随 disabled，只读时仍可切换；不越级继承表单只读 -->
-          <u-select
-            v-if="showLangSelect"
-            :class="cls.e('lang-select')"
-            v-model="lang"
-            size="small"
-            :options="langOptions"
-            :clearable="false"
-            :disabled="disabled"
-            :readonly="false"
-          />
-          <span v-else-if="langLabel" :class="cls.e('lang-label')">{{ langLabel }}</span>
+    <Teleport to="body" :disabled="!zoomed">
+      <div
+        ref="zoomWrap"
+        :class="[cls.e('zoom-wrap'), bem.is('zoomed', zoomed), bem.is('zoom-leave', zoomLeaving)]"
+        :style="zoomed ? { zIndex: zoomZIndex } : undefined"
+        tabindex="-1"
+        @keyup.esc="exitZoom"
+      >
+        <div ref="root" v-bind="$attrs" :class="className" :style="rootStyle" @keyup.enter.stop>
+          <div v-if="hasToolbar" :class="cls.e('toolbar')">
+            <!-- 语言下拉只跟随 disabled，只读时仍可切换；不越级继承表单只读 -->
+            <u-select
+              v-if="showLangSelect"
+              :class="cls.e('lang-select')"
+              v-model="lang"
+              size="small"
+              :options="langOptions"
+              :clearable="false"
+              :disabled
+              :readonly="false"
+            />
+            <span v-else-if="langLabel" :class="cls.e('lang-label')">{{ langLabel }}</span>
 
-          <div :class="cls.e('toolbar-actions')">
-            <u-icon v-if="zoomed" :class="cls.e('btn-close')" title="关闭" @click="exitZoom">
-              <Close />
-            </u-icon>
-            <u-icon
-              v-else-if="zoomable"
-              :class="[cls.e('btn-zoom'), bem.is('disabled', disabled)]"
-              title="放大"
-              @click="enterZoom"
-            >
-              <ZoomIn />
-            </u-icon>
+            <div :class="cls.e('toolbar-actions')">
+              <u-icon v-if="zoomed" :class="cls.e('btn-close')" title="关闭" @click="exitZoom">
+                <Close />
+              </u-icon>
+              <u-icon
+                v-else-if="zoomable"
+                :class="[cls.e('btn-zoom'), bem.is('disabled', disabled)]"
+                title="放大"
+                @click="enterZoom"
+              >
+                <ZoomIn />
+              </u-icon>
+            </div>
           </div>
-        </div>
 
-        <u-scroll :class="cls.e('scroll')">
-          <div ref="container"></div>
-        </u-scroll>
+          <u-scroll :class="cls.e('scroll')">
+            <div ref="container"></div>
+          </u-scroll>
+        </div>
       </div>
-    </div>
-  </Teleport>
+    </Teleport>
+    <template #preview="{ value }">
+      <code>{{ buildFullDoc(value, shellConfig) }}</code>
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
@@ -53,9 +58,9 @@ import './style'
 import { Compartment, EditorState, type Extension, type Text } from '@codemirror/state'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView, tooltips } from '@codemirror/view'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { ZoomIn, Close } from '@veltra/icons/normal'
-import { bem, injectFormContext, zIndex } from '@veltra/utils'
+import { bem, zIndex } from '@veltra/utils'
 import {
   computed,
   nextTick,
@@ -92,19 +97,17 @@ const props = withDefaults(defineProps<CodeEditorProps>(), {
   defaultLines: 8
 })
 
-const emit = defineEmits<CodeEditorEmits>()
+const emitEvent = defineEmits<CodeEditorEmits>()
+const localModel = defineModel<string>()
+const { model, FormControl, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
-const model = defineModel<string>()
 const lang = defineModel<CodeEditorLang>('lang')
 
 const cls = bem('code-editor')
-
-const { formProps } = injectFormContext()
-
-const { disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  disabled: false,
-  readonly: false
-})
 
 /** 放大状态：复用同一组件根 DOM / 同一 EditorView 实例，Teleport 移入 body 全屏遮罩 */
 const zoomed = shallowRef(false)

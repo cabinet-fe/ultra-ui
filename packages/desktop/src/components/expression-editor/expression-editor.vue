@@ -1,48 +1,50 @@
 <template>
-  <div ref="rootEl" :class="cls.b">
-    <!-- 提示行独立在边框盒（shell）之外 -->
-    <div v-if="showHint" :class="cls.e('hint')">输入 <kbd>@</kbd> 唤起变量面板</div>
+  <FormControl>
+    <div v-bind="$attrs" ref="rootEl" :class="cls.b">
+      <!-- 提示行独立在边框盒（shell）之外 -->
+      <div v-if="showHint" :class="cls.e('hint')">输入 <kbd>@</kbd> 唤起变量面板</div>
 
-    <div :class="shellClass">
-      <div :class="cls.e('body')">
-        <div
-          ref="container"
-          :class="cls.e('container')"
-          :contenteditable="!readonly && !disabled"
-          :data-empty="visualEmpty || undefined"
-          :data-placeholder="props.placeholder"
-          @keydown="onKeydown"
-          @blur="onBlur"
-        ></div>
+      <div :class="shellClass">
+        <div :class="cls.e('body')">
+          <div
+            ref="container"
+            :class="cls.e('container')"
+            :contenteditable="!readonly && !disabled"
+            :data-empty="visualEmpty || undefined"
+            :data-placeholder="props.placeholder"
+            @keydown="onKeydown"
+            @blur="onBlur"
+          ></div>
 
-        <div v-if="showPlaceholder" :class="cls.e('placeholder')">
-          {{ props.placeholder }}
+          <div v-if="showPlaceholder" :class="cls.e('placeholder')">
+            {{ props.placeholder }}
+          </div>
         </div>
+
+        <!-- mention 面板的定位锚点：跟随 `@` 字符位置（见 positionMentionAnchor） -->
+        <span ref="mentionAnchor" :class="cls.e('mention-anchor')" aria-hidden="true"></span>
       </div>
 
-      <!-- mention 面板的定位锚点：跟随 `@` 字符位置（见 positionMentionAnchor） -->
-      <span ref="mentionAnchor" :class="cls.e('mention-anchor')" aria-hidden="true"></span>
+      <VariablePicker
+        ref="pickerRef"
+        :visible="pickerVisible"
+        :trigger-dom="pickerTriggerDom"
+        :variables="props.variables"
+        :filter="pickerFilter"
+        :selectable-levels="props.selectableLevels ?? 'leaf'"
+        @select="onPickerSelect"
+        @dismiss="onPickerDismiss"
+        @update:visible="onPickerVisibleChange"
+      />
     </div>
-
-    <VariablePicker
-      ref="pickerRef"
-      :visible="pickerVisible"
-      :trigger-dom="pickerTriggerDom"
-      :variables="props.variables"
-      :filter="pickerFilter"
-      :selectable-levels="props.selectableLevels ?? 'leaf'"
-      @select="onPickerSelect"
-      @dismiss="onPickerDismiss"
-      @update:visible="onPickerVisibleChange"
-    />
-  </div>
+    <template #preview="{ value }">{{ formatPreview(value) }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import {
   computed,
   nextTick,
@@ -57,10 +59,10 @@ import type { ExpressionEditorProps, VariableItem } from '../../types'
 import VariablePicker from './components/variable-picker.vue'
 import { createEditor, type EditorAPI } from './core/editor'
 import { createMention, type MentionAPI } from './core/mention'
-import { parse, type Doc } from './core/model'
+import { parse, serialize, type Doc } from './core/model'
 import { createVariableMap } from './di'
 
-defineOptions({ name: 'UExpressionEditor' })
+defineOptions({ name: 'UExpressionEditor', inheritAttrs: false })
 
 const props = withDefaults(defineProps<ExpressionEditorProps>(), {
   placeholder: '请输入表达式，输入 @ 可插入变量',
@@ -70,12 +72,10 @@ const props = withDefaults(defineProps<ExpressionEditorProps>(), {
   readonly: undefined
 })
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
+const localModel = defineModel<string>()
+const { model, FormControl, size, disabled, readonly } = useFormControl(props, localModel)
 
 const cls = bem('expression-editor')
-const { formProps } = injectFormContext()
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
-
 const containerRef = useTemplateRef<HTMLDivElement>('container')
 const rootElRef = useTemplateRef<HTMLDivElement>('rootEl')
 const mentionAnchorRef = useTemplateRef<HTMLSpanElement>('mentionAnchor')
@@ -90,6 +90,12 @@ const shellClass = computed(() => [
 ])
 
 const variableMap = computed(() => createVariableMap(props.variables))
+
+function formatPreview(value: string) {
+  return parse(value, variableMap.value)
+    .map((seg) => (seg.kind === 'text' ? seg.value : seg.label))
+    .join('')
+}
 
 const editorRef = shallowRef<EditorAPI | null>(null)
 const mention: MentionAPI = createMention()
@@ -144,7 +150,7 @@ function closePicker() {
 
 onMounted(() => {
   if (!containerRef.value) return
-  const initialDoc = parse(props.modelValue ?? '', variableMap.value)
+  const initialDoc = parse(model.value ?? '', variableMap.value)
   currentDoc.value = initialDoc
 
   const editor = createEditor({
@@ -154,8 +160,8 @@ onMounted(() => {
     getVariableMap: () => variableMap.value,
     onChange: (doc) => {
       currentDoc.value = doc
-      const value = serializeFromDoc(doc)
-      if (value !== (props.modelValue ?? '')) emit('update:modelValue', value)
+      const value = serialize(doc)
+      if (value !== (model.value ?? '')) model.value = value
       syncMention()
     },
     onVisualEmptyChange: (empty) => {
@@ -183,21 +189,12 @@ onBeforeUnmount(() => {
   editorRef.value?.dispose()
 })
 
-function serializeFromDoc(doc: Doc): string {
-  let s = ''
-  for (const seg of doc) s += seg.kind === 'text' ? seg.value : `{${seg.value}}`
-  return s
-}
-
-watch(
-  () => props.modelValue,
-  (v) => {
-    const editor = editorRef.value
-    if (!editor) return
-    if (v === editor.getValue()) return
-    editor.setValue(v ?? '')
-  }
-)
+watch(model, (v) => {
+  const editor = editorRef.value
+  if (!editor) return
+  if (v === editor.getValue()) return
+  editor.setValue(v ?? '')
+})
 
 watch(variableMap, () => {
   // variables 变化：重渲染以刷新 chip label / type

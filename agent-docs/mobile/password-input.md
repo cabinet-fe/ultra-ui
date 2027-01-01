@@ -96,6 +96,10 @@ export interface FormComponentProps extends ComponentProps {
     | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   /** 表单项字段；有 field 时禁止再写 v-model */
   field?: string
   /** 是否禁用。组件 props > 表单 > 全局配置 > 默认 false */
@@ -117,9 +121,11 @@ export interface PasswordInputProps extends Omit<InputProps, 'type' | 'autocompl
   autocomplete?: 'current-password' | 'new-password' | 'off'
 }
 
-/** 密码输入组件定义的事件：仅此一个 */
+/** 密码输入组件定义的事件 */
 export interface PasswordInputEmits {
   (e: 'update:modelValue', value: string): void
+  /** 内部输入框原生 change 事件触发，参数为当前密码 */
+  (e: 'change', value: string): void
 }
 
 /** 组件实例 ref 暴露的成员（经 DeconstructValue 解包后为空对象，ref.value 上无可访问成员） */
@@ -158,8 +164,9 @@ export type PasswordInputExposed = Record<string, never>
 | 事件                | payload         | 触发时机                                                                           |
 | ------------------- | --------------- | ---------------------------------------------------------------------------------- |
 | `update:modelValue` | `value: string` | 每次键入后触发；系统自动填充或密码管理器整值填充时同样触发；清空时值置 `''` 并触发 |
+| `change`            | `value: string` | 内部输入框失焦或回车触发原生 `change` 时，参数为当前密码                           |
 
-仅声明 `update:modelValue` 一个事件：`focus` / `blur` / `change` / `clear` 均无事件出口，需要响应这些时机时监听 `modelValue`（`watch`）。
+`focus` / `blur` / `clear` 无事件出口，需要响应这些时机时监听 `modelValue`（`watch`）。
 
 明文/密文切换是组件内部状态：初始为密文，点击右侧切换按钮（`View` / `Hide` 图标）后把原生 `<input>` 的 `type` 在 `password` / `text` 之间切换，值不变；无 props 控制、无事件通知。
 
@@ -261,7 +268,7 @@ const secret = shallowRef('secret-123')
 > - `clearable` 默认 `false`（`UInput` 默认 `true`）；需要清除按钮时显式传 `clearable`，点击只清值，不触发 `clear` 事件。
 > - 移动端是清除按钮有值 + 非禁用即常显，桌面端是悬停显示；清除按钮与明文切换按钮均为 44px 级触控热区（最小宽 44px 且撑满输入行高度）。
 > - 移动端密度取 `--um-*` token：输入行继承 `UInput` 的 `max(--um-control-height-*, --um-touch-target)` 高度、`--um-control-radius-*` 圆角与 `--um-font-size-main`（16px，防 iOS 聚焦缩放）；嵌入 `UFormItem` 控件区后自动呈行式形态（去边框、透明底、占满控件区）。
-> - 类型上仅声明 `update:modelValue` 一个事件；`focus` / `blur` / `change` / `clear` 监听不到，用 `watch` 监听 `modelValue` 代替。
+> - 类型上声明 `update:modelValue` 与 `change` 两个事件；`focus` / `blur` / `clear` 监听不到，用 `watch` 监听 `modelValue` 代替。
 > - `type` 由组件自管，`PasswordInputProps` 已把它从 `InputProps` 中排除；`pattern`、`prefix`、`suffix`（字符串）、`nativeReadonly` 不会转发给内部 `UInput`，传入不生效；前缀用 `#prefix` 插槽，`#suffix` 插槽被显隐按钮占用。
 > - 明文/密文状态是内部状态，初始密文，无 props 与事件控制。
 > - 在 `UForm` 内必须用 `field` 绑定值，禁止同时写 `v-model`；`label` / `field` / `rules` / `tips` / `span` 仅在表单内生效。
@@ -292,7 +299,7 @@ const form = reactive({ account: '', password: '' })
 
 ### 监听不到 `blur` / `focus`
 
-原因：`PasswordInputEmits` 只声明 `update:modelValue`，其余事件没有出口。修复：
+原因：`PasswordInputEmits` 只声明 `update:modelValue` 与 `change`，其余事件没有出口。修复：
 
 ```vue
 <script setup lang="ts">

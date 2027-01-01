@@ -1,126 +1,130 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="[
-      cls.b,
-      bem.is('disabled', disabled),
-      bem.is('multiple', multiple),
-      cls.m(size),
-      bem.is('focus', multiple && dropdownVisible)
-    ]"
-    :content-class="[cls.e('panel'), cls.em('panel', size)]"
-    trigger="click"
-    ref="dropdownRef"
-    :disabled="disabled"
-    width="auto"
-    @mouseenter="hovered = true"
-    @mouseleave="hovered = false"
-    @update:visible="handleDropdownVisible"
-  >
-    <template #trigger>
-      <u-input
-        v-if="!multiple"
-        :size="size"
-        :disabled="disabled"
-        :readonly="readonly"
-        :placeholder="placeholder"
-        :clearable="clearable"
-        native-readonly
-        :model-value="displayedValue"
-        @clear="handleClear"
-      >
-        <template #suffix>
-          <u-icon :class="cls.e('arrow')"><ArrowDown /></u-icon>
-        </template>
-      </u-input>
-
-      <template v-if="multiple">
-        <span :class="cls.e('placeholder')" v-show="!modelValue?.length">
-          {{ placeholder }}
-        </span>
-
-        <div v-if="modelValue?.length" :class="cls.e('tags')">
-          <u-tag
-            v-for="tag of tags"
-            :key="tag.value"
-            :closable="!disabled"
-            @close="handleCloseTag(tag)"
-          >
-            {{ tag.label }}
-          </u-tag>
-          <u-tag v-if="restTag"> {{ restTag }}+ </u-tag>
-        </div>
-
-        <u-icon
-          v-if="clearable && modelValue?.length && hovered && !disabled"
-          :class="cls.e('clear')"
-          @click.stop="handleClear"
-        >
-          <Close />
-        </u-icon>
-
-        <u-icon :class="cls.e('arrow')" v-else><ArrowDown /></u-icon>
-      </template>
-    </template>
-
-    <template #content>
-      <div v-if="filterable" :class="cls.e('panel-filter')">
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="[
+        cls.b,
+        bem.is('disabled', disabled),
+        bem.is('multiple', multiple),
+        cls.m(size),
+        bem.is('focus', multiple && dropdownVisible)
+      ]"
+      :content-class="[cls.e('panel'), cls.em('panel', size)]"
+      trigger="click"
+      ref="dropdownRef"
+      :disabled="disabled"
+      width="auto"
+      @mouseenter="hovered = true"
+      @mouseleave="hovered = false"
+      @update:visible="handleDropdownVisible"
+    >
+      <template #trigger>
         <u-input
-          placeholder="输入关键字进行过滤"
-          v-model="qs"
+          v-if="!multiple"
           :size="size"
+          :disabled="disabled"
           :readonly="readonly"
-          clearable
+          :placeholder="placeholder"
+          :clearable="clearable"
+          native-readonly
+          :model-value="displayedValue"
+          @clear="handleClear"
         >
           <template #suffix>
-            <u-icon><Search /></u-icon>
+            <u-icon :class="cls.e('arrow')"><ArrowDown /></u-icon>
           </template>
         </u-input>
-      </div>
 
-      <div :class="cls.e('content')" v-if="panelItemList.length">
-        <UCascadePanelItem
-          v-for="({ nodes, key }, index) of panelItemList"
-          :data="nodes"
-          :key="key"
-          :panel-index="index"
-          :value="selectedNodeKeys[index]"
-          @click="handleClick"
-          @check="handleCheck"
-        />
-      </div>
+        <template v-if="multiple">
+          <span :class="cls.e('placeholder')" v-show="!model?.length">
+            {{ placeholder }}
+          </span>
 
-      <div :class="cls.e('empty')" v-else>
-        <UEmpty />
-      </div>
-    </template>
-  </u-dropdown>
+          <div v-if="model?.length" :class="cls.e('tags')">
+            <u-tag
+              v-for="tag of tags"
+              :key="tag.value"
+              :closable="!disabled"
+              @close="handleCloseTag(tag)"
+            >
+              {{ tag.label }}
+            </u-tag>
+            <u-tag v-if="restTag"> {{ restTag }}+ </u-tag>
+          </div>
 
-  <template v-else>
-    <div :class="[cls.m(size)]" v-if="multiple">
-      <div :class="cls.e('tags')">
-        <u-tag v-for="tag of tags" :key="tag.value">
-          {{ tag.label }}
-        </u-tag>
-      </div>
-    </div>
+          <u-icon
+            v-if="clearable && model?.length && hovered && !disabled"
+            :class="cls.e('clear')"
+            @click.stop="handleClear"
+          >
+            <Close />
+          </u-icon>
+
+          <u-icon :class="cls.e('arrow')" v-else><ArrowDown /></u-icon>
+        </template>
+      </template>
+
+      <template #content>
+        <div v-if="filterable" :class="cls.e('panel-filter')">
+          <u-input
+            placeholder="输入关键字进行过滤"
+            v-model="qs"
+            :size="size"
+            :readonly="readonly"
+            clearable
+          >
+            <template #suffix>
+              <u-icon><Search /></u-icon>
+            </template>
+          </u-input>
+        </div>
+
+        <div :class="cls.e('content')" v-if="panelItemList.length">
+          <UCascadePanelItem
+            v-for="({ nodes, key }, index) of panelItemList"
+            :data="nodes"
+            :key="key"
+            :panel-index="index"
+            :value="selectedNodeKeys[index]"
+            @click="handleClick"
+            @check="handleCheck"
+          />
+        </div>
+
+        <div :class="cls.e('empty')" v-else>
+          <UEmpty />
+        </div>
+      </template>
+    </u-dropdown>
+
     <template v-else>
-      {{ displayedValue || FORM_EMPTY_CONTENT }}
+      <div :class="[cls.m(size)]" v-if="multiple">
+        <div :class="cls.e('tags')">
+          <ReadonlyTags :labels="getLabels(model)" :limit="readonlyVisibilityLimit" />
+        </div>
+      </div>
+      <template v-else>
+        {{ displayedValue || FORM_EMPTY_CONTENT }}
+      </template>
     </template>
-  </template>
+    <template #preview="{ value }">
+      <ReadonlyTags v-if="multiple" :labels="getLabels(value)" :limit="readonlyVisibilityLimit" />
+      <template v-else>{{ getSingleLabel(value) }}</template>
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { Forest, o } from '@cat-kit/core'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl, useUserAction } from '@veltra/compositions'
 import { ArrowDown, Close, Search } from '@veltra/icons/normal'
 import { bem, fieldKey, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, provide, shallowRef, triggerRef, watch } from 'vue'
 
 import type { CascadeProps, CascadeEmits, DropdownExposed } from '../../types'
+import { ReadonlyTags } from '../_internal/readonly-tags'
 import { UDropdown } from '../dropdown'
 import { UEmpty } from '../empty'
 import { UIcon } from '../icon'
@@ -150,20 +154,18 @@ const props = withDefaults(defineProps<CascadeProps>(), {
   showFullPath: true
 })
 
-const emit = defineEmits<CascadeEmits>()
+const emitEvent = defineEmits<CascadeEmits>()
+const localModel = defineModel<CascadeProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('cascade')
 
 const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
 const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
 
 const dropdownRef = shallowRef<DropdownExposed>()
 
@@ -193,17 +195,32 @@ const { dataMap } = useDataMap({ props, forest })
 const { userAction, isUserActive } = useUserAction()
 
 const {
-  displayedValue,
   selectItem,
   updateSingleValue,
   panelItemList,
   getPanelItemList,
   createPanelItem,
   selectedNodeKeys
-} = useSelect({ props, emit, dataMap, forest, isUserActive, dropdownRef })
+} = useSelect({ props, model, emit, dataMap, forest, isUserActive, dropdownRef })
 
 const { hovered, tags, restTag, updateMultipleValue, handleCloseTag, checkItem, checkedSet } =
-  useCheck({ props, forest, getPanelItemList, emit, dataMap, isUserActive, disabled, readonly })
+  useCheck({ props, model, forest, getPanelItemList, emit, dataMap, isUserActive, disabled })
+
+function getLabels(values: CascadeProps['modelValue']) {
+  if (!Array.isArray(values)) return []
+  return values.map((value) => dataMap.value.get(value)?.label ?? value)
+}
+
+function getSingleLabel(value: CascadeProps['modelValue'], fallback?: string) {
+  if (!value || typeof value !== 'string') return ''
+  const { separator, showFullPath } = props
+  if (!showFullPath) return dataMap.value.get(value)?.label ?? fallback ?? value
+  const keys = value.split(separator)
+  if (!dataMap.value.has(keys[keys.length - 1]!)) return fallback ?? value
+  return keys.map((key) => dataMap.value.get(key)?.label ?? key).join(separator)
+}
+
+const displayedValue = computed(() => getSingleLabel(model.value, props.text))
 
 const commitSingleSelect = userAction((item: CascadeNode) => {
   if (!props.strict) {

@@ -1,82 +1,83 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    trigger="click"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled)]"
-    ref="dropdownRef"
-    v-model:visible="dropdownVisible"
-    :content-class="[cls.e('panel'), cls.em('panel', size)]"
-    :disabled="disabled"
-  >
-    <template #trigger>
-      <u-input
-        :size="size"
-        :disabled="disabled"
-        :readonly="readonly"
-        :placeholder="placeholder"
-        :clearable="clearable"
-        v-model="model"
-        @keydown="handleInputKeydown"
-        @native:input="handleNativeInput"
-      >
-        <template #suffix v-if="slots.suffix">
-          <slot name="suffix" />
-        </template>
-
-        <template #prefix v-if="slots.prefix">
-          <slot name="prefix" />
-        </template>
-      </u-input>
-    </template>
-
-    <template #content>
-      <u-scroll tag="ul" :class="cls.e('options')" ref="scrollRef">
-        <li
-          v-if="displayCachedSuggestion"
-          :class="[optionClass, bem.is('active', isCachedActive)]"
-          @click="handleSelectCachedOption(displayCachedSuggestion)"
-          v-ripple="cls.e('ripple')"
-          :data-key="displayCachedSuggestion"
-          :key="displayCachedSuggestion"
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      trigger="click"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled)]"
+      ref="dropdownRef"
+      v-model:visible="dropdownVisible"
+      :content-class="[cls.e('panel'), cls.em('panel', size)]"
+      :disabled
+    >
+      <template #trigger>
+        <u-input
+          :size
+          :disabled
+          :readonly
+          :placeholder
+          :clearable
+          v-model="model"
+          @keydown="handleInputKeydown"
+          @native:input="handleNativeInput"
         >
-          <slot v-bind="{ option: displayCachedSuggestion, index: -1 }">
-            {{ displayCachedSuggestion }}
-          </slot>
-        </li>
+          <template #suffix v-if="slots.suffix">
+            <slot name="suffix" />
+          </template>
 
-        <li
-          v-for="(option, index) of suggestions"
-          :class="[
-            optionClass,
-            bem.is('selected', option === model),
-            bem.is('active', isActiveOption(index))
-          ]"
-          @click="handleSelect(option)"
-          v-ripple="cls.e('ripple')"
-          :data-key="option"
-          :key="option"
-        >
-          <slot v-bind="{ option, index }">
-            {{ option }}
-          </slot>
-        </li>
-      </u-scroll>
+          <template #prefix v-if="slots.prefix">
+            <slot name="prefix" />
+          </template>
+        </u-input>
+      </template>
+
+      <template #content>
+        <u-scroll tag="ul" :class="cls.e('options')" ref="scrollRef">
+          <li
+            v-if="displayCachedSuggestion"
+            :class="[optionClass, bem.is('active', isCachedActive)]"
+            @click="handleSelectCachedOption(displayCachedSuggestion)"
+            v-ripple="cls.e('ripple')"
+            :data-key="displayCachedSuggestion"
+            :key="displayCachedSuggestion"
+          >
+            <slot v-bind="{ option: displayCachedSuggestion, index: -1 }">
+              {{ displayCachedSuggestion }}
+            </slot>
+          </li>
+
+          <li
+            v-for="(option, index) of suggestions"
+            :class="[
+              optionClass,
+              bem.is('selected', option === model),
+              bem.is('active', isActiveOption(index))
+            ]"
+            @click="handleSelect(option)"
+            v-ripple="cls.e('ripple')"
+            :data-key="option"
+            :key="option"
+          >
+            <slot v-bind="{ option, index }">
+              {{ option }}
+            </slot>
+          </li>
+        </u-scroll>
+      </template>
+    </u-dropdown>
+
+    <template v-else>
+      {{ model || FORM_EMPTY_CONTENT }}
     </template>
-  </u-dropdown>
-
-  <template v-else>
-    {{ model || FORM_EMPTY_CONTENT }}
-  </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { vRipple } from '@veltra/directives'
 import { bem, FORM_EMPTY_CONTENT, scrollIntoContainerView } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type { AutoCompleteEmits, AutoCompleteProps, _AutoCompleteExposed } from '../../types'
 import type { DropdownExposed, ScrollExposed } from '../../types'
@@ -104,22 +105,16 @@ const slots = defineSlots<{
   prefix?: () => any
 }>()
 
-const model = defineModel<string>()
+const localModel = defineModel<string>()
+const { model, FormControl, size, disabled, readonly } = useFormControl(props, localModel)
 
 const cls = bem('auto-complete')
 
 const optionClass = cls.e('option')
 
-const { formProps } = injectFormContext()
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
-
-const dropdownRef = shallowRef<DropdownExposed>()
+const dropdownRef = useTemplateRef<DropdownExposed>('dropdownRef')
 const dropdownVisible = shallowRef(false)
-const scrollRef = shallowRef<ScrollExposed>()
+const scrollRef = useTemplateRef<ScrollExposed>('scrollRef')
 
 watch(scrollRef, (scroll) => {
   if (scroll && model.value !== undefined) {

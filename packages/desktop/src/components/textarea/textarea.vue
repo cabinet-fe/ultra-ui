@@ -1,57 +1,57 @@
 <template>
-  <div v-if="!readonly" :class="cls.e('wrapper')">
-    <div :class="textareaClass" @mouseenter="hovered = true" @mouseleave="hovered = false">
-      <textarea
-        :class="cls.e('native')"
-        :placeholder="placeholder"
-        v-model="model"
-        :maxlength="maxlength"
-        :rows="rows"
-        :cols="cols"
-        @input="handleInput"
-        @focus="handleFocus"
-        @blur="handleBlur"
-        @change="handleChange"
-        :disabled="disabled"
-        :readonly="nativeReadonly"
-        ref="textareaRef"
-      />
-      <button
-        v-if="canClear"
-        :class="[cls.e('clear'), bem.is('visible', showClear)]"
-        type="button"
-        tabindex="-1"
-        aria-label="清空"
-        @mousedown.prevent
-        @click.stop="handleClear"
+  <FormControl>
+    <div v-if="!readonly" v-bind="$attrs" :class="cls.e('wrapper')">
+      <div :class="textareaClass" @mouseenter="hovered = true" @mouseleave="hovered = false">
+        <textarea
+          :class="cls.e('native')"
+          :placeholder
+          v-model="text"
+          :maxlength
+          :rows
+          :cols
+          @focus="handleFocus"
+          @blur="handleBlur"
+          @change="handleChange"
+          :disabled
+          :readonly="nativeReadonly"
+          ref="textareaRef"
+        />
+        <button
+          v-if="canClear"
+          :class="[cls.e('clear'), bem.is('visible', showClear)]"
+          type="button"
+          tabindex="-1"
+          aria-label="清空"
+          @mousedown.prevent
+          @click.stop="handleClear"
+        >
+          <u-icon><Close /></u-icon>
+        </button>
+      </div>
+      <div
+        v-if="maxlength && showCount"
+        :class="[cls.e('count'), bem.is('limit', count >= maxlength)]"
       >
-        <u-icon><Close /></u-icon>
-      </button>
+        {{ count }}/{{ maxlength }}
+      </div>
     </div>
-    <div
-      v-if="maxlength && showCount"
-      :class="[cls.e('count'), bem.is('limit', count >= maxlength)]"
-    >
-      {{ count }}/{{ maxlength }}
-    </div>
-  </div>
 
-  <span v-else :class="cls.m('readonly')">{{ model || FORM_EMPTY_CONTENT }}</span>
+    <span v-else v-bind="$attrs" :class="cls.m('readonly')">{{ model || FORM_EMPTY_CONTENT }}</span>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFocus, useFormFallbackProps } from '@veltra/compositions'
+import { useFocus, useFormControl } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
-import type { TextareaProps, TextareaEmits, ComponentSize } from '../../types'
+import type { TextareaProps, TextareaEmits } from '../../types'
 import { UIcon } from '../icon'
 import { calcTextareaHeight } from './utils'
 
-defineOptions({ name: 'UTextarea' })
+defineOptions({ name: 'UTextarea', inheritAttrs: false })
 
 const props = withDefaults(defineProps<TextareaProps>(), {
   placeholder: '请输入',
@@ -64,19 +64,22 @@ const props = withDefaults(defineProps<TextareaProps>(), {
 
 const cls = bem('textarea')
 
-const { formProps } = injectFormContext()
+const emitEvent = defineEmits<TextareaEmits>()
+const localModel = defineModel<string>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default' as ComponentSize,
-  disabled: false,
-  readonly: false
+const textareaRef = useTemplateRef('textareaRef')
+
+const text = computed({
+  get: () => model.value,
+  set: (value: string) => {
+    model.value = value.slice(0, props.maxlength)
+  }
 })
-
-const emit = defineEmits<TextareaEmits>()
-
-const textareaRef = ref<HTMLTextAreaElement | null>(null)
-
-const model = defineModel<string>()
 
 const hovered = shallowRef(false)
 
@@ -105,16 +108,6 @@ const textareaClass = computed(() => {
     cls.m('more')
   ]
 })
-
-const handleInput = (e: Event) => {
-  const value = (e.target as HTMLTextAreaElement).value
-  if (value.length > props.maxlength!) {
-    const truncatedValue = value.slice(0, props.maxlength)
-    emit('update:modelValue', truncatedValue)
-  } else {
-    emit('update:modelValue', value)
-  }
-}
 
 const handleClear = () => {
   model.value = ''

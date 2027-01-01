@@ -1,6 +1,6 @@
 ---
 title: 'UCheckboxGroup 复选框组'
-description: '复选框组，用 items 渲染一组选项并把选中的 value 收集为数组；支持自定义 label/value 字段名、整组禁用、块级排列，可在 UForm 内用 field 绑定表单字段。'
+description: '复选框组，用 items 渲染一组选项并把选中的 value 收集为数组；支持自定义 label/value 字段名、整组禁用、块级排列、只读态标签折叠，可在 UForm 内用 field 绑定表单字段。'
 aliases: [checkbox-group, CheckboxGroup, 复选框组, 多选组, 勾选组]
 keywords:
   - modelValue
@@ -8,6 +8,8 @@ keywords:
   - labelKey
   - valueKey
   - block
+  - readonlyVisibilityLimit
+  - 只读折叠
   - field
   - rules
   - update:modelValue
@@ -61,6 +63,11 @@ export interface CheckboxGroupProps extends FormComponentProps {
   valueKey?: string
   /** 块级显示（纵向排列）。默认 false（横向排列） */
   block?: boolean
+  /**
+   * 只读态最多展示的标签数
+   * @description 未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡查看全部标签
+   */
+  readonlyVisibilityLimit?: number
 }
 
 /** 复选框组, 用来选择一组数据组件属性 */
@@ -81,6 +88,7 @@ export interface CheckboxGroupExposed {}
 | `labelKey`                      | `string`                                                   | `'label'`   |  否  | 选项文本字段名；空串按 `'label'` 处理                                    |
 | `valueKey`                      | `string`                                                   | `'value'`   |  否  | 选项值字段名；空串按 `'value'` 处理                                      |
 | `block`                         | `boolean`                                                  | `false`     |  否  | `true` 时选项纵向排列，`false` 时横向排列                                |
+| `readonlyVisibilityLimit`       | `number`                                                   | —           |  否  | 只读态最多展示的标签数；负值按 `0` 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签 |
 | **继承自 `FormComponentProps`** |                                                            |             |      |                                                                          |
 | `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size` |
 | `label`                         | `string`                                                   | —           |  否  | 表单标签文字；仅在 `UForm` / `UFormItem` 内生效                          |
@@ -177,6 +185,33 @@ const hobbyList = [
 </template>
 ```
 
+### 只读态折叠标签
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { UCheckboxGroup } from '@veltra/desktop'
+
+const checked = ref<string[]>(['apple', 'banana', 'orange', 'grape'])
+const items = [
+  { label: '苹果', value: 'apple' },
+  { label: '香蕉', value: 'banana' },
+  { label: '橙子', value: 'orange' },
+  { label: '葡萄', value: 'grape' }
+]
+</script>
+
+<template>
+  <!-- 只读态最多展示 2 个标签，其余折叠为 +2；悬停 +2 展示全部标签 -->
+  <u-checkbox-group
+    :model-value="checked"
+    :items="items"
+    readonly
+    :readonly-visibility-limit="2"
+  />
+</template>
+```
+
 ## 注意事项
 
 > [!WARNING]
@@ -187,6 +222,7 @@ const hobbyList = [
 > - 需要单个布尔勾选用 `UCheckbox`；需要收集一组值用 `UCheckboxGroup`，禁止手写一组 `UCheckbox` 再各自绑定同一个数组字段。
 > - 在 `UForm` 内必须用 `field` 绑定字段，有 `field` 时禁止再写 `v-model`；`label` / `tips` / `span` / `rules` 仅在 `UForm` / `UFormItem` 内生效。
 > - 组件颜色来自 `--u-*` token：应用入口必须 `import '@veltra/styles/normalize'` 并调用 `@veltra/styles/theme` 的 `loadTheme()`，否则组件无颜色。
+> - 只读态默认展示全部标签；传入 `readonlyVisibilityLimit` 后最多展示该数量的标签，其余折叠为 `+N`，悬停 `+N` 气泡展示全部标签（含已展示与折叠的项）。
 
 ## 常见问题
 

@@ -29,6 +29,20 @@
       />
       <p class="tip">父节点仍可展开查看子项，但不会出现在 v-model 与标签里。</p>
     </section>
+
+    <section>
+      <h3>readonly / readonlyVisibilityLimit · 只读折叠，悬停 +N 查看全部</h3>
+      <u-multi-tree-select
+        :model-value="readonlyCities"
+        :data="tree"
+        readonly
+        :readonly-visibility-limit="2"
+        style="width: 320px"
+      />
+      <p class="tip">
+        只读态默认展示全部标签；设置 readonly-visibility-limit 后超出部分折叠为 +N。
+      </p>
+    </section>
   </div>
 </template>
 
@@ -59,4 +73,5 @@ const tree = [
 const cities = shallowRef<string[]>(['shanghai'])
 const strict = shallowRef<string[]>(['east', 'shanghai'])
 const leafOnly = shallowRef<string[]>(['guangzhou'])
+const readonlyCities = shallowRef<string[]>(['shanghai', 'hangzhou', 'guangzhou', 'shenzhen'])
 </script>

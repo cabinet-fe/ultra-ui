@@ -1,0 +1,16 @@
+@use 'pkg:@veltra/styles/mixins' as m;
+@use 'pkg:@veltra/styles/functions' as fn;
+
+$root-name: readonly-tags;
+
+@include m.b($root-name) {
+  @include m.e(more) {
+    cursor: pointer;
+  }
+
+  @include m.e(content) {
+    max-width: 320px;
+    gap: fn.use-var(gap, small);
+    @include m.flex($justify: flex-start, $align: center, $wrap: wrap);
+  }
+}

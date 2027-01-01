@@ -1,6 +1,6 @@
 ---
 title: UMultiSelect 多选选择器
-description: '从平铺选项列表中多选多个值的下拉多选器，已选项渲染为可关闭标签：支持全选、最大可选数 max、已选展示上限 visibilityLimit、本地/远程搜索、输入创建新选项与超长列表虚拟滚动。v-model 绑定选中值数组。'
+description: '从平铺选项列表中多选多个值的下拉多选器，已选项渲染为可关闭标签：支持全选、最大可选数 max、已选展示上限 visibilityLimit、只读态折叠 readonlyVisibilityLimit、本地/远程搜索、输入创建新选项与超长列表虚拟滚动。v-model 绑定选中值数组。'
 aliases: [MultiSelect, MultipleSelect, 多选下拉, 标签多选]
 keywords:
   [
@@ -13,11 +13,12 @@ keywords:
     creatable,
     clearable,
     visibilityLimit,
+    readonlyVisibilityLimit,
     max,
     MultiSelectProps,
     全选,
     标签,
-    批量选择,
+    只读折叠,
     远程搜索,
     选项创建,
     可搜索,
@@ -121,6 +122,11 @@ export interface MultiSelectProps {
   filterable?: boolean
   /** 触发器上最多展示的标签数，超出折叠为 +N。默认 3 */
   visibilityLimit?: number
+  /**
+   * 只读态最多展示的标签数
+   * @description 未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡查看全部标签
+   */
+  readonlyVisibilityLimit?: number
   /** 最大可选数量；达到上限后未选项禁用，且面板全选框禁用 */
   max?: number
   /** 允许输入创建新选项（回车创建）。默认 false */
@@ -167,13 +173,14 @@ export type MultiSelectExposed = Record<string, never>
 | ----------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | :--: | ------------------------------------------------------------------------------------------------------ |
 | `modelValue`      | `Array<any>`                                                                                         | —                |  否  | 元素为各选中项 `valueKey` 字段的值；回显按 Map 键严格匹配（`===`），元素类型必须与选项值一致           |
 | `options`         | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])` | —                |  否  | 数组为本地数据；传函数时 `filterable` 强制开启，初始以空串 `''` 调用一次，输入变化以 200ms 防抖调用    |
-| `valueKey`        | `string`                                                                                             | `'value'`        |  否  | 选项对象取值字段名                                                                                     |
+| `valueKey`        | `string`                                                                                             | `'value'`        |  否  | 选项对象取值字段名，支持 `a.b` 链式取值                                                                 |
 | `labelKey`        | `string`                                                                                             | `'label'`        |  否  | 选项对象展示字段名；本地过滤仅按该字段 `includes` 匹配（配置 `labelTemplate` 后同时匹配模板渲染结果）                                                 |
 | `labelTemplate`   | `string`                                                                                             | —                | 否   | 标签展示模板：`{fieldKey}` 占位符按选项行字段插值（支持嵌套路径）；任一占位字段缺失 / `null` / 空串时整体回退 `labelKey` 取值。配置后下拉选项与已选标签（含 `readonly` 纯标签态）统一渲染模板结果 |
 | `clearable`       | `boolean`                                                                                            | `true`           |  否  | 悬停触发器且存在选中值时显示清除图标，点击清空全部                                                     |
 | `placeholder`     | `string`                                                                                             | `'请选择'`       |  否  | 无选中值且未开启搜索时显示                                                                             |
 | `filterable`      | `boolean`                                                                                            | `false`          |  否  | 触发器内嵌查询输入框；本地过滤 200ms 防抖；`creatable` 或 `options` 传函数时强制开启                   |
-| `visibilityLimit` | `number`                                                                                             | `3`              |  否  | 触发器最多展示的标签数，超出折叠为 `+N`；负值按 0 处理；`disabled` / `readonly` 时展示全部             |
+| `visibilityLimit` | `number`                                                                                             | `3`              |  否  | 触发器最多展示的标签数，超出折叠为 `+N`；负值按 0 处理；`disabled` 时展示全部；`readonly` 时使用 `readonlyVisibilityLimit`，未设置则展示全部 |
+| `readonlyVisibilityLimit` | `number`                                                                                      | —                |  否  | 只读态最多展示的标签数；负值按 0 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签 |
 | `max`             | `number`                                                                                             | —                |  否  | 最大可选数；已选数达到 `max` 后未选项禁用，面板全选框禁用，计数显示 `已选 X/max`                       |
 | `creatable`       | `boolean`                                                                                            | `false`          |  否  | 输入后按 `Enter` 创建新选项，值与标签均为去除首尾空格后的输入串；创建项与已有选项同 label 时勾选原选项 |
 | `contentStyle`    | `CSSProperties \| string`                                                                            | —                |  否  | 下拉面板样式                                                                                           |
@@ -302,6 +309,35 @@ async function submit() {
 </template>
 ```
 
+### 只读态折叠标签
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+
+import { UMultiSelect } from '@veltra/desktop'
+
+const selected = shallowRef<string[]>(['math', 'english', 'physics', 'chemistry'])
+
+const options = [
+  { label: '数学', value: 'math' },
+  { label: '英语', value: 'english' },
+  { label: '物理', value: 'physics' },
+  { label: '化学', value: 'chemistry' }
+]
+</script>
+
+<template>
+  <!-- 只读态最多展示 2 个标签，其余折叠为 +2；悬停 +2 展示全部标签 -->
+  <u-multi-select
+    :model-value="selected"
+    :options="options"
+    readonly
+    :readonly-visibility-limit="2"
+  />
+</template>
+```
+
 ### 标签展示模板（labelTemplate）
 
 ```vue
@@ -347,6 +383,7 @@ const options = [
 > - 面板内选项列表为空（数据为空、过滤无结果、远程返回空数组）时渲染内置空态组件 `UEmpty`；面板顶部的全选栏始终渲染。
 > - 配置 `labelTemplate` 后（自 1.13.0 起）：下拉选项与已选标签（含 `readonly` 纯标签态）统一渲染模板结果；模板引用字段任一缺失 / `null` / 空串时整体回退 `labelKey` 取值；`filterable` 本地过滤对原始 label 与模板渲染结果任一 `includes` 命中即匹配；提供默认插槽时插槽内容优先于模板。
 > - 类型 JSDoc 中 `width` 标注默认 `'220px'`，实际源码默认的是 `minWidth: '220px'`，`width` 未传时面板跟随触发元素宽度。
+> - 只读态默认展示全部标签；传入 `readonlyVisibilityLimit` 后最多展示该数量的标签，其余折叠为 `+N`，悬停 `+N` 气泡展示全部标签（含已展示与折叠的项）。
 
 ## 常见问题
 

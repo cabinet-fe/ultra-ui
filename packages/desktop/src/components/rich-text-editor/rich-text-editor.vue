@@ -1,24 +1,27 @@
 <template>
-  <div :class="className">
-    <toolbar
-      v-if="!isReadonly && toolbarItems.length > 0"
-      :editor="editor"
-      :toolbar="toolbarItems"
-      :disabled="isDisabled"
-      :can-insert-image="acceptsImage"
-      :insert-images="insertImages"
-    />
-    <div :class="cls.e('content')">
-      <div
-        ref="editorContainer"
-        :class="cls.e('editable')"
-        :contenteditable="!isDisabled && !isReadonly"
-      ></div>
-      <div v-if="showPlaceholder" :class="cls.e('placeholder')">
-        {{ placeholder }}
+  <FormControl>
+    <div v-bind="$attrs" :class="className">
+      <toolbar
+        v-if="!readonly && toolbarItems.length > 0"
+        :editor
+        :toolbar="toolbarItems"
+        :disabled
+        :can-insert-image="acceptsImage"
+        :insert-images="insertImages"
+      />
+      <div :class="cls.e('content')">
+        <div
+          ref="editorContainer"
+          :class="cls.e('editable')"
+          :contenteditable="!disabled && !readonly"
+        ></div>
+        <div v-if="showPlaceholder" :class="cls.e('placeholder')">
+          {{ placeholder }}
+        </div>
       </div>
     </div>
-  </div>
+    <template #preview="{ value }">{{ previewText(value) }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts">
@@ -82,9 +85,8 @@ import { LinkNode, AutoLinkNode } from '@lexical/link'
 import { ListNode, ListItemNode, registerList } from '@lexical/list'
 import { registerRichText } from '@lexical/rich-text'
 import { HeadingNode, QuoteNode } from '@lexical/rich-text'
-import { useFormFallbackProps } from '@veltra/compositions'
-import { bem } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
+import { useFormControl } from '@veltra/compositions'
+import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import {
   $createRangeSelection,
   $getRoot,
@@ -114,6 +116,8 @@ import { registerLinkBehaviors } from './link'
 import Toolbar from './toolbar.vue'
 import { useImageResize } from './use-image-resize'
 
+defineOptions({ name: 'URichTextEditor', inheritAttrs: false })
+
 const props = withDefaults(defineProps<RichTextEditorProps>(), {
   disabled: undefined,
   readonly: undefined,
@@ -123,28 +127,22 @@ const props = withDefaults(defineProps<RichTextEditorProps>(), {
   image: false
 })
 
-const model = defineModel<string>()
+const localModel = defineModel<string>()
+const { model, FormControl, size, disabled, readonly } = useFormControl(props, localModel)
 
 const cls = bem('rich-text-editor')
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
-
-const isDisabled = computed(() => !!disabled.value)
-const isReadonly = computed(() => !!readonly.value)
 
 const className = computed<string[]>(() => [
   cls.b,
   cls.m(size.value),
-  bem.is('disabled', isDisabled.value),
-  bem.is('readonly', isReadonly.value)
+  bem.is('disabled', disabled.value),
+  bem.is('readonly', readonly.value)
 ])
 
 /** 「文件 → 图片地址」解析器；未配置 upload / base64 时为 null，此时不提供任何图片入口 */
 const imageResolver = computed(() => createImageResolver(props.image))
 
-const acceptsImage = computed(() => !!imageResolver.value && !isDisabled.value && !isReadonly.value)
+const acceptsImage = computed(() => !!imageResolver.value && !disabled.value && !readonly.value)
 
 const toolbarItems = computed<ToolbarItem[]>(() => {
   const items = props.toolbar ?? DEFAULT_TOOLBAR
@@ -154,6 +152,24 @@ const toolbarItems = computed<ToolbarItem[]>(() => {
 const editorContainer = useTemplateRef('editorContainer')
 const editor = shallowRef<LexicalEditor | null>(null)
 const showPlaceholder = ref(true)
+
+function previewText(value: string) {
+  if (!editor.value) return FORM_EMPTY_CONTENT
+  if (props.format === 'json') {
+    try {
+      return (
+        editor.value.parseEditorState(value).read(() => $getRoot().getTextContent()) ||
+        FORM_EMPTY_CONTENT
+      )
+    } catch {
+      return FORM_EMPTY_CONTENT
+    }
+  }
+  // 用惰性模板提取纯文本，预览不挂载图片或执行旧内容。
+  const template = document.createElement('template')
+  template.innerHTML = value
+  return template.content.textContent || FORM_EMPTY_CONTENT
+}
 
 let isComposing = false
 /** 程序化回写 / 上传期间挂起 model 同步，避免把内部状态回吐成一次用户输入 */
@@ -205,7 +221,7 @@ function initEditor() {
     namespace: 'URichTextEditor',
     theme: LEXICAL_THEME,
     nodes: [HeadingNode, QuoteNode, ListNode, ListItemNode, LinkNode, AutoLinkNode, ImageNode],
-    editable: !isDisabled.value && !isReadonly.value,
+    editable: !disabled.value && !readonly.value,
     onError: (error: Error) => {
       console.error('Lexical error:', error)
     }
@@ -342,10 +358,10 @@ watch(model, (newVal) => {
   }
 })
 
-watch([isDisabled, isReadonly], () => {
+watch([disabled, readonly], () => {
   if (!editor.value) return
-  editor.value.setEditable(!isDisabled.value && !isReadonly.value)
-  if (isDisabled.value || isReadonly.value) {
+  editor.value.setEditable(!disabled.value && !readonly.value)
+  if (disabled.value || readonly.value) {
     // 切出可编辑态时取消可能残留的图片选中
     editor.value.update(() => {
       if ($isNodeSelection($getSelection())) $setSelection(null)

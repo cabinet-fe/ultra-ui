@@ -1,111 +1,114 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('focus', dropdownVisible)]"
-    trigger="click"
-    :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
-    :content-style="contentStyle"
-    :disabled="disabled"
-    @mouseenter="hovered = true"
-    @mouseleave="hovered = false"
-    ref="dropdownRef"
-    :min-width="minWidth"
-    :width="width"
-    @update:visible="handleDropdownVisible"
-  >
-    <template #trigger>
-      <span :class="cls.e('placeholder')" v-if="!filterable && !tags.length">
-        {{ placeholder }}
-      </span>
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('focus', dropdownVisible)]"
+      trigger="click"
+      :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
+      :content-style="contentStyle"
+      :disabled="disabled"
+      @mouseenter="hovered = true"
+      @mouseleave="hovered = false"
+      ref="dropdownRef"
+      :min-width="minWidth"
+      :width="width"
+      @update:visible="handleDropdownVisible"
+    >
+      <template #trigger>
+        <span :class="cls.e('placeholder')" v-if="!filterable && !tags.length">
+          {{ placeholder }}
+        </span>
 
-      <div v-if="tags.length || filterable" :class="cls.e('tags')">
-        <u-tag
-          v-for="tag in visibleTags"
-          :key="tag[valueKey]"
-          :closable="!disabled"
-          @close="handleRemove(tag[valueKey])"
-        >
-          {{ renderNodeLabel(tag) }}
-        </u-tag>
-        <u-tag v-if="hiddenCount > 0">+{{ hiddenCount }}</u-tag>
+        <div v-if="tags.length || filterable" :class="cls.e('tags')">
+          <u-tag
+            v-for="tag in visibleTags"
+            :key="tag[valueKey]"
+            :closable="!disabled"
+            @close="handleRemove(tag[valueKey])"
+          >
+            {{ renderNodeLabel(tag) }}
+          </u-tag>
+          <u-tag v-if="hiddenCount > 0">+{{ hiddenCount }}</u-tag>
 
-        <input
-          v-if="filterable"
-          ref="inputRef"
-          :class="cls.e('input')"
-          v-model="qs"
-          :placeholder="tags.length ? '' : placeholder"
-          :disabled="disabled"
-          @click.stop="handleInputClick"
-          @input="handleInput"
-        />
+          <input
+            v-if="filterable"
+            ref="inputRef"
+            :class="cls.e('input')"
+            v-model="qs"
+            :placeholder="tags.length ? '' : placeholder"
+            :disabled="disabled"
+            @click.stop="handleInputClick"
+            @input="handleInput"
+          />
+        </div>
+        <u-icon v-if="showClear" :class="cls.e('clear')" @click.stop="handleClear">
+          <Close />
+        </u-icon>
+
+        <u-icon :class="cls.e(`arrow`)" v-else-if="!readonly">
+          <ArrowDown />
+        </u-icon>
+      </template>
+      <template #content>
+        <div :class="[cls.e('content-header'), cls.m(size)]">
+          <u-checkbox
+            :model-value="allChecked"
+            :indeterminate="indeterminate"
+            @update:model-value="handleCheckAll"
+            :readonly="readonly"
+          >
+            全选
+          </u-checkbox>
+
+          <u-button size="small" text type="primary" @click="handleToggleExpandAll">
+            {{ allExpanded ? '收起全部' : '展开全部' }}
+          </u-button>
+        </div>
+        <div v-if="remoteLoading" :class="cls.e('loading')">
+          <ULoading type="dual-ring" />
+        </div>
+        <u-tree
+          v-else
+          v-bind="treeProps"
+          v-model:checked="model"
+          @update:checked="handleCheck"
+          ref="treeRef"
+          :class="cls.e('content-tree')"
+          checkable
+          :data="treeData"
+          :slots="slots"
+          scroll-to-view
+        ></u-tree>
+      </template>
+    </u-dropdown>
+
+    <div v-else-if="model.length" :class="[cls.m(size), cls.e('readonly-tags')]">
+      <div :class="cls.e('tags')">
+        <ReadonlyTags :labels="getLabels(model)" :limit="readonlyVisibilityLimit" />
       </div>
-      <u-icon v-if="showClear" :class="cls.e('clear')" @click.stop="handleClear">
-        <Close />
-      </u-icon>
-
-      <u-icon :class="cls.e(`arrow`)" v-else-if="!readonly">
-        <ArrowDown />
-      </u-icon>
-    </template>
-    <template #content>
-      <div :class="[cls.e('content-header'), cls.m(size)]">
-        <u-checkbox
-          :model-value="allChecked"
-          :indeterminate="indeterminate"
-          @update:model-value="handleCheckAll"
-          :readonly="readonly"
-        >
-          全选
-        </u-checkbox>
-
-        <u-button size="small" text type="primary" @click="handleToggleExpandAll">
-          {{ allExpanded ? '收起全部' : '展开全部' }}
-        </u-button>
-      </div>
-      <div v-if="remoteLoading" :class="cls.e('loading')">
-        <ULoading type="dual-ring" />
-      </div>
-      <u-tree
-        v-else
-        v-bind="treeProps"
-        v-model:checked="model"
-        @update:checked="handleCheck"
-        ref="treeRef"
-        :class="cls.e('content-tree')"
-        checkable
-        :data="treeData"
-        :slots="slots"
-        scroll-to-view
-      ></u-tree>
-    </template>
-  </u-dropdown>
-
-  <div v-else-if="model.length" :class="[cls.m(size), cls.e('readonly-tags')]">
-    <div :class="cls.e('tags')">
-      <u-tag v-for="option of tags" :key="option[valueKey]">
-        {{ renderNodeLabel(option) }}
-      </u-tag>
     </div>
-  </div>
 
-  <template v-else>
-    {{ FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">
+      <ReadonlyTags :labels="getLabels(value)" :limit="readonlyVisibilityLimit" />
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { debounce, dfs, o } from '@cat-kit/core'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { ArrowDown, Close } from '@veltra/icons/normal'
 import { bem, fieldKey, FORM_EMPTY_CONTENT, renderLabelTemplate } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type { MultiTreeSelectProps, MultiTreeSelectEmits, TreeExposed, TreeNode } from '../../types'
 import type { DropdownExposed } from '../../types'
+import { ReadonlyTags } from '../_internal/readonly-tags'
 import { UButton } from '../button'
 import { UCheckbox } from '../checkbox'
 import { UDropdown } from '../dropdown'
@@ -151,6 +154,10 @@ const treeProps = computed(() => {
     'placeholder',
     'disabled',
     'label',
+    'labelWidth',
+    'labelPosition',
+    'rules',
+    'span',
     'readonly',
     'modelValue',
     'data',
@@ -161,7 +168,13 @@ const treeProps = computed(() => {
   ])
 })
 
-const emit = defineEmits<MultiTreeSelectEmits>()
+const emitEvent = defineEmits<MultiTreeSelectEmits>()
+const localModel = defineModel<(string | number)[]>({ default: () => [] })
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const slots = defineSlots<{ default?: (props: TreeSlotsScope) => any }>()
 
@@ -212,8 +225,6 @@ watch(
   { immediate: true }
 )
 
-const model = defineModel<(string | number)[]>({ default: () => [] })
-
 /**
  * 渲染了复选框的节点 value 集合。
  * @description 与 UTree 内部同源（共用 `createTreeForest`）：`showCheckbox` 返回 false 的节点
@@ -248,10 +259,6 @@ const effectiveModel = computed<(string | number)[]>(() => {
 const hovered = shallowRef(false)
 
 const tags = shallowRef<Record<string, any>[]>([])
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
 
 const showClear = computed(() => {
   return props.clearable && model.value?.length && hovered.value && !disabled.value
@@ -383,6 +390,14 @@ const hiddenCount = computed(() => {
   }
   return 0
 })
+
+function getLabels(values: (string | number)[]) {
+  const dict = keyDicts.value
+  const checkable = checkableValues.value
+  return values
+    .filter((value) => !checkable || checkable.has(value) || !dict.has(value))
+    .map((value) => String(renderNodeLabel(dict.get(value)) ?? value))
+}
 
 const dropdownVisible = shallowRef(false)
 

@@ -1,8 +1,8 @@
 import { debounce } from '@cat-kit/core'
-import { computed, type ComputedRef, type ShallowRef, shallowRef, watch, type ModelRef } from 'vue'
+import { computed, type ComputedRef, type ShallowRef, shallowRef, watch, type Ref } from 'vue'
 
 interface Options {
-  model: ModelRef<string | undefined>
+  model: Ref<string | undefined>
   props: { suggestions?: string[] | ((qs?: string) => Promise<string[]> | string[]) }
 }
 

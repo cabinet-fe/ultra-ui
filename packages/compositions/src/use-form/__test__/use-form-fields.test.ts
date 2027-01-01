@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { effectScope, h, nextTick, reactive } from 'vue'
+import { effectScope, nextTick, reactive } from 'vue'
 
-import { forkUnmountedVNode, useFormFields } from '..'
+import { useFormFields } from '..'
 
 describe('useFormFields', () => {
   it('reset 清理快照外新增的键（含嵌套对象）', () => {
@@ -95,20 +95,5 @@ describe('useFormFields', () => {
     expect(shouldValidate()).toBe(true)
 
     scope.stop()
-  })
-})
-
-describe('forkUnmountedVNode', () => {
-  it('清空挂载态与模板 ref，避免预览副本劫持编辑控件 ref', () => {
-    const vnode = h('div', { id: 'a' })
-    vnode.ref = { i: {}, r: 'inputRef', k: undefined, f: false } as any
-    const forked = forkUnmountedVNode(vnode, { readonly: true })
-
-    expect(forked.el).toBeNull()
-    expect(forked.component).toBeNull()
-    expect(forked.anchor).toBeNull()
-    expect(forked.suspense).toBeNull()
-    expect(forked.ref).toBeNull()
-    expect(forked.props?.readonly).toBe(true)
   })
 })

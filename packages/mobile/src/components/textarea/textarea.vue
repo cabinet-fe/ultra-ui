@@ -1,52 +1,53 @@
 <template>
-  <div v-if="!readonly" :class="textareaClass" @click="textareaRef?.focus()">
-    <textarea
-      :class="cls.e('native')"
-      :placeholder="placeholder"
-      v-model="model"
-      :maxlength="maxlength"
-      :rows="rows"
-      :cols="cols"
-      @input="handleInput"
-      @focus="handleFocus"
-      @blur="handleBlur"
-      @change="handleChange"
-      :disabled="disabled"
-      :readonly="nativeReadonly"
-      ref="textareaRef"
-    />
-    <span v-if="props.maxlength && props.showCount" :class="cls.m('count')">
-      {{ model?.length ?? 0 }}/{{ props.maxlength }}
-    </span>
-    <button
-      v-if="props.clearable && model && !disabled"
-      :class="cls.m('clear')"
-      type="button"
-      aria-label="清空"
-      @click.stop="handleClear"
-    >
-      <Close />
-    </button>
-  </div>
+  <FormControl>
+    <div v-if="!readonly" v-bind="$attrs" :class="textareaClass" @click="textareaRef?.focus()">
+      <textarea
+        :class="cls.e('native')"
+        :placeholder
+        :value="model"
+        :maxlength
+        :rows
+        :cols
+        @input="handleInput"
+        @focus="handleFocus"
+        @blur="handleBlur"
+        @change="handleChange"
+        :disabled
+        :readonly="nativeReadonly"
+        ref="textareaRef"
+      />
+      <span v-if="props.maxlength && props.showCount" :class="cls.m('count')">
+        {{ model?.length ?? 0 }}/{{ props.maxlength }}
+      </span>
+      <button
+        v-if="props.clearable && model && !disabled"
+        :class="cls.m('clear')"
+        type="button"
+        aria-label="清空"
+        @click.stop="handleClear"
+      >
+        <Close />
+      </button>
+    </div>
 
-  <span v-else :class="cls.m('readonly')">
-    {{ model || FORM_EMPTY_CONTENT }}
-  </span>
+    <span v-else v-bind="$attrs" :class="cls.m('readonly')">
+      {{ model || FORM_EMPTY_CONTENT }}
+    </span>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFocus, useFormFallbackProps } from '@veltra/compositions'
+import { useFocus, useFormControl } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
-import type { ComponentSize } from '@veltra/utils'
-import { computed, ref, watch } from 'vue'
+import { FORM_EMPTY_CONTENT } from '@veltra/utils'
+import { computed, useTemplateRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { TextareaEmits, TextareaProps } from '../../types/textarea'
 import { calcTextareaHeight } from './utils'
 
-defineOptions({ name: 'UTextarea' })
+defineOptions({ name: 'UTextarea', inheritAttrs: false })
 
 const props = withDefaults(defineProps<TextareaProps>(), {
   placeholder: '请输入',
@@ -59,19 +60,15 @@ const props = withDefaults(defineProps<TextareaProps>(), {
 
 const cls = bem('textarea')
 
-const { formProps } = injectFormContext()
+const emitEvent = defineEmits<TextareaEmits>()
+const localModel = defineModel<string>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default' as ComponentSize,
-  disabled: false,
-  readonly: false
-})
-
-const emit = defineEmits<TextareaEmits>()
-
-const textareaRef = ref<HTMLTextAreaElement | null>(null)
-
-const model = defineModel<string>()
+const textareaRef = useTemplateRef<HTMLTextAreaElement>('textareaRef')
 
 const { focus, handleBlur, handleFocus } = useFocus((focused) => {
   focused ? emit('focus') : emit('blur')
@@ -90,13 +87,7 @@ const textareaClass = computed(() => {
 })
 
 const handleInput = (e: Event) => {
-  const value = (e.target as HTMLTextAreaElement).value
-  if (value.length > props.maxlength!) {
-    const truncatedValue = value.slice(0, props.maxlength)
-    emit('update:modelValue', truncatedValue)
-  } else {
-    emit('update:modelValue', value)
-  }
+  model.value = (e.target as HTMLTextAreaElement).value.slice(0, props.maxlength)
 }
 
 const handleClear = () => {

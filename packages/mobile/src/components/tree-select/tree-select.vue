@@ -1,127 +1,132 @@
 <template>
-  <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
+  <FormControl>
+    <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
 
-  <div
-    v-else
-    v-bind="$attrs"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
-    :aria-expanded="sheetVisible"
-    aria-haspopup="dialog"
-    role="combobox"
-    @click="handleTriggerClick"
-  >
-    <span v-if="$slots.prefix" :class="cls.e('prefix')">
-      <slot name="prefix" />
-    </span>
-
-    <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
-      {{ displayedValue || placeholder }}
-    </span>
-
-    <span :class="cls.e('icons')">
-      <button
-        v-if="showClear"
-        :class="cls.e('clear')"
-        type="button"
-        aria-label="清除"
-        @click.stop="handleClear"
-      >
-        <Close />
-      </button>
-      <span v-else :class="cls.e('arrow')" aria-hidden="true">
-        <ArrowDown />
+    <div
+      v-else
+      v-bind="$attrs"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
+      :aria-expanded="sheetVisible"
+      aria-haspopup="dialog"
+      role="combobox"
+      @click="handleTriggerClick"
+    >
+      <span v-if="$slots.prefix" :class="cls.e('prefix')">
+        <slot name="prefix" />
       </span>
-    </span>
-  </div>
 
-  <BottomSheet
-    v-model:visible="sheetVisible"
-    :title="placeholder"
-    :content-class="contentClass"
-    :content-style="contentStyle"
-  >
-    <div v-if="filterable" :class="cls.e('search')">
-      <input
-        ref="searchRef"
-        v-model="qs"
-        :class="cls.e('search-input')"
-        type="text"
-        placeholder="搜索"
-        enterkeyhint="search"
-      />
+      <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
+        {{ displayedValue || placeholder }}
+      </span>
+
+      <span :class="cls.e('icons')">
+        <button
+          v-if="showClear"
+          :class="cls.e('clear')"
+          type="button"
+          aria-label="清除"
+          @click.stop="handleClear"
+        >
+          <Close />
+        </button>
+        <span v-else :class="cls.e('arrow')" aria-hidden="true">
+          <ArrowDown />
+        </span>
+      </span>
     </div>
 
-    <div v-if="loading" :class="cls.e('loading')">加载中...</div>
+    <BottomSheet
+      v-model:visible="sheetVisible"
+      :title="placeholder"
+      :content-class="contentClass"
+      :content-style="contentStyle"
+    >
+      <div v-if="filterable" :class="cls.e('search')">
+        <input
+          ref="searchRef"
+          v-model="qs"
+          :class="cls.e('search-input')"
+          type="text"
+          placeholder="搜索"
+          enterkeyhint="search"
+        />
+      </div>
 
-    <template v-else-if="searching">
-      <ul v-if="filteredItems.length" :class="cls.e('options')">
-        <li
-          v-for="item of filteredItems"
-          :key="item.value"
-          :class="getOptionCls(item)"
-          role="option"
-          :aria-selected="isSelected(item)"
-          :aria-disabled="item.disabled || undefined"
-          @click="handleSelect(item)"
-        >
-          <span :class="cls.e('option-main')">
-            <span :class="cls.e('option-label')">{{ item.label }}</span>
-            <span v-if="ancestorLabel(item)" :class="cls.e('option-path')">
-              {{ ancestorLabel(item) }}
-            </span>
-          </span>
+      <div v-if="loading" :class="cls.e('loading')">加载中...</div>
 
-          <span v-if="isSelected(item)" :class="cls.e('check')" aria-hidden="true">
-            <Check />
-          </span>
-        </li>
-      </ul>
-
-      <div v-else :class="cls.e('empty')">暂无数据</div>
-    </template>
-
-    <template v-else>
-      <ul v-if="treeRows.length" :class="cls.e('options')">
-        <li
-          v-for="item of treeRows"
-          :key="item.value"
-          :class="getOptionCls(item)"
-          :style="{ '--depth': item.depth }"
-          role="option"
-          :aria-selected="isSelected(item)"
-          :aria-disabled="item.disabled || undefined"
-          @click="handleSelect(item)"
-        >
-          <button
-            v-if="item.children.length"
-            :class="[cls.e('expand'), bem.is('expanded', expandedSet.has(item))]"
-            type="button"
-            :aria-label="expandedSet.has(item) ? '收起' : '展开'"
-            :aria-expanded="expandedSet.has(item)"
-            @click.stop="toggleExpand(item)"
+      <template v-else-if="searching">
+        <ul v-if="filteredItems.length" :class="cls.e('options')">
+          <li
+            v-for="item of filteredItems"
+            :key="item.value"
+            :class="getOptionCls(item)"
+            role="option"
+            :aria-selected="isSelected(item)"
+            :aria-disabled="item.disabled || undefined"
+            @click="handleSelect(item)"
           >
-            <ArrowRight />
-          </button>
-          <span v-else :class="[cls.e('expand'), bem.is('leaf', true)]" aria-hidden="true" />
+            <span :class="cls.e('option-main')">
+              <span :class="cls.e('option-label')">{{ item.label }}</span>
+              <span v-if="ancestorLabel(item)" :class="cls.e('option-path')">
+                {{ ancestorLabel(item) }}
+              </span>
+            </span>
 
-          <span :class="cls.e('option-label')">{{ item.label }}</span>
+            <span v-if="isSelected(item)" :class="cls.e('check')" aria-hidden="true">
+              <Check />
+            </span>
+          </li>
+        </ul>
 
-          <span v-if="isSelected(item)" :class="cls.e('check')" aria-hidden="true">
-            <Check />
-          </span>
-        </li>
-      </ul>
+        <div v-else :class="cls.e('empty')">暂无数据</div>
+      </template>
 
-      <div v-else :class="cls.e('empty')">暂无数据</div>
-    </template>
-  </BottomSheet>
+      <template v-else>
+        <ul v-if="treeRows.length" :class="cls.e('options')">
+          <li
+            v-for="item of treeRows"
+            :key="item.value"
+            :class="getOptionCls(item)"
+            :style="{ '--depth': item.depth }"
+            role="option"
+            :aria-selected="isSelected(item)"
+            :aria-disabled="item.disabled || undefined"
+            @click="handleSelect(item)"
+          >
+            <button
+              v-if="item.children.length"
+              :class="[cls.e('expand'), bem.is('expanded', expandedSet.has(item))]"
+              type="button"
+              :aria-label="expandedSet.has(item) ? '收起' : '展开'"
+              :aria-expanded="expandedSet.has(item)"
+              @click.stop="toggleExpand(item)"
+            >
+              <ArrowRight />
+            </button>
+            <span v-else :class="[cls.e('expand'), bem.is('leaf', true)]" aria-hidden="true" />
+
+            <span :class="cls.e('option-label')">{{ item.label }}</span>
+
+            <span v-if="isSelected(item)" :class="cls.e('check')" aria-hidden="true">
+              <Check />
+            </span>
+          </li>
+        </ul>
+
+        <div v-else :class="cls.e('empty')">暂无数据</div>
+      </template>
+    </BottomSheet>
+
+    <template #preview="{ value }">{{ dataMap.get(String(value))?.label ?? value }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { debounce, o } from '@cat-kit/core'
+import { useFormControl } from '@veltra/compositions'
 import { ArrowDown, ArrowRight, Check, Close } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, fieldKey, injectFormContext } from '@veltra/utils'
+import { FORM_EMPTY_CONTENT, fieldKey } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -143,18 +148,17 @@ const props = withDefaults(defineProps<TreeSelectProps>(), {
   data: () => []
 })
 
-const emit = defineEmits<TreeSelectEmits>()
-
 defineSlots<{ prefix?: () => any }>()
 
 const cls = bem('tree-select')
 
-const { formProps } = injectFormContext()
-
-// 表单回滚属性：组件自身优先于表单（与 desktop 行为一致）
-const size = computed(() => props.size ?? formProps?.size ?? 'default')
-const disabled = computed(() => props.disabled ?? formProps?.disabled ?? false)
-const readonly = computed(() => props.readonly ?? formProps?.readonly ?? false)
+const emitEvent = defineEmits<TreeSelectEmits>()
+const localModel = defineModel<TreeSelectProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
 const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
@@ -244,7 +248,7 @@ const label = shallowRef<string>()
 
 const displayedValue = computed(() => {
   if (label.value) return label.value
-  return props.text ?? String(props.modelValue ?? '')
+  return props.text ?? String(model.value ?? '')
 })
 
 /** 抑制内部写入引起的外部回显同步 */
@@ -276,7 +280,7 @@ function syncSelected(modelValue: string | number | undefined) {
 }
 
 watch(
-  [() => props.modelValue, dataMap],
+  [model, dataMap],
   ([modelValue]) => {
     if (suppressEcho) {
       suppressEcho = false
@@ -381,7 +385,7 @@ function initExpanded() {
       if (item.children.length) next.add(item)
     }
   } else {
-    const selected = dataMap.value.get(String(props.modelValue))
+    const selected = dataMap.value.get(String(model.value))
     if (selected) {
       if (selected.children.length) next.add(selected)
       let parent = selected.parent
@@ -408,7 +412,7 @@ watch(sheetVisible, (visible) => {
 })
 
 function isSelected(item: TreeItem) {
-  return item.value !== '' && isSameValue(item.value, props.modelValue)
+  return item.value !== '' && isSameValue(item.value, model.value)
 }
 
 function getOptionCls(item: TreeItem) {
@@ -425,7 +429,7 @@ function handleSelect(item: TreeItem) {
   if (item.disabled) return
 
   suppressEcho = true
-  emit('update:modelValue', item.value)
+  model.value = item.value
   setLabel(item.label)
   emit('change', item.data)
 
@@ -435,7 +439,7 @@ function handleSelect(item: TreeItem) {
 function handleClear() {
   setLabel(undefined)
   suppressEcho = true
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
   emit('clear')
 }

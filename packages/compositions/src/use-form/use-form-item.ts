@@ -1,64 +1,52 @@
 import {
-  extractNormalVNodes,
   getFieldValue,
   injectFormContext,
   provideFormContext,
   validateField,
-  type ComponentSize,
   type FormComponentProps,
   type FormFieldItem
 } from '@veltra/utils'
 import {
-  cloneVNode,
   computed,
-  onScopeDispose,
   onWatcherCleanup,
+  provide,
   shallowRef,
   toValue,
   watch,
-  type MaybeRefOrGetter,
-  type SetupContext,
-  type VNode
+  type MaybeRefOrGetter
 } from 'vue'
 
-import { useFallbackProps } from '../use-fallback-props'
+import { useFormFallbackProps } from '../use-fallback-props'
+import { controlChangeKey } from './use-form-control'
 
-export interface UseFormItemProps extends FormComponentProps {
-  labelWidth?: string | number
-  labelPosition?: 'top' | 'left'
-}
+export type UseFormItemProps = FormComponentProps
 
 export interface UseFormItemOptions {
   props: UseFormItemProps
-  onControlChange: (...args: any[]) => void
+  onControlChange?: (...args: any[]) => void
   /** 除 readonly 外需要跳过校验并清错的额外条件（如 desktop 的 span=0 隐藏） */
   hidden?: MaybeRefOrGetter<boolean>
 }
 
 export function useFormItem({ props, onControlChange, hidden }: UseFormItemOptions) {
-  const formCtx = injectFormContext()
-  const { formProps, registerField, unregisterField, shouldValidate, handleFieldUpdate } = formCtx
-
-  const { size, disabled, readonly } = useFallbackProps([formProps ?? {}, props], {
-    size: 'default' as ComponentSize,
-    disabled: false,
-    readonly: false
-  })
-
+  const form = injectFormContext()
+  const { formProps, registerField, unregisterField, shouldValidate, handleFieldUpdate } = form
+  const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
   const labelPosition = computed(() => props.labelPosition ?? formProps?.labelPosition ?? 'left')
 
-  // 表单内向下透传单项覆盖的 size / disabled / readonly，手写 UFormItem 无需在子控件重复声明
-  if (formCtx.inForm) {
+  provide(controlChangeKey, onControlChange)
+  // 表单项只下发继承值，内部控件不再自动包裹第二层布局。
+  if (formProps) {
     provideFormContext({
       formProps: {
         get model() {
-          return formProps?.model
+          return formProps.model
         },
         get noTips() {
-          return formProps?.noTips
+          return formProps.noTips
         },
         get labelWidth() {
-          return props.labelWidth ?? formProps?.labelWidth
+          return props.labelWidth ?? formProps.labelWidth
         },
         get labelPosition() {
           return labelPosition.value
@@ -75,87 +63,59 @@ export function useFormItem({ props, onControlChange, hidden }: UseFormItemOptio
       },
       registerField: registerField!,
       unregisterField: unregisterField!,
-      validateFields: formCtx.validateFields,
+      validateFields: form.validateFields,
       shouldValidate,
       handleFieldUpdate: handleFieldUpdate!
     })
   }
 
   const errorTip = shallowRef<string>()
-  let validateSeq = 0
-  let latestValidatePromise: Promise<boolean> = Promise.resolve(true)
-
-  const clearValidate = () => {
-    ++validateSeq
-    latestValidatePromise = Promise.resolve(true)
-    errorTip.value = ''
-  }
-
+  const skip = computed(() => readonly.value || !!toValue(hidden))
   const fieldItem: FormFieldItem = {
     clearValidate,
-    async validate() {
-      if (!props.field || !formProps?.model || !props.rules || readonly.value || toValue(hidden)) {
-        clearValidate()
-        return true
+    validate() {
+      const { field, rules } = props
+      if (!field || !formProps?.model || !rules || skip.value) {
+        return clearValidate()
       }
-
-      const seq = ++validateSeq
-      latestValidatePromise = validateField(formProps.model, props.field, props.rules).then(
-        (tip) => {
-          if (seq !== validateSeq) return latestValidatePromise
-          errorTip.value = tip
-          return !tip
-        }
-      )
-      return latestValidatePromise
+      const pending = validateField(formProps.model, field, rules).then((tip) => {
+        if (fieldItem.validation === pending) errorTip.value = tip
+        return !tip
+      })
+      return (fieldItem.validation = pending)
     }
   }
 
-  watch(
-    () => readonly.value || Boolean(toValue(hidden)),
-    (skip) => {
-      if (skip) clearValidate()
-    }
-  )
+  function clearValidate() {
+    errorTip.value = ''
+    return (fieldItem.validation = Promise.resolve(true))
+  }
 
-  watch(
-    () => props.field,
-    (field, oldField) => {
-      if (oldField) unregisterField?.(oldField, fieldItem)
-      if (field) registerField?.(field, fieldItem)
-    },
-    { immediate: true }
-  )
+  watch(skip, (skipped) => {
+    if (skipped) clearValidate()
+  })
 
   watch(
     [() => formProps?.model, () => props.field],
     ([model, field]) => {
       if (!field || !model) return
+      registerField?.(field, fieldItem)
       const stop = watch(
         () => getFieldValue(model, field),
         (value) => {
-          handleFieldUpdate?.(field, value)
+          handleFieldUpdate?.(field, value, fieldItem)
           if (shouldValidate?.() !== false) fieldItem.validate().catch(() => {})
         },
         { deep: true }
       )
-      onWatcherCleanup(stop)
+      onWatcherCleanup(() => {
+        stop()
+        unregisterField?.(field, fieldItem)
+        clearValidate()
+      })
     },
     { immediate: true }
   )
 
-  onScopeDispose(() => {
-    if (props.field) unregisterField?.(props.field, fieldItem)
-  })
-
-  /** 承载默认插槽并拦截控件 change；必须经填充插槽接收内容，保证父级重渲染时动态 props 同步更新 */
-  function ContentSlot(_: unknown, { slots }: SetupContext) {
-    return extractNormalVNodes(slots.default?.() ?? []).map((node: VNode) =>
-      !node || typeof node.type === 'symbol'
-        ? node
-        : cloneVNode(node, { onChange: onControlChange })
-    )
-  }
-
-  return { formProps, size, disabled, readonly, labelPosition, errorTip, ContentSlot }
+  return { formProps, size, disabled, readonly, labelPosition, errorTip }
 }

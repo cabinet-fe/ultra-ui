@@ -1,32 +1,35 @@
 <template>
-  <div
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="className"
-    role="checkbox"
-    :aria-checked="!!checked"
-    tabindex="0"
-    @click="handleInput"
-    @keydown.enter.prevent="handleInput"
-    @keydown.space.prevent="handleInput"
-  >
-    <slot />
-  </div>
+  <FormControl>
+    <div
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="className"
+      role="checkbox"
+      :aria-checked="!!checked"
+      :aria-disabled="disabled"
+      :tabindex="disabled ? -1 : 0"
+      @click="handleInput"
+      @keydown.enter.prevent="handleInput"
+      @keydown.space.prevent="handleInput"
+    >
+      <slot />
+    </div>
 
-  <u-tag v-else-if="checked !== undefined" :type="checked ? 'success' : 'danger'">
-    {{ checked ? '是' : '否' }}
-  </u-tag>
+    <u-tag v-else-if="checked !== undefined" :type="checked ? 'success' : 'danger'">
+      {{ checked ? '是' : '否' }}
+    </u-tag>
 
-  <template v-else>
-    {{ FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">{{ value ? '是' : '否' }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed } from 'vue'
 
 import type { CheckboxButtonProps, CheckboxButtonEmits } from '../../types'
@@ -41,21 +44,20 @@ const props = withDefaults(defineProps<CheckboxButtonProps>(), {
   round: false
 })
 
-const emit = defineEmits<CheckboxButtonEmits>()
+const emitEvent = defineEmits<CheckboxButtonEmits>()
+const localModel = defineModel<boolean>()
+const {
+  model: checked,
+  FormControl,
+  size,
+  disabled,
+  readonly,
+  emit
+} = useFormControl(props, localModel, emitEvent)
 
-const slot = defineSlots<{ default(): any }>()
+defineSlots<{ default(): any }>()
 
 const cls = bem('checkbox-button')
-
-const checked = defineModel<boolean>()
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
 
 const className = computed(() => {
   return [
@@ -69,7 +71,9 @@ const className = computed(() => {
 })
 
 const handleInput = () => {
-  checked.value = !checked.value
-  emit('change', !!checked.value)
+  if (disabled.value) return
+  const next = !checked.value
+  checked.value = next
+  emit('change', next)
 }
 </script>

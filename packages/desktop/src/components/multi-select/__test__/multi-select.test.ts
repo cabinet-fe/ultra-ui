@@ -130,6 +130,68 @@ describe('UMultiSelect labelTemplate', () => {
   })
 })
 
+describe('UMultiSelect created options', () => {
+  const options = [
+    { label: '北京', value: 'beijing' },
+    { label: '上海', value: 'shanghai' }
+  ]
+
+  it('writes model immediately when checking a temp option and removes created option when unchecking', async () => {
+    const { host, model, unmount } = mountMultiSelect({
+      filterable: true,
+      creatable: true,
+      options
+    })
+
+    try {
+      await openDropdown(host)
+      await typeQuery(host, '新A')
+      expect(queryOptions().map((el) => el.textContent)).toEqual(['新A'])
+
+      await clickOption(queryOptions()[0]!)
+      // desktop 多选即时写回，勾选临时项后立即转正并进入选中值
+      expect(model.value).toEqual(['新A'])
+      expect(queryTags(host).map((el) => el.textContent)).toEqual(['新A'])
+      expect(queryOptions().map((el) => el.textContent)).toEqual(['新A', '北京', '上海'])
+
+      // 取消勾选同时移除创建项
+      await clickOption(queryOptions()[0]!)
+      expect(model.value).toEqual([])
+      expect(queryTags(host)).toEqual([])
+      expect(queryOptions().map((el) => el.textContent)).toEqual(['北京', '上海'])
+    } finally {
+      unmount()
+    }
+  })
+})
+
+describe('UMultiSelect nested option keys', () => {
+  it('indexes options and writes nested valueKey', async () => {
+    const { host, model, unmount } = mountMultiSelect({
+      modelValue: ['sh'],
+      labelKey: 'info.name',
+      valueKey: 'meta.id',
+      options: [
+        { info: { name: '北京' }, meta: { id: 'bj' } },
+        { info: { name: '上海' }, meta: { id: 'sh' } }
+      ]
+    })
+
+    try {
+      await nextTick()
+      expect(queryTags(host).map((el) => el.textContent?.trim())).toEqual(['上海'])
+
+      await openDropdown(host)
+      expect(queryOptions().map((el) => el.textContent?.trim())).toEqual(['北京', '上海'])
+
+      await clickOption(queryOptions().find((el) => el.textContent?.trim() === '北京')!)
+      expect(model.value).toEqual(['sh', 'bj'])
+    } finally {
+      unmount()
+    }
+  })
+})
+
 describe('UMultiSelect dropdown opening', () => {
   const options = [
     { label: '启用', code: 'ENABLED', value: 'enabled' },

@@ -1,6 +1,6 @@
 ---
 title: UMultiTreeSelect 多选树选择器
-description: '从 @veltra/desktop 导入的树形多选下拉选择器：面板内嵌勾选树，绑定勾选节点值数组，支持父子级联勾选或严格独立勾选、面板内全选、标签数量上限与关键字过滤。'
+description: '从 @veltra/desktop 导入的树形多选下拉选择器：面板内嵌勾选树，绑定勾选节点值数组，支持父子级联勾选或严格独立勾选、面板内全选、标签数量上限、只读态折叠与关键字过滤。'
 aliases: [MultiTreeSelect, multi-tree-select, 多选树形选择器, 树形多选]
 keywords:
   [
@@ -8,6 +8,7 @@ keywords:
     checkStrictly,
     checkOnClickNode,
     visibilityLimit,
+    readonlyVisibilityLimit,
     disabledNode,
     showCheckbox,
     filterable,
@@ -15,7 +16,6 @@ keywords:
     expandAll,
     childrenKey,
     labelTemplate,
-    field,
     data,
     全选,
     级联勾选,
@@ -101,6 +101,10 @@ export interface FormComponentProps {
     number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   /** 表单项字段：UForm 内用它绑定 model 字段 */
   field?: string
   /** 是否禁用 */
@@ -163,6 +167,11 @@ export interface MultiTreeSelectProps extends FormComponentProps {
   filterable?: boolean
   /** 触发框内可见标签数量上限，默认 3 */
   visibilityLimit?: number
+  /**
+   * 只读态最多展示的标签数
+   * @description 未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡查看全部标签
+   */
+  readonlyVisibilityLimit?: number
   /** 面板最小宽度，默认 '280px' */
   minWidth?: string
   /** 面板宽度，默认跟随触发元素宽度 */
@@ -205,7 +214,8 @@ export type MultiTreeSelectExposed = {}
 | `placeholder`       | `string`                                                                                             | `'请选择'`       |  否  | 无选中值时的占位文字                                                                                                             |
 | `clearable`         | `boolean`                                                                                            | `true`           |  否  | 悬停且已有勾选时显示清除按钮；清空后值为 `[]`                                                                                    |
 | `filterable`        | `boolean`                                                                                            | `false`          |  否  | 开启后标签区出现输入框，按节点 `label` 做子串匹配（区分大小写；配置 `labelTemplate` 后同时匹配模板渲染结果），命中节点的祖先自动展开；`data` 传函数时强制开启（无需设置）     |
-| `visibilityLimit`   | `number`                                                                                             | `3`              |  否  | 可见标签上限，超出折叠为 `+N`；负数按 `0`；禁用/只读时显示全部                                                                   |
+| `visibilityLimit`   | `number`                                                                                             | `3`              |  否  | 可见标签上限，超出折叠为 `+N`；负数按 `0`；禁用时显示全部；只读时使用 `readonlyVisibilityLimit`，未设置则显示全部                     |
+| `readonlyVisibilityLimit` | `number`                                                                                      | —                |  否  | 只读态最多展示的标签数；负值按 `0` 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签                              |
 | `minWidth`          | `string`                                                                                             | `'280px'`        |  否  | 面板最小宽度                                                                                                                     |
 | `width`             | `string`                                                                                             | 跟随触发元素宽度 |  否  | 面板宽度                                                                                                                         |
 | `contentStyle`      | `CSSProperties \| string`                                                                            | —                |  否  | 面板容器内联样式                                                                                                                 |
@@ -442,6 +452,34 @@ async function searchOrg(qs: string) {
 
 远程搜索返回的树应保留命中节点的祖先链（返回的是子树，组件按返回结果整棵替换展示，并把结果自动展开）。
 
+### 只读态折叠标签
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { UMultiTreeSelect } from '@veltra/desktop'
+
+const selected = ref<(string | number)[]>(['shanghai', 'hangzhou', 'guangzhou', 'shenzhen'])
+
+const data = [
+  { label: '上海', value: 'shanghai' },
+  { label: '杭州', value: 'hangzhou' },
+  { label: '广州', value: 'guangzhou' },
+  { label: '深圳', value: 'shenzhen' }
+]
+</script>
+
+<template>
+  <!-- 只读态最多展示 2 个标签，其余折叠为 +2；悬停 +2 展示全部标签 -->
+  <UMultiTreeSelect
+    :model-value="selected"
+    :data="data"
+    readonly
+    :readonly-visibility-limit="2"
+  />
+</template>
+```
+
 ### 节点文本模板（labelTemplate）
 
 ```vue
@@ -481,7 +519,8 @@ const data = [
 > - 清空按钮只触发 `clear`，不触发 `change`；清空后 `modelValue` 为 `[]`。
 > - `data` 传数组时没有懒加载：必须一次性传入全部层级，本库不存在 `load` / `lazy` 属性；需要按查询词从服务端取数时把 `data` 写成函数。
 > - `data` 传函数时初始以空串 `''` 调用一次，函数必须能处理空串；搜索请求期间面板内显示加载态，组件内置竞态守卫，慢的旧响应不会覆盖新查询的结果（自 1.8.0 起）。
-> - 标签折叠是本组件内置的 `+N`（由 `visibilityLimit` 控制），不是其他组件库的 `collapse-tags` 属性。
+> - 标签折叠是本组件内置的 `+N`（触发器由 `visibilityLimit` 控制，只读态由 `readonlyVisibilityLimit` 控制），不是其他组件库的 `collapse-tags` 属性。
+> - 只读态默认展示全部标签；传入 `readonlyVisibilityLimit` 后最多展示该数量的标签，其余折叠为 `+N`，悬停 `+N` 气泡展示全部标签（含已展示与折叠的项）。
 > - 配置 `labelTemplate` 后（自 1.13.0 起）：树节点文本与已选标签（含 `readonly` 纯标签态）统一渲染模板结果；模板引用字段任一缺失 / `null` / 空串时整体回退 `labelKey` 取值；`filterable` 本地过滤对原始 `label` 与模板渲染结果任一 `includes` 命中即匹配；提供默认插槽时插槽内容优先于模板。
 
 ## 常见问题

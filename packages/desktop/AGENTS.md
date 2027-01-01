@@ -73,6 +73,7 @@ table、nav、grid、tree、dialog 等复杂组件用 `di.ts` 定义 `InjectionK
   - `cmaps/` / `standard_fonts/` / `wasm/` 由 `copy-pdfjs-assets` 插件在构建期拷到产物同级。使用方经 `pdfResourceUrl` 指向该目录（需与 dist 同源）即可启用中文 CMap、标准字体与 ICC 色彩空间。
   - `jbig2.wasm` / `openjpeg.wasm` 由 `inlinePdfjsWasm` 插件编为内联 base64 的懒加载 JS chunk（`dist/.../pdf-wasm-*.js`），经默认的 `BuiltinPdfBinaryDataFactory` 按需提供，未配置 `pdfResourceUrl` 也能渲染 JBIG2 / CCITT Fax / JPEG2000 图像；chunk 首条 import 为 `pdf-polyfill`。源码态（veltra-dev / playground）走 `?url` + `fetch`。
 - **`@veltra/ofd-core` 打包进产物**：仅 OFD 预览用，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装；产物落在 `dist/ofd-core/**`，由 `ofd-previewer.vue.js` 相对路径引用，禁止当垃圾清理。
+- **`@veltra/ui-shared` 打包进产物**：与 mobile 共用的组件内部逻辑，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装；产物落在 `dist/ui-shared/**`，由组件相对路径引用，禁止当垃圾清理。
 - **`@codemirror/*` 作为外部依赖**：版本统一在根 `catalog` 锁精确版本，`desktop` 声明在 `dependencies`（`catalog:`）并经 `neverBundle` 外置，避免 `unbundle` 内联出 `dist/node_modules/` 产物，也防止范围版本导致版本不对齐。
 - **升级 codemirror 必须整族一起升**：各包互相 `^6.x`，只要有一包抬高了对 `@codemirror/state` 等核心包的下限而 catalog 里还是旧版，就会出现两份实例（`catalog` 不改写第三方声明）。此时正确做法是升核心包，**不要用 `overrides` 压制**。
 - **UCodeEditor 语言包按需加载**：`components/code-editor/lang-loaders.ts` 注册 `import()` loader，切 `lang` 时动态加载。

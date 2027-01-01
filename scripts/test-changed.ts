@@ -27,6 +27,11 @@ for (const file of changed) {
   const pkg = file.match(/^packages\/([^/]+)\//)?.[1]
   if (pkg) {
     scopes.add(`packages/${pkg}`)
+    // 私包 ui-shared 的改动同时影响 desktop 与 mobile，两端都要跑测试
+    if (pkg === 'ui-shared') {
+      scopes.add('packages/desktop')
+      scopes.add('packages/mobile')
+    }
   } else if (file.startsWith('playground/')) {
     scopes.add('playground')
   } else if (file.startsWith('scripts/')) {

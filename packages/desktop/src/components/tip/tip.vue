@@ -81,7 +81,7 @@ function updateVisible(v: boolean) {
   }
 }
 
-const tipVisible = useNest(visible)
+const { visible: tipVisible } = useNest(visible)
 
 function renderDefaultSlotTrigger() {
   const nodes = slots.default?.()

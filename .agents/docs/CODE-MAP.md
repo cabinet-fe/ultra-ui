@@ -18,6 +18,7 @@ ultra-ui/
 │   ├── ai/                   # @veltra/ai
 │   │   └── src/{chat,components,providers,tools,types}/
 │   ├── ofd-core/             # @veltra/ofd-core 零依赖 OFD 解析渲染内核，不发版（打包进 desktop）
+│   ├── ui-shared/            # @veltra/ui-shared 两端组件实现共用逻辑；private 不发版（打包进 desktop/mobile）
 │   ├── icons/                # @veltra/icons（vue/ 为生成物）
 │   └── mobile/               # @veltra/mobile 移动端组件库（同名组件为主、API 按 NutUI 惯例可分叉）
 ├── playground/               # 预览应用 + 参考服务
@@ -42,6 +43,7 @@ ultra-ui/
 | sheet        | `packages/sheet`        | USheet、工具系统（模型/命令/公式/SheetGrid 直取 `infinitable` 的 `/sheet` 子路径，IO 取 `/sheet/io`）     | `src/index.ts`                                                                                                                                             |
 | ai           | `packages/ai`           | UAiChat / useChat / transport（含 `@veltra/ai/chat` 无头入口）                                            | `src/index.ts`、`src/chat/index.ts`                                                                                                                        |
 | ofd-core     | `packages/ofd-core`     | 零依赖 OFD（GB/T 33190）解析渲染内核，SVG 页面输出；private 不发版，打包进 desktop                        | `src/index.ts`                                                                                                                                             |
+| ui-shared    | `packages/ui-shared`    | desktop/mobile 组件实现共用的私有逻辑（浮层显隐、折叠、数字输入、选择器数据源等）；不发版，打包进两端      | `src/index.ts`                                                                                                                                             |
 | icons        | `packages/icons`        | SVG → Vue 图标                                                                                            | `src/index.ts`、`src/normal.ts`、`src/colorful.ts`                                                                                                         |
 | mobile       | `packages/mobile`       | 移动端组件库，同名组件为主、API 按 NutUI 移动惯例允许分叉，做移动端密度/触控适配                          | `src/index.ts`                                                                                                                                             |
 | playground   | `playground`            | 预览 SPA（desktop / mobile 演示）+ 填报/AI 参考实现                                                       | `src/main.ts`、`playground/server/dev.ts`                                                                                                                  |
@@ -62,6 +64,7 @@ graph TD
   sheet["sheet"]
   ai["ai"]
   ofdCore["ofd-core"]
+  uiShared["ui-shared"]
   mobile["mobile"]
   playground["playground"]
   agentDocs["agent-docs"]
@@ -81,6 +84,7 @@ graph TD
   desktop --> icons
   desktop --> catkit
   desktop --> ofdCore
+  desktop --> uiShared
   desktop --> infTable["infinitable"]
   sheet --> infTable
   sheet --> desktop
@@ -98,6 +102,7 @@ graph TD
   mobile --> styles
   mobile --> icons
   mobile --> compositions
+  mobile --> uiShared
   mobile --> catkit
   playground --> desktop
   playground --> mobile

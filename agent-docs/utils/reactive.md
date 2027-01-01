@@ -1,7 +1,7 @@
 ---
 title: 响应式与上下文辅助
-description: Vue 响应式与依赖注入辅助：middleProxy 为深层对象建可监听批量变更的中间代理，shallowComputed 基于 shallowRef 的浅层计算属性，provideFormContext / injectFormContext 提供 UForm 表单上下文（字段注册与校验）。
-aliases: [middleProxy, shallowComputed, provideFormContext, injectFormContext, 表单上下文]
+description: Vue 响应式与依赖注入辅助：middleProxy 为深层对象建可监听批量变更的中间代理，shallowComputed 基于 shallowRef 的浅层计算属性，provideFormContext / injectFormContext 提供 UForm 表单上下文（字段注册、校验、布局与基准数据读取）。
+aliases: [middleProxy, shallowComputed, provideFormContext, injectFormContext, useFormControl, 表单上下文]
 keywords:
   [
     middleProxy,
@@ -16,6 +16,7 @@ keywords:
     formProps,
     FormContextProps,
     FormFieldItem,
+    FormItemLayout,
     响应式代理,
     批量变更,
     浅层计算,
@@ -96,23 +97,33 @@ export interface FormContextProps {
   noTips?: boolean
   /** 表单数据 */
   model?: Record<string, any>
+  /** 开启字段变更前展示 */
+  showModified?: boolean
+  /** 变更前标签文案 */
+  modifiedLabel?: string
 }
 
 export interface FormFieldItem {
   validate: () => Promise<boolean>
   clearValidate?: () => void
+  /** 当前项最近一次校验 Promise；表单等待慢字段时据此追踪新一轮校验 */
+  validation?: Promise<boolean>
 }
 
 /** 上下文对象形状（provideFormContext 的入参；该接口本身未单独导出） */
 interface DIContext {
   formProps: Partial<FormContextProps> & Record<string, any>
+  /** 各端表单项布局组件；由 UForm 提供，控件经 useFormControl 自动包裹 */
+  FormItemLayout?: Component
+  /** 变更前基准数据读取器；由 UForm 提供 */
+  getBaselineModel?: () => Record<string, any> | undefined
   registerField: (field: string, item: FormFieldItem) => void
   unregisterField: (field: string, item?: FormFieldItem) => void
   /** 未传 keys 时校验全部已注册字段 */
   validateFields?: (keys?: string[]) => Promise<boolean>
   shouldValidate?: () => boolean
-  /** 字段 model 更新（watch 触发） */
-  handleFieldUpdate: (field: string, value: any) => void
+  /** 字段 model 更新（watch 触发）；同名字段多个实例时仅第一个仍挂载项触发 */
+  handleFieldUpdate: (field: string, value: any, item?: FormFieldItem) => void
 }
 
 /** 向后代提供表单上下文；必须在 setup 中调用（内部使用 provide） */
@@ -139,12 +150,14 @@ export function injectFormContext(): {
 
 | 字段                | 类型                                              | 必填 | 约束                                                                |
 | ------------------- | ------------------------------------------------- | :--: | ------------------------------------------------------------------- |
-| `formProps`         | `Partial<FormContextProps> & Record<string, any>` |  是  | 表单属性来源，控件据此回退 size / disabled / readonly               |
-| `registerField`     | `(field, item) => void`                           |  是  | `item.validate` 必填且返回 `Promise<boolean>`；`clearValidate` 可选 |
-| `unregisterField`   | `(field: string, item?: FormFieldItem) => void`   |  是  | 注销字段；传入 `item` 时仅注销该注册实例，不传则清空该 `field` 全部注册 |
-| `validateFields`    | `(keys?) => Promise<boolean>`                     |  否  | 全部通过 resolve `true`，任一失败 reject 或 resolve `false`         |
+| `formProps`         | `Partial<FormContextProps> & Record<string, any>` |  是  | 表单属性来源，控件据此回退 size / disabled / readonly；含 `model` / `showModified` 等 |
+| `FormItemLayout`    | `Component`                                       |  否  | 由各端 `UForm` 提供，`useFormControl` 据此渲染自动表单项布局 |
+| `getBaselineModel`  | `() => Record<string, any> \| undefined`          |  否  | 返回变更前基准数据；未传 `initialModel` 时回退到 `model` 快照 |
+| `registerField`     | `(field, item) => void`                           |  是  | `item.validate` 必填且返回 `Promise<boolean>`；`clearValidate`、`validation` 可选 |
+| `unregisterField`   | `(field: string, item?: FormFieldItem) => void`   |  是  | 注销字段；传入 `item` 时仅注销该实例，不传则清空该 `field` 全部注册 |
+| `validateFields`    | `(keys?) => Promise<boolean>`                     |  否  | 全部通过 resolve `true`，任一失败 resolve `false`                   |
 | `shouldValidate`    | `() => boolean`                                   |  否  | 控件据此决定是否触发校验                                            |
-| `handleFieldUpdate` | `(field, value) => void`                          |  是  | 字段 model 更新（watch 触发）                                       |
+| `handleFieldUpdate` | `(field, value, item?: FormFieldItem) => void`    |  是  | 字段 model 更新（watch 触发）；同名字段多个实例时仅第一个仍挂载项触发 |
 
 ## 典型示例
 
@@ -217,6 +230,7 @@ watchEffect(() => {
 > [!WARNING]
 >
 > - `injectFormContext()` 返回的 `inForm` 在 `provideFormContext` 作用域内为 `true`，外部为 `false`（旧版恒为 `true` 的缺陷已修复）；未提供上下文时其余字段均为 `undefined`。
+> - 表单控件接入表单统一使用 `@veltra/compositions` 的 `useFormControl`（读取上下文、回退属性、按 `field` 读写 model、生成自动表单项与预览）；自定义控件直接接入用 `UFormItem` 绑 `field` + 控件自身 `v-model`。
 > - `unregisterField(field, item?)` 推荐传入对应的 `item` 引用，避免同名 `field` 交替卸载时误删新挂载项的注册。
 > - 表单控件用 `field` 绑定 model 时禁止再写 `v-model`，两者互斥。
 > - `middleProxy` 的 `set` 收到点路径、`get` 只收到当前层字段名，两者口径不同。

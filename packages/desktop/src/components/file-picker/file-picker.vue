@@ -1,47 +1,58 @@
 <template>
-  <component
-    :is="tag"
-    :class="cls.b"
-    @click.stop="handleClickPicker"
-    @dragover.prevent="handleDragover"
-    @dragleave="handleDragLeave"
-    @drop.prevent="handleDrop"
-  >
-    <input
-      :multiple="multiple"
-      :class="cls.e('native')"
-      type="file"
-      :accept="accept"
-      hidden
-      placeholder="选择文件"
-      ref="fileRef"
-      @change="handleChange"
-      capture="environment"
-    />
-    <slot :is-dragover="isDragover" />
-  </component>
+  <FormControl>
+    <component
+      :is="tag"
+      v-bind="$attrs"
+      :class="cls.b"
+      @click.stop="handleClickPicker"
+      @dragover.prevent="handleDragover"
+      @dragleave="handleDragLeave"
+      @drop.prevent="handleDrop"
+    >
+      <input
+        :multiple="multiple"
+        :class="cls.e('native')"
+        type="file"
+        :disabled="disabled || readonly"
+        :accept="accept"
+        hidden
+        placeholder="选择文件"
+        ref="fileRef"
+        @change="handleChange"
+        capture="environment"
+      />
+      <slot :is-dragover="isDragover" />
+    </component>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
+import { useFormControl } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
-import { shallowRef, ref } from 'vue'
+import { useTemplateRef, ref } from 'vue'
 
 import type { UploaderProps, UploaderEmits } from '../../types'
 import { matchAccept } from './helper'
 
-defineOptions({ name: 'UFilePicker' })
+defineOptions({ name: 'UFilePicker', inheritAttrs: false })
 
-const props = withDefaults(defineProps<UploaderProps>(), { tag: 'div', multiple: false })
+const props = withDefaults(defineProps<UploaderProps>(), {
+  tag: 'div',
+  disabled: undefined,
+  readonly: undefined
+})
 
 const emit = defineEmits<UploaderEmits>()
 
+const { FormControl, disabled, readonly } = useFormControl(props)
 const cls = bem('file-picker')
 
-const fileRef = shallowRef<HTMLInputElement>()
+const fileRef = useTemplateRef<HTMLInputElement>('fileRef')
 const isDragover = ref(false)
 
 const processFiles = (files: File[]) => {
+  if (disabled.value || readonly.value) return
   const filteredFiles = files.filter((file) => matchAccept(file, props.accept))
   emit('pick', filteredFiles)
 }
@@ -54,12 +65,12 @@ const handleChange = (e: Event) => {
 }
 
 const handleDragover = (e: DragEvent) => {
-  if (props.disabled) return
+  if (disabled.value || readonly.value) return
   isDragover.value = true
 }
 
 const handleDragLeave = (e: DragEvent) => {
-  if (props.disabled) return
+  if (disabled.value || readonly.value) return
   const currentTarget = e.currentTarget as HTMLElement
   const relatedTarget = e.relatedTarget as HTMLElement | null
 
@@ -68,14 +79,13 @@ const handleDragLeave = (e: DragEvent) => {
 }
 
 const handleDrop = (e: DragEvent) => {
-  if (props.disabled) return
   isDragover.value = false
   const files = Array.from(e.dataTransfer?.files || [])
   processFiles(files)
 }
 
 function handleClickPicker() {
-  if (props.disabled) return
+  if (disabled.value || readonly.value) return
   fileRef.value?.click()
 }
 </script>

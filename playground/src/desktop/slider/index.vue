@@ -1,14 +1,26 @@
 <template>
   <div class="demo">
     <section>
-      <h3>基础用法 · v-model 绑定 number</h3>
+      <h3>基础用法 · 从最小值到当前值显示进度</h3>
       <u-slider v-model="value" />
       <p class="tip">当前值：{{ value }}</p>
     </section>
 
     <section>
-      <h3>min / max / step · 设置步长后轨道上显示刻度</h3>
-      <u-slider v-model="value" :min="0" :max="100" :step="10" />
+      <h3>step / trackBackgrounds · 按档位设置滑轨背景</h3>
+      <div class="stack" style="max-width: 280px">
+        <u-slider v-model="level" :max="3" :step="1" />
+        <u-slider
+          v-model="level"
+          size="small"
+          :max="3"
+          :step="1"
+          :track-backgrounds="backgrounds"
+        />
+      </div>
+      <p class="tip">
+        当前档位 {{ level }}。最低档使用中性底色，其余档位上方使用主题色，下方使用自定义背景。
+      </p>
     </section>
 
     <section>
@@ -33,5 +45,11 @@ import { USlider } from '@veltra/desktop'
 import { shallowRef } from 'vue'
 
 const value = shallowRef(40)
+const level = shallowRef(0)
+const backgrounds = {
+  1: 'var(--u-color-success)',
+  2: 'var(--u-color-info)',
+  3: 'linear-gradient(90deg, var(--u-color-info), var(--u-color-primary))'
+}
 const range = shallowRef<[number, number]>([20, 70])
 </script>

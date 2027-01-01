@@ -1,29 +1,34 @@
 <template>
-  <u-tip
-    trigger="click"
-    :class="cls.e('panel')"
-    v-model:visible="visible"
-    :disabled="disabled || readonly"
-  >
-    <span :class="className" :style="{ backgroundColor: color }"> </span>
+  <FormControl>
+    <u-tip
+      v-bind="$attrs"
+      trigger="click"
+      :class="cls.e('panel')"
+      v-model:visible="visible"
+      :disabled="disabled || readonly"
+    >
+      <span :class="className" :style="{ backgroundColor: color }"> </span>
 
-    <template #content>
-      <PaletteSV ref="palette-sv" />
+      <template #content>
+        <PaletteSV ref="palette-sv" />
 
-      <PaletteHue ref="palette-hue" />
+        <PaletteHue ref="palette-hue" />
 
-      <PaletteAlpha ref="palette-alpha" />
+        <PaletteAlpha ref="palette-alpha" />
 
-      <PaletteColorSwitch :color="color" @update:color="handleColorInput" @clear="handleClear" />
+        <PaletteColorSwitch :color="color" @update:color="handleColorInput" @clear="handleClear" />
+      </template>
+    </u-tip>
+    <template #preview="{ value }">
+      <span :class="cls.b" :style="{ backgroundColor: value }" :title="value" />
     </template>
-  </u-tip>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl, useUserAction } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, provide, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type { PaletteEmits, PaletteProps } from '../../types'
@@ -36,18 +41,23 @@ import PaletteHue from './palette-hue.vue'
 import PaletteSV from './palette-sv.vue'
 import { useHSV } from './use-hsv'
 
-defineOptions({ name: 'UPalette' })
+defineOptions({ name: 'UPalette', inheritAttrs: false })
 
 const props = withDefaults(defineProps<PaletteProps>(), {
   disabled: undefined,
   readonly: undefined
 })
 
-const emit = defineEmits<PaletteEmits>()
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
+const emitEvent = defineEmits<PaletteEmits>()
+const localModel = defineModel<string>()
+const {
+  model: color,
+  FormControl,
+  size,
+  disabled,
+  readonly,
+  emit
+} = useFormControl(props, localModel, emitEvent)
 
 const cls = bem('palette')
 
@@ -57,7 +67,6 @@ const className = computed(() => {
 
 const { HSV, alpha, ...rest } = useHSV()
 
-const color = defineModel<string>()
 const RGB = computed(() => HSV2RGB(HSV))
 const { userAction, isUserActive } = useUserAction()
 

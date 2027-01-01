@@ -1,136 +1,141 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    trigger="click"
-    :class="[cls.b, bem.is('disabled', disabled), bem.is('focus', dropdownVisible)]"
-    ref="dropdownRef"
-    v-model:visible="dropdownVisible"
-    :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
-    :content-style="contentStyle"
-    :disabled="disabled"
-    :min-width="minWidth"
-    :width="width"
-    @keydown="handleKeydown"
-    @mouseenter="hovered = true"
-    @mouseleave="hovered = false"
-  >
-    <template #trigger>
-      <u-input
-        ref="inputRef"
-        :size="size"
-        :disabled="disabled"
-        :readonly="readonly"
-        :placeholder="inputPlaceholder"
-        :clearable="false"
-        :model-value="inputValue"
-        @update:model-value="handleQueryInput"
-        @keydown="handleKeydown"
-        :native-readonly="!filterable || !querying"
-        @click.capture="handleTriggerClickCapture"
-      >
-        <template #prefix v-if="$slots.prefix">
-          <slot name="prefix" />
-        </template>
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      trigger="click"
+      :class="[cls.b, bem.is('disabled', disabled), bem.is('focus', dropdownVisible)]"
+      ref="dropdownRef"
+      v-model:visible="dropdownVisible"
+      :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
+      :content-style="contentStyle"
+      :disabled="disabled"
+      :min-width="minWidth"
+      :width="width"
+      @keydown="handleKeydown"
+      @mouseenter="hovered = true"
+      @mouseleave="hovered = false"
+    >
+      <template #trigger>
+        <u-input
+          ref="inputRef"
+          :size="size"
+          :disabled="disabled"
+          :readonly="readonly"
+          :placeholder="inputPlaceholder"
+          :clearable="false"
+          :model-value="inputValue"
+          @update:model-value="handleQueryInput"
+          @keydown="handleKeydown"
+          :native-readonly="!filterable || !querying"
+          @click.capture="handleTriggerClickCapture"
+        >
+          <template #prefix v-if="$slots.prefix">
+            <slot name="prefix" />
+          </template>
 
-        <template #suffix>
-          <u-icon
-            v-if="showClear"
-            :class="cls.e('clear')"
-            title="清除"
-            key="clear"
-            @click.stop="handleClear"
-          >
-            <Close />
-          </u-icon>
-          <u-icon v-else :class="cls.e('arrow')" key="arrow">
-            <ArrowDown />
-          </u-icon>
-        </template>
-      </u-input>
-    </template>
+          <template #suffix>
+            <u-icon
+              v-if="showClear"
+              :class="cls.e('clear')"
+              title="清除"
+              key="clear"
+              @click.stop="handleClear"
+            >
+              <Close />
+            </u-icon>
+            <u-icon v-else :class="cls.e('arrow')" key="arrow">
+              <ArrowDown />
+            </u-icon>
+          </template>
+        </u-input>
+      </template>
 
-    <template #content>
-      <!--
+      <template #content>
+        <!--
         单选列表。虚拟化启用时，内容容器 height 由 useVirtualizer 命令式写入；
         此处 content-style 仅承担 grid 相关样式，避免 height 变化触发模板重渲染。
       -->
-      <div v-if="loading" :class="cls.e('loading')">
-        <ULoading type="dual-ring" />
-      </div>
-      <u-scroll
-        v-else-if="options.length"
-        tag="ul"
-        :class="cls.e('options')"
-        ref="scrollRef"
-        :content-class="[
-          cls.e('options-wrap'),
-          bem.is('virtual', virtualEnabled),
-          bem.is('grid', !!grid)
-        ]"
-        :content-style="{
-          gridTemplateColumns: grid ? `repeat(${grid.cols}, minmax(0px, 1fr))` : undefined,
-          gridGap: grid ? withUnit(grid.gap, 'px') : undefined
-        }"
-      >
-        <template v-if="virtualEnabled">
-          <!-- @vue-ignore -->
-          <li
-            v-for="{ option, index, val, label, key, offset } of virtualOptions"
-            :class="[optionClass, bem.is('selected', index === currentIndex)]"
-            @click="handleSelect(option, index)"
-            :key="key"
-            :style="{ transform: `translateY(${offset}px)` }"
-            :data-index="index"
-            :ref="(el) => measureElement(index, el as Element | null)"
-          >
-            <slot v-bind="{ option, index }">
-              {{ label }}
-            </slot>
-          </li>
-        </template>
+        <div v-if="loading" :class="cls.e('loading')">
+          <ULoading type="dual-ring" />
+        </div>
+        <u-scroll
+          v-else-if="options.length"
+          tag="ul"
+          :class="cls.e('options')"
+          ref="scrollRef"
+          :content-class="[
+            cls.e('options-wrap'),
+            bem.is('virtual', virtualEnabled),
+            bem.is('grid', !!grid)
+          ]"
+          :content-style="{
+            gridTemplateColumns: grid ? `repeat(${grid.cols}, minmax(0px, 1fr))` : undefined,
+            gridGap: grid ? withUnit(grid.gap, 'px') : undefined
+          }"
+        >
+          <template v-if="virtualEnabled">
+            <!-- @vue-ignore -->
+            <li
+              v-for="{ option, index, val, label, key, offset } of virtualOptions"
+              :class="[optionClass, bem.is('selected', index === currentIndex)]"
+              @click="handleSelect(option, index)"
+              :key="key"
+              :style="{ transform: `translateY(${offset}px)` }"
+              :data-index="index"
+              :ref="(el) => measureElement(index, el as Element | null)"
+            >
+              <slot v-bind="{ option, index }">
+                {{ label }}
+              </slot>
+            </li>
+          </template>
 
-        <template v-else>
-          <li
-            v-for="(option, index) of options"
-            :class="[optionClass, bem.is('selected', index === currentIndex)]"
-            @click="handleSelect(option, index)"
-            :data-index="index"
-            :title="renderOptionLabel(option)"
-            :key="o(option).get(valueKey)"
-          >
-            <slot v-bind="{ option, index }">
-              {{ renderOptionLabel(option) }}
-            </slot>
-          </li>
-        </template>
-      </u-scroll>
+          <template v-else>
+            <li
+              v-for="(option, index) of options"
+              :class="[optionClass, bem.is('selected', index === currentIndex)]"
+              @click="handleSelect(option, index)"
+              :data-index="index"
+              :title="renderOptionLabel(option)"
+              :key="getFieldValue(option, valueKey)"
+            >
+              <slot v-bind="{ option, index }">
+                {{ renderOptionLabel(option) }}
+              </slot>
+            </li>
+          </template>
+        </u-scroll>
 
-      <div v-else :class="cls.e('empty')">
-        <UEmpty />
-      </div>
+        <div v-else :class="cls.e('empty')">
+          <UEmpty />
+        </div>
+      </template>
+    </u-dropdown>
+
+    <template v-else>
+      {{ displayedValue || FORM_EMPTY_CONTENT }}
     </template>
-  </u-dropdown>
-
-  <template v-else>
-    {{ displayedValue || FORM_EMPTY_CONTENT }}
-  </template>
+    <template #preview="{ value }">
+      {{ renderOptionLabel(allOptions[findOptionIndex(value)]) ?? value }}
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { o } from '@cat-kit/core'
-import { useFormFallbackProps, useUserAction, useVirtualizer } from '@veltra/compositions'
+import { useFormControl, useUserAction, useVirtualizer } from '@veltra/compositions'
 import { ArrowDown, Close } from '@veltra/icons/normal'
+import { useSelectOptions } from '@veltra/ui-shared'
 import {
   bem,
   fieldKey,
   FORM_EMPTY_CONTENT,
+  getFieldValue,
   renderLabelTemplate,
   scrollIntoContainerView,
   withUnit
 } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type {
@@ -148,7 +153,6 @@ import { UInput } from '../input'
 import { ULoading } from '../loading'
 import { UScroll } from '../scroll'
 import { useKeyboard } from './use-keyboard'
-import { useOptions } from './use-options'
 
 defineOptions({ name: 'USelect', inheritAttrs: false })
 
@@ -160,7 +164,13 @@ const props = withDefaults(defineProps<SelectProps>(), {
   readonly: undefined
 })
 
-const emit = defineEmits<SelectEmits>()
+const emitEvent = defineEmits<SelectEmits>()
+const localModel = defineModel<any>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 defineSlots<{
   prefix?: () => any
@@ -175,22 +185,17 @@ const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
 /** 选项展示文案：labelTemplate 渲染结果优先，未配置模板或引用字段缺失时回退 labelKey 取值 */
 function renderOptionLabel(option: Record<string, any> | undefined) {
   if (!option) return undefined
-  return renderLabelTemplate(props.labelTemplate, option) ?? o(option).get(labelKey.value)
+  return renderLabelTemplate(props.labelTemplate, option) ?? getFieldValue(option, labelKey.value)
 }
 
 /** update:text 回发文案：显式配置 labelKey 时取原始取值；未配置时模板渲染结果即标签，与展示文案一致 */
 function optionEmitText(option: Record<string, any>) {
-  return props.labelKey === undefined ? renderOptionLabel(option) : o(option).get(labelKey.value)
+  return props.labelKey === undefined
+    ? renderOptionLabel(option)
+    : getFieldValue(option, labelKey.value)
 }
 
 const optionClass = cls.e('option')
-
-const { formProps } = injectFormContext()
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
 
 const currentIndex = shallowRef(-1)
 /** 内部展示文案，仅由选项推导（未命中时展示 text 兜底）；经 update:text 通知父级 */
@@ -202,7 +207,7 @@ const displayedValue = computed(() => {
 
   if (selected.value) return renderOptionLabel(selected.value)
   // 未命中选项：优先展示 text 兜底文案，避免露出不可读的编码
-  return props.text ?? String(props.modelValue ?? '')
+  return props.text ?? String(model.value ?? '')
 })
 
 const dropdownRef = shallowRef<DropdownExposed>()
@@ -220,7 +225,7 @@ const {
   allOptions,
   temOptionsToCreatedOptions,
   clearCreatedOptions
-} = useOptions({ props })
+} = useSelectOptions({ props, immediate: true })
 
 const dropdownVisible = shallowRef(false)
 
@@ -287,21 +292,23 @@ function setLabel(next?: string, text: string | undefined = next) {
   if (!readonly.value) emit('update:text', text)
 }
 
+function findOptionIndex(value: unknown) {
+  return allOptions.value.findIndex((option) => getFieldValue(option, valueKey.value) === value)
+}
+
 /** 按 modelValue 与完整选项列表同步高亮索引、选中项与显示标签（外部回显用，O(n)） */
-function syncSelected(modelValue: any, sourceOptions: Record<string, any>[] | undefined) {
+function syncSelected(modelValue: any) {
   // 查询输入期间高亮第一项（创建模式下通常是临时项，便于回车创建）
   if (queryString.value) {
     currentIndex.value = options.value.length ? 0 : -1
     return
   }
 
-  if (!sourceOptions?.length) return
+  if (!allOptions.value.length) return
 
   if (modelValue !== undefined && modelValue !== null && modelValue !== '') {
-    currentIndex.value = sourceOptions.findIndex(
-      (option) => o(option).get(valueKey.value) === modelValue
-    )
-    selected.value = currentIndex.value >= 0 ? sourceOptions[currentIndex.value] : undefined
+    currentIndex.value = findOptionIndex(modelValue)
+    selected.value = allOptions.value[currentIndex.value]
     if (selected.value) {
       setLabel(renderOptionLabel(selected.value), optionEmitText(selected.value))
     } else if (props.text) {
@@ -320,10 +327,10 @@ function syncSelected(modelValue: any, sourceOptions: Record<string, any>[] | un
 
 // 回显：以 allOptions 匹配，避免过滤列表缺项时清掉已选文案；用户动作期内跳过
 watch(
-  [() => props.modelValue, allOptions],
+  [model, allOptions],
   ([modelValue]) => {
     if (isUserActive()) return
-    syncSelected(modelValue, allOptions.value)
+    syncSelected(modelValue)
   },
   { immediate: true }
 )
@@ -353,7 +360,7 @@ const virtualOptions = computed(() => {
       option,
       index: item.index,
       label: renderOptionLabel(option),
-      val: o(option).get(valueKey.value),
+      val: getFieldValue(option, valueKey.value),
       key: item.index,
       offset: item.start
     }
@@ -368,7 +375,7 @@ function scrollTo(index: number): void {
 }
 
 watch([scrollRef, virtualEnabled], ([scroll, virtualEnabled]) => {
-  if (!scroll || !props.modelValue) return
+  if (!scroll || model.value == null) return
 
   if (virtualEnabled) {
     const index = options.value.findIndex((option) => option === selected.value)
@@ -407,10 +414,10 @@ watch(dropdownVisible, (visible) => {
 
 /** 单选：用户动作内 O(1) 写入值与文案，跳过 modelValue 回显的 O(n) 查找 */
 const handleSelect = userAction((option: Record<string, any>, _index: number) => {
-  const value = option?.[valueKey.value]
+  const value = getFieldValue(option, valueKey.value)
   selected.value = option
 
-  emit('update:modelValue', value)
+  model.value = value
   setLabel(renderOptionLabel(option), optionEmitText(option))
   emit('change', option)
   if (option.__isTemp) {
@@ -420,7 +427,9 @@ const handleSelect = userAction((option: Record<string, any>, _index: number) =>
   // 立即退出查询态，输入框同步恢复显示选中标签；查询串保留至面板关闭，避免关闭动画期间列表恢复全量
   querying.value = false
   // 按当前列表定位高亮（临时项尚未转正，仍在过滤列表中，通常为 0）
-  currentIndex.value = options.value.findIndex((item) => o(item).get(valueKey.value) === value)
+  currentIndex.value = options.value.findIndex(
+    (item) => getFieldValue(item, valueKey.value) === value
+  )
   if (currentIndex.value >= 0) {
     selected.value = options.value[currentIndex.value]
   }
@@ -432,7 +441,7 @@ const handleClear = userAction(() => {
   currentIndex.value = -1
   setLabel(undefined)
   clearCreatedOptions()
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 })
 

@@ -33,6 +33,19 @@
         <u-checkbox-button v-model="roundBtn" type="primary" round>圆角按钮</u-checkbox-button>
       </div>
     </section>
+
+    <section>
+      <h3>readonly / readonlyVisibilityLimit · 只读折叠，悬停 +N 查看全部</h3>
+      <u-checkbox-group
+        :model-value="readonlyHobbies"
+        :items="hobbyItems"
+        readonly
+        :readonly-visibility-limit="2"
+      />
+      <p class="tip">
+        只读态默认展示全部标签；设置 readonly-visibility-limit 后超出部分折叠为 +N。
+      </p>
+    </section>
   </div>
 </template>
 
@@ -58,6 +71,7 @@ const deepThink = shallowRef(false)
 const roundBtn = shallowRef(true)
 const skills = shallowRef<string[]>(['vue'])
 const picked = shallowRef<string[]>(['read'])
+const readonlyHobbies = shallowRef<string[]>(['read', 'sport', 'music', 'travel'])
 
 /** 全选：get 由子项推导，set 一次性写满 / 清空 */
 const all = computed({

@@ -1,6 +1,6 @@
 ---
 title: UFormItem 表单项（@veltra/mobile 移动端）
-description: '@veltra/mobile 导出的移动端表单项容器：为字段提供 label、必填标记、校验错误展示与 change 冒泡，默认列表行式（label 左、控件占右侧剩余宽度、行高约 48px、相邻行细分隔线、整行热区 ≥44px），校验反馈为行内下方文本。单字段控件写 field 即可由 UForm 自动生成，无需手写；仅当控件值需转换（如开关）、多控件组合成一个字段、或自定义 label 时才显式使用。'
+description: '@veltra/mobile 导出的移动端表单项容器：为字段提供 label、必填标记、校验错误展示与 change 冒泡，默认列表行式（label 左、控件占右侧剩余宽度、行高约 48px、相邻行细分隔线、整行热区 ≥44px），校验反馈为行内下方文本。单字段内置控件写 field 即由控件自动渲染，无需手写；仅当控件值需转换（如开关）、多控件组合成一个字段、接入第三方控件或自定义 label 时才显式使用。'
 aliases: ['UFormItem', 'FormItem', 'el-form-item', '表单项', '字段容器']
 keywords:
   - field
@@ -27,7 +27,7 @@ keywords:
 
 `@veltra/mobile` 导出表单项容器 `UFormItem`。它为字段渲染 label、必填星标与校验错误文本，并把内部控件的 `change` 冒泡到表单。移动端默认**列表行式**：label 在左、控件区占右侧剩余宽度、行高约 48px、相邻行细分隔线、整行热区 ≥44px；`labelPosition` 默认 `'left'`，`'top'` 时 label 纵向堆叠在控件上方（适合文本域等长控件）。
 
-单字段控件只要写 `field`，`UForm` 会自动为它生成一个 `UFormItem`，并把控件上的 `label` / `labelWidth` / `labelPosition` / `size` / `rules` / `span` / `tips` / `readonly` / `field` 透传给该表单项——所以**单字段场景不需要手写 `UFormItem`**。仅在以下两种场景显式使用：控件值需转换或多控件组合成一个字段。此时把 `field` 写在 `UFormItem` 上，内部控件自行处理 `v-model`（或 `:model-value` / `@update:model-value`），**内部控件不要再写 `field`**（否则会被 `UForm` 再包一层表单项，形成双重绑定）。
+单字段内置控件只要写 `field`，控件会通过表单上下文自动渲染一个 `UFormItem` 并消费自身的 `label` / `labelWidth` / `labelPosition` / `size` / `rules` / `span` / `tips` / `readonly` / `field`——所以**单字段场景不需要手写 `UFormItem`**。仅在以下场景显式使用：控件值需转换或多控件组合成一个字段，或接入不内置表单能力的第三方控件。此时把 `field` 写在 `UFormItem` 上，内部控件自行处理 `v-model`（或 `:model-value` / `@update:model-value`），**内部控件不要再写 `field`**（`UFormItem` 已负责字段绑定与校验）。
 
 ## 快速上手
 
@@ -156,7 +156,7 @@ export interface FormItemExposed {}
 ## 方法与事件
 
 - `change(...args)` — 默认插槽内任意控件触发 `change` 时冒泡，`args` 与该控件的 `change` 参数完全一致。编程写入 `model` 不触发 `change`，只触发 `UForm` 的 `field:update`。
-- 校验行为 — Item 带 `field` 时注册进表单：`model[field]` 每次变化（含组合对象/数组字段深层变更）自动重新校验（`reset()` 期间抑制）；异步 `validator` 采用递增序号，仅采纳最新一次结果，`clearValidate()` 会作废在途异步结果。只读项自动跳过校验并清除残留错误；错误文本渲染在内容区下方，`readonly` 或表单 `noTips` 时不显示。
+- 校验行为 — Item 带 `field` 时注册进表单：`model[field]` 每次变化（含组合对象/数组字段深层变更）自动重新校验（`reset()` 期间抑制）；异步 `validator` 仅采纳最新一次校验结果，`clearValidate()` 会作废在途异步结果。只读项自动跳过校验并清除残留错误；错误文本渲染在内容区下方，`readonly` 或表单 `noTips` 时不显示。
 - 插槽：`label`（自定义标签内容，优先于 `label` prop）；`default`（控件或任意内容）。
 - 暴露 — 无公开方法；`FormItemExposed` 为空类型，模板 ref 上无可调用成员。
 
@@ -245,11 +245,11 @@ const formData = reactive({ agree: false })
 > - 移动端校验反馈是**行内下方红色文本**（不弹桌面悬浮 tooltip）；嵌入控件区的 input / number-input / password-input / select / multi-select / tree-select / cascade / date-picker / time-picker / textarea / uploader 自动呈行式形态（透明底、去边框、占满控件区）。
 > - 移动端不渲染 `tips` 悬浮提示（桌面端 hover 500ms 显示），`tips` 声明保留。
 > - 移动端 `span` 不生效（UForm 单列呈现），声明保留。
-> - 本库的组合字段写法是 `field` 写在 `UFormItem`、内部控件用 `v-model`（值需转换时用 `:model-value` / `@update:model-value`），**不是**控件上再写一遍 `field`；控件带 `field` 会被 `UForm` 拦截成独立表单项，导致双重绑定。
-> - 单字段控件只需在控件上写 `field`：`UForm` 自动生成 `UFormItem`，并把控件上的 `label` / `labelWidth` / `labelPosition` / `size` / `rules` / `span` / `tips` / `readonly` / `field` 透传给该表单项。仅在控件值需转换、多控件组合一个字段、自定义 label 这几种场景才手写 `UFormItem`。
+> - 本库的组合字段写法是 `field` 写在 `UFormItem`、内部控件用 `v-model`（值需转换时用 `:model-value` / `@update:model-value`），**不是**控件上再写一遍 `field`；`UFormItem` 已负责字段绑定与校验，内部控件写 `field` 属于重复声明。
+> - 单字段内置控件只需在控件上写 `field`：控件会通过表单上下文自动渲染 `UFormItem`，控件上的 `label` / `labelWidth` / `labelPosition` / `size` / `rules` / `span` / `tips` / `readonly` / `field` 即该表单项的配置。仅在控件值需转换、多控件组合一个字段、自定义 label、接入第三方控件这几种场景才手写 `UFormItem`。
 > - 根节点按解析后的 `readonly` 输出 `is-readonly` 类（v1.5.7 起）：只读的 label 次级色挂在 `.um-form-item.is-readonly` 上，不再挂在 `.um-form.is-readonly` 上。位于 `UForm` 内的 `UFormItem` 会将自身解析后的 `readonly` / `disabled` / `size` 经表单上下文下发给内部控件（控件自身显式值仍优先），手写 `UFormItem` 局部解锁只需在 `UFormItem` 上写 `:readonly="false"`。
 > - `UFormItem` 必须位于 `UForm` 内：校验依赖表单注入的 `model` 与 `validateFields`，脱离表单时 `rules` 静默不校验。
-> - 与 Element Plus / Ant Design 不同，本库不需要为每个字段手写表单项容器；给单个控件套 `UFormItem` 且内部控件再写 `field` 是错误的双包写法。
+> - 与 Element Plus / Ant Design 不同，本库不需要为每个字段手写表单项容器：单字段内置控件直接写 `field` 即可；手写 `UFormItem` 只用于字段值转换、多控件组合一个字段或第三方控件接入。
 > - 内部控件 `change` 冒泡为 Item 的 `change`；编程写入 `model` 只触发 `UForm` 的 `field:update`，监听不到 `change`。
 
 ## 常见问题
@@ -257,6 +257,28 @@ const formData = reactive({ agree: false })
 ### label 与校验都不出现
 
 label 不出现的原因是没传 `label` prop 也没有 `#label` 插槽——label 渲染只看这两者，与 `field` 无关；校验不生效才与漏写 `field` 有关（`field` 缺失时字段不注册进表单、校验与 model 联动不工作）。修复：要 label 就传 `label` prop 或 `#label` 插槽；要校验就补上与 `model` 对应的字段路径，如 `field="priceRange"`。
+
+### 第三方自定义控件如何接入表单
+
+`UForm` 不向第三方控件自动注入 `modelValue`。在 `UFormItem` 上写 `field` 与 `rules`，内部自定义控件自行 `v-model` 绑定 `model` 路径：
+
+```vue
+<script setup lang="ts">
+import { UForm, UFormItem } from '@veltra/mobile'
+import { reactive } from 'vue'
+import CustomInput from './CustomInput.vue'
+
+const formData = reactive({ code: '' })
+</script>
+
+<template>
+  <UForm :model="formData">
+    <UFormItem label="编码" field="code" :rules="{ required: '请填写编码' }">
+      <CustomInput v-model="formData.code" />
+    </UFormItem>
+  </UForm>
+</template>
+```
 
 ### `labelWidth` 没有效果
 

@@ -11,12 +11,14 @@ export default defineConfig({
   test: {
     projects: [
       'packages/desktop',
+      'packages/mobile',
       'packages/ai',
       'packages/styles',
       'packages/utils',
       'packages/compositions',
       'packages/sheet',
       'packages/ofd-core',
+      'packages/ui-shared',
       'playground'
     ]
   },

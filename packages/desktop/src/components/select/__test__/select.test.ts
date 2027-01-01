@@ -357,6 +357,56 @@ describe('USelect', () => {
   })
 })
 
+describe('USelect nested option keys', () => {
+  it('writes nested valueKey when clicking an option', async () => {
+    const { host, model, unmount } = mountSelect({
+      filterable: true,
+      labelKey: 'info.name',
+      valueKey: 'meta.id',
+      options: [
+        { info: { name: '北京' }, meta: { id: 'bj' } },
+        { info: { name: '上海' }, meta: { id: 'sh' } }
+      ]
+    })
+
+    try {
+      await openDropdown(host)
+      await clickOption(queryOptions().find((el) => el.textContent === '上海')!)
+      expect(model.value).toBe('sh')
+      expect(host.querySelector('input')!.value).toBe('上海')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('echoes and filters options with nested labelKey/valueKey', async () => {
+    const { host, texts, unmount } = mountSelect({
+      filterable: true,
+      modelValue: 'sh',
+      labelKey: 'info.name',
+      valueKey: 'meta.id',
+      options: [
+        { info: { name: '北京' }, meta: { id: 'bj' } },
+        { info: { name: '上海' }, meta: { id: 'sh' } }
+      ]
+    })
+
+    try {
+      await nextTick()
+      expect(host.querySelector('input')!.value).toBe('上海')
+      expect(texts.at(-1)).toBe('上海')
+
+      await openDropdown(host)
+      expect(queryOptions().map((el) => el.textContent)).toEqual(['北京', '上海'])
+
+      await typeQuery(host, '北')
+      expect(queryOptions().map((el) => el.textContent)).toEqual(['北京'])
+    } finally {
+      unmount()
+    }
+  })
+})
+
 describe('USelect labelTemplate', () => {
   const templateOptions = [
     { label: '启用', code: 'ENABLED', value: 'enabled' },

@@ -1,56 +1,52 @@
 <template>
-  <div v-if="!readonly" v-bind="$attrs" :class="[cls.b, cls.m(size)]">
-    <div
-      ref="viewport"
-      :class="[
-        cls.e('viewport'),
-        bem.is('mask-start', overflowStart),
-        bem.is('mask-end', overflowEnd),
-        bem.is('dragging', dragging)
-      ]"
-      @scroll.passive="updateOverflow"
-      @pointerdown="onPointerDown"
-      @click.capture="onClickCapture"
-      @keydown="onKeyDown"
-      @focusin="onFocusIn"
-    >
-      <div ref="track" :class="cls.e('track')" role="radiogroup" aria-orientation="horizontal">
-        <u-chip
-          v-for="(item, index) of items"
-          :key="item[valueKey]"
-          :data-index="index"
-          :name="groupName"
-          :value="item[valueKey]"
-          :model-value="model"
-          @update:model-value="handleUpdate($event, item)"
-          :disabled="disabledItem?.(item) || disabled"
-          :size="size"
-        >
-          {{ item[labelKey] }}
-        </u-chip>
+  <FormControl>
+    <div v-if="!readonly" v-bind="$attrs" :class="[cls.b, cls.m(size)]">
+      <div
+        ref="viewport"
+        :class="[
+          cls.e('viewport'),
+          bem.is('mask-start', overflowStart),
+          bem.is('mask-end', overflowEnd),
+          bem.is('dragging', dragging)
+        ]"
+        @scroll.passive="updateOverflow"
+        @pointerdown="onPointerDown"
+        @click.capture="onClickCapture"
+        @keydown="onKeyDown"
+        @focusin="onFocusIn"
+      >
+        <div ref="track" :class="cls.e('track')" role="radiogroup" aria-orientation="horizontal">
+          <u-chip
+            v-for="(item, index) of items"
+            :key="item[valueKey]"
+            :data-index="index"
+            :name="groupName"
+            :value="item[valueKey]"
+            :model-value="model"
+            @update:model-value="handleUpdate($event, item)"
+            :disabled="disabledItem?.(item) || disabled"
+            :readonly
+            :size="size"
+          >
+            {{ item[labelKey] }}
+          </u-chip>
+        </div>
       </div>
     </div>
-  </div>
 
-  <template v-else>
-    {{ items.find((item) => item[valueKey] === model)?.[labelKey] || FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ labels.get(model) ?? FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">{{ labels.get(value) ?? value }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps, useResizeObserver } from '@veltra/compositions'
-import { bem, fieldKey, FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
-import {
-  computed,
-  nextTick,
-  onScopeDispose,
-  ref,
-  shallowRef,
-  useId,
-  useTemplateRef,
-  watch
-} from 'vue'
+import { useFormControl, useResizeObserver } from '@veltra/compositions'
+import { useChoiceLabels } from '@veltra/ui-shared'
+import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
+import { nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 
 import type { ChipGroupEmits, ChipGroupProps } from '../../types'
 import UChip from '../chip/chip.vue'
@@ -66,19 +62,18 @@ import {
 
 defineOptions({ name: 'UChipGroup', inheritAttrs: false })
 
-const props = defineProps<ChipGroupProps>()
-
-const model = defineModel<any>()
-
-const emit = defineEmits<ChipGroupEmits>()
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
+const props = withDefaults(defineProps<ChipGroupProps>(), {
+  disabled: undefined,
+  readonly: undefined
 })
+
+const emitEvent = defineEmits<ChipGroupEmits>()
+const localModel = defineModel<any>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('chip-group')
 const groupName = useId()
@@ -96,8 +91,7 @@ let dragOriginScroll = 0
 let dragMoved = false
 let suppressClick = false
 
-const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
-const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
+const { labelKey, valueKey, labels } = useChoiceLabels(props)
 
 let activateToken = 0
 

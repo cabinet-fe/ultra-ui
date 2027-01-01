@@ -24,6 +24,7 @@ src/
 - **消费者可达的 `_internal` 模块必须在 `vite.config.ts` 的 `pack.entry` 显式登记**（现有 `_internal/overlay-container.ts`）：`unbundle` 模式下非 entry 模块只保留被包内组件引用的导出，未被引用的导出（如 `setOverlayContainer`）连同模块状态与 d.ts 会被摇掉，宿主深路径导入拿到 `undefined`，构建报 `IMPORT_IS_UNDEFINED`。参照 desktop 的 `file-viewer/previewers/pdf-worker-wrapper.ts`。
 - **`exports` 的深路径用「带扩展名的 `./*` + `./*.js`」两条通配**：`./*` 的 `types` 写 `./dist/*.d.ts`、`import` 写 `./dist/*.js`。原先 `types: "./dist/*"` 是无扩展名目标，TS 不在 exports 目标里补全，`tsc`（`bundler` 与 `NodeNext`）报 `TS2882` / `TS2307`，Node ESM 报 `ERR_MODULE_NOT_FOUND`，只有打包器兜得住。`./*.js` 那条让已带 `.js` 的旧写法（如 `@veltra/directives/ripple/style.js`）继续命中同一目标。两条通配都只映射「同名文件」——`<dir>/<name>.js` 这类目录下的文件（如 `dist/components/button/button.js`）本来就不该由子路径 `@veltra/mobile/components/button` 承诺，新增这类对外 API 时照旧加显式条目。
 - **新增消费者可达的深路径 API 时，除登记 entry 外还要在 `package.json` 的 `exports` 加显式子路径**（`types` 必须写带 `.d.ts` 全名的目标，`import` 写带 `.js` 的目标）：显式条目优先于通配，能覆盖「目录/index」这类通配表达不了的布局。
+- **`@veltra/ui-shared` 打包进产物**：与 desktop 共用的组件内部逻辑，`private` 不发版，声明在 `devDependencies`（`workspace:*`）+ `pack.deps.alwaysBundle`，下游无需安装；产物落在 `dist/ui-shared/**`，由组件相对路径引用，禁止当垃圾清理。
 
 ## 长度单位约定（核心）
 

@@ -1,6 +1,6 @@
 ---
 title: UForm 表单（@veltra/mobile 移动端）
-description: '@veltra/mobile 导出的移动端表单容器：拦截插槽中带 field 的控件，自动生成 UFormItem 并按 field 路径读写 model，无需手写表单项、也不在控件上用 v-model（区别于 Element Plus / Ant Design）。提供全量/按字段校验（失败滚动到首条错误）、reset、showModified 变更前纯文本展示与 field:update 字段事件；列表行式卡片布局（label 左、控件右、行高约 48px、行间细分隔线），支持 title 分组标题。'
+description: '@veltra/mobile 导出的移动端表单容器：内置表单控件通过 field 主动接入表单并自动生成 UFormItem、按 field 路径读写 model，无需手写表单项、也不在控件上用 v-model（区别于 Element Plus / Ant Design）；控件可位于任意容器或自定义组件内。提供全量/按字段校验（失败滚动到该字段错误）、reset、showModified 变更前纯文本展示与 field:update 字段事件；列表行式卡片布局（label 左、控件右、行高约 48px、行间细分隔线），支持 title 分组标题。'
 aliases: ['UForm', 'Form', 'el-form', '表单容器', '移动端表单']
 keywords:
   - field
@@ -27,9 +27,9 @@ keywords:
 
 # UForm 表单（@veltra/mobile 移动端）
 
-`@veltra/mobile` 导出表单容器组件 `UForm`。它拦截默认插槽中带 `field` 属性的表单控件，自动生成 `UFormItem` 并按 `field` 路径双向读写 `model`；提供 `validate()` 全量/按字段校验、`reset()` 重置、`showModified` 变更前展示，以及 `field:update`（model 写入）字段事件。移动端为**边框卡片式列表行式布局**：label 左、控件占右侧剩余宽度、行高约 48px、相邻行细分隔线，`labelPosition` 默认 `'left'`；`title` / `#header` 插槽渲染分组标题。
+`@veltra/mobile` 导出表单容器组件 `UForm`。`UForm` 通过 `provide/inject` 下发表单上下文，内置表单控件按 `field` 主动读写 `model` 并按需渲染 `UFormItem` 布局；控件位于任意容器、卡片或自定义组件内都能正常接入。`UForm` 提供 `validate()` 全量/按字段校验、`reset()` 重置、`showModified` 变更前展示，以及 `field:update`（model 写入）字段事件。移动端为**边框卡片式列表行式布局**：label 左、控件占右侧剩余宽度、行高约 48px、相邻行细分隔线，`labelPosition` 默认 `'left'`；`title` / `#header` 插槽渲染分组标题。
 
-本库表单与 Element Plus / Ant Design 等开源库的用法不同：**不需要为每个字段手写 `el-form-item` / `Form.Item`，也不在控件上写 `v-model`**——把表单系列控件直接放进 `UForm`、写 `field` 即完成绑定与校验。只有两种场景才显式使用 `UFormItem`：控件值需转换后才能落库，或多个控件组合成一个字段（见 `agent-docs/mobile/form-item.md`）。
+本库表单与 Element Plus / Ant Design 等开源库的用法不同：**不需要为每个字段手写 `el-form-item` / `Form.Item`，也不在控件上写 `v-model`**——把表单系列控件放进 `UForm`、写 `field` 即完成绑定与校验。只有这些场景才显式使用 `UFormItem`：控件值需转换后才能落库，多个控件组合成一个字段，或接入不内置表单能力的第三方控件（写 `field` 并自行 `v-model`，见 `agent-docs/mobile/form-item.md`）。
 
 ## 快速上手
 
@@ -147,7 +147,7 @@ export interface FormExposed {
 
 模板 ref（`FormExposed`，成员已解包可直接调用）：
 
-- `validate(keys?: string[]): Promise<boolean>` — **异步**。不传 `keys` 校验全部已注册字段；传 `keys` 仅校验指定字段，列表外与不存在的字段视为通过。返回 `Promise<boolean>`，全部通过为 `true`。失败时等 `nextTick` 后把首个错误文本（`.um-form-item__error-text`）滚动到视口中央（`scrollIntoView({ block: 'center' })`），保证小屏上错误可见。仅声明了 `field` 且带 `rules` 的非只读字段参与校验（只读字段自动跳过并清除残留错误）。字段值每次变化会自动重校验（含组合对象/数组字段深层变更），`reset()` 期间仅抑制自动重校验，不拦截同 tick 显式 `validate()`。
+- `validate(keys?: string[]): Promise<boolean>` — **异步**。不传 `keys` 校验全部已注册字段；传 `keys` 仅校验指定字段，列表外与不存在的字段视为通过。返回 `Promise<boolean>`，全部通过为 `true`。失败时等 `nextTick` 后把本次校验字段对应的首个错误文本（`.um-form-item__error-text[data-field="…"]`）滚动到视口中央（`scrollIntoView({ block: 'center' })`），保证小屏上错误可见。仅声明了 `field` 且带 `rules` 的非只读字段参与校验（只读字段自动跳过并清除残留错误）。字段值每次变化会自动重校验（含组合对象/数组字段深层变更），`reset()` 期间仅抑制自动重校验，不拦截同 tick 显式 `validate()`。等待慢字段期间若有字段重新校验，会继续等待新结果；等待期间替换 `model` 返回 `false`。
 - `clearValidate(): void` — **同步**。清空全部字段的错误文本，并作废在途异步 `validator` 结果。
 - `reset(): void` — **同步**。把 `model` 按字段恢复为最近一次 `props.model` **引用**变更时的快照（浅监听，替换整个 model 对象才会刷新快照；清理快照外新增的键、原地递归恢复普通对象、深拷贝恢复数组 / `Date` / 嵌套对象以防污染快照），随后清除校验并抑制本次触发的自动重校验。`model` 或快照缺失时为空操作。恢复写入会触发 `field:update`。
 - `el: HTMLElement | null | undefined` — 表单根 `<form>` 元素。`FormExposed` 经 `DeconstructValue` 解包了 `ShallowRef`，`formRef.value.el` 直接就是元素，无需再取 `.value`。
@@ -275,8 +275,10 @@ function handleReset() {
 >
 > - 移动端是**边框卡片式列表行式布局**：label 左、控件占右侧剩余宽度、行高约 48px、相邻行细分隔线、整行热区 ≥44px；`cols` 与控件上的 `span` 声明保留（与 desktop 对齐）但当前实现不生效。
 > - 移动端 `labelPosition` **默认 `'left'` 行式**，桌面端同样默认 `'left'` 但为多列栅格；`labelWidth` 仅 `labelPosition='left'` 时生效，未传时 label 按内容自适应宽度（不回退全局配置）。
-> - 移动端「变更前」是**纯文本行**（数组以 `、` 连接、对象输出 JSON、空值显示 `-`）；桌面端是克隆的只读控件副本。
-> - 本库表单的绑定方式是「单字段控件写 `field`」，**不是** Element Plus / Ant Design 那样为每个字段外层手写 `el-form-item` / `Form.Item` 再给控件 `v-model`。单字段场景不要手写外层表单项（`UForm` 会自动生成）；只有值转换与多控件组合才手写 `UFormItem`。
+> - 移动端「变更前」是**纯文本行**（数组以 `、` 连接、对象输出 JSON、空值显示 `-`）；桌面端由控件按只读/预览格式展示基准值（如选择器显示历史选项标签、密码输出掩码），不再克隆只读控件副本。
+> - 内置表单控件通过 `useFormControl` 注入表单上下文，可位于任意容器或自定义组件（如 `<div>`、`UCard`、拆分的子表单组件）内；`UForm` 不遍历默认插槽，第三方自定义控件写 `field` 不会自动接入——改用 `UFormItem` 绑 `field` + 控件自身 `v-model`（或 `:model-value` / `@update:model-value`）。
+> - `UForm` 直接渲染默认插槽，组件实例复用遵循 Vue 标准 `type + key` 规则。含 `v-if` / 动态项的字段请给控件或 `UFormItem` 写唯一 `:key`（不要用重复 `field` 作为 key）；同一 `field` 可多处绑定，`validate()` / `clearValidate()` 覆盖该 `field` 下全部已挂载项，卸载某实例只注销自身，`field:update` 对同名字段只上报一次。
+> - 本库表单的绑定方式是「单字段控件写 `field`」，**不是** Element Plus / Ant Design 那样为每个字段外层手写 `el-form-item` / `Form.Item` 再给控件 `v-model`。单字段场景不要手写外层表单项（内置控件写 `field` 即自动生成）；只有值转换、多控件组合与第三方控件接入才手写 `UFormItem`。
 > - `field` 与 `v-model`（`modelValue`）互斥：**有 `field` 就禁止再写 `v-model`**。并用时显示值来自 `v-model`，修改还会同时写入 `model`，出现两份状态。
 > - `label` / `rules` / `tips` / `span` 是 FormComponentProps，仅当控件位于 `UForm` 内（或包在 `UFormItem` 中）才生效；移动端 `tips` 不渲染悬浮提示。
 > - 控件自身的 `readonly` 优先于 `UForm`（v1.5.7 起 `UCheckboxGroup` 整项生效）：`UForm` 写了 `readonly` 后，给控件写 `:readonly="false"` 即为编辑态——label 恢复主文字色、保留行内错误提示位，`UCheckboxGroup` 内部的复选框同样可勾选。完整实现见 `recipes/readonly-form.md`。
@@ -309,6 +311,32 @@ const formData = reactive({ name: '' })
 ### 调用 `validate()` 直接返回 `true`，规则没生效
 
 原因：字段未写 `rules`，或控件未写 `field`（未生成 `UFormItem`，不参与校验）。修复：控件补 `field`，规则写在控件的 `rules` 上。
+
+### 第三方自定义控件写 `field` 不生效
+
+原因：`UForm` 不再遍历默认插槽或向自定义控件注入 `modelValue`；只有内置表单控件通过 `useFormControl` 主动接入表单。修复：用 `UFormItem` 绑定 `field`，内部自定义控件自行 `v-model`（或 `:model-value` / `@update:model-value`）绑定 `model` 路径：
+
+```vue
+<script setup lang="ts">
+import { UForm, UFormItem } from '@veltra/mobile'
+import { reactive } from 'vue'
+import CustomInput from './CustomInput.vue'
+
+const formData = reactive({ code: '' })
+</script>
+
+<template>
+  <UForm :model="formData">
+    <UFormItem label="编码" field="code" :rules="{ required: '请填写编码' }">
+      <CustomInput v-model="formData.code" />
+    </UFormItem>
+  </UForm>
+</template>
+```
+
+### 联动 `v-if` 显隐字段后，旁边字段的值、校验或内部状态错了
+
+原因：`UForm` 直接渲染默认插槽，组件实例复用遵循 Vue 3 标准规则（`type + key`）。动态增删字段未写 `:key` 时，Vue 会按位置复用相邻组件实例。修复：给动态字段的控件或 `UFormItem` 写唯一 `:key`（不要用重复 `field` 作为 key，同名字段多处绑定时应使用不同 key）。
 
 ### 设置了 `cols` 但表单没有变成多列
 

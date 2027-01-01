@@ -1,14 +1,16 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick, ref, unref, type Ref } from 'vue'
 
 import UCollapseItem from '../collapse-item.vue'
 import UCollapse from '../collapse.vue'
 
+type CollapseTestItem = { value: string; title: string }
+
 function mountCollapse(
   props: Record<string, unknown> = {},
-  items: Array<{ value: string; title: string }> = [
+  items: CollapseTestItem[] | Ref<CollapseTestItem[]> = [
     { value: 'a', title: 'Title A' },
     { value: 'b', title: 'Title B' }
   ]
@@ -17,6 +19,9 @@ function mountCollapse(
   document.body.appendChild(host)
 
   const model = ref(props.modelValue)
+  // update:modelValue 与 change 的先后顺序由同一数组记录
+  const events: string[] = []
+  const changes: unknown[] = []
   const app = createApp({
     render() {
       return h(
@@ -25,14 +30,19 @@ function mountCollapse(
           ...props,
           modelValue: model.value,
           'onUpdate:modelValue': (value: any) => {
+            events.push('update')
             model.value = value
+          },
+          onChange: (value: any) => {
+            events.push('change')
+            changes.push(value)
           }
         },
         () =>
-          items.map((item) =>
+          unref(items).map((item) =>
             h(
               UCollapseItem,
-              { value: item.value, title: item.title },
+              { key: item.value, value: item.value, title: item.title },
               () => `Content ${item.value}`
             )
           )
@@ -45,6 +55,8 @@ function mountCollapse(
   return {
     host,
     model,
+    events,
+    changes,
     unmount() {
       app.unmount()
       host.remove()
@@ -166,6 +178,86 @@ describe('Collapse', () => {
 
       expect(model.value).toEqual(['b'])
       expect(host.querySelectorAll('.u-collapse__item.is-active').length).toBe(1)
+    } finally {
+      unmount()
+    }
+  })
+})
+
+describe('Collapse shared logic', () => {
+  it('空数组初值视为无有效初值，默认自动展开全部子项', async () => {
+    const { host, model, unmount } = mountCollapse({ modelValue: [] })
+
+    try {
+      await nextTick()
+      expect(model.value).toEqual(['a', 'b'])
+      expect(host.querySelectorAll('.u-collapse__item.is-active').length).toBe(2)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('切换时先更新 v-model 再发 change，且载荷一致', async () => {
+    const { host, model, events, changes, unmount } = mountCollapse({ defaultCollapseAll: true })
+
+    try {
+      await nextTick()
+      events.length = 0
+      changes.length = 0
+
+      ;(host.querySelectorAll('.u-collapse__header')[0] as HTMLElement).click()
+      await nextTick()
+
+      expect(model.value).toEqual(['a'])
+      expect(events).toEqual(['update', 'change'])
+      expect(changes).toEqual([['a']])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('手风琴点击当前展开项折叠为空数组', async () => {
+    const { host, model, changes, unmount } = mountCollapse({ accordion: true })
+
+    try {
+      await nextTick()
+      expect(model.value).toBe('a')
+      changes.length = 0
+
+      ;(host.querySelectorAll('.u-collapse__header')[0] as HTMLElement).click()
+      await nextTick()
+
+      expect(model.value).toEqual([])
+      expect(changes).toEqual([[]])
+      expect(host.querySelectorAll('.u-collapse__item.is-active').length).toBe(0)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('动态增删子项：新注册子项自动展开，卸载后重挂不重复追加', async () => {
+    const items = ref<CollapseTestItem[]>([{ value: 'a', title: 'Title A' }])
+    const { host, model, unmount } = mountCollapse({}, items)
+
+    try {
+      await nextTick()
+      expect(model.value).toEqual(['a'])
+
+      items.value.push({ value: 'b', title: 'Title B' })
+      await nextTick()
+      expect(model.value).toEqual(['a', 'b'])
+
+      // 卸载子项不会改动当前展开值
+      items.value = items.value.filter((item) => item.value !== 'a')
+      await nextTick()
+      expect(model.value).toEqual(['a', 'b'])
+      expect(host.querySelectorAll('.u-collapse__item.is-active').length).toBe(1)
+
+      // 重新挂载已展开的 value 不重复追加
+      items.value = [{ value: 'a', title: 'Title A' }, ...items.value]
+      await nextTick()
+      expect(model.value).toEqual(['a', 'b'])
+      expect(host.querySelectorAll('.u-collapse__item.is-active').length).toBe(2)
     } finally {
       unmount()
     }

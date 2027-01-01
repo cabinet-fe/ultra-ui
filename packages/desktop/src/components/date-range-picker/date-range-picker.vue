@@ -1,72 +1,77 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="className"
-    trigger="click"
-    :content-class="[cls.e('panel'), cls.em('panel', size)]"
-    width="auto"
-    ref="dropdownRef"
-    :disabled="disabled"
-    @mouseenter.native="hovered = true"
-    @mouseleave.native="hovered = false"
-    @update:visible="dropdownVisible = $event"
-  >
-    <template #trigger>
-      <input
-        type="text"
-        :class="cls.e('input')"
-        :value="displayedOfStart"
-        :placeholder="placeholder[0]"
-        readonly
-      />
-      <span :class="cls.e('separator')">至</span>
-      <input
-        type="text"
-        :class="cls.e('input')"
-        :value="displayedOfEnd"
-        :placeholder="placeholder[1]"
-        readonly
-      />
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="className"
+      trigger="click"
+      :content-class="[cls.e('panel'), cls.em('panel', size)]"
+      width="auto"
+      ref="dropdownRef"
+      :disabled
+      @mouseenter.native="hovered = true"
+      @mouseleave.native="hovered = false"
+      @update:visible="dropdownVisible = $event"
+    >
+      <template #trigger>
+        <input
+          type="text"
+          :class="cls.e('input')"
+          :value="displayedOfStart"
+          :placeholder="placeholder[0]"
+          readonly
+        />
+        <span :class="cls.e('separator')">至</span>
+        <input
+          type="text"
+          :class="cls.e('input')"
+          :value="displayedOfEnd"
+          :placeholder="placeholder[1]"
+          readonly
+        />
 
-      <UIcon
-        v-if="clearable && (modelValue?.length || currentRangeDate) && hovered && !disabled"
-        :class="[cls.e('icon'), cls.e('clear')]"
-        title="清除"
-        @click.stop="handleClear"
-      >
-        <Close />
-      </UIcon>
+        <UIcon
+          v-if="clearable && (model?.length || currentRangeDate) && hovered && !disabled"
+          :class="[cls.e('icon'), cls.e('clear')]"
+          title="清除"
+          @click.stop="handleClear"
+        >
+          <Close />
+        </UIcon>
 
-      <u-icon :class="cls.e('icon')" v-else><Calendar /></u-icon>
+        <u-icon :class="cls.e('icon')" v-else><Calendar /></u-icon>
+      </template>
+
+      <template #content>
+        <UDatePanel
+          range
+          :type
+          :disabled-date
+          :size
+          :range-date="currentRangeDate"
+          @select:range-date="handleSelect"
+        />
+      </template>
+    </u-dropdown>
+
+    <template v-else>
+      {{ displayedOfStart || FORM_EMPTY_CONTENT }} 至
+      {{ displayedOfEnd || FORM_EMPTY_CONTENT }}
     </template>
-
-    <template #content>
-      <UDatePanel
-        range
-        :type
-        :disabled-date
-        :size
-        :range-date="currentRangeDate"
-        @select:range-date="handleSelect"
-      />
+    <template #preview="{ value }">
+      {{ parseDateValue(value[0])?.format(formatStr) || FORM_EMPTY_CONTENT }} 至
+      {{ parseDateValue(value[1])?.format(formatStr) || FORM_EMPTY_CONTENT }}
     </template>
-  </u-dropdown>
-
-  <template v-else>
-    {{ displayedOfStart || FORM_EMPTY_CONTENT }} 至
-    {{ displayedOfEnd || FORM_EMPTY_CONTENT }}
-  </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { date, Dater } from '@cat-kit/core'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl, useUserAction } from '@veltra/compositions'
 import { Calendar, Close } from '@veltra/icons/normal'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type {
   DateRangePickerEmits,
@@ -89,7 +94,13 @@ const props = withDefaults(defineProps<DateRangePickerProps>(), {
   clearable: true
 })
 
-const emit = defineEmits<DateRangePickerEmits>()
+const emitEvent = defineEmits<DateRangePickerEmits>()
+const localModel = defineModel<DateRangeValue>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('date-range-picker')
 
@@ -104,15 +115,7 @@ const className = computed(() => {
   ]
 })
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
-
-const dropdownRef = shallowRef<DropdownExposed>()
+const dropdownRef = useTemplateRef<DropdownExposed>('dropdownRef')
 
 const { userAction, isUserActive } = useUserAction()
 
@@ -153,7 +156,7 @@ function parseDateValue(val?: string | number | Date): Dater | undefined {
 }
 
 watch(
-  () => props.modelValue,
+  model,
   (val) => {
     if (isUserActive()) return
     if (val && val.length === 2) {
@@ -185,7 +188,7 @@ function formatModelValue(range: [Dater, Dater]): DateRangeValue {
 
 const commitSelectedRange = userAction((rangeDate: [Dater, Dater]) => {
   currentRangeDate.value = rangeDate
-  emit('update:modelValue', formatModelValue(rangeDate))
+  model.value = formatModelValue(rangeDate)
   emit('change', [rangeDate[0].raw, rangeDate[1].raw])
 })
 
@@ -199,7 +202,7 @@ const hovered = shallowRef(false)
 
 function handleClear() {
   currentRangeDate.value = undefined
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 }
 </script>

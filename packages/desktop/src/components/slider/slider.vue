@@ -1,37 +1,73 @@
 <template>
-  <div v-if="!readonly" :class="className">
-    <div :class="cls.e('track')" ref="sliderRef" @click="handleClickSlider">
-      <div :class="cls.e('bar')" :style="barStyles" />
-
-      <slider-thumb v-model="offset1" @click.stop />
-      <slider-thumb v-if="range" v-model="offset2" @click.stop />
-
+  <FormControl>
+    <div v-if="!readonly" v-bind="$attrs" :class="className">
       <div
-        v-for="tick in ticks"
-        :style="{ [vertical ? 'bottom' : 'left']: `${tick}%` }"
-        :class="cls.e('tick')"
-      />
-    </div>
-  </div>
+        :class="cls.e('track')"
+        :style="{ '--u-slider-track-bg': trackBackground }"
+        @pointerdown="onTrackDown"
+      >
+        <div
+          v-if="slots.background && canStyleTrack"
+          :class="cls.e('background')"
+          aria-hidden="true"
+          inert
+        >
+          <slot name="background" :value="values[0]" />
+        </div>
 
-  <div v-else>
-    {{ props.modelValue }}
-  </div>
+        <div ref="rail" :class="cls.e('rail')">
+          <div
+            v-if="range || (continuous && ratios[0] > 0)"
+            :class="cls.e('bar')"
+            :style="barStyle"
+          />
+
+          <div
+            v-for="(tick, idx) in ticks"
+            :key="idx"
+            :class="cls.e('tick')"
+            :style="{ [axis]: `${tick}%` }"
+          />
+
+          <div
+            v-for="idx in thumbIndices"
+            :key="idx"
+            ref="thumbs"
+            :class="cls.e('thumb')"
+            :style="{ [axis]: `${ratios[idx] * 100}%` }"
+            role="slider"
+            :tabindex="disabled ? -1 : 0"
+            :aria-valuemin="min"
+            :aria-valuemax="max"
+            :aria-valuenow="values[idx]"
+            :aria-valuetext="formatValueText(values[idx])"
+            :aria-orientation="vertical ? 'vertical' : 'horizontal'"
+            :aria-disabled="disabled || undefined"
+            @pointerdown.stop="onThumbDown(idx, $event)"
+            @keydown="onKeyDown(idx, $event)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div v-else v-bind="$attrs">{{ model }}</div>
+    <template #preview="{ value }">{{ value }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup generic="T extends number | [number, number]">
 import './style'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
-import { computed, provide, watch } from 'vue'
+import { computed, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 
-import type { SliderProps, SliderEmits } from '../../types'
-import { sliderContextKey } from './di'
-import SliderThumb from './slider-thumb.vue'
-import { useSlider } from './use-slider'
+import type { SliderProps } from '../../types'
+import { buildTicks, ratioToValue, snapValue, valueToRatio } from './use-slider'
 
-defineOptions({ name: 'USlider' })
+defineOptions({ name: 'USlider', inheritAttrs: false })
+
+const SINGLE_THUMBS = [0] as const
+const RANGE_THUMBS = [0, 1] as const
 
 const props = withDefaults(defineProps<SliderProps<T>>(), {
   min: 0,
@@ -40,105 +76,182 @@ const props = withDefaults(defineProps<SliderProps<T>>(), {
   readonly: undefined
 })
 
-const emit = defineEmits<SliderEmits<T>>()
+const localModel = defineModel<T>()
+const { model, FormControl, size, disabled, readonly } = useFormControl(props, localModel)
+const slots = defineSlots<{ background?: (props: { value: number }) => any }>()
 
 const cls = bem('slider')
 
-const { formProps } = injectFormContext()
+const railRef = useTemplateRef('rail')
+const thumbRefs = useTemplateRef<HTMLElement[]>('thumbs')
 
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
+const draggingIndex = shallowRef<0 | 1 | null>(null)
+const values = shallowRef<[number, number]>([props.min, props.min])
 
-const className = computed(() => {
-  return [
-    cls.b,
-    cls.m(size.value),
-    bem.is('disabled', disabled.value),
-    bem.is('range', props.range),
-    bem.is('horizontal', !props.vertical),
-    bem.is('vertical', props.vertical)
-  ]
-})
+let dragRect: { start: number; size: number } | null = null
 
-const {
-  offset1,
-  offset2,
-  sliderRef,
-  slideRange,
-  sliderSize,
-  sliderOffset2Value,
-  value2SliderOffset,
-  getOffsetByStep
-} = useSlider(props)
+const thumbIndices = computed(() => (props.range ? RANGE_THUMBS : SINGLE_THUMBS))
+const axis = computed(() => (props.vertical ? 'bottom' : 'left'))
+const ticks = computed(() => buildTicks(props.min, props.max, props.step))
+const continuous = computed(() => !props.range && ticks.value.length === 0)
 
-const barStyles = computed(() => {
-  const { vertical } = props
-  const offsetProp = vertical ? 'bottom' : 'left'
-  const sizeProp = vertical ? 'height' : 'width'
+const canStyleTrack = computed(() => !props.range && !disabled.value)
+const trackBackground = computed(() =>
+  canStyleTrack.value ? props.trackBackgrounds?.[values.value[0]] : undefined
+)
 
-  if (!props.range) {
-    return { [offsetProp]: 0, [sizeProp]: `${Math.abs(offset1.value)}px` }
-  }
+const ratios = computed<[number, number]>(() => [
+  valueToRatio(values.value[0], props.min, props.max),
+  props.range ? valueToRatio(values.value[1], props.min, props.max) : 0
+])
+
+const className = computed(() => [
+  cls.b,
+  cls.m(size.value),
+  bem.is('disabled', disabled.value),
+  bem.is('dragging', draggingIndex.value !== null),
+  bem.is('range', props.range),
+  bem.is('continuous', continuous.value),
+  bem.is(
+    'min',
+    canStyleTrack.value && ratios.value[0] === 0 && (continuous.value || !trackBackground.value)
+  ),
+  props.vertical ? 'is-vertical' : 'is-horizontal'
+])
+
+const barStyle = computed(() => {
+  const [a, b] = ratios.value
   return {
-    [offsetProp]: `${Math.min(Math.abs(offset1.value), Math.abs(offset2.value))}px`,
-    [sizeProp]: `${Math.abs(offset1.value - offset2.value)}px`
+    [axis.value]: `${Math.min(a, b) * 100}%`,
+    [props.vertical ? 'height' : 'width']: `${Math.abs(b - a) * 100}%`
   }
 })
 
-const { userAction, isUserActive } = useUserAction()
+const formatValueText = (value: number) =>
+  props.valueText
+    ? typeof props.valueText === 'function'
+      ? props.valueText(value)
+      : props.valueText
+    : undefined
 
 watch(
-  [sliderSize, ...['modelValue', 'range', 'max', 'min', 'vertical'].map((k) => () => props[k])],
-  ([size, value, range]) => {
-    if (isUserActive()) return
-    if (value === undefined || size === 0) return
-
+  [model, () => props.range, () => props.min, () => props.max],
+  ([value, range, min]) => {
+    if (draggingIndex.value !== null) return
+    if (value === undefined) {
+      values.value = [min, min]
+      return
+    }
     if (range) {
-      offset1.value = value2SliderOffset((value as [number, number])[0])
-      offset2.value = value2SliderOffset((value as [number, number])[1])
+      const [a, b] = value as [number, number]
+      values.value = a <= b ? [a, b] : [b, a]
     } else {
-      offset1.value = value2SliderOffset(value as number)
+      values.value = [value as number, min]
     }
   },
-  { immediate: true }
+  { immediate: true, deep: 1 }
 )
 
-const ticks = computed(() => {
-  const { step, min, max } = props
-  if (!step) return []
-  const tickLength = Math.ceil((max! - min!) / step)
-  const offsetPercent = (step / (max! - min!)) * 100
+function commit(index: 0 | 1, raw: number) {
+  const next = snapValue(raw, props.min, props.max, props.step)
+  const cur = values.value
+  if (cur[index] === next) return
 
-  return [...Array.from({ length: tickLength }, (_, i) => i * offsetPercent), 100]
-})
+  const pair: [number, number] = index === 0 ? [next, cur[1]] : [cur[0], next]
+  values.value = pair
 
-watch(
-  [offset1, offset2],
-  userAction((v) => {
-    if (sliderSize.value === 0) return
-
-    if (props.range) {
-      const next = v.map(sliderOffset2Value).sort((a, b) => a - b) as [number, number]
-      const current = props.modelValue as [number, number] | undefined
-      if (current) {
-        const [a, b] = [...current].sort((x, y) => x - y)
-        if (next[0] === a && next[1] === b) return
-      }
-      emit('update:modelValue', next as T)
-    } else {
-      const next = sliderOffset2Value(v[0])
-      if (next === props.modelValue) return
-      emit('update:modelValue', next as T)
+  if (props.range) {
+    const out: [number, number] = pair[0] <= pair[1] ? pair : [pair[1], pair[0]]
+    const prev = model.value as [number, number] | undefined
+    if (prev && Math.min(prev[0], prev[1]) === out[0] && Math.max(prev[0], prev[1]) === out[1]) {
+      return
     }
-  })
-)
+    model.value = out as T
+    return
+  }
 
-function handleClickSlider(e: MouseEvent) {
-  if (disabled.value || props.range) return
-
-  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-
-  offset1.value = getOffsetByStep(e.clientX - rect.left)
+  if (next !== model.value) model.value = next as T
 }
 
-provide(sliderContextKey, { sliderProps: props, disabled, range: slideRange, cls, getOffsetByStep })
+function updateFromPointer(index: 0 | 1, e: PointerEvent) {
+  if (!dragRect || dragRect.size <= 0) return
+  const raw = props.vertical
+    ? (dragRect.start - e.clientY) / dragRect.size
+    : (e.clientX - dragRect.start) / dragRect.size
+  commit(index, ratioToValue(raw, props.min, props.max, props.step))
+}
+
+function onPointerMove(e: PointerEvent) {
+  if (draggingIndex.value !== null) updateFromPointer(draggingIndex.value, e)
+}
+
+function stopDrag() {
+  if (draggingIndex.value === null) return
+  draggingIndex.value = null
+  dragRect = null
+  window.removeEventListener('pointermove', onPointerMove)
+  window.removeEventListener('pointerup', stopDrag)
+  window.removeEventListener('pointercancel', stopDrag)
+}
+
+function startDrag(index: 0 | 1, e: PointerEvent, jump: boolean) {
+  if (disabled.value || e.button !== 0) return
+  stopDrag()
+  const rect = railRef.value?.getBoundingClientRect()
+  if (!rect) return
+  // 按下瞬间缓存轨道几何信息，避免 pointermove 每帧触发 reflow
+  dragRect = props.vertical
+    ? { start: rect.bottom, size: rect.height }
+    : { start: rect.left, size: rect.width }
+  draggingIndex.value = index
+  if (jump) updateFromPointer(index, e)
+  thumbRefs.value?.[index]?.focus({ preventScroll: true })
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerup', stopDrag)
+  window.addEventListener('pointercancel', stopDrag)
+}
+
+const onTrackDown = (e: PointerEvent) => {
+  if (!props.range) startDrag(0, e, true)
+}
+
+const onThumbDown = (index: 0 | 1, e: PointerEvent) => startDrag(index, e, false)
+
+function onKeyDown(index: 0 | 1, e: KeyboardEvent) {
+  if (disabled.value) return
+  const step = props.step && props.step > 0 ? props.step : 1
+  const page = Math.max(step, (props.max - props.min) / 10)
+  const cur = values.value[index]
+  let next: number | undefined
+
+  switch (e.key) {
+    case 'ArrowRight':
+    case 'ArrowUp':
+      next = cur + step
+      break
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      next = cur - step
+      break
+    case 'PageUp':
+      next = cur + page
+      break
+    case 'PageDown':
+      next = cur - page
+      break
+    case 'Home':
+      next = props.min
+      break
+    case 'End':
+      next = props.max
+      break
+    default:
+      return
+  }
+
+  e.preventDefault()
+  commit(index, next)
+}
+
+onScopeDispose(stopDrag)
 </script>

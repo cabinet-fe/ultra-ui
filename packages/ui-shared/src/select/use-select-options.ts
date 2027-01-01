@@ -1,34 +1,34 @@
-import { computed, shallowRef, watch } from 'vue'
-import type { ComputedRef, ShallowRef } from 'vue'
+import { debounce, o } from '@cat-kit/core'
+import { fieldKey, getFieldValue, renderLabelTemplate } from '@veltra/utils'
+import { computed, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue'
 
-import type { SelectProps } from '../../types/select'
+/** 远程选项函数 */
+type RemoteOptions = (qs: string) => Promise<Record<string, any>[]> | Record<string, any>[]
 
-/**
- * 按 key 读取选项字段
- * @description 支持 `a.b` 链式 key，语义与 desktop 的链式取值一致
- */
-export function getOptionField(option: Record<string, any>, key: string): any {
-  if (!key.includes('.')) return option?.[key]
-  return key.split('.').reduce<any>((cur, k) => cur?.[k], option)
+/** 单选 / 多选数据源所需的最小 props 结构（desktop / mobile 的 SelectProps、MultiSelectProps 均满足） */
+export interface SelectOptionsProps {
+  options?: Record<string, any>[] | RemoteOptions
+  labelKey?: string
+  valueKey?: string
+  creatable?: boolean
+  /** labelTemplate 渲染结果同样参与本地过滤匹配；未提供时行为不变 */
+  labelTemplate?: string
 }
 
-/** 最小防抖：仅本文件内的查询过滤使用 */
-function debounce<A extends unknown[]>(fn: (...args: A) => void, delay: number) {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  return (...args: A) => {
-    clearTimeout(timer)
-    timer = setTimeout(() => fn(...args), delay)
-  }
+export interface UseSelectOptionsOptions {
+  props: SelectOptionsProps
+  /**
+   * 查询防抖是否领先触发（@cat-kit/core debounce 的 immediate）
+   * - true：leading + trailing，首次立即执行，连续调用在窗口结束后以最后参数补发一次
+   * - false：纯 trailing，窗口结束后执行最后一次调用
+   */
+  immediate: boolean
 }
 
-interface Options {
-  props: SelectProps
-}
-
-export interface UseOptionsReturned {
+export interface UseSelectOptionsReturned {
   queryString: ShallowRef<string>
   loading: ShallowRef<boolean>
-  /** 选项（含待创建临时项） */
+  /** 展示的选项（含待创建临时项） */
   options: ComputedRef<Record<string, any>[]>
   /** 所有选项（含已创建项，不含临时项） */
   allOptions: ComputedRef<Record<string, any>[]>
@@ -42,8 +42,8 @@ export interface UseOptionsReturned {
 // 2. 如果选择了该临时选项，则取消该选项的临时标记并并入已创建列表
 // 3. 多次创建累计保留，已创建项参与后续过滤匹配
 
-export function useOptions(o: Options): UseOptionsReturned {
-  const { props } = o
+export function useSelectOptions(params: UseSelectOptionsOptions): UseSelectOptionsReturned {
+  const { props, immediate } = params
 
   const queryString = shallowRef('')
 
@@ -56,12 +56,12 @@ export function useOptions(o: Options): UseOptionsReturned {
   const tempOptions = shallowRef<({ __isTemp: true } & Record<string, any>)[]>([])
   const createdOptions = shallowRef<({ __isTemp: false } & Record<string, any>)[]>([])
 
-  function getSourceOptions(propsOptions: SelectProps['options']) {
+  function getSourceOptions(propsOptions: SelectOptionsProps['options']) {
     if (typeof propsOptions === 'function') return remoteOptions.value
     return [...createdOptions.value, ...(propsOptions ?? [])]
   }
 
-  /** 无查询时同步展示完整列表（含已创建项） */
+  /** 无查询时同步展示完整列表（含已创建项），避免选择后等高亮索引错位 */
   function resetToSourceOptions() {
     const sourceOptions = getSourceOptions(props.options)
     if (typeof props.options === 'function') {
@@ -79,6 +79,7 @@ export function useOptions(o: Options): UseOptionsReturned {
       ...createdOptions.value,
       ...tempOptions.value.map((item) => ({ ...item, __isTemp: false as const }))
     ]
+    // 立即清掉临时项并回到完整列表，不等待过滤防抖
     resetToSourceOptions()
   }
 
@@ -92,13 +93,21 @@ export function useOptions(o: Options): UseOptionsReturned {
       tempOptions.value = []
       return
     }
-    const labelKey = props.labelKey || 'label'
-    const valueKey = props.valueKey || 'value'
+    const labelKey = fieldKey(props.labelKey, 'label')
+    const valueKey = fieldKey(props.valueKey, 'value')
     const exactMatch = options
-      ? options.some((option) => getOptionField(option, labelKey) === qs)
+      ? options.some((option) => getFieldValue(option, labelKey) === qs)
       : false
 
-    tempOptions.value = exactMatch ? [] : [{ [labelKey]: qs, [valueKey]: qs, __isTemp: true }]
+    if (exactMatch) {
+      tempOptions.value = []
+      return
+    }
+
+    const temp: { __isTemp: true } & Record<string, any> = { __isTemp: true }
+    o(temp).set(labelKey, qs)
+    o(temp).set(valueKey, qs)
+    tempOptions.value = [temp]
   }
 
   const allOptions = computed(() => {
@@ -107,16 +116,20 @@ export function useOptions(o: Options): UseOptionsReturned {
     return [...createdOptions.value, ...(options ?? [])]
   })
 
-  /** 展示的选项：临时选项（待创建）固定置顶 */
+  /**
+   * 展示的选项
+   * @description 已创建选项并入过滤数据源参与匹配；临时选项（待创建）固定置顶
+   */
   const options = computed(() => {
     const { options } = props
+
     if (typeof options === 'function') return remoteOptions.value
 
     return [...tempOptions.value, ...filteredOptions.value]
   })
 
   const applyLocalFilter = (qs: string, propsOptions: Record<string, any>[] | undefined) => {
-    const labelKey = props.labelKey || 'label'
+    const labelKey = fieldKey(props.labelKey, 'label')
     const sourceOptions = [...createdOptions.value, ...(propsOptions ?? [])]
 
     if (!qs) {
@@ -126,7 +139,9 @@ export function useOptions(o: Options): UseOptionsReturned {
     }
 
     const _filteredOptions = sourceOptions.filter((item) => {
-      return getOptionField(item, labelKey)?.includes(qs) ?? false
+      if (getFieldValue(item, labelKey)?.includes(qs)) return true
+      // labelTemplate 渲染结果同样参与匹配（如按编码搜索）
+      return renderLabelTemplate(props.labelTemplate, item)?.includes(qs) ?? false
     })
 
     setTempOption(qs, _filteredOptions)
@@ -135,36 +150,42 @@ export function useOptions(o: Options): UseOptionsReturned {
 
   // 仅对「有查询词」的本地过滤做防抖；清空查询同步生效，避免选中后列表延迟重建
   const debouncedLocalFilter = debounce(
-    (qs: string, propsOptions: Record<string, any>[] | undefined) => {
-      // 防抖回调可能晚于清空查询到达，以当前 queryString 为准
-      if (!queryString.value) {
-        applyLocalFilter('', propsOptions)
-        return
-      }
-      applyLocalFilter(qs, propsOptions)
+    () => {
+      // 防抖回调晚于清空查询或数据源替换到达时，以执行时的最新查询词与数据源为准
+      const latestOptions = props.options
+      if (typeof latestOptions === 'function') return
+      applyLocalFilter(queryString.value, latestOptions)
     },
-    200
+    200,
+    immediate
   )
 
-  const debouncedRemoteFilter = debounce(async (qs: string, propsOptions: Function) => {
-    const seq = ++remoteSeq
-    loading.value = true
-    try {
-      const options = await propsOptions(qs)
-      // 响应到达时查询词可能已变化或已有更新的请求，过期结果直接丢弃
-      if (seq !== remoteSeq || qs !== queryString.value) return
-      remoteOptions.value = options ?? []
-      setTempOption(qs, remoteOptions.value)
-    } finally {
-      if (seq === remoteSeq) loading.value = false
-    }
-  }, 200)
+  const debouncedRemoteFilter = debounce(
+    async () => {
+      const latestOptions = props.options
+      if (typeof latestOptions !== 'function') return
+      const qs = queryString.value
+      const seq = ++remoteSeq
+      loading.value = true
+      try {
+        const options = await latestOptions(qs)
+        // 响应到达时查询词可能已变化或已有更新的请求，过期结果直接丢弃
+        if (seq !== remoteSeq || qs !== queryString.value) return
+        remoteOptions.value = options ?? []
+        setTempOption(qs, remoteOptions.value)
+      } finally {
+        if (seq === remoteSeq) loading.value = false
+      }
+    },
+    200,
+    immediate
+  )
 
   watch(
     [queryString, () => props.options, createdOptions],
     ([qs, propsOptions]) => {
       if (typeof propsOptions === 'function') {
-        debouncedRemoteFilter(qs, propsOptions)
+        debouncedRemoteFilter()
         return
       }
 
@@ -173,7 +194,7 @@ export function useOptions(o: Options): UseOptionsReturned {
         return
       }
 
-      debouncedLocalFilter(qs, propsOptions)
+      debouncedLocalFilter()
     },
     { immediate: true }
   )

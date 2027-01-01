@@ -1,81 +1,40 @@
-import { useResizeObserver } from '@veltra/compositions'
-import { ref, type Ref, type ShallowRef, shallowRef } from 'vue'
-
-import type { SliderProps } from '../../types'
-
-interface UseSliderReturn {
-  offset1: Ref<number>
-  offset2: Ref<number>
-  sliderSize: Ref<number>
-  sliderRef: ShallowRef<HTMLElement | undefined>
-  slideRange: [number, number]
-  value2SliderOffset: (value: number) => number
-  sliderOffset2Value: (offset: number) => number
-  getOffsetByStep: (offset: number) => number
+function decimalPlaces(value: number): number {
+  const s = String(value)
+  const e = s.indexOf('e-')
+  const d = s.indexOf('.')
+  return e !== -1
+    ? (d === -1 ? 0 : e - d - 1) + Number(s.slice(e + 2))
+    : d === -1
+      ? 0
+      : s.length - d - 1
 }
 
-export function useSlider(props: SliderProps<number | [number, number]>): UseSliderReturn {
-  const sliderRef = shallowRef<HTMLElement>()
-  const sliderSize = ref(0)
-  const slideRange: [number, number] = [0, 0]
-  const offset1 = ref(0)
-  const offset2 = ref(0)
+export const clampValue = (v: number, min: number, max: number) =>
+  v < min ? min : v > max ? max : v
 
-  useResizeObserver({
-    targets: sliderRef,
-    onResize([entry]) {
-      if (!entry) return
-      const { blockSize, inlineSize } = entry.borderBoxSize[0] ?? {}
-      sliderSize.value = (props.vertical ? blockSize : inlineSize) ?? 0
-      if (props.vertical) {
-        slideRange[0] = -sliderSize.value
-        slideRange[1] = 0
-      } else {
-        slideRange[0] = 0
-        slideRange[1] = sliderSize.value
-      }
-    }
-  })
+export function snapValue(value: number, min: number, max: number, step?: number): number {
+  if (max <= min) return min
+  if (!step || step <= 0) return clampValue(Math.round(value), min, max)
+  const precision = Math.max(decimalPlaces(min), decimalPlaces(step))
+  return Number(
+    clampValue(Math.round((value - min) / step) * step + min, min, max).toFixed(precision)
+  )
+}
 
-  function value2SliderOffset(value: number): number {
-    const { min, max, vertical } = props
-    const progress = (value - min!) / (max! - min!)
-    const offset = sliderSize.value * progress
-    return vertical ? -offset : offset
+export const valueToRatio = (value: number, min: number, max: number) =>
+  max <= min ? 0 : clampValue((value - min) / (max - min), 0, 1)
+
+export const ratioToValue = (ratio: number, min: number, max: number, step?: number) =>
+  snapValue(min + clampValue(ratio, 0, 1) * (max - min), min, max, step)
+
+export function buildTicks(min: number, max: number, step?: number): number[] {
+  if (!step || step <= 0 || max <= min) return []
+  const count = Math.ceil((max - min) / step)
+  const precision = Math.max(decimalPlaces(min), decimalPlaces(step))
+  const out: number[] = []
+  for (let i = 0; i < count; i++) {
+    out.push(valueToRatio(Number((min + i * step).toFixed(precision)), min, max) * 100)
   }
-
-  function sliderOffset2Value(offset: number): number {
-    const { min, max } = props
-    const progress = Math.abs(offset) / sliderSize.value
-
-    return Math.round(progress * (max! - min!) + min!)
-  }
-
-  function getOffsetByStep(offset: number) {
-    const { min, max, step } = props
-
-    if (step) {
-      const slideStep = (sliderSize.value / (max! - min!)) * step
-      offset = Math.round(offset / slideStep) * slideStep
-
-      if (offset > slideRange[1]) {
-        offset = slideRange[1]
-      } else if (offset < slideRange[0]) {
-        offset = slideRange[0]
-      }
-    }
-
-    return offset
-  }
-
-  return {
-    offset1,
-    offset2,
-    sliderSize,
-    sliderRef,
-    slideRange,
-    value2SliderOffset,
-    sliderOffset2Value,
-    getOffsetByStep
-  }
+  out.push(100)
+  return out
 }

@@ -56,7 +56,7 @@ export type ComponentSize = 'small' | 'default' | 'large'
 
 export type BreakpointName = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
-/** 表单组件通用属性（UFilePicker 继承它，其中仅 disabled 影响拾取行为） */
+/** 表单组件通用属性（UFilePicker 继承它；disabled / readonly 影响拾取行为） */
 export interface FormComponentProps {
   /** 组件尺寸 */
   size?: ComponentSize
@@ -67,6 +67,10 @@ export interface FormComponentProps {
     number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   /** 表单项字段 */
   field?: string
   /** 是否禁用；为 true 时点击、拖入均不响应 */
@@ -104,8 +108,9 @@ export type UploaderExposed = Record<string, never>
 | `tag`                                                  | `string`  | `'div'`       |  否  | 组件根元素渲染的 HTML 标签，仅接受合法的标签名                                                                                                         |
 | `accept`                                               | `string`  | `—`（不过滤） |  否  | 原生 `input[accept]` 语法：`*`、`*/*` 接受全部；`image/*` MIME 组；`application/pdf` 精确 MIME；`.pdf`、`.docx` 扩展名（不区分大小写）；逗号分隔多个值 |
 | `multiple`                                             | `boolean` | `false`       |  否  | `false` 时系统文件框只能选 1 个；拖拽不受此限制，一次可拖入多个文件                                                                                    |
-| `disabled`                                             | `boolean` | `false`       |  否  | 继承自 `FormComponentProps`；`true` 时点击与拖拽拾取全部被禁用                                                                                         |
-| `size` / `label` / `field` / `span` / `tips` / `rules` | 见类型块  | `—`           |  否  | 继承自 `FormComponentProps`；本组件内部未消费这些值，仅在 `UForm` 表单体系内按通用规则处理                                                             |
+| `disabled`                                                | `boolean` | `false`       |  否  | 继承自 `FormComponentProps`；`true` 时点击与拖拽拾取全部被禁用                                                                                         |
+| `readonly`                                                | `boolean` | `false`       |  否  | 继承自 `FormComponentProps`；`true` 时点击与拖拽拾取全部被禁用                                                                                         |
+| `size` / `label` / `field` / `span` / `tips` / `rules`    | 见类型块  | `—`           |  否  | 继承自 `FormComponentProps`；`field` 在 `UForm` 内触发自动表单项与校验，其余仅按通用规则处理                                                          |
 
 ## 方法与事件
 

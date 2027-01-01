@@ -86,6 +86,10 @@ export interface FormComponentProps extends ComponentProps {
     | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   /** 表单项字段；有 field 时禁止再写 v-model */
   field?: string
   /** 是否禁用。组件 props > 表单 > 全局配置 > 默认 false */
@@ -128,7 +132,7 @@ export interface RadioEmits {
 | `field`                  | `string`                                                   | —           |  否  | `UForm` 字段名；表单内单选组用 `URadioGroup` + `field`，禁止给多个 `URadio` 写同一个 `field` |
 | `tips`                   | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                            |
 | `span`                   | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                               |
-| `readonly`               | `boolean`                                                  | `false`     |  否  | 仅作为表单回退属性继承；`URadio` 独立组件未实现只读拦截，点击仍会更新                        |
+| `readonly`               | `boolean`                                                  | `false`     |  否  | 只读（禁用原生 input 并阻止更新值）；未设置时继承 `<u-form>` 的 `readonly`                  |
 | `rules`                  | `ValidateRule`                                             | —           |  否  | 校验规则；仅在 `UForm` 内生效                                                                |
 
 插槽：默认插槽承载选项文本，优先于 `label` 属性。
@@ -222,7 +226,7 @@ const genderList = [
 > - `@veltra/mobile` 只导出 `URadio`，不导出 `@veltra/desktop` 的 `URadioButton`（按钮形态单选框）。
 > - `URadio` 的 `label` 是**选项文本**，不是表单标签（同名属性在表单组件里是标签文字）；选项文本优先用默认插槽。
 > - `URadio` 没有 `change` 事件，只有 `update:modelValue`。
-> - `URadio` 未实现 `readonly` 拦截（桌面端同样未实现）：独立使用时点击仍会更新值；需要只读展示用 `URadioGroup` 的 `readonly`。
+> - `URadio` 的 `readonly` 会禁用原生 input 并阻止更新值（桌面端与移动端一致）；整组只读展示优先用 `URadioGroup` 的 `readonly`。
 > - 表单里的一组单选必须用 `URadioGroup` + `field`；禁止给多个 `URadio` 写同一个 `field`，也不要在 `URadio` 上同时写 `field` 和 `v-model`。
 > - 选中判定是 `modelValue === value` 全等；`modelValue` 必须等于某项 `value` 才有选中项。
 > - 独立使用（不在 `UForm` 内）时多个 `URadio` 共享同一个 `v-model`。

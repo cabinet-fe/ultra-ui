@@ -86,7 +86,7 @@ export type ChipExposed = DeconstructValue<Record<string, never>>
 | `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名。表单内一组单选必须用 `UChipGroup` + `field`，禁止给多个 `UChip` 写同一个 `field`        |
 | `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                                       |
 | `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                                          |
-| `readonly`                      | `boolean`                                                  | `false`     |  否  | `UChip` 不根据 `readonly` 改成纯文本，点击仍会更新值。只读展示用 `UChipGroup` 的 `readonly`             |
+| `readonly`                      | `boolean`                                                  | `false`     |  否  | 只读（同时禁用原生 input 并阻止更新值）；未设置时继承 `<u-form>` 的 `readonly` |
 | `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则；仅在 `UForm` 内生效。规则挂在 `UChipGroup` 上，不要挂在单个 `UChip`                          |
 
 ## 方法与事件

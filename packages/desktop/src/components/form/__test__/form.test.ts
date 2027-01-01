@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
 
+import { UFormItem } from '../../form-item'
 import { UInput } from '../../input'
 import { USelect } from '../../select'
 import { UForm } from '../index'
@@ -92,6 +93,47 @@ describe('UForm field events', () => {
     app.unmount()
     host.remove()
   })
+
+  it('控件在任意容器和自定义组件内通过 field 接入表单', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ user: { name: '' } })
+    const formRef = ref<any>()
+
+    const Fields = defineComponent({
+      setup() {
+        return () =>
+          h('section', [
+            h('div', [
+              h(UInput, { field: 'user.name', label: '姓名', rules: { required: '姓名必填' } })
+            ])
+          ])
+      }
+    })
+
+    const app = createApp({
+      render() {
+        return h(UForm, { ref: formRef, model }, { default: () => h(Fields) })
+      }
+    })
+
+    app.mount(host)
+
+    expect(host.querySelector('.u-form-item')).toBeTruthy()
+    expect(await formRef.value.validate()).toBe(false)
+
+    const input = host.querySelector('input')!
+    input.value = 'Ada'
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    expect(model.user.name).toBe('Ada')
+    expect(await formRef.value.validate()).toBe(true)
+
+    app.unmount()
+    host.remove()
+  })
 })
 
 /** 用 setup 期间生成的 id 断言实例身份 */
@@ -109,13 +151,24 @@ const Probe = defineComponent({
 })
 
 describe('UForm slot identity', () => {
-  it('中间字段卸载后不复用相邻控件实例', async () => {
+  it('带 key 的中间字段卸载后不复用相邻控件实例', async () => {
     probeSeq = 0
     const host = document.createElement('div')
     document.body.appendChild(host)
 
     const model = reactive({ a: 'A', b: 'B', c: 'C' })
     const showB = ref(true)
+
+    const probeItem = (field: 'a' | 'b' | 'c', label: string) =>
+      h(UFormItem, { key: field, field, label }, () =>
+        h(Probe, {
+          field,
+          modelValue: model[field],
+          'onUpdate:modelValue': (value: string) => {
+            model[field] = value
+          }
+        })
+      )
 
     const app = createApp({
       render() {
@@ -124,9 +177,9 @@ describe('UForm slot identity', () => {
           { model },
           {
             default: () => [
-              h(Probe, { field: 'a', label: 'A' }),
-              showB.value ? h(Probe, { field: 'b', label: 'B' }) : null,
-              h(Probe, { field: 'c', label: 'C' })
+              probeItem('a', 'A'),
+              showB.value ? probeItem('b', 'B') : null,
+              probeItem('c', 'C')
             ]
           }
         )
@@ -152,24 +205,34 @@ describe('UForm slot identity', () => {
     host.remove()
   })
 
-  it('重复 field 各自保有独立实例', async () => {
+  it('重复 field 各自保有独立实例且只上报一次 field:update', async () => {
     probeSeq = 0
     const host = document.createElement('div')
     document.body.appendChild(host)
 
     const model = reactive({ name: '同名' })
+    const updates: [string, unknown][] = []
+
+    const probeItem = (key: string, label: string) =>
+      h(UFormItem, { key, field: 'name', label }, () =>
+        h(Probe, {
+          field: 'name',
+          modelValue: model.name,
+          'onUpdate:modelValue': (value: string) => {
+            model.name = value
+          }
+        })
+      )
 
     const app = createApp({
       render() {
         return h(
           UForm,
-          { model },
           {
-            default: () => [
-              h(Probe, { field: 'name', label: '左' }),
-              h(Probe, { field: 'name', label: '右' })
-            ]
-          }
+            model,
+            'onField:update': (field: string, value: unknown) => updates.push([field, value])
+          },
+          { default: () => [probeItem('left', '左'), probeItem('right', '右')] }
         )
       }
     })
@@ -182,6 +245,14 @@ describe('UForm slot identity', () => {
     expect(probes[1]!.getAttribute('data-id')).toBe('p2')
     expect(probes[0]!.querySelector('.probe-value')!.textContent).toBe('同名')
     expect(probes[1]!.querySelector('.probe-value')!.textContent).toBe('同名')
+
+    updates.length = 0
+    model.name = '新名'
+    await nextTick()
+
+    expect(probes[0]!.querySelector('.probe-value')!.textContent).toBe('新名')
+    expect(probes[1]!.querySelector('.probe-value')!.textContent).toBe('新名')
+    expect(updates).toEqual([['name', '新名']])
 
     app.unmount()
     host.remove()
@@ -456,5 +527,142 @@ describe('UForm 校验与生命周期回归', () => {
 
     app.unmount()
     host.remove()
+  })
+
+  it('整表校验等待慢字段时，已通过字段变脏会返回 false', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    let resolveUser!: (msg?: string) => void
+    let validatorCalls = 0
+    const model = reactive({ name: 'alice', user: '' })
+    const formRef = ref<any>()
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { ref: formRef, model },
+          {
+            default: () => [
+              h(UInput, { field: 'name', label: '姓名', rules: { required: '姓名必填' } }),
+              h(UInput, {
+                field: 'user',
+                label: '用户',
+                rules: {
+                  validator: () => {
+                    validatorCalls++
+                    return new Promise<string | undefined>((resolve) => {
+                      resolveUser = resolve
+                    })
+                  }
+                }
+              })
+            ]
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    const pending = formRef.value.validate()
+    expect(validatorCalls).toBe(1)
+
+    model.name = ''
+    await nextTick()
+    resolveUser()
+
+    expect(await pending).toBe(false)
+    expect(host.querySelector('.u-form-item__error-text')?.textContent).toContain('姓名必填')
+
+    app.unmount()
+    host.remove()
+  })
+
+  it('切换 model 后旧异步结果不写回新记录，新记录校验正常', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    let resolveOld!: (msg: string) => void
+    const modelRef = ref(reactive({ user: 'taken' }))
+    const formRef = ref<any>()
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { ref: formRef, model: modelRef.value },
+          {
+            default: () =>
+              h(UInput, {
+                field: 'user',
+                label: '用户',
+                rules: {
+                  validator: (value: string) =>
+                    value === 'taken'
+                      ? new Promise<string>((resolve) => {
+                          resolveOld = resolve
+                        })
+                      : Promise.resolve(undefined)
+                }
+              })
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    const pending = formRef.value.validate()
+
+    modelRef.value = reactive({ user: 'fresh' })
+    await nextTick()
+    resolveOld('用户已存在')
+
+    expect(await pending).toBe(false)
+    await nextTick()
+    expect(host.querySelector('.u-form-item__error-text')).toBeNull()
+    expect(await formRef.value.validate()).toBe(true)
+
+    app.unmount()
+    host.remove()
+  })
+
+  it('按字段校验失败时只滚动被校验字段的错误', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const model = reactive({ first: '', second: 'ok' })
+    const formRef = ref<any>()
+    const scrollSpy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {})
+
+    const app = createApp({
+      render() {
+        return h(
+          UForm,
+          { ref: formRef, model },
+          {
+            default: () => [
+              h(UInput, { field: 'first', label: '第一项', rules: { required: '第一项必填' } }),
+              h(UInput, { field: 'second', label: '第二项', rules: { required: '第二项必填' } })
+            ]
+          }
+        )
+      }
+    })
+
+    app.mount(host)
+    try {
+      expect(await formRef.value.validate()).toBe(false)
+      model.second = ''
+      expect(await formRef.value.validate(['second'])).toBe(false)
+      await nextTick()
+
+      const target = scrollSpy.mock.contexts.at(-1) as HTMLElement
+      expect(target.dataset.field).toBe('second')
+    } finally {
+      scrollSpy.mockRestore()
+      app.unmount()
+      host.remove()
+    }
   })
 })

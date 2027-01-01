@@ -20,6 +20,11 @@ export interface MultiSelectProps extends FormComponentProps {
   placeholder?: string
   filterable?: boolean
   visibilityLimit?: number
+  /**
+   * 只读态最多展示的标签数
+   * @description 未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡查看全部标签
+   */
+  readonlyVisibilityLimit?: number
   max?: number
   contentStyle?: CSSProperties | string
   contentClass?: unknown

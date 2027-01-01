@@ -81,7 +81,7 @@ export interface RateExposed {}
 | `disabled`   | `boolean` | `false`         |  否  | 回退链：自身 `disabled` > 所在 UForm 的 `disabled` > 全局配置 |
 | `readonly`   | `boolean` | `false`         |  否  | 只读展示，不响应点击 / 悬浮 / 键盘；回退链同 `disabled`       |
 
-继承自 `FormComponentProps` 的 `label` / `field` / `span` / `tips` / `rules` 供 `UForm` 表单拦截使用。暴露：`RateExposed` 为空对象，无可用方法或属性。
+继承自 `FormComponentProps` 的 `label` / `field` / `span` / `tips` / `rules` 通过 `useFormControl` 供 `UForm` 表单主动接入使用。暴露：`RateExposed` 为空对象，无可用方法或属性。
 
 ## 方法与事件
 

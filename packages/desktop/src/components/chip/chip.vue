@@ -1,46 +1,42 @@
 <template>
-  <label :class="classList">
-    <input
-      type="radio"
-      :class="cls.e('native')"
-      :name="name"
-      :value="value"
-      v-model="model"
-      :disabled="disabled"
-    />
+  <FormControl>
+    <label v-bind="$attrs" :class="classList">
+      <input
+        type="radio"
+        :class="cls.e('native')"
+        :name="name"
+        :value="value"
+        v-model="model"
+        :disabled="disabled || readonly"
+      />
 
-    <span :class="cls.e('face')">
-      <span :class="cls.e('label')">
-        <slot>{{ label }}</slot>
+      <span :class="cls.e('face')">
+        <span :class="cls.e('label')">
+          <slot>{{ label }}</slot>
+        </span>
       </span>
-    </span>
-  </label>
+    </label>
+    <template #preview="{ value }">{{ value === props.value ? '已选中' : '未选中' }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
-import { bem, injectFormContext } from '@veltra/utils'
+import { useFormControl } from '@veltra/compositions'
+import { bem } from '@veltra/utils'
 import { computed } from 'vue'
 
 import type { ChipEmits, ChipProps } from '../../types'
 
-defineOptions({ name: 'UChip' })
+defineOptions({ name: 'UChip', inheritAttrs: false })
 
-const model = defineModel<any>()
-
-const props = defineProps<ChipProps>()
+const props = withDefaults(defineProps<ChipProps>(), { disabled: undefined, readonly: undefined })
 
 defineEmits<ChipEmits>()
+const localModel = defineModel<any>()
+const { model, FormControl, size, disabled, readonly } = useFormControl(props, localModel)
 
 const cls = bem('chip')
-
-const { formProps } = injectFormContext()
-
-const { size, disabled } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false
-})
 
 const checked = computed(() => model.value === props.value)
 
@@ -48,7 +44,7 @@ const classList = computed(() => {
   return [
     cls.b,
     cls.m(size.value),
-    bem.is('disabled', disabled.value),
+    bem.is('disabled', disabled.value || readonly.value),
     bem.is('checked', checked.value)
   ]
 })

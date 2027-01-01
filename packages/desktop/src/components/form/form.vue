@@ -6,41 +6,23 @@
     :cols="cols || breakpointCols"
     :class="[cls.b, bem.is('readonly', readonly)]"
   >
-    <template
-      v-for="{ node, isFormItem, formItemProps, field, modelValue, renderKey } of getSlotsNodes()"
-      :key="renderKey"
-    >
-      <u-form-item v-if="!isFormItem && field" v-bind="formItemProps">
-        <component
-          :is="node"
-          :model-value="modelValue ?? getFieldValue(model, field)"
-          @update:model-value="handleUpdateValue(field, $event)"
-        />
-        <div v-if="shouldShowModified(field)" :class="cls.e('data-before')">
-          <span :class="cls.e('changed-tag')">{{ modifiedLabel }}</span>
-          <component :is="createModifiedPreview(node, field)" />
-        </div>
-      </u-form-item>
-
-      <component v-else :is="node" />
-    </template>
+    <slot />
   </u-grid>
 </template>
 
-<script lang="tsx" setup>
+<script lang="ts" setup>
 import './style'
-import { o } from '@cat-kit/core'
-import { forkUnmountedVNode, useFormFields, useNodeInterceptor } from '@veltra/compositions'
-import { bem, getFieldValue, isFieldModified, provideFormContext } from '@veltra/utils'
-import { nextTick, toRef, useTemplateRef, type VNode } from 'vue'
+import { useFormFields } from '@veltra/compositions'
+import { bem, provideFormContext } from '@veltra/utils'
+import { nextTick, toRef, useTemplateRef } from 'vue'
 
 import type { BreakCols, FormProps, _FormExposed, FormEmits } from '../../types'
-import { UFormItem } from '../form-item'
+import FormItemLayout from '../form-item/form-item-layout.vue'
 import { UGrid } from '../grid'
 
 defineOptions({ name: 'UForm' })
 
-const props = withDefaults(defineProps<FormProps>(), { modifiedLabel: '变更前：' })
+const props = defineProps<FormProps>()
 
 const emit = defineEmits<FormEmits>()
 
@@ -59,57 +41,34 @@ const {
   registerField,
   unregisterField,
   shouldValidate,
-  getBaselineModel
-} = useFormFields({ props })
+  getBaselineModel,
+  handleFieldUpdate
+} = useFormFields({ props, onFieldUpdate: (field, value) => emit('field:update', field, value) })
 
 async function validate(keys?: string[]) {
   const valid = await runValidate(keys)
   if (!valid) {
     await nextTick()
 
-    gridRef.value?.el
-      ?.querySelector(`.${formItemCls.e('error-text')}`)
-      ?.scrollIntoView({ block: 'center' })
+    const errors = gridRef.value?.el?.querySelectorAll<HTMLElement>(
+      `.${formItemCls.e('error-text')}`
+    )
+    const first = errors && [...errors].find((el) => !keys || keys.includes(el.dataset.field!))
+    first?.scrollIntoView({ block: 'center' })
   }
   return valid
 }
 
-function handleFieldUpdate(field: string, value: any) {
-  emit('field:update', field, value)
-}
-
 provideFormContext({
   formProps: props,
+  FormItemLayout,
   registerField,
   unregisterField,
   validateFields: validate,
   shouldValidate,
-  handleFieldUpdate
+  handleFieldUpdate,
+  getBaselineModel
 })
-
-const { getSlotsNodes } = useNodeInterceptor()
-
-function handleUpdateValue(field: string, value: any) {
-  if (!props.model) return
-  o(props.model).set(field, value)
-}
-
-function getBaselineFieldValue(field: string) {
-  return getFieldValue(getBaselineModel(), field)
-}
-
-function createModifiedPreview(node: VNode, field: string) {
-  return forkUnmountedVNode(node, { readonly: true, modelValue: getBaselineFieldValue(field) })
-}
-
-function shouldShowModified(field: string) {
-  if (!props.showModified) return false
-  const baseline = getBaselineModel()
-  if (!baseline || !props.model) return false
-  const current = getFieldValue(props.model, field)
-  const initial = getFieldValue(baseline, field)
-  return isFieldModified(current, initial)
-}
 
 defineExpose<_FormExposed>({ el: toRef(() => gridRef.value?.el), validate, clearValidate, reset })
 </script>

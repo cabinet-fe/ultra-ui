@@ -87,6 +87,10 @@ export interface FormComponentProps extends ComponentProps {
   span?: number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   /** 表单项字段；有 field 时禁止再写 v-model */
   field?: string
   /** 是否禁用。组件 props > 表单 > 全局配置 > 默认 false */

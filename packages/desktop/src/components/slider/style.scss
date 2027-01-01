@@ -1,146 +1,95 @@
 @use 'pkg:@veltra/styles/mixins' as m;
 @use 'pkg:@veltra/styles/functions' as fn;
-@use 'pkg:@veltra/styles/vars';
 @use 'sass:math';
 @use 'sass:map';
 
-// 方便拼接
 $root-name: slider;
 
-$slider-size: (
+$track-sizes: (
   small: 18px,
-  default: 24px,
-  large: 30px
+  default: 22px,
+  large: 26px
 );
 
-$track-size: (
-  small: 6px,
-  default: 8px,
-  large: 10px
+$inset: 3px;
+
+$thumb-lengths: (
+  small: 18px,
+  default: 22px,
+  large: 26px
+);
+
+$tick-sizes: (
+  small: 3px,
+  default: 4px,
+  large: 4px
 );
 
 @include m.b($root-name) {
-  @include m.is(range) {
-    cursor: default;
-  }
-
-  @include m.is(disabled) {
-    cursor: not-allowed;
-
-    @include m.bem($root-name, bar) {
-      background-color: fn.use-var(border, muted-color);
-    }
-
-    @include m.bem($root-name, thumb) {
-      cursor: not-allowed;
-      border-color: fn.use-var(border, muted-color);
-      &:hover {
-        box-shadow: none;
-      }
-    }
-  }
+  user-select: none;
+  touch-action: none;
 
   @include m.e(track) {
-    background-color: fn.use-var(color, disabled);
     position: relative;
     cursor: pointer;
     height: 100%;
     width: 100%;
+    box-sizing: border-box;
+    border-radius: 9999px;
+    background: var(--u-slider-track-bg, #{fn.use-var(color, primary)});
+    box-shadow: inset 0 0 0 1px fn.color-a(border-color, 35);
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
-  @include m.e(tick) {
+  @include m.e(background) {
     position: absolute;
-    z-index: 0;
-    height: 4px;
-    width: 4px;
-    border-radius: 50%;
-    background-color: fn.use-var(bg-color, top);
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  @include m.e(rail) {
+    position: relative;
+    width: 100%;
+    height: 100%;
   }
 
   @include m.e(bar) {
     position: absolute;
-    border-radius: 12px;
+    box-sizing: content-box;
+    border-radius: 9999px;
     background-color: fn.use-var(color, primary);
+    pointer-events: none;
   }
 
-  @include m.is(horizontal) {
-    width: 100%;
-
-    @include m.bem($root-name, tick) {
-      transform: translateX(-50%);
-    }
-
-    @include m.bem($root-name, bar) {
-      height: 100%;
-    }
-  }
-
-  @include m.is(vertical) {
-    height: 100%;
-
-    @include m.bem($root-name, tick) {
-      transform: translateY(50%);
-    }
-
-    @include m.bem($root-name, bar) {
-      width: 100%;
-    }
-  }
-
-  @include m.size using ($size) {
-    $slider-size: map.get($slider-size, $size);
-    $track-size: map.get($track-size, $size);
-    $padding-y: math.div($slider-size - $track-size, 2);
-    $padding-x: math.div($slider-size, 2);
-
-    border-radius: $track-size;
-
-    @include m.bem($root-name, thumb) {
-      width: $slider-size;
-      height: $slider-size;
-    }
-
-    @include m.is(horizontal) {
-      height: $slider-size;
-      padding: $padding-y $padding-x;
-
-      @include m.bem($root-name, thumb) {
-        top: -(math.div($slider-size - $track-size, 2));
-        left: -(math.div($slider-size, 2));
-      }
-
-      @include m.bem($root-name, tick) {
-        top: math.div($track-size - 4px, 2);
-      }
-    }
-
-    @include m.is(vertical) {
-      width: $slider-size;
-      padding: $padding-x $padding-y;
-
-      @include m.bem($root-name, thumb) {
-        left: -(math.div($slider-size - $track-size, 2));
-        bottom: -(math.div($slider-size, 2));
-      }
-
-      @include m.bem($root-name, tick) {
-        left: math.div($track-size - 4px, 2);
-      }
-    }
+  @include m.e(tick) {
+    position: absolute;
+    z-index: 1;
+    border-radius: 50%;
+    background-color: var(--u-slider-tick-color, #{fn.use-var(color, on-primary)});
+    opacity: 0.72;
+    pointer-events: none;
+    transition: background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
   }
 
   @include m.e(thumb) {
-    border-radius: 50%;
-    background-color: fn.use-var(bg-color, top);
     position: absolute;
-    cursor: grab;
     z-index: 1;
-    border: 4px solid fn.use-var(color, primary);
-    transition: box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease);
+    border-radius: 9999px;
+    background-color: var(--u-slider-thumb-bg, #{fn.use-var(color, on-primary)});
+    box-shadow: 0 1px 2px fn.color-a(bg-color, 22, black);
+    cursor: grab;
+    box-sizing: border-box;
+    transition:
+      left 0.16s fn.use-var(transition, ease-out),
+      bottom 0.16s fn.use-var(transition, ease-out),
+      box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease),
+      background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
 
-    // 位置由行内 transform 控制，hover 用浅色 ring 而非缩放
     &:hover {
-      box-shadow: 0 0 0 3px fn.color-a(color, 8, primary);
+      box-shadow: 0 2px 6px fn.color-a(bg-color, 28, black);
     }
 
     &:active {
@@ -148,7 +97,176 @@ $track-size: (
     }
 
     &:focus-visible {
+      outline: none;
       box-shadow: fn.use-var(focus-ring);
+    }
+  }
+
+  @include m.is(horizontal) {
+    width: 100%;
+
+    @include m.bem($root-name, bar) {
+      top: 0;
+      height: 100%;
+    }
+
+    @include m.bem($root-name, (tick, thumb)) {
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  @include m.is(vertical) {
+    height: 100%;
+
+    @include m.bem($root-name, bar) {
+      left: 0;
+      width: 100%;
+    }
+
+    @include m.bem($root-name, (tick, thumb)) {
+      left: 50%;
+      transform: translate(-50%, 50%);
+    }
+  }
+
+  @include m.size using ($size) {
+    $track: map.get($track-sizes, $size);
+    $thumb-len: map.get($thumb-lengths, $size);
+    $thumb-cross: $track - $inset * 2;
+    $tick: map.get($tick-sizes, $size);
+    $rail-pad: $inset + math.div($thumb-len, 2);
+
+    @include m.bem($root-name, tick) {
+      width: $tick;
+      height: $tick;
+    }
+
+    @include m.is(horizontal) {
+      height: $track;
+
+      @include m.bem($root-name, track) {
+        padding: $inset $rail-pad;
+      }
+
+      @include m.bem($root-name, bar) {
+        margin: 0 (-(math.div($thumb-len, 2)));
+        padding: 0 math.div($thumb-len, 2);
+      }
+
+      @include m.bem($root-name, thumb) {
+        width: $thumb-len;
+        height: $thumb-cross;
+      }
+    }
+
+    @include m.is(vertical) {
+      width: $track;
+
+      @include m.bem($root-name, track) {
+        padding: $rail-pad $inset;
+      }
+
+      @include m.bem($root-name, bar) {
+        margin: (-(math.div($thumb-len, 2))) 0;
+        padding: math.div($thumb-len, 2) 0;
+      }
+
+      @include m.bem($root-name, thumb) {
+        width: $thumb-cross;
+        height: $thumb-len;
+      }
+    }
+  }
+
+  @include m.is(min) {
+    @include m.bem($root-name, track) {
+      background: var(--u-slider-track-bg, #{fn.use-var(color, disabled)});
+      box-shadow: inset 0 0 0 1px fn.use-var(border, muted-color);
+    }
+
+    @include m.bem($root-name, tick) {
+      background-color: var(--u-slider-tick-color, #{fn.use-var(text-color, second)});
+    }
+
+    @include m.bem($root-name, thumb) {
+      background-color: var(--u-slider-thumb-bg, #{fn.use-var(text-color, second)});
+    }
+  }
+
+  @include m.is(continuous, range, disabled) {
+    @include m.bem($root-name, track) {
+      background: fn.use-var(color, disabled);
+    }
+  }
+
+  @include m.is(continuous) {
+    @include m.bem($root-name, bar) {
+      background: var(--u-slider-track-bg, #{fn.use-var(color, primary)});
+      transition:
+        width 0.16s fn.use-var(transition, ease-out),
+        height 0.16s fn.use-var(transition, ease-out);
+    }
+
+    @include m.bem($root-name, thumb) {
+      padding: 2px;
+      background-clip: content-box;
+    }
+  }
+
+  @include m.is(range) {
+    cursor: default;
+
+    @include m.bem($root-name, tick) {
+      background-color: fn.use-var(text-color, second);
+      opacity: 0.45;
+    }
+
+    @include m.bem($root-name, thumb) {
+      background-color: fn.use-var(bg-color, top);
+      box-shadow:
+        0 1px 3px fn.color-a(bg-color, 24, black),
+        inset 0 0 0 2px fn.use-var(color, primary);
+    }
+  }
+
+  @include m.is(dragging) {
+    @include m.bem($root-name, bar) {
+      transition: none;
+    }
+
+    @include m.bem($root-name, thumb) {
+      transition:
+        box-shadow fn.use-var(transition, fast) fn.use-var(transition, ease),
+        background-color fn.use-var(transition, fast) fn.use-var(transition, ease);
+    }
+  }
+
+  @include m.is(disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+
+    @include m.bem($root-name, track) {
+      cursor: not-allowed;
+    }
+
+    @include m.bem($root-name, bar) {
+      background: fn.use-var(border, muted-color);
+    }
+
+    @include m.bem($root-name, tick) {
+      background-color: fn.use-var(text-color, second);
+      opacity: 0.45;
+    }
+
+    @include m.bem($root-name, thumb) {
+      cursor: not-allowed;
+      background-color: fn.use-var(bg-color, top);
+      box-shadow: 0 1px 2px fn.color-a(bg-color, 18, black);
+
+      &:hover {
+        box-shadow: 0 1px 2px fn.color-a(bg-color, 18, black);
+      }
     }
   }
 }

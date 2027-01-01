@@ -1,80 +1,86 @@
 <template>
-  <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
+  <FormControl>
+    <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
 
-  <div
-    v-else
-    v-bind="$attrs"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
-    :aria-expanded="sheetVisible"
-    aria-haspopup="dialog"
-    @click="handleTriggerClick"
-  >
-    <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
-      {{ displayedValue || placeholder }}
-    </span>
-
-    <span :class="cls.e('icons')">
-      <button
-        v-if="showClear"
-        :class="cls.e('clear')"
-        type="button"
-        aria-label="清除"
-        @click.stop="handleClear"
-      >
-        <Close />
-      </button>
-      <span v-else :class="cls.e('icon')" aria-hidden="true">
-        <Time />
+    <div
+      v-else
+      v-bind="$attrs"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
+      :aria-expanded="sheetVisible"
+      aria-haspopup="dialog"
+      @click="handleTriggerClick"
+    >
+      <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
+        {{ displayedValue || placeholder }}
       </span>
-    </span>
-  </div>
 
-  <!-- 底部滚轮面板：取消/确定，滚动结果暂存至确认 -->
-  <BottomSheet v-model:visible="sheetVisible">
-    <template #header>
-      <button :class="cls.e('cancel')" type="button" @click="sheetVisible = false">取消</button>
-      <span :class="cls.e('title')">{{ placeholder }}</span>
-      <button :class="cls.e('confirm')" type="button" @click="handleConfirm">确定</button>
-    </template>
-
-    <div :class="cls.e('wheel')">
-      <div
-        v-for="col of columns"
-        :key="col.name"
-        :ref="setColumnRef(col.name)"
-        :class="cls.e('column')"
-        role="listbox"
-        :aria-label="unitLabels[col.name]"
-        @scroll.passive="handleScroll(col.name)"
-      >
-        <div :class="cls.e('spacer')" aria-hidden="true"></div>
-        <div
-          v-for="item of col.values"
-          :key="item.value"
-          :class="[
-            cls.e('item'),
-            bem.is('selected', staged[col.name] === item.value),
-            bem.is('disabled', item.disabled)
-          ]"
-          role="option"
-          :aria-selected="staged[col.name] === item.value"
-          @click="handleSelect(col.name, item)"
+      <span :class="cls.e('icons')">
+        <button
+          v-if="showClear"
+          :class="cls.e('clear')"
+          type="button"
+          aria-label="清除"
+          @click.stop="handleClear"
         >
-          {{ pad(item.value) }}
-        </div>
-        <div :class="cls.e('spacer')" aria-hidden="true"></div>
-      </div>
-      <div :class="cls.e('highlight')" aria-hidden="true"></div>
+          <Close />
+        </button>
+        <span v-else :class="cls.e('icon')" aria-hidden="true">
+          <Time />
+        </span>
+      </span>
     </div>
-  </BottomSheet>
+
+    <!-- 底部滚轮面板：取消/确定，滚动结果暂存至确认 -->
+    <BottomSheet v-model:visible="sheetVisible">
+      <template #header>
+        <button :class="cls.e('cancel')" type="button" @click="sheetVisible = false">取消</button>
+        <span :class="cls.e('title')">{{ placeholder }}</span>
+        <button :class="cls.e('confirm')" type="button" @click="handleConfirm">确定</button>
+      </template>
+
+      <div :class="cls.e('wheel')">
+        <div
+          v-for="col of columns"
+          :key="col.name"
+          :ref="setColumnRef(col.name)"
+          :class="cls.e('column')"
+          role="listbox"
+          :aria-label="unitLabels[col.name]"
+          @scroll.passive="handleScroll(col.name)"
+        >
+          <div :class="cls.e('spacer')" aria-hidden="true"></div>
+          <div
+            v-for="item of col.values"
+            :key="item.value"
+            :class="[
+              cls.e('item'),
+              bem.is('selected', staged[col.name] === item.value),
+              bem.is('disabled', item.disabled)
+            ]"
+            role="option"
+            :aria-selected="staged[col.name] === item.value"
+            @click="handleSelect(col.name, item)"
+          >
+            {{ pad(item.value) }}
+          </div>
+          <div :class="cls.e('spacer')" aria-hidden="true"></div>
+        </div>
+        <div :class="cls.e('highlight')" aria-hidden="true"></div>
+      </div>
+    </BottomSheet>
+
+    <template #preview="{ value }">{{
+      parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT
+    }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { date, Dater } from '@cat-kit/core'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { Close, Time } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
+import { FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -91,21 +97,19 @@ const props = withDefaults(defineProps<TimePickerProps>(), {
   clearable: true
 })
 
-const emit = defineEmits<TimePickerEmits>()
-
 const cls = bem('time-picker')
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
+const emitEvent = defineEmits<TimePickerEmits>()
+const localModel = defineModel<TimePickerProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const formatStr = computed(() => props.format ?? 'HH:mm:ss')
 
-const currentTime = shallowRef<Dater>()
+const currentTime = computed(() => parseModelValue(model.value))
 
 const sheetVisible = shallowRef(false)
 
@@ -120,14 +124,6 @@ function parseModelValue(val?: string | number | Date): Dater | undefined {
   const fallback = date(val)
   return isNaN(fallback.timestamp) ? undefined : fallback
 }
-
-watch(
-  () => props.modelValue,
-  (modelValue) => {
-    currentTime.value = parseModelValue(modelValue)
-  },
-  { immediate: true }
-)
 
 const displayedValue = computed(() => currentTime.value?.format(formatStr.value) ?? '')
 
@@ -249,15 +245,13 @@ function handleConfirm() {
     .setMinutes(staged.value.minutes)
     .setSeconds(staged.value.seconds)
 
-  currentTime.value = next
-  emit('update:modelValue', formatModelValue(next))
+  model.value = formatModelValue(next)
   emit('change', next.raw)
   sheetVisible.value = false
 }
 
 function handleClear() {
-  currentTime.value = undefined
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 }
 </script>

@@ -1,6 +1,6 @@
 ---
 title: 'Ultra UI 常见报错排障'
-description: 'Ultra UI 全库高频构建期与运行时报错的修复手册：主题未初始化与组件裸样式排查、SCSS pkg: 与 NodePackageImporter entryPointDirectory 解析规则、缺 @vitejs/plugin-vue-jsx 时 react/jsx-runtime 解析失败、渲染函数里的 ReferenceError: UTag is not defined、函数式 API 样式加载、UForm 的 field 与 v-model 冲突、从 VeltraUIResolver 迁移后 Failed to resolve component、v-focus 警告、USelect 回显失败、图标包体积与 Workbook/AI 传输层真实报错。'
+description: 'Ultra UI 全库高频构建期与运行时报错的修复手册：主题未初始化与组件裸样式排查、SCSS pkg: 与 NodePackageImporter entryPointDirectory 解析规则、缺 @vitejs/plugin-vue-jsx 时 react/jsx-runtime 解析失败、渲染函数里的 ReferenceError: UTag is not defined、函数式 API 样式加载、UForm 的 field 与 v-model 冲突、第三方控件接入 UForm、从 VeltraUIResolver 迁移后 Failed to resolve component、v-focus 警告、USelect 回显失败、图标包体积与 Workbook/AI 传输层真实报错。'
 aliases: [FAQ, 排错, troubleshooting, 常见问题, 报错, 常见错误]
 keywords:
   [
@@ -22,6 +22,9 @@ keywords:
     样式未加载,
     field,
     v-model,
+    第三方控件,
+    自定义控件,
+    UFormItem,
     SheetGrid,
     core/address,
     'Cannot find module',
@@ -90,7 +93,7 @@ export default defineConfig({
 
 ## 症状：UForm 内控件写了 `v-model` 与 `field` 并存，值不回显或写进两份状态
 
-原因：控件放进 `<u-form>` 后状态由 `field` 接管（UForm 按 `field` 路径双向读写 `model`）；同时写 `v-model` 时取值来自 `v-model`，写入拆成两份状态，回显与校验都不可靠。修复：删除 `v-model`，仅保留 `field`：
+原因：控件放进 `<u-form>` 后状态由 `field` 接管（内置控件按 `field` 路径双向读写 `model`）；同时写 `v-model` 时取值来自 `v-model`，写入拆成两份状态，回显与校验都不可靠。修复：删除 `v-model`，仅保留 `field`：
 
 ```vue
 <script setup lang="ts">
@@ -115,6 +118,30 @@ async function submit() {
 ```
 
 `label` / `rules` / `tips` / `span` 只有控件位于 `UForm` 内（或包在 `UFormItem` 中）才生效；控件脱离表单单独使用时才写 `v-model`。详见 `agent-docs/desktop/form.md`。
+
+## 症状：第三方自定义控件在 `UForm` 内写 `field` 不绑定、不校验
+
+原因：`UForm` 通过 `provide/inject` 下发表单上下文，内置表单控件经 `useFormControl` 主动接入；`UForm` 不遍历插槽，也不会向自定义控件自动注入 `modelValue` 或包装表单项。修复：用 `UFormItem` 绑定 `field` 与 `rules`，内部自定义控件自行 `v-model`（或 `:model-value` / `@update:model-value`）绑定 `model` 路径：
+
+```vue
+<script setup lang="ts">
+import { UForm, UFormItem } from '@veltra/desktop'
+import { reactive } from 'vue'
+import CustomInput from './CustomInput.vue'
+
+const formData = reactive({ code: '' })
+</script>
+
+<template>
+  <u-form :model="formData">
+    <u-form-item label="编码" field="code" :rules="{ required: '请填写编码' }">
+      <CustomInput v-model="formData.code" />
+    </u-form-item>
+  </u-form>
+</template>
+```
+
+详见 `agent-docs/desktop/form.md` 与 `agent-docs/desktop/form-item.md`。
 
 ## 报错 `Failed to resolve component: u-button`（从 VeltraUIResolver 迁移后）
 

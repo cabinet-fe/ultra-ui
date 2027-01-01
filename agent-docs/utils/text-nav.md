@@ -165,6 +165,10 @@ export interface FormComponentProps extends ComponentProps {
   span?:
     number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   field?: string
   disabled?: boolean
   readonly?: boolean

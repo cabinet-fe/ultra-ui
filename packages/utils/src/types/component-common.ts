@@ -35,6 +35,8 @@ export interface FormComponentProps extends ComponentProps {
         [key in BreakpointName]?: 'full' | number
       } & { default: number | 'full' })
   label?: string
+  labelWidth?: string | number
+  labelPosition?: 'top' | 'left'
   field?: string
   disabled?: boolean
   readonly?: boolean

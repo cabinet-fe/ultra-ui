@@ -1,15 +1,6 @@
 import { Forest } from '@cat-kit/core'
 import { createIncrease } from '@veltra/utils'
-import {
-  computed,
-  nextTick,
-  shallowRef,
-  triggerRef,
-  watch,
-  type ComputedRef,
-  type Ref,
-  type ShallowRef
-} from 'vue'
+import { nextTick, shallowRef, triggerRef, watch, type Ref, type ShallowRef } from 'vue'
 
 import type {
   CascadeProps,
@@ -21,6 +12,7 @@ import type {
 
 interface SelectOptions {
   props: CascadeProps
+  model: Ref<CascadeProps['modelValue']>
   emit: CascadeEmits
   isUserActive: () => boolean
   forest: Ref<Forest<Record<string, unknown>, any>>
@@ -39,7 +31,6 @@ function buildPathKeys(leaf: CascadeNode): string[] {
 }
 
 interface UseSelectReturned {
-  displayedValue: ComputedRef<string | undefined>
   selectItem: (panelIndex: number, item: CascadeNode) => void
   selectedNodeKeys: ShallowRef<string[]>
   updateSingleValue: () => void
@@ -51,7 +42,7 @@ interface UseSelectReturned {
 }
 
 export function useSelect(options: SelectOptions): UseSelectReturned {
-  const { props, emit, dataMap, isUserActive, dropdownRef, forest } = options
+  const { props, model, emit, dataMap, isUserActive, dropdownRef, forest } = options
 
   const selectedNodeKeys = shallowRef<string[]>([])
 
@@ -60,19 +51,6 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
   function createPanelItem(nodes: CascadeNode[]): PanelItem {
     return { key: uid(), nodes: nodes.filter((node) => node.visible) }
   }
-
-  const displayedValue = computed(() => {
-    const { modelValue, separator, showFullPath } = props
-    if (!modelValue || typeof modelValue !== 'string') return ''
-
-    if (showFullPath) {
-      const keys = modelValue.split(separator!)
-      // 末级未命中视为整条路径无效，回退 text 兜底，避免露出不可读的编码
-      if (!dataMap.value.has(keys[keys.length - 1]!)) return props.text ?? modelValue
-      return keys.map((v) => dataMap.value.get(v)?.label ?? v).join(separator)
-    }
-    return dataMap.value.get(modelValue)?.label ?? props.text ?? modelValue
-  })
 
   function getPanelItemList(data?: CascadeNode[]) {
     const _panelItemList: Array<PanelItem> = []
@@ -115,7 +93,7 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
     const leafNode = leafKey ? dataMap.value.get(leafKey) : undefined
     const changeItem = leafNode?.data ? { ...leafNode.data, fullLabel: targetLabel } : undefined
 
-    emit('update:modelValue', targetValue)
+    model.value = targetValue
     emit('update:label', targetLabel)
     emit('change', changeItem, targetLabel)
   }
@@ -137,7 +115,8 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
   }
 
   function initSingleSelect() {
-    const { modelValue, separator, showFullPath } = props
+    const modelValue = model.value
+    const { separator, showFullPath } = props
 
     if (modelValue && typeof modelValue === 'string') {
       let keys: string[]
@@ -156,7 +135,7 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
   }
 
   watch(
-    [() => props.multiple, () => props.modelValue, forest],
+    [() => props.multiple, model, forest],
     ([multiple]) => {
       if (multiple || isUserActive()) return
       initSingleSelect()
@@ -165,7 +144,6 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
   )
 
   return {
-    displayedValue,
     selectItem,
     selectedNodeKeys,
     updateSingleValue,

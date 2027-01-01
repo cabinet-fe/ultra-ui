@@ -12,12 +12,21 @@ export interface SliderProps<T extends number | [number, number]> extends FormCo
   max?: number
   /**
    * 步长
-   * - 如果设置步长, 则滑块会按照步长进行滑动
-   * - 同时，滑块上将会显示步长刻度
+   * - 设置后滑块按步长吸附，并在轨道内显示对应圆点刻度
    */
   step?: number
+  /**
+   * 单值模式下按实际取值设置滑轨背景，支持 CSS 颜色和渐变。
+   * 有步长时设置整条滑轨，最低档默认使用中性底色。
+   * 无步长时设置已完成部分的颜色，剩余部分保留中性底色。
+   */
+  trackBackgrounds?: Record<number, string>
   range?: boolean
   vertical?: boolean
+  /**
+   * 无障碍取值描述（`aria-valuetext`），适用于档位映射文案等场景
+   */
+  valueText?: string | ((value: number) => string)
 }
 
 export interface SliderEmits<T extends number | [number, number]> {

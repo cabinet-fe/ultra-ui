@@ -1,97 +1,104 @@
 <template>
-  <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
+  <FormControl>
+    <template v-if="readonly">{{ displayedValue || FORM_EMPTY_CONTENT }}</template>
 
-  <div
-    v-else
-    v-bind="$attrs"
-    :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
-    :aria-expanded="sheetVisible"
-    aria-haspopup="dialog"
-    role="combobox"
-    @click="handleTriggerClick"
-  >
-    <span v-if="$slots.prefix" :class="cls.e('prefix')">
-      <slot name="prefix" />
-    </span>
-
-    <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
-      {{ displayedValue || placeholder }}
-    </span>
-
-    <span :class="cls.e('icons')">
-      <button
-        v-if="showClear"
-        :class="cls.e('clear')"
-        type="button"
-        aria-label="清除"
-        @click.stop="handleClear"
-      >
-        <Close />
-      </button>
-      <span v-else :class="cls.e('arrow')" aria-hidden="true">
-        <ArrowDown />
+    <div
+      v-else
+      v-bind="$attrs"
+      :class="[cls.b, cls.m(size), bem.is('disabled', disabled), bem.is('active', sheetVisible)]"
+      :aria-expanded="sheetVisible"
+      aria-haspopup="dialog"
+      role="combobox"
+      @click="handleTriggerClick"
+    >
+      <span v-if="$slots.prefix" :class="cls.e('prefix')">
+        <slot name="prefix" />
       </span>
-    </span>
-  </div>
 
-  <BottomSheet
-    v-model:visible="sheetVisible"
-    :title="placeholder"
-    :content-class="contentClass"
-    :content-style="contentStyle"
-  >
-    <div v-if="filterable" :class="cls.e('search')">
-      <input
-        ref="searchRef"
-        v-model="queryString"
-        :class="cls.e('search-input')"
-        type="text"
-        placeholder="搜索"
-        enterkeyhint="search"
-      />
+      <span :class="[cls.e('value'), bem.is('placeholder', !displayedValue)]">
+        {{ displayedValue || placeholder }}
+      </span>
+
+      <span :class="cls.e('icons')">
+        <button
+          v-if="showClear"
+          :class="cls.e('clear')"
+          type="button"
+          aria-label="清除"
+          @click.stop="handleClear"
+        >
+          <Close />
+        </button>
+        <span v-else :class="cls.e('arrow')" aria-hidden="true">
+          <ArrowDown />
+        </span>
+      </span>
     </div>
 
-    <div v-if="loading" :class="cls.e('loading')">加载中...</div>
-
-    <ul
-      v-else-if="options.length"
-      :class="[cls.e('options'), bem.is('grid', !!grid)]"
-      :style="gridStyle"
+    <BottomSheet
+      v-model:visible="sheetVisible"
+      :title="placeholder"
+      :content-class="contentClass"
+      :content-style="contentStyle"
     >
-      <li
-        v-for="(option, index) of options"
-        :key="getOptionField(option, valueKey)"
-        :class="[cls.e('option'), bem.is('selected', isSelected(option))]"
-        role="option"
-        :aria-selected="isSelected(option)"
-        @click="handleSelect(option)"
+      <div v-if="filterable" :class="cls.e('search')">
+        <input
+          ref="searchRef"
+          v-model="queryString"
+          :class="cls.e('search-input')"
+          type="text"
+          placeholder="搜索"
+          enterkeyhint="search"
+        />
+      </div>
+
+      <div v-if="loading" :class="cls.e('loading')">加载中...</div>
+
+      <ul
+        v-else-if="options.length"
+        :class="[cls.e('options'), bem.is('grid', !!grid)]"
+        :style="gridStyle"
       >
-        <slot :option="option" :index="index">
-          <span :class="cls.e('option-label')">
-            {{ getOptionField(option, labelKey) }}
+        <li
+          v-for="(option, index) of options"
+          :key="getFieldValue(option, valueKey)"
+          :class="[cls.e('option'), bem.is('selected', isSelected(option))]"
+          role="option"
+          :aria-selected="isSelected(option)"
+          @click="handleSelect(option)"
+        >
+          <slot :option :index>
+            <span :class="cls.e('option-label')">
+              {{ getFieldValue(option, labelKey) }}
+            </span>
+          </slot>
+
+          <span v-if="isSelected(option) && !grid" :class="cls.e('check')" aria-hidden="true">
+            <Check />
           </span>
-        </slot>
+        </li>
+      </ul>
 
-        <span v-if="isSelected(option) && !grid" :class="cls.e('check')" aria-hidden="true">
-          <Check />
-        </span>
-      </li>
-    </ul>
+      <div v-else :class="cls.e('empty')">暂无数据</div>
+    </BottomSheet>
 
-    <div v-else :class="cls.e('empty')">暂无数据</div>
-  </BottomSheet>
+    <template #preview="{ value }">{{
+      getFieldValue(findOption(value), labelKey) ?? value
+    }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
+import { useFormControl } from '@veltra/compositions'
 import { ArrowDown, Check, Close } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, injectFormContext } from '@veltra/utils'
+import { useSelectOptions } from '@veltra/ui-shared'
+import { FORM_EMPTY_CONTENT, getFieldValue } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { SelectEmits, SelectProps } from '../../types/select'
 import { BottomSheet } from '../_internal/bottom-sheet'
-import { getOptionField, useOptions } from './use-options'
 
 defineOptions({ name: 'USelect', inheritAttrs: false })
 
@@ -104,8 +111,6 @@ const props = withDefaults(defineProps<SelectProps>(), {
   readonly: undefined
 })
 
-const emit = defineEmits<SelectEmits>()
-
 defineSlots<{
   prefix?: () => any
   default?: (scope: { option: Record<string, any>; index: number }) => any
@@ -113,12 +118,13 @@ defineSlots<{
 
 const cls = bem('select')
 
-const { formProps } = injectFormContext()
-
-// 表单回滚属性：组件自身优先于表单（与 desktop 行为一致）
-const size = computed(() => props.size ?? formProps?.size ?? 'default')
-const disabled = computed(() => props.disabled ?? formProps?.disabled ?? false)
-const readonly = computed(() => props.readonly ?? formProps?.readonly ?? false)
+const emitEvent = defineEmits<SelectEmits>()
+const localModel = defineModel<SelectProps['modelValue']>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const labelKey = computed(() => props.labelKey || 'label')
 const valueKey = computed(() => props.valueKey || 'value')
@@ -132,7 +138,7 @@ const {
   allOptions,
   temOptionsToCreatedOptions,
   clearCreatedOptions
-} = useOptions({ props })
+} = useSelectOptions({ props, immediate: false })
 
 /** 内部展示文案，仅由选项推导（未命中时展示 text 兜底）；经 update:text 通知父级 */
 const label = shallowRef<string>()
@@ -141,9 +147,9 @@ const selected = shallowRef<Record<string, any>>()
 const displayedValue = computed(() => {
   if (label.value) return label.value
 
-  if (selected.value) return getOptionField(selected.value, labelKey.value)
+  if (selected.value) return getFieldValue(selected.value, labelKey.value)
   // 未命中选项：优先展示 text 兜底文案，避免露出不可读的编码
-  return props.text ?? String(props.modelValue ?? '')
+  return props.text ?? String(model.value ?? '')
 })
 
 const sheetVisible = shallowRef(false)
@@ -167,17 +173,15 @@ function setLabel(next?: string) {
   if (!readonly.value) emit('update:text', next)
 }
 
-/** 按 modelValue 与完整选项列表同步选中项与显示标签（外部回显用，O(n)） */
-function syncSelected(modelValue: any, sourceOptions: Record<string, any>[] | undefined) {
-  if (!sourceOptions?.length) return
+function findOption(value: unknown) {
+  return allOptions.value.find((option) => getFieldValue(option, valueKey.value) === value)
+}
 
+function syncSelected(modelValue: any) {
   if (modelValue !== undefined && modelValue !== null && modelValue !== '') {
-    const index = sourceOptions.findIndex(
-      (option) => getOptionField(option, valueKey.value) === modelValue
-    )
-    selected.value = index >= 0 ? sourceOptions[index] : undefined
+    selected.value = findOption(modelValue)
     if (selected.value) {
-      setLabel(getOptionField(selected.value, labelKey.value))
+      setLabel(getFieldValue(selected.value, labelKey.value))
     } else if (props.text) {
       // 未命中但有 text 兜底：文案以父级为准，不回发
       label.value = undefined
@@ -193,13 +197,13 @@ function syncSelected(modelValue: any, sourceOptions: Record<string, any>[] | un
 
 // 回显：以 allOptions 匹配，避免过滤列表缺项时清掉已选文案
 watch(
-  [() => props.modelValue, allOptions],
+  [model, allOptions],
   ([modelValue]) => {
     if (suppressEcho) {
       suppressEcho = false
       return
     }
-    syncSelected(modelValue, allOptions.value)
+    syncSelected(modelValue)
   },
   { immediate: true }
 )
@@ -230,7 +234,7 @@ function promotePendingTemp() {
 
 function isSelected(option: Record<string, any>) {
   if (selected.value === option) return true
-  return getOptionField(option, valueKey.value) === props.modelValue
+  return getFieldValue(option, valueKey.value) === model.value
 }
 
 function handleTriggerClick() {
@@ -240,12 +244,12 @@ function handleTriggerClick() {
 
 /** 单选：写入值与文案后收起面板 */
 function handleSelect(option: Record<string, any>) {
-  const value = getOptionField(option, valueKey.value)
+  const value = getFieldValue(option, valueKey.value)
   selected.value = option
 
   suppressEcho = true
-  emit('update:modelValue', value)
-  setLabel(getOptionField(option, labelKey.value))
+  model.value = value
+  setLabel(getFieldValue(option, labelKey.value))
   emit('change', option)
 
   if (option.__isTemp) {
@@ -261,7 +265,7 @@ function handleClear() {
   setLabel(undefined)
   clearCreatedOptions()
   suppressEcho = true
-  emit('update:modelValue', undefined)
+  model.value = undefined
   emit('change', undefined)
 }
 

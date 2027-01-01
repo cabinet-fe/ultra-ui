@@ -183,7 +183,7 @@ const formData = reactive({ status: undefined as boolean | undefined })
 </template>
 ```
 
-此时 `field` 写在 `u-form-item` 上，开关上**不要**再写 `field`（否则会被 `UForm` 再包一层表单项，形成双重绑定）。
+此时 `field` 写在 `u-form-item` 上，开关上**不要**再写 `field`（`UFormItem` 已负责字段绑定与校验）。
 
 ## 注意事项
 

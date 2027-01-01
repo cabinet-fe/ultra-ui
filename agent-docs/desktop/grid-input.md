@@ -47,7 +47,7 @@ const code = shallowRef('')
 
 ```ts
 /** 网格输入框组件属性 */
-export interface GridInputProps {
+export interface GridInputProps extends FormComponentProps {
   /** 输入值；各格内容按 separator 拼接的字符串。默认 undefined（等价空字符串） */
   modelValue?: string
   /** 格子数量。默认 6；正整数 */
@@ -74,7 +74,7 @@ export interface GridInputExposed {
 }
 ```
 
-`GridInputProps` **不继承** `FormComponentProps`，没有 `size` / `disabled` / `readonly` 属性；`label` / `rules` / `tips` / `span` / `field` 在 `UForm` 内由 `UForm` 从子控件属性中提取并生成 `UFormItem`（运行时生效，与类型声明无关）。
+`GridInputProps` 继承 `FormComponentProps`：支持 `size` / `disabled` / `readonly` / `label` / `field` / `rules` / `tips` / `span` / `labelWidth` / `labelPosition`；写 `field` 时由控件自动渲染表单项并参与校验，`disabled` / `readonly` 阻止键盘输入与聚焦。
 
 ## 参数说明
 
@@ -83,7 +83,9 @@ export interface GridInputExposed {
 | `modelValue` | `string`  | —       |  否  | 各格字符按 `separator` 拼接；`separator` 为空字符串时为纯数字串（如 `'102030'`） |
 | `length`     | `number`  | `6`     |  否  | 格子数量，正整数；超出 `length` 的输入不再写入                                   |
 | `zero`       | `boolean` | `false` |  否  | `false`：每位仅 1-9，键入 0 被忽略（无提示）；`true`：0-9 均可                   |
-| `separator`  | `string`  | `'-'`   |  否  | 格子分隔符；`''` 无分隔符；常用取值 `'-'`、`' '`（空格）、`''`                   |
+| `separator`     | `string`  | `'-'`   |  否  | 格子分隔符；`''` 无分隔符；常用取值 `'-'`、`' '`（空格）、`''`                   |
+| `size` / `disabled` / `readonly` | `ComponentSize` / `boolean` / `boolean` | `'default'` / `false` / `false` |  否  | 未传时继承 `UForm`；`disabled` / `readonly` 阻止输入与聚焦                      |
+| `label` / `field` / `rules` / `tips` / `span` / `labelWidth` / `labelPosition` | 同 `FormComponentProps` | —       |  否  | 表单内生效；`field` 参与 `model` 绑定与校验                                      |
 
 ## 方法与事件
 
@@ -180,7 +182,7 @@ function handleClear() {
 > - 本库 `modelValue` 是**字符串**（格子内容按 `separator` 拼接），不是数组；解析与拼装都依赖 `separator`。
 > - `zero: false` 时键入 0 是**静默忽略**（字符不进入格子），不是校验报错。
 > - `clear()` 不触发 `update:modelValue`；调用后必须自行把 `v-model` 变量置空，否则绑定值与界面不一致。
-> - `GridInputProps` 不继承 `FormComponentProps`：`disabled` / `readonly` / `size` 不可用；`label` / `rules` / `span` / `tips` 仅在 `UForm` 内经 `UForm` 提取生效。
+> - `GridInputProps` 继承 `FormComponentProps`，支持 `size` / `disabled` / `readonly` / `label` / `rules` / `span` / `tips` / `field` / `labelWidth` / `labelPosition`；表单内控件写 `field` 即自动渲染 `UFormItem`。
 > - `UForm` 内用 `field` 绑定 model，**禁止**再写 `v-model`；独立使用走 `v-model`。
 > - 初始值 / 回显格式必须与 `separator` 一致：`separator="-"` 用 `'1-2-3-4-5-6'`，`separator=""` 用 `'102030'`，否则拆分错位。
 > - `separator` 变更会触发重新解析 `modelValue`；不要在格子可输入内容与分隔符字符之间产生歧义（本组件只接受数字，`'-'` 与空格做分隔符是安全的）。

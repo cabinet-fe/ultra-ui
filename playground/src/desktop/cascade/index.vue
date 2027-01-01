@@ -23,6 +23,21 @@
       <u-cascade v-model="removed" :data="regions" text="该地区已下线" style="width: 320px" />
       <p class="tip">选项被删掉的历史数据，末级未命中时整条路径回退成 text。</p>
     </section>
+
+    <section>
+      <h3>readonly / readonlyVisibilityLimit · 多选只读折叠，悬停 +N 查看全部</h3>
+      <u-cascade
+        :model-value="readonlyAreas"
+        :data="regions"
+        multiple
+        readonly
+        :readonly-visibility-limit="2"
+        style="width: 360px"
+      />
+      <p class="tip">
+        只读态默认展示全部标签；设置 readonly-visibility-limit 后超出部分折叠为 +N。
+      </p>
+    </section>
   </div>
 </template>
 
@@ -59,4 +74,5 @@ const region = shallowRef('guangdong/shenzhen/nanshan')
 const leaf = shallowRef('nanshan')
 const areas = shallowRef(['xihu'])
 const removed = shallowRef('jiangsu/nanjing/xuanwu')
+const readonlyAreas = shallowRef(['nanshan', 'futian', 'tianhe', 'xihu'])
 </script>

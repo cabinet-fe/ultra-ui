@@ -39,7 +39,7 @@
     <section>
       <h3>表单行内 · 放在 UForm 里，field + label 即成为表单字段</h3>
       <UForm :model="form">
-        <UUploader v-model="form.attachments" field="attachments" label="报销附件" multiple />
+        <UUploader field="attachments" label="报销附件" multiple />
       </UForm>
     </section>
   </div>

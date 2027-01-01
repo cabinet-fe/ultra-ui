@@ -87,7 +87,8 @@
     "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
-    "@veltra/ofd-core": "workspace:*"
+    "@veltra/ofd-core": "workspace:*",
+    "@veltra/ui-shared": "workspace:*"
   },
   "peerDependencies": {
     "@cat-kit/core": "catalog:",

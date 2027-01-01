@@ -10,13 +10,14 @@ import { fileURLToPath } from 'node:url'
 // 写入 GITHUB_OUTPUT：
 //   packages  待发布包名；空串表示没有待发布的包
 //   filters   构建范围的 `vp run --filter` 参数：待发布包 + 其内部依赖闭包
-//   testPaths 待发布包目录，作 `vp test` 的文件过滤
+//   testPaths 待发布包目录 + 构建闭包内私包目录，作 `vp test` 的文件过滤
 //
 // 发布范围以 `changeset publish-plan` 为准：它与 `changeset publish` 共用同一套判定
 // （本地版本不在 registry 上即待发布），构建范围因此恒为实际发布范围的超集，
 // 不会出现「被跳过构建的包以 src-only tarball 发布」（mobile 1.1.0 事故根因是手写排除清单）。
 //
 // 闭包含 peerDependencies：`vp run --filter <包>...` 不跟进 peer，而 node 环境的测试按 dist 解析内部包。
+// 私包（ofd-core / ui-shared）不进入待发布清单，但其单测随消费包的发布测试一起跑。
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
 const PACKAGES_DIR = join(REPO_ROOT, 'packages')
@@ -28,11 +29,11 @@ const DEPENDENCY_FIELDS = [
   'optionalDependencies'
 ] as const
 
-type PackageJson = { name?: string } & {
+type PackageJson = { name?: string; private?: boolean } & {
   [K in (typeof DEPENDENCY_FIELDS)[number]]?: Record<string, string>
 }
 
-type WorkspacePackage = { directory: string; internalDependencies: string[] }
+type WorkspacePackage = { directory: string; private: boolean; internalDependencies: string[] }
 
 type PublishPlanEntry = { kind: 'publish' | 'tag-only'; name: string }
 
@@ -54,7 +55,12 @@ async function readWorkspacePackages(): Promise<Map<string, WorkspacePackage>> {
           Object.keys(json[field] ?? {}).filter((name) => name.startsWith(INTERNAL_SCOPE))
         )
 
-        return { name: json.name, directory: `packages/${entry.name}`, internalDependencies }
+        return {
+          name: json.name,
+          directory: `packages/${entry.name}`,
+          private: json.private === true,
+          internalDependencies
+        }
       })
   )
 
@@ -146,13 +152,14 @@ async function main(): Promise<void> {
 
   const workspace = await readWorkspacePackages()
   const build = collectBuildScope(release, workspace)
+  const testPackages = [...release, ...build.filter((name) => workspace.get(name)?.private)]
 
   console.log(`[resolve-release-scope] 待发布：${release.join(', ')}`)
   console.log(`[resolve-release-scope] 构建范围：${build.join(', ')}`)
   await writeOutputs({
     packages: release.join(' '),
     filters: build.map((name) => `--filter ${name}`).join(' '),
-    testPaths: release.map((name) => workspace.get(name)!.directory).join(' ')
+    testPaths: [...new Set(testPackages)].map((name) => workspace.get(name)!.directory).join(' ')
   })
 }
 

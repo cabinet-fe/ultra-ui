@@ -18,7 +18,7 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 
 ## 技术架构
 
-发布单元是 `packages/*` 下的 `@veltra/*` 库（`vp pack` → `dist/`）。宿主安装所需包，peer 由宿主提供（`vue`、`@cat-kit/core`、`@cat-kit/fe`、以及声明为 peer 的其它 `@veltra/*`）。内部 `@veltra/*` peer 直接写具体 semver 范围（如 `^2.0.0`、`^1.5.0`，不用 `workspace:*`）；`@cat-kit/*` / `vue` / `infinitable` 经根 `catalog:` 统一管理；`playground` 与 `desktop` 的 private 依赖 `@veltra/ofd-core` 用 `workspace:*` 链到源码。
+发布单元是 `packages/*` 下的可发布 `@veltra/*` 库（`vp pack` → `dist/`）；`ofd-core`、`ui-shared` 为 private 包，不独立发版。宿主安装所需包，peer 由宿主提供（`vue`、`@cat-kit/core`、`@cat-kit/fe`、以及声明为 peer 的其它 `@veltra/*`）。内部 `@veltra/*` peer 直接写具体 semver 范围（如 `^2.0.0`、`^1.5.0`，不用 `workspace:*`）；`@cat-kit/*` / `vue` / `infinitable` 经根 `catalog:` 统一管理；`playground` 与 `desktop` 的 private 依赖 `@veltra/ofd-core`、`desktop` / `mobile` 的 private 依赖 `@veltra/ui-shared` 用 `workspace:*` 链到源码并打包进产物。
 
 进程边界仅存在于本地预览，不是生产服务：
 
@@ -30,7 +30,7 @@ Ultra UI 是 Vue 3 组件与能力库。主用户是 cabinet-fe 内部业务前�
 分层（库内）：
 
 - 无框架核心：`utils`（无 Vue 组件）、`ofd-core`（零依赖 OFD 解析渲染）
-- Vue 能力：compositions、directives、desktop/mobile/ai/sheet/icons 组件
+- Vue 能力：compositions（公共组合式能力）、ui-shared（两端组件实现共用的私有逻辑，打包进 desktop/mobile）、directives、desktop/mobile/ai/sheet/icons 组件
 - 渲染适配：`infinitable/sheet`（npm 统一入口包 `infinitable` 的 ListTable 引擎 + sheet 模型层，自包含不携带 hucre 运行时依赖）；desktop 的 Excel 预览经动态 import 按需分包
 - 构建辅助：已无组件 resolver 插件。样式随组件模块自身按需加载，仓库根 `bun run style:check` 校验 `<name>/style.ts` 与 `*.vue` 的 `import './style'` 约定。
 - 主题：`@veltra/styles` 的 SCSS token + `@veltra/styles/theme`（运行时依赖 compositions 的 `useConfig`；compositions 不得 re-export theme）

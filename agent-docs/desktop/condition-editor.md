@@ -113,19 +113,14 @@ export type ConditionNode = ConditionLeaf | ConditionGroup
 /** 顶层表达式 = 根分组 */
 export type ConditionExpression = ConditionGroup
 
-export interface ConditionEditorProps {
+/** 条件编辑器组件属性（继承 FormComponentProps：size / disabled / readonly / label / field / rules / tips / span / labelWidth / labelPosition） */
+export interface ConditionEditorProps extends FormComponentProps {
   /** 绑定条件表达式（根分组 JSON 对象）。传入 null/undefined 时组件内部重置为空分组 */
   modelValue?: ConditionExpression
   /** 字段定义。默认 [] */
   fields?: ConditionField[]
   /** 变量列表，供值的 @ 引用（复用表达式编辑器的 VariableItem） */
   variables?: VariableItem[]
-  /** 组件尺寸 */
-  size?: 'small' | 'default' | 'large'
-  /** 禁用（所有控件不可操作）。默认 false；未设置时优先继承 UForm 的 disabled */
-  disabled?: boolean
-  /** 只读（隐藏添加/删除入口）。默认 false；未设置时优先继承 UForm 的 readonly */
-  readonly?: boolean
 }
 
 export interface ConditionEditorEmits {
@@ -376,7 +371,7 @@ function reset() {
 >
 > - `v-model` 是 JSON 对象（根分组），不是字符串；存库用 `JSON.stringify`，回显用 `JSON.parse` 后的对象。
 > - `evaluateConditionExpression` / `createEmptyGroup` / `createEmptyLeaf` 都从 `@veltra/desktop` 导入（内部 `evaluate` 以别名导出）；它们是纯函数，与编辑器 UI 解耦，不传组件实例。
-> - 本组件的 props 不含 `label` / `field` / `span` / `rules` 等表单属性，状态绑定只能用 `v-model`；`size` / `disabled` / `readonly` 未设置时继承所属 `UForm` 的同名属性。
+> - 组件继承 `FormComponentProps`，可用 `label` / `field` / `rules` / `tips` / `span` / `size` / `disabled` / `readonly` / `labelWidth` / `labelPosition`；状态绑定用 `v-model`（写 `field` 时不要再写 `v-model`），`size` / `disabled` / `readonly` 未设置时继承所属 `UForm` 的同名属性。
 > - 只读时内部的字段 / 运算符 / 值下拉统一渲染为禁用态控件，不退成纯文本（v2.7.2 起）；在只读的 `UForm` 内需要可编辑时写 `:readonly="false"`，内部下拉照常可操作。
 > - 运算符是小写枚举标识（`'eq'`、`'gt'`），不是符号（`'='`、`'>'`）；切换字段会把 `operator` 重置为该类型组的第一个运算符并把 `value` 重置为空常量，切换运算符同样清空 `value`。
 > - 类型感知比较只在 `fields` 中登记了该字段时生效；`leaf.field` 不在 `fields` 里时按字符串比较，且编辑器内运算符下拉只回显当前值。

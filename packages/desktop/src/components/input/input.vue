@@ -1,56 +1,58 @@
 <template>
-  <div
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="inputClass"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
-  >
-    <span v-if="$slots.prefix || prefix" :class="prefixClass" @click="handlePrefixClick">
-      {{ prefix }}
-      <slot name="prefix"></slot>
-    </span>
-
-    <input
-      :class="cls.e('native')"
-      :placeholder="props.placeholder"
-      :type="type"
-      :value="model"
-      @input="handleInput"
-      @change="handleChange"
-      @focus="handleFocus"
-      @blur="handleBlur"
-      @compositionstart="handleCompositionStart"
-      @compositionend="handleCompositionEnd"
-      :autocomplete="autocomplete"
-      ref="el"
-      :disabled="disabled"
-      :readonly="nativeReadonly"
-    />
-
-    <span :class="suffixClass" v-if="hasSuffix">
-      <UIcon v-if="showClear" :class="cls.e('clear')" title="清除" @click.stop="clearModelValue">
-        <Close />
-      </UIcon>
-
-      <span v-else :class="cls.e('suffix-content')" @click="handleSuffixClick">
-        {{ suffix }}
-        <slot name="suffix"></slot>
+  <FormControl>
+    <div
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="inputClass"
+      @mouseenter="handleMouseEnter"
+      @mouseleave="handleMouseLeave"
+    >
+      <span v-if="$slots.prefix || prefix" :class="prefixClass" @click="handlePrefixClick">
+        {{ prefix }}
+        <slot name="prefix"></slot>
       </span>
-    </span>
-  </div>
 
-  <template v-else>
-    {{ generateModel || FORM_EMPTY_CONTENT }}
-  </template>
+      <input
+        :class="cls.e('native')"
+        :placeholder="props.placeholder"
+        :type
+        :value="model"
+        @input="handleInput"
+        @change="handleChange"
+        @focus="handleFocus"
+        @blur="handleBlur"
+        @compositionstart="handleCompositionStart"
+        @compositionend="handleCompositionEnd"
+        :autocomplete
+        ref="el"
+        :disabled
+        :readonly="nativeReadonly"
+      />
+
+      <span :class="suffixClass" v-if="hasSuffix">
+        <UIcon v-if="showClear" :class="cls.e('clear')" title="清除" @click.stop="clearModelValue">
+          <Close />
+        </UIcon>
+
+        <span v-else :class="cls.e('suffix-content')" @click="handleSuffixClick">
+          {{ suffix }}
+          <slot name="suffix"></slot>
+        </span>
+      </span>
+    </div>
+
+    <template v-else>
+      {{ formatValue(model) }}
+    </template>
+    <template #preview="{ value }">{{ formatValue(value) }}</template>
+  </FormControl>
 </template>
 
 <script lang="tsx" setup>
 import './style'
-import { useFocus, useFormFallbackProps } from '@veltra/compositions'
+import { useFocus, useFormControl } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, getCurrentInstance, ref, shallowRef, nextTick } from 'vue'
 
 import type { InputEmits, InputProps, _InputExposed } from '../../types'
@@ -67,17 +69,17 @@ const props = withDefaults(defineProps<InputProps>(), {
   readonly: undefined
 })
 
-const emit = defineEmits<InputEmits>()
-
-const model = defineModel<string>()
+const emitEvent = defineEmits<InputEmits>()
+const localModel = defineModel<string>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const inst = getCurrentInstance()
 
 const cls = bem('input')
-
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
 
 const { focus, handleBlur, handleFocus } = useFocus((focused) => {
   if (focused) {
@@ -174,13 +176,11 @@ const handleChange = (e: Event) => {
 
 const el = shallowRef<HTMLInputElement>()
 
-const generateModel = computed(() => {
-  if (!model.value) return ''
-
-  // 只读态没有显隐切换可点，密码始终遮蔽输出
-  const text = props.type === 'password' ? '●'.repeat(model.value.length) : model.value
+function formatValue(value?: string) {
+  if (!value) return FORM_EMPTY_CONTENT
+  const text = props.type === 'password' ? '●'.repeat(value.length) : value
   return `${props.prefix ?? ''}${text}${props.suffix ?? ''}`
-})
+}
 
 defineExpose<_InputExposed>({ el })
 </script>

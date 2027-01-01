@@ -36,7 +36,7 @@
 
 - 单测：包内 `__test__/` 或 `*.test.ts`，Vitest；测试环境默认 node，需要 DOM 的文件在文件头加 `// @vitest-environment happy-dom`（sheet 的 SheetGrid 测试挂 canvas mock，node 环境自动跳过）。
 - 根 `bun run test`（`vp test`）；单包 `cd packages/<pkg> && vp test`；增量 `bun run test:changed`（`scripts/test-changed.ts` 按 git 改动映射受影响包，根级文件回退全量，纯文档改动跳过）。
-- 根 `test.projects`：desktop、ai、styles、utils、compositions、sheet、ofd-core、playground。未列入的包当前无统一 test 项目。
+- 根 `test.projects`：desktop、mobile、ai、styles、utils、compositions、sheet、ofd-core、ui-shared、playground。未列入的包当前无统一 test 项目。
 - 改公开行为或修 bug 应补/更新测试。没有「每个 PR 必须新增用例」的额外门禁。
 - 任务收尾：`bun run lint` 全过 + `bun run test:changed` 绿；全量测试与构建留给发版前（`.github/workflows/release.yml`）或本地 `bun run ci:verify`。
 

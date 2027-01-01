@@ -23,7 +23,13 @@ function applySnapshot(target: Record<string, any>, source: Record<string, any>)
   }
 }
 
-export function useFormFields({ props }: { props: UseFormFieldsProps }) {
+export function useFormFields({
+  props,
+  onFieldUpdate
+}: {
+  props: UseFormFieldsProps
+  onFieldUpdate?: (field: string, value: any) => void
+}) {
   const fields = new Map<string, Set<FormFieldItem>>()
   const initialSnapshot = shallowRef<Record<string, any> | undefined>()
   let willValidate = true
@@ -60,10 +66,34 @@ export function useFormFields({ props }: { props: UseFormFieldsProps }) {
     }
   }
 
+  function handleFieldUpdate(field: string, value: any, item?: FormFieldItem) {
+    // 同名项各自校验，仅由第一个仍挂载的表单项通知宿主。
+    if (!item || fields.get(field)?.values().next().value === item) onFieldUpdate?.(field, value)
+  }
+
   async function validate(keys?: string[]) {
-    const sets = keys ? keys.map((k) => fields.get(k)).filter(Boolean) : [...fields.values()]
-    const items = sets.flatMap((set) => [...set!])
-    return (await Promise.all(items.map((item) => item.validate()))).every(Boolean)
+    const model = props.model
+    const items: FormFieldItem[] = []
+    for (const key of keys ?? fields.keys()) {
+      for (const item of fields.get(key) ?? []) items.push(item)
+    }
+    const pending = items.map((item) => item.validate())
+
+    // 等待慢字段时，先结束的字段也可能已经变化。只追踪新任务，不重复执行 validator。
+    async function waitPending(): Promise<boolean> {
+      const results = await Promise.all(pending)
+      if (model !== props.model) return false
+      let changed = false
+      items.forEach((item, index) => {
+        if (item.validation && item.validation !== pending[index]) {
+          pending[index] = item.validation
+          changed = true
+        }
+      })
+      return changed ? waitPending() : results.every(Boolean)
+    }
+
+    return waitPending()
   }
 
   function reset() {
@@ -81,6 +111,7 @@ export function useFormFields({ props }: { props: UseFormFieldsProps }) {
     fields,
     registerField,
     unregisterField,
+    handleFieldUpdate,
     validate,
     clearValidate,
     reset,

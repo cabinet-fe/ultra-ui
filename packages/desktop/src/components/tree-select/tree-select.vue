@@ -1,81 +1,85 @@
 <template>
-  <u-dropdown
-    v-if="!readonly"
-    v-bind="$attrs"
-    :class="[cls.b, bem.is('disabled', disabled)]"
-    trigger="click"
-    :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
-    :content-style="contentStyle"
-    ref="dropdownRef"
-    v-model:visible="dropdownVisible"
-    :min-width="minWidth"
-    :width="width"
-    :disabled="disabled"
-    @update:visible="handleDropdownVisible"
-    @mouseenter="hovered = true"
-    @mouseleave="hovered = false"
-  >
-    <template #trigger>
-      <u-input
-        ref="inputRef"
-        :size="size"
-        :disabled="disabled"
-        :readonly="readonly"
-        :placeholder="inputPlaceholder"
-        :clearable="false"
-        :model-value="inputValue"
-        @update:model-value="handleQueryInput"
-        :native-readonly="!filterable || !querying"
-        @click.capture="handleTriggerClickCapture"
-      >
-        <template #prefix v-if="$slots.prefix">
-          <slot name="prefix" />
-        </template>
-        <template #suffix>
-          <u-icon
-            v-if="showClear"
-            :class="cls.e('clear')"
-            title="清除"
-            key="clear"
-            @click.stop="handleClear"
-          >
-            <Close />
-          </u-icon>
-          <u-icon v-else :class="cls.e('arrow')" key="arrow"><ArrowDown /></u-icon>
-        </template>
-      </u-input>
-    </template>
-    <template #content>
-      <div v-if="remoteLoading" :class="cls.e('loading')">
-        <ULoading type="dual-ring" />
-      </div>
-      <u-tree
-        v-else
-        v-bind="treeProps"
-        :data="treeData"
-        :selected="model"
-        @update:selected="handleSelect"
-        ref="treeRef"
-        selectable
-        :class="cls.e('content-tree')"
-        :slots="slots"
-        scroll-to-view
-      />
-    </template>
-  </u-dropdown>
+  <FormControl>
+    <u-dropdown
+      v-if="!readonly"
+      v-bind="$attrs"
+      :class="[cls.b, bem.is('disabled', disabled)]"
+      trigger="click"
+      :content-class="[cls.e('panel'), cls.em('panel', size), contentClass]"
+      :content-style="contentStyle"
+      ref="dropdownRef"
+      v-model:visible="dropdownVisible"
+      :min-width="minWidth"
+      :width="width"
+      :disabled="disabled"
+      @update:visible="handleDropdownVisible"
+      @mouseenter="hovered = true"
+      @mouseleave="hovered = false"
+    >
+      <template #trigger>
+        <u-input
+          ref="inputRef"
+          :size="size"
+          :disabled="disabled"
+          :readonly="readonly"
+          :placeholder="inputPlaceholder"
+          :clearable="false"
+          :model-value="inputValue"
+          @update:model-value="handleQueryInput"
+          :native-readonly="!filterable || !querying"
+          @click.capture="handleTriggerClickCapture"
+        >
+          <template #prefix v-if="$slots.prefix">
+            <slot name="prefix" />
+          </template>
+          <template #suffix>
+            <u-icon
+              v-if="showClear"
+              :class="cls.e('clear')"
+              title="清除"
+              key="clear"
+              @click.stop="handleClear"
+            >
+              <Close />
+            </u-icon>
+            <u-icon v-else :class="cls.e('arrow')" key="arrow"><ArrowDown /></u-icon>
+          </template>
+        </u-input>
+      </template>
+      <template #content>
+        <div v-if="remoteLoading" :class="cls.e('loading')">
+          <ULoading type="dual-ring" />
+        </div>
+        <u-tree
+          v-else
+          v-bind="treeProps"
+          :data="treeData"
+          :selected="model"
+          @update:selected="handleSelect"
+          ref="treeRef"
+          selectable
+          :class="cls.e('content-tree')"
+          :slots="slots"
+          scroll-to-view
+        />
+      </template>
+    </u-dropdown>
 
-  <template v-else>
-    {{ displayText || FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ displayText || FORM_EMPTY_CONTENT }}
+    </template>
+    <template #preview="{ value }">
+      {{ renderNodeLabel(findNode(value)) ?? value }}
+    </template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { debounce, dfs, o } from '@cat-kit/core'
-import { useFormFallbackProps, useUserAction } from '@veltra/compositions'
+import { useFormControl, useUserAction } from '@veltra/compositions'
 import { ArrowDown, Close } from '@veltra/icons/normal'
 import { bem, fieldKey, FORM_EMPTY_CONTENT, renderLabelTemplate } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type { TreeSelectProps, TreeSelectEmits, TreeExposed, InputExposed } from '../../types'
@@ -99,7 +103,13 @@ const props = withDefaults(defineProps<TreeSelectProps>(), {
   minWidth: '280px'
 })
 
-const emit = defineEmits<TreeSelectEmits>()
+const emitEvent = defineEmits<TreeSelectEmits>()
+const localModel = defineModel<string | number>()
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const slots = defineSlots<{ default?: (props: TreeSlotsScope) => any; prefix?: () => any }>()
 
@@ -110,8 +120,13 @@ const treeProps = computed(() => {
     'placeholder',
     'disabled',
     'label',
+    'labelWidth',
+    'labelPosition',
+    'rules',
+    'span',
     'text',
     'readonly',
+    'modelValue',
     'data',
     'contentClass',
     'contentStyle',
@@ -182,8 +197,6 @@ watch(
   },
   { immediate: true }
 )
-
-const model = defineModel<string | number>()
 
 /** 内部展示文案，仅由 data 推导（未命中时展示 text 兜底）；经 update:text 通知父级 */
 const label = shallowRef<string>()
@@ -264,10 +277,6 @@ watch(dropdownVisible, (visible) => {
   }
 })
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
-
 const dropdownRef = shallowRef<InstanceType<typeof UDropdown>>()
 
 const { userAction, isUserActive } = useUserAction()
@@ -278,6 +287,22 @@ const handleClear = userAction(() => {
   emit('clear')
   emit('change', undefined)
 })
+
+function findNode(value: string | number) {
+  let found: Record<string, any> | undefined
+  for (const item of treeData.value ?? []) {
+    dfs(
+      item,
+      (node) => {
+        if (node[valueKey.value] !== value) return
+        found = node
+        return true
+      },
+      props.childrenKey
+    )
+    if (found) return found
+  }
+}
 
 /** 外部回显：按 data 查找 label（O(n)）；用户动作期内跳过 */
 watch(
@@ -292,28 +317,9 @@ watch(
     // 数据未就绪（远程加载等）：保留现有文案与父级 text 兜底，避免中途被清空
     if (!data?.length) return
 
-    let nextLabel: string | undefined
-    let nextText: string | undefined
-    const childrenKey = props.childrenKey ?? 'children'
-    data.some((item) => {
-      let founded = false
-      dfs(
-        item,
-        (v) => {
-          if (v[valueKey.value] === modelVal) {
-            nextLabel = renderNodeLabel(v)
-            nextText = nodeEmitText(v)
-            founded = true
-            return true
-          }
-        },
-        childrenKey
-      )
-
-      return founded
-    })
-    if (nextLabel !== undefined) {
-      setLabel(nextLabel, nextText)
+    const node = findNode(modelVal)
+    if (node) {
+      setLabel(renderNodeLabel(node), nodeEmitText(node))
     } else if (props.text) {
       // 未命中但有 text 兜底：文案以父级为准，不回发
       label.value = undefined

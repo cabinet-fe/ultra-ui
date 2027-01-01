@@ -14,6 +14,7 @@ export interface PasswordInputProps extends Omit<InputProps, 'type' | 'autocompl
 
 export interface PasswordInputEmits {
   (e: 'update:modelValue', value: string): void
+  (e: 'change', value: string): void
 }
 
 export interface _PasswordInputExposed {}

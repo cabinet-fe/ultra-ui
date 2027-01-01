@@ -1,58 +1,61 @@
 <template>
-  <div
-    :class="className"
-    :style="rateStyle"
-    :tabindex="interactive ? 0 : -1"
-    role="slider"
-    :aria-valuemin="0"
-    :aria-valuemax="count"
-    :aria-valuenow="model"
-    @mouseleave="hoverValue = undefined"
-    @keydown="handleKeydown"
-  >
+  <FormControl>
     <div
-      v-for="star in count"
-      :key="star"
-      :class="cls.e('item')"
-      @mousemove="handleItemMove(star, $event)"
-      @click="handleItemClick(star, $event)"
+      v-bind="$attrs"
+      :class="className"
+      :style="rateStyle"
+      :tabindex="interactive ? 0 : -1"
+      role="slider"
+      :aria-valuemin="0"
+      :aria-valuemax="count"
+      :aria-valuenow="model"
+      @mouseleave="hoverValue = undefined"
+      @keydown="handleKeydown"
     >
-      <span :class="cls.e('base')">
-        <u-icon v-if="!character"><StarFilled /></u-icon>
-        <span v-else :class="cls.e('symbol')">{{ character }}</span>
-      </span>
+      <div
+        v-for="star in count"
+        :key="star"
+        :class="cls.e('item')"
+        @mousemove="handleItemMove(star, $event)"
+        @click="handleItemClick(star, $event)"
+      >
+        <span :class="cls.e('base')">
+          <u-icon v-if="!character"><StarFilled /></u-icon>
+          <span v-else :class="cls.e('symbol')">{{ character }}</span>
+        </span>
 
-      <span :class="cls.e('overlay')" :style="{ width: overlayWidth(star) }">
-        <u-icon v-if="!character"><StarFilled /></u-icon>
-        <span v-else :class="cls.e('symbol')">{{ character }}</span>
-      </span>
+        <span :class="cls.e('overlay')" :style="{ width: overlayWidth(star) }">
+          <u-icon v-if="!character"><StarFilled /></u-icon>
+          <span v-else :class="cls.e('symbol')">{{ character }}</span>
+        </span>
+      </div>
     </div>
-  </div>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { StarFilled } from '@veltra/icons/normal'
-import { bem, injectFormContext } from '@veltra/utils'
+import { bem } from '@veltra/utils'
 import { computed, ref, type CSSProperties } from 'vue'
 
 import type { RateEmits, RateProps } from '../../types'
 import { UIcon } from '../icon'
 
-defineOptions({ name: 'URate' })
+defineOptions({ name: 'URate', inheritAttrs: false })
 
-const props = defineProps<RateProps>()
+const props = withDefaults(defineProps<RateProps>(), { disabled: undefined, readonly: undefined })
 
-const emit = defineEmits<RateEmits>()
+const emitEvent = defineEmits<RateEmits>()
+const localModel = defineModel<number>({ default: 0 })
+const { model, FormControl, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const cls = bem('rate')
-
-const model = defineModel<number>({ default: 0 })
-
-const { formProps } = injectFormContext()
-
-const { disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
 
 const count = computed(() => props.count ?? 5)
 

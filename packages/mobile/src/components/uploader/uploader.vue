@@ -1,97 +1,101 @@
 <template>
-  <div :class="uploaderClass">
-    <ul :class="cls.e('list')">
-      <li
-        v-for="(file, index) in modelValue"
-        :key="index"
-        :class="[cls.e('item'), bem.is('failed', file.status === 'failed')]"
-        @click="handleClick(file, index)"
-      >
-        <slot name="item" :file="file" :index="index">
-          <img
-            v-if="isImageFile(file) && file.url"
-            :src="file.url"
-            :alt="file.name ?? ''"
-            :class="cls.e('thumb')"
-          />
-          <div v-else :class="cls.e('file')">
-            <span :class="cls.e('file-badge')" :style="{ backgroundColor: badgeColor(file) }">
-              {{ badgeLabel(file) }}
-            </span>
-            <span :class="cls.e('file-name')">{{ file.name }}</span>
-          </div>
-        </slot>
-
-        <span v-if="file.status === 'uploading'" :class="cls.e('mask')">
-          <span :class="cls.e('spinner')"></span>
-        </span>
-
-        <button
-          v-if="canRemove(file, index) && !disabled && !readonly"
-          type="button"
-          aria-label="删除"
-          :class="cls.e('remove')"
-          @click.stop="handleRemove(index)"
+  <FormControl>
+    <div v-bind="$attrs" :class="uploaderClass">
+      <ul :class="cls.e('list')">
+        <li
+          v-for="(file, index) in modelValue"
+          :key="index"
+          :class="[cls.e('item'), bem.is('failed', file.status === 'failed')]"
+          @click="handleClick(file, index)"
         >
-          <Close />
-        </button>
-      </li>
+          <slot name="item" :file :index>
+            <img
+              v-if="isImageFile(file) && file.url"
+              :src="file.url"
+              :alt="file.name ?? ''"
+              :class="cls.e('thumb')"
+            />
+            <div v-else :class="cls.e('file')">
+              <span :class="cls.e('file-badge')" :style="{ backgroundColor: badgeColor(file) }">
+                {{ badgeLabel(file) }}
+              </span>
+              <span :class="cls.e('file-name')">{{ file.name }}</span>
+            </div>
+          </slot>
 
-      <li v-if="showTrigger" :class="cls.e('item')">
-        <button
-          type="button"
-          aria-label="上传文件"
-          :class="cls.e('trigger')"
-          :disabled="disabled"
-          @click="pick"
+          <span v-if="file.status === 'uploading'" :class="cls.e('mask')">
+            <span :class="cls.e('spinner')"></span>
+          </span>
+
+          <button
+            v-if="canRemove(file, index) && !disabled && !readonly"
+            type="button"
+            aria-label="删除"
+            :class="cls.e('remove')"
+            @click.stop="handleRemove(index)"
+          >
+            <Close />
+          </button>
+        </li>
+
+        <li v-if="showTrigger" :class="cls.e('item')">
+          <button
+            type="button"
+            aria-label="上传文件"
+            :class="cls.e('trigger')"
+            :disabled
+            @click="pick"
+          >
+            <Plus />
+          </button>
+        </li>
+      </ul>
+
+      <input
+        ref="inputRef"
+        type="file"
+        :class="cls.e('native')"
+        :accept
+        :multiple
+        @change="handleChange"
+      />
+
+      <Teleport :to="getOverlayContainer()">
+        <div
+          v-if="previewUrl"
+          :class="cls.e('previewer')"
+          :style="{ zIndex: previewZIndex }"
+          @click="closePreview"
         >
-          <Plus />
-        </button>
-      </li>
-    </ul>
+          <img :src="previewUrl" alt="" :class="cls.e('previewer-image')" />
+          <button
+            type="button"
+            aria-label="关闭"
+            :class="cls.e('previewer-close')"
+            @click.stop="closePreview"
+          >
+            <Close />
+          </button>
+        </div>
+      </Teleport>
+    </div>
 
-    <input
-      ref="inputRef"
-      type="file"
-      :class="cls.e('native')"
-      :accept="accept"
-      :multiple="multiple"
-      @change="handleChange"
-    />
-
-    <Teleport :to="getOverlayContainer()">
-      <div
-        v-if="previewUrl"
-        :class="cls.e('previewer')"
-        :style="{ zIndex: previewZIndex }"
-        @click="closePreview"
-      >
-        <img :src="previewUrl" alt="" :class="cls.e('previewer-image')" />
-        <button
-          type="button"
-          aria-label="关闭"
-          :class="cls.e('previewer-close')"
-          @click.stop="closePreview"
-        >
-          <Close />
-        </button>
-      </div>
-    </Teleport>
-  </div>
+    <template #preview="{ value }">{{ formatFiles(value) }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { Close, Plus } from '@veltra/icons/normal'
-import { injectFormContext, zIndex } from '@veltra/utils'
-import { computed, reactive, ref } from 'vue'
+import { zIndex } from '@veltra/utils'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { UploaderEmits, UploaderFileItem, UploaderProps } from '../../types/uploader'
 import { getOverlayContainer } from '../_internal/overlay-container'
 
-defineOptions({ name: 'UUploader' })
+defineOptions({ name: 'UUploader', inheritAttrs: false })
 
 // deletable 的联合类型必须内联在泛型里且函数成员在前：跨包 extends（@veltra/utils）解析链路下，
 // 经类型文件引用或别名引用的联合都会被宏丢失 Function 运行时类型（实测 boolean|fn 与别名均塌缩为 Boolean）
@@ -110,20 +114,23 @@ const props = withDefaults(
   }
 )
 
-const emit = defineEmits<UploaderEmits>()
-
 defineSlots<{
   /** 自定义文件瓦片内容，作用域参数为 `file` 与 `index`；遮罩与删除按钮始终由组件渲染 */
   item?: (scope: { file: UploaderFileItem; index: number }) => any
 }>()
 
-const modelValue = defineModel<UploaderFileItem[]>()
-
 const cls = bem('uploader')
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props])
+const emitEvent = defineEmits<UploaderEmits>()
+const localModel = defineModel<UploaderFileItem[]>()
+const {
+  model: modelValue,
+  FormControl,
+  size,
+  disabled,
+  readonly,
+  emit
+} = useFormControl(props, localModel, emitEvent)
 
 const uploaderClass = computed(() => {
   return [
@@ -134,7 +141,11 @@ const uploaderClass = computed(() => {
   ]
 })
 
-const inputRef = ref<HTMLInputElement>()
+const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
+
+function formatFiles(files: UploaderFileItem[]) {
+  return files.map((file) => file.name || '附件').join('、')
+}
 
 /** 数量未满且可交互时才展示上传入口 */
 const showTrigger = computed(() => {

@@ -1,6 +1,6 @@
 ---
 title: UCascade 级联选择器
-description: '从 @veltra/desktop 导入的级联选择器：逐级下钻选择层级数据，单选提交从根到叶的路径值（可切换为仅叶子值），支持多选勾选、面板内关键字过滤与自定义字段。未命中数据时以 text 兜底展示。'
+description: '从 @veltra/desktop 导入的级联选择器：逐级下钻选择层级数据，单选提交从根到叶的路径值（可切换为仅叶子值），支持多选勾选、只读态折叠、面板内关键字过滤与自定义字段。未命中数据时以 text 兜底展示。'
 aliases: [Cascade, cascade, 级联选择, Cascader, 级联面板]
 keywords:
   [
@@ -11,6 +11,7 @@ keywords:
     strict,
     filterable,
     visibilityLimit,
+    readonlyVisibilityLimit,
     labelKey,
     valueKey,
     childrenKey,
@@ -100,6 +101,10 @@ export interface FormComponentProps {
     number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
+  /** 表单项 label 宽度；number 单位 px，string 原样使用 */
+  labelWidth?: string | number
+  /** 表单项 label 位置；默认 'left' */
+  labelPosition?: 'top' | 'left'
   /** 表单项字段：UForm 内用它绑定 model 字段 */
   field?: string
   /** 是否禁用 */
@@ -160,6 +165,11 @@ export interface CascadeProps extends FormComponentProps {
   filterable?: boolean
   /** 多选标签数量上限，默认 3 */
   visibilityLimit?: number
+  /**
+   * 只读态最多展示的标签数
+   * @description 未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡查看全部标签
+   */
+  readonlyVisibilityLimit?: number
 }
 
 export interface CascadeEmits {
@@ -203,7 +213,8 @@ export type CascadeExposed = {}
 | `showFullPath`    | `boolean`                         | `true`       |  否  | 仅单选：`false` 时显示、`modelValue`、`update:label` 均只体现叶子                                      |
 | `multiple`        | `boolean`                         | `false`      |  否  | 多选时触发框渲染可关闭标签                                                                             |
 | `filterable`      | `boolean`                         | `false`      |  否  | 面板顶部出现过滤输入框，按节点 `label` 子串匹配（忽略大小写），命中节点与其祖先保留                    |
-| `visibilityLimit` | `number`                          | `3`          |  否  | 多选可见标签上限，超出折叠为 `N+`；负数按 `0`                                                          |
+| `visibilityLimit` | `number`                          | `3`          |  否  | 多选可见标签上限，超出折叠为 `N+`；负数按 `0`；禁用时展示全部；只读时使用 `readonlyVisibilityLimit`，未设置则展示全部 |
+| `readonlyVisibilityLimit` | `number`                  | —            |  否  | 只读态最多展示的标签数；负值按 `0` 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签 |
 | `size`            | `'small' \| 'default' \| 'large'` | `'default'`  |  否  | 组件未设置时继承 `UForm` 的 `size`                                                                     |
 | `label`           | `string`                          | —            |  否  | 标签文字，仅 `UForm` / `UFormItem` 内生效                                                              |
 | `field`           | `string`                          | —            |  否  | `UForm` 内必须用它绑定字段；写了 `field` 禁止再写 `v-model`                                            |
@@ -377,6 +388,33 @@ const data = [
 </template>
 ```
 
+### 多选只读态折叠标签
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { UCascade } from '@veltra/desktop'
+
+const selected = ref<string[]>(['hz', 'nb', 'gz', 'sz'])
+
+const data = [
+  { value: 'zj', label: '浙江', children: [{ value: 'hz', label: '杭州' }, { value: 'nb', label: '宁波' }] },
+  { value: 'gd', label: '广东', children: [{ value: 'gz', label: '广州' }, { value: 'sz', label: '深圳' }] }
+]
+</script>
+
+<template>
+  <!-- 只读态最多展示 2 个标签，其余折叠为 +2；悬停 +2 展示全部标签 -->
+  <UCascade
+    :model-value="selected"
+    :data="data"
+    multiple
+    readonly
+    :readonly-visibility-limit="2"
+  />
+</template>
+```
+
 ## 注意事项
 
 > [!WARNING]
@@ -388,6 +426,7 @@ const data = [
 > - `valueKey` 字段值必须为字符串且全树唯一：回显靠「值 → 节点」映射，数值类型或重复值会映射失败。
 > - 没有懒加载：`data` 必须一次性传入全部层级，本库不存在 `load` / `lazy` 属性。
 > - `UCascade` 不提供插槽；选中项文案由 `data` 推导，未命中数据时（仅单选）展示 `text` 兜底文案；需要把选中 label 同步到父级时监听 `update:label`。`label` prop 是 UForm 标签文字，冗余兜底文案用 `text`，不要混用。
+> - 多选只读态默认展示全部标签；传入 `readonlyVisibilityLimit` 后最多展示该数量的标签，其余折叠为 `+N`，悬停 `+N` 气泡展示全部标签（含已展示与折叠的项）。
 
 ## 常见问题
 

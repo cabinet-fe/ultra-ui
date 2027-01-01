@@ -11,7 +11,7 @@
     gap: 10px 12px;
   }
 
-  // 变更前：值条内换行的次级说明文字。只读副本控件渲染纯文本，无需剥盒
+  // 变更前：值条内换行的次级说明文字
   @include m.e(data-before) {
     flex-basis: 100%;
     min-width: 0;
@@ -23,7 +23,7 @@
     line-height: 1.4;
     font-size: fn.use-var(font-size-assist, default);
 
-    // 色板无只读文本态，副本缩到文字高度，避免 32px 大色块撑高说明行
+    // 预览色块与文字等高
     #{fn.bem(palette)} {
       width: 14px;
       height: 14px;

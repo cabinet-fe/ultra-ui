@@ -64,7 +64,7 @@ const triggerDom = computed(() => {
 
 const visible = useModel({ defaultValue: false, propName: 'visible', props, emit })
 
-const dropdownVisible = useNest(visible)
+const { visible: dropdownVisible, containsChild } = useNest(visible, contentRef)
 
 let closeTimer: number | undefined
 
@@ -105,8 +105,8 @@ function close() {
 }
 
 function handleClickOutside(e: MouseEvent) {
-  const { trigger } = props
-  if (trigger === 'click' && triggerDom.value.contains(e.target as Node)) {
+  const target = e.target as Node
+  if (props.trigger === 'click' && (triggerDom.value?.contains(target) || containsChild(target))) {
     return
   }
   close()

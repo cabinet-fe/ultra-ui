@@ -1,37 +1,39 @@
 <template>
-  <div v-if="!readonly" v-bind="$attrs" :class="className">
-    <u-number-input
-      v-model="startModel"
-      :placeholder="startPlaceholder"
-      :disabled="disabled"
-      :readonly="readonly"
-      :size="size"
-      v-bind="numberInputBind"
-      @change="handleStartChange"
-    />
-    <span :class="cls.e('separator')">{{ separator }}</span>
-    <u-number-input
-      v-model="endModel"
-      :placeholder="endPlaceholder"
-      :disabled="disabled"
-      :readonly="readonly"
-      :size="size"
-      v-bind="numberInputBind"
-      @change="handleEndChange"
-    />
-  </div>
+  <FormControl>
+    <div v-if="!readonly" v-bind="$attrs" :class="className">
+      <u-number-input
+        v-model="startModel"
+        :placeholder="startPlaceholder"
+        :disabled
+        :readonly
+        :size
+        v-bind="numberInputBind"
+        @change="handleStartChange"
+      />
+      <span :class="cls.e('separator')">{{ separator }}</span>
+      <u-number-input
+        v-model="endModel"
+        :placeholder="endPlaceholder"
+        :disabled
+        :readonly
+        :size
+        v-bind="numberInputBind"
+        @change="handleEndChange"
+      />
+    </div>
 
-  <template v-else>
-    {{ readonlyText || FORM_EMPTY_CONTENT }}
-  </template>
+    <template v-else>
+      {{ formatRange(model) }}
+    </template>
+    <template #preview="{ value }">{{ formatRange(value) }}</template>
+  </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
 import { n, $n, o } from '@cat-kit/core'
-import { useFormFallbackProps } from '@veltra/compositions'
+import { useFormControl } from '@veltra/compositions'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
-import { injectFormContext } from '@veltra/utils'
 import { computed, getCurrentInstance, nextTick, onMounted, watch } from 'vue'
 
 import type { NumberRangeInputEmits, NumberRangeInputProps, NumberRangeTuple } from '../../types'
@@ -48,7 +50,13 @@ const props = withDefaults(defineProps<NumberRangeInputProps>(), {
   readonly: undefined
 })
 
-const emit = defineEmits<NumberRangeInputEmits>()
+const emitEvent = defineEmits<NumberRangeInputEmits>()
+const localModel = defineModel<NumberRangeTuple>({ default: () => [undefined, undefined] })
+const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
+  props,
+  localModel,
+  emitEvent
+)
 
 const inst = getCurrentInstance()
 
@@ -58,21 +66,11 @@ function splitBound(): boolean {
   return 'start' in p || 'onUpdate:start' in p || 'end' in p || 'onUpdate:end' in p
 }
 
-const { formProps } = injectFormContext()
-
-const { size, disabled, readonly } = useFormFallbackProps([formProps ?? {}, props], {
-  size: 'default',
-  disabled: false,
-  readonly: false
-})
-
 const cls = bem('number-range-input')
 
 const className = computed(() => {
   return [cls.b, cls.m(size.value)]
 })
-
-const model = defineModel<NumberRangeTuple>({ default: () => [undefined, undefined] })
 
 const startRef = defineModel<number | undefined>('start')
 const endRef = defineModel<number | undefined>('end')
@@ -179,16 +177,13 @@ function formatNumberPart(num: number): string {
     : n(displayValue).fixed(precision ?? { minPrecision, maxPrecision })
 }
 
-const readonlyText = computed(() => {
-  const [s, e] = model.value ?? [undefined, undefined]
-  if (s === undefined && e === undefined) return ''
-  const p = props.prefix ?? ''
-  const sfx = props.suffix ?? ''
-  const sep = props.separator ?? '~'
+function formatRange(range?: NumberRangeTuple) {
+  const [s, e] = range ?? []
+  if (s === undefined && e === undefined) return FORM_EMPTY_CONTENT
   const a = s === undefined ? '—' : formatNumberPart(s)
   const b = e === undefined ? '—' : formatNumberPart(e)
-  return `${p}${a} ${sep} ${b}${sfx}`
-})
+  return `${props.prefix ?? ''}${a} ${props.separator} ${b}${props.suffix ?? ''}`
+}
 
 function handleStartChange(): void {
   const [start, end] = model.value ?? [undefined, undefined]
