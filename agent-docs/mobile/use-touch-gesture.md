@@ -69,11 +69,7 @@ function reset() {
 ## API 签名
 
 ```ts
-import {
-  horizontalSwipeDirection,
-  shouldCloseByDrag,
-  useTouchGesture
-} from '@veltra/mobile'
+import { horizontalSwipeDirection, shouldCloseByDrag, useTouchGesture } from '@veltra/mobile'
 
 /** 一帧手势状态：位移相对起点，速度按最近一段位移计算 */
 export interface TouchGestureState {
@@ -108,9 +104,7 @@ export interface TouchGestureHandlers {
   touchcancel: () => void
 }
 
-export function useTouchGesture(
-  options?: UseTouchGestureOptions
-): TouchGestureHandlers
+export function useTouchGesture(options?: UseTouchGestureOptions): TouchGestureHandlers
 
 export interface DragDismissOptions {
   /** 拖拽轴：Drawer 的 bottom / top 形态用 y，left / right 形态用 x */
@@ -127,10 +121,7 @@ export interface DragDismissOptions {
 }
 
 /** 拖拽释放判定：位移或甩动速度任一达标即应关闭 */
-export function shouldCloseByDrag(
-  state: TouchGestureState,
-  options: DragDismissOptions
-): boolean
+export function shouldCloseByDrag(state: TouchGestureState, options: DragDismissOptions): boolean
 
 /** 横向滑动方向判定：位移达阈值且横向分量大于纵向返回方向，否则 null */
 export function horizontalSwipeDirection(
@@ -143,21 +134,21 @@ export function horizontalSwipeDirection(
 
 `useTouchGesture` 的 `options` 四个回调全部可选，无回调时仍正确维护跟踪状态：
 
-| 参数        | 类型                                      | 默认     | 必填 | 约束                                                       |
-| ----------- | ----------------------------------------- | -------- | :--: | ---------------------------------------------------------- |
-| `onStart`   | `(state) => void`                         | `undefined` | 否  | 首帧触发一次，`state` 固定为 `dx: 0, dy: 0, duration: 0, vx: 0, vy: 0` |
-| `onMove`    | `(state) => void`                         | `undefined` | 否  | 每个 `touchmove` 帧触发；多指落下那一帧不触发，改触发 `onCancel` |
-| `onEnd`     | `(state) => void`                         | `undefined` | 否  | 松手时触发一次，`state` 用 `changedTouches` 的最终坐标计算     |
-| `onCancel`  | `(state) => void`                         | `undefined` | 否  | `touchcancel`、跟踪中第二指落下时触发，`state` 为最后一次有效帧 |
+| 参数       | 类型              | 默认        | 必填 | 约束                                                                   |
+| ---------- | ----------------- | ----------- | :--: | ---------------------------------------------------------------------- |
+| `onStart`  | `(state) => void` | `undefined` |  否  | 首帧触发一次，`state` 固定为 `dx: 0, dy: 0, duration: 0, vx: 0, vy: 0` |
+| `onMove`   | `(state) => void` | `undefined` |  否  | 每个 `touchmove` 帧触发；多指落下那一帧不触发，改触发 `onCancel`       |
+| `onEnd`    | `(state) => void` | `undefined` |  否  | 松手时触发一次，`state` 用 `changedTouches` 的最终坐标计算             |
+| `onCancel` | `(state) => void` | `undefined` |  否  | `touchcancel`、跟踪中第二指落下时触发，`state` 为最后一次有效帧        |
 
 `shouldCloseByDrag` 的 `options`（`axis` / `sign` 必填）：
 
-| 参数       | 类型          | 默认  | 必填 | 约束                                                             |
-| ---------- | ------------- | ----- | :--: | ---------------------------------------------------------------- |
-| `axis`     | `'x' \| 'y'`  | —     | 是  | 拖拽轴，与面板滑出方向垂直的轴                                   |
-| `sign`     | `1 \| -1`     | —     | 是  | 沿关闭方向拖动的符号，见签名内 JSDoc 对应表                      |
-| `distance` | `number`      | `100` | 否  | 关闭判定最小位移，单位 px                                        |
-| `velocity` | `number`      | `0.3` | 否  | 关闭判定最小甩动速度，单位 px/ms                                 |
+| 参数       | 类型         | 默认  | 必填 | 约束                                        |
+| ---------- | ------------ | ----- | :--: | ------------------------------------------- |
+| `axis`     | `'x' \| 'y'` | —     |  是  | 拖拽轴，与面板滑出方向垂直的轴              |
+| `sign`     | `1 \| -1`    | —     |  是  | 沿关闭方向拖动的符号，见签名内 JSDoc 对应表 |
+| `distance` | `number`     | `100` |  否  | 关闭判定最小位移，单位 px                   |
+| `velocity` | `number`     | `0.3` |  否  | 关闭判定最小甩动速度，单位 px/ms            |
 
 `horizontalSwipeDirection` 的 `distance`：横滑判定最小位移，单位 px，默认 `50`。
 
@@ -165,12 +156,12 @@ export function horizontalSwipeDirection(
 
 `useTouchGesture()` 返回四个处理函数（`TouchGestureHandlers`），逐个绑到模板或 `v-on` 整体展开：
 
-| 处理函数      | 绑定事件      | 行为                                                                             |
-| ------------- | ------------- | -------------------------------------------------------------------------------- |
-| `touchstart`  | `touchstart`  | 单指按下开始跟踪；跟踪中再落指则按打断处理（触发 `onCancel`）                      |
-| `touchmove`   | `touchmove`   | 单指移动时更新状态并触发 `onMove`；出现第二指则停止跟踪并触发 `onCancel`           |
-| `touchend`    | `touchend`    | 松手结束跟踪并触发 `onEnd`（未在跟踪时为空操作）                                  |
-| `touchcancel` | `touchcancel` | 系统取消手势，触发 `onCancel`（未在跟踪时为空操作）                               |
+| 处理函数      | 绑定事件      | 行为                                                                     |
+| ------------- | ------------- | ------------------------------------------------------------------------ |
+| `touchstart`  | `touchstart`  | 单指按下开始跟踪；跟踪中再落指则按打断处理（触发 `onCancel`）            |
+| `touchmove`   | `touchmove`   | 单指移动时更新状态并触发 `onMove`；出现第二指则停止跟踪并触发 `onCancel` |
+| `touchend`    | `touchend`    | 松手结束跟踪并触发 `onEnd`（未在跟踪时为空操作）                         |
+| `touchcancel` | `touchcancel` | 系统取消手势，触发 `onCancel`（未在跟踪时为空操作）                      |
 
 三个判定函数均为同步纯函数，不抛错：
 
@@ -296,12 +287,7 @@ import type { TouchGestureState } from '@veltra/mobile'
 
 // 面板拖出 60px，或以 0.5 px/ms 甩动即关闭
 function shouldClose(state: TouchGestureState): boolean {
-  return shouldCloseByDrag(state, {
-    axis: 'y',
-    sign: 1,
-    distance: 60,
-    velocity: 0.5
-  })
+  return shouldCloseByDrag(state, { axis: 'y', sign: 1, distance: 60, velocity: 0.5 })
 }
 
 const gesture = useTouchGesture({

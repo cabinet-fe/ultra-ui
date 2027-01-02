@@ -28,8 +28,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USwitch } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const enabled = ref(false)
 </script>
@@ -100,8 +100,8 @@ export type SwitchExposed = DeconstructValue<_SwitchExposed>
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USwitch } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const notification = ref(false)
 
@@ -120,8 +120,8 @@ function handleToggle(value: boolean) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USwitch } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const enabled = ref(true)
 </script>
@@ -140,8 +140,8 @@ const enabled = ref(true)
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, USwitch } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ enabled: true, notification: false })
 </script>
@@ -161,8 +161,8 @@ const formData = reactive({ enabled: true, notification: false })
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UFormItem, USwitch } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 // status 允许 undefined（未设置，视为开）
 const formData = reactive({ status: undefined as boolean | undefined })
@@ -205,8 +205,8 @@ const formData = reactive({ status: undefined as boolean | undefined })
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, USwitch } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ enabled: true })
 </script>
@@ -225,8 +225,8 @@ const formData = reactive({ enabled: true })
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UFormItem, USwitch } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ status: undefined as boolean | undefined })
 </script>

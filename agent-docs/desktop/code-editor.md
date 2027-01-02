@@ -35,8 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UCodeEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const code = shallowRef('console.log("Hello, World!")')
 </script>
@@ -55,7 +55,14 @@ const code = shallowRef('console.log("Hello, World!")')
 ```ts
 /** 语言标识枚举，仅以下 8 个值 */
 export type CodeEditorLang =
-  'js' | 'sql' | 'java' | 'json' | 'markdown' | 'spel' | 'bash' | 'powershell'
+  | 'js'
+  | 'sql'
+  | 'java'
+  | 'json'
+  | 'markdown'
+  | 'spel'
+  | 'bash'
+  | 'powershell'
 
 export interface CodeEditorProps {
   /** 绑定代码正文（不含 prefix/suffix 外壳）。undefined 视同 '' */
@@ -163,9 +170,9 @@ export interface ValidateRule {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UCodeEditor } from '@veltra/desktop'
 import type { CodeEditorLang } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const code = shallowRef('SELECT id, name FROM users WHERE status = 1')
 const lang = shallowRef<CodeEditorLang>('sql')
@@ -187,8 +194,8 @@ function onLangChange(next: CodeEditorLang) {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UCodeEditor } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 // v-model 只绑正文；前后缀展示在编辑器内且不可编辑、不被选中修改
 const body = shallowRef('  return a + b')
@@ -206,8 +213,8 @@ const suffix = '\n}'
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UCodeEditor } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const form = reactive({ script: '' })
 

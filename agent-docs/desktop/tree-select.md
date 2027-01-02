@@ -36,8 +36,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UTreeSelect } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 // 值是所选节点的 valueKey 字段值，不是节点对象
 const region = shallowRef<string | number>()
@@ -93,7 +93,9 @@ export interface FormComponentProps {
   tips?: string
   /** 所占列的大小 */
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
   /** 表单项 label 宽度；number 单位 px，string 原样使用 */
@@ -121,7 +123,8 @@ export interface TreeSelectProps extends FormComponentProps {
    * 初始以空串调用一次，输入变化以 200ms 防抖调用，此时 filterable 被强制开启
    */
   data?:
-    Record<string, any>[] | ((qs: string) => Promise<Record<string, any>[]> | Record<string, any>[])
+    | Record<string, any>[]
+    | ((qs: string) => Promise<Record<string, any>[]> | Record<string, any>[])
   /** 标签字段名，默认 'label' */
   labelKey?: string
   /**
@@ -179,42 +182,42 @@ export type TreeSelectExposed = {}
 
 ## 参数说明
 
-| 参数                | 类型                                                                                                 | 默认             | 必填 | 约束                                                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | :--: | -------------------------------------------------------------------------------------------------------------------------------- |
-| `v-model`           | `string \| number`                                                                                   | —                |  否  | 必须等于 `data` 中某节点的 `valueKey` 字段值；清空后写入 `''`；不在 `data` 中时展示 `text` 兜底文案                              |
-| `data`              | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])` | `[]`             |  否  | 数组为本地数据，须一次性传入全部层级；传函数时启用远程搜索，`filterable` 强制开启，初始以空串调用一次，输入变化以 200ms 防抖调用 |
-| `text`              | `string`                                                                                             | —                |  否  | 兜底展示文案：`modelValue` 未命中节点时展示（如回显数据对应节点已删除），命中时展示节点 label                                    |
-| `labelKey`          | `string`                                                                                             | `'label'`        |  否  | 回显文案读取该字段；配置 `labelTemplate` 时为模板渲染结果，模板字段缺失整体回退该字段                                                                                                               |
-| `labelTemplate`     | `string`                                                                                             | —                | 否   | 标签展示模板：`{fieldKey}` 占位符按节点数据字段插值（支持嵌套路径）；任一占位字段缺失 / `null` / 空串时整体回退 `labelKey` 取值。配置后树节点文本、选中回显与 `update:text` 文案统一渲染模板结果 |
-| `valueKey`          | `string`                                                                                             | `'value'`        |  否  | 值比对与提交读取该字段                                                                                                           |
-| `childrenKey`       | `string`                                                                                             | `'children'`     |  否  | 子级数组字段名                                                                                                                   |
-| `expandAll`         | `boolean`                                                                                            | `false`          |  否  | 初始展开全部节点                                                                                                                 |
-| `expandOnClickNode` | `boolean`                                                                                            | `false`          |  否  | 点击节点文本是否展开/收缩                                                                                                        |
-| `disabledNode`      | `(item, node) => boolean`                                                                            | —                |  否  | 返回 `true` 的节点置灰且不可选中                                                                                                 |
-| `placeholder`       | `string`                                                                                             | `'请选择'`       |  否  | 无选中值时的占位文字                                                                                                             |
-| `clearable`         | `boolean`                                                                                            | `true`           |  否  | 悬停且已有选中值时显示清除按钮                                                                                                   |
-| `filterable`        | `boolean`                                                                                            | `false`          |  否  | 开启后可输入关键字，按节点 `label` 做子串匹配（区分大小写；配置 `labelTemplate` 后同时匹配模板渲染结果），命中节点的祖先自动展开；`data` 传函数时强制开启（无需设置）         |
-| `minWidth`          | `string`                                                                                             | `'280px'`        |  否  | 面板最小宽度                                                                                                                     |
-| `width`             | `string`                                                                                             | 跟随触发元素宽度 |  否  | 面板宽度                                                                                                                         |
-| `contentStyle`      | `CSSProperties \| string`                                                                            | —                |  否  | 面板容器内联样式                                                                                                                 |
-| `contentClass`      | `unknown`                                                                                            | —                |  否  | 面板容器类名                                                                                                                     |
-| `size`              | `'small' \| 'default' \| 'large'`                                                                    | `'default'`      |  否  | 组件未设置时继承 `UForm` 的 `size`                                                                                               |
-| `label`             | `string`                                                                                             | —                |  否  | 标签文字，仅 `UForm` / `UFormItem` 内生效                                                                                        |
-| `field`             | `string`                                                                                             | —                |  否  | `UForm` 内必须用它绑定字段；写了 `field` 禁止再写 `v-model`                                                                      |
-| `rules`             | `ValidateRule`                                                                                       | —                |  否  | 校验规则，仅 `UForm` 内生效                                                                                                      |
-| `tips`              | `string`                                                                                             | —                |  否  | 表单内提示文字，仅 `UForm` 内生效                                                                                                |
-| `span`              | `number \| 'full' \| 响应式对象`                                                                     | —                |  否  | 所占列宽，仅 `UForm` 内生效                                                                                                      |
-| `disabled`          | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm` 的 `disabled`                                                                                               |
-| `readonly`          | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm` 的 `readonly`；只读时渲染为纯文本                                                                           |
+| 参数                | 类型                                                                                                 | 默认             | 必填 | 约束                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `v-model`           | `string \| number`                                                                                   | —                |  否  | 必须等于 `data` 中某节点的 `valueKey` 字段值；清空后写入 `''`；不在 `data` 中时展示 `text` 兜底文案                                                                                              |
+| `data`              | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])` | `[]`             |  否  | 数组为本地数据，须一次性传入全部层级；传函数时启用远程搜索，`filterable` 强制开启，初始以空串调用一次，输入变化以 200ms 防抖调用                                                                 |
+| `text`              | `string`                                                                                             | —                |  否  | 兜底展示文案：`modelValue` 未命中节点时展示（如回显数据对应节点已删除），命中时展示节点 label                                                                                                    |
+| `labelKey`          | `string`                                                                                             | `'label'`        |  否  | 回显文案读取该字段；配置 `labelTemplate` 时为模板渲染结果，模板字段缺失整体回退该字段                                                                                                            |
+| `labelTemplate`     | `string`                                                                                             | —                |  否  | 标签展示模板：`{fieldKey}` 占位符按节点数据字段插值（支持嵌套路径）；任一占位字段缺失 / `null` / 空串时整体回退 `labelKey` 取值。配置后树节点文本、选中回显与 `update:text` 文案统一渲染模板结果 |
+| `valueKey`          | `string`                                                                                             | `'value'`        |  否  | 值比对与提交读取该字段                                                                                                                                                                           |
+| `childrenKey`       | `string`                                                                                             | `'children'`     |  否  | 子级数组字段名                                                                                                                                                                                   |
+| `expandAll`         | `boolean`                                                                                            | `false`          |  否  | 初始展开全部节点                                                                                                                                                                                 |
+| `expandOnClickNode` | `boolean`                                                                                            | `false`          |  否  | 点击节点文本是否展开/收缩                                                                                                                                                                        |
+| `disabledNode`      | `(item, node) => boolean`                                                                            | —                |  否  | 返回 `true` 的节点置灰且不可选中                                                                                                                                                                 |
+| `placeholder`       | `string`                                                                                             | `'请选择'`       |  否  | 无选中值时的占位文字                                                                                                                                                                             |
+| `clearable`         | `boolean`                                                                                            | `true`           |  否  | 悬停且已有选中值时显示清除按钮                                                                                                                                                                   |
+| `filterable`        | `boolean`                                                                                            | `false`          |  否  | 开启后可输入关键字，按节点 `label` 做子串匹配（区分大小写；配置 `labelTemplate` 后同时匹配模板渲染结果），命中节点的祖先自动展开；`data` 传函数时强制开启（无需设置）                            |
+| `minWidth`          | `string`                                                                                             | `'280px'`        |  否  | 面板最小宽度                                                                                                                                                                                     |
+| `width`             | `string`                                                                                             | 跟随触发元素宽度 |  否  | 面板宽度                                                                                                                                                                                         |
+| `contentStyle`      | `CSSProperties \| string`                                                                            | —                |  否  | 面板容器内联样式                                                                                                                                                                                 |
+| `contentClass`      | `unknown`                                                                                            | —                |  否  | 面板容器类名                                                                                                                                                                                     |
+| `size`              | `'small' \| 'default' \| 'large'`                                                                    | `'default'`      |  否  | 组件未设置时继承 `UForm` 的 `size`                                                                                                                                                               |
+| `label`             | `string`                                                                                             | —                |  否  | 标签文字，仅 `UForm` / `UFormItem` 内生效                                                                                                                                                        |
+| `field`             | `string`                                                                                             | —                |  否  | `UForm` 内必须用它绑定字段；写了 `field` 禁止再写 `v-model`                                                                                                                                      |
+| `rules`             | `ValidateRule`                                                                                       | —                |  否  | 校验规则，仅 `UForm` 内生效                                                                                                                                                                      |
+| `tips`              | `string`                                                                                             | —                |  否  | 表单内提示文字，仅 `UForm` 内生效                                                                                                                                                                |
+| `span`              | `number \| 'full' \| 响应式对象`                                                                     | —                |  否  | 所占列宽，仅 `UForm` 内生效                                                                                                                                                                      |
+| `disabled`          | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm` 的 `disabled`                                                                                                                                                               |
+| `readonly`          | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm` 的 `readonly`；只读时渲染为纯文本                                                                                                                                           |
 
 ## 方法与事件
 
-| 事件                | payload                              | 触发时机                                                                                                                                                              |
-| ------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `update:modelValue` | `value?: string \| number`           | 点选节点或清空；清空时为 `''`                                                                                                                                         |
-| `change`            | `selectedData?: Record<string, any>` | 点选节点（payload 为节点完整数据对象）或清空（payload 为 `undefined`）                                                                                                |
+| 事件                | payload                              | 触发时机                                                                                                                                                                                             |
+| ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update:modelValue` | `value?: string \| number`           | 点选节点或清空；清空时为 `''`                                                                                                                                                                        |
+| `change`            | `selectedData?: Record<string, any>` | 点选节点（payload 为节点完整数据对象）或清空（payload 为 `undefined`）                                                                                                                               |
 | `update:text`       | `text?: string`                      | 命中节点时为节点展示文案（配置 `labelTemplate` 时为模板渲染结果）；清空时为 `undefined`；未命中且传了 `text` 时不发出（父级文案即事实来源），未传 `text` 时发出 `undefined`；`readonly` 下一律不发出 |
-| `clear`             | —                                    | 点击清除按钮                                                                                                                                                          |
+| `clear`             | —                                    | 点击清除按钮                                                                                                                                                                                         |
 
 组件 ref 上没有可调用的暴露方法。
 
@@ -224,8 +227,8 @@ export type TreeSelectExposed = {}
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UTreeSelect } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const deptId = shallowRef<number>()
 
@@ -267,8 +270,8 @@ function disabledNode(item: Record<string, any>) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UTreeSelect } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const form = reactive({ region: '' })
 
@@ -290,8 +293,8 @@ const data = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UTreeSelect } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 // text 是冗余文案：命中节点时组件把它同步为节点 label；未命中节点时（如节点已删除）展示 text 兜底
 const form = reactive({ code: 'chaoyang', text: '旧文案' })
@@ -318,9 +321,8 @@ const data = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UTreeSelect } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const regionId = shallowRef<string | number>()
 
@@ -348,8 +350,8 @@ async function searchRegion(qs: string) {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UTreeSelect } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const deptId = shallowRef<string | number>()
 

@@ -127,6 +127,7 @@ async function submit() {
 <script setup lang="ts">
 import { UForm, UFormItem } from '@veltra/desktop'
 import { reactive } from 'vue'
+
 import CustomInput from './CustomInput.vue'
 
 const formData = reactive({ code: '' })
@@ -327,10 +328,7 @@ const grade = ref<number>(1)
 import { UCheckboxGroup, UForm, USelect } from '@veltra/desktop'
 import { reactive } from 'vue'
 
-const formData = reactive({
-  approver: undefined as string | undefined,
-  cc: [] as string[]
-})
+const formData = reactive({ approver: undefined as string | undefined, cc: [] as string[] })
 
 const approvers = [
   { label: '李四', value: 'lisi' },

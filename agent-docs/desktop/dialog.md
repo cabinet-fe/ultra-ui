@@ -45,8 +45,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDialog } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>
@@ -125,8 +125,8 @@ export interface DialogExposed {
 | `modal`      | `boolean`                         | `true`         |  否  | `true` 时显示遮罩且点遮罩关闭；`false` 时遮罩 `pointer-events: none`，点击外部不关闭 |
 | `fullscreen` | `boolean`                         | —              |  否  | 已声明但当前版本未实现任何行为                                                       |
 | `transition` | `'fade-scale'`                    | `'fade-scale'` |  否  | 当前仅接受 `'fade-scale'`                                                            |
-| `closeOnEsc` | `boolean`                         | `true`         |  否  | 按 Esc 关闭（document 级监听，不要求焦点在弹框内）；为 `false` 时 Esc 不触发关闭      |
-| `lockScroll` | `boolean`                         | `true`         |  否  | 打开时锁定 `body` 滚动并补偿滚动条宽度，关闭后恢复原内联样式；非模态弹框不生效        |
+| `closeOnEsc` | `boolean`                         | `true`         |  否  | 按 Esc 关闭（document 级监听，不要求焦点在弹框内）；为 `false` 时 Esc 不触发关闭     |
+| `lockScroll` | `boolean`                         | `true`         |  否  | 打开时锁定 `body` 滚动并补偿滚动条宽度，关闭后恢复原内联样式；非模态弹框不生效       |
 
 ## 方法与事件
 
@@ -160,8 +160,8 @@ export interface DialogExposed {
 
 ```vue
 <script setup lang="ts">
-import { reactive, ref, useTemplateRef } from 'vue'
 import { UButton, UDialog, UForm, UInput } from '@veltra/desktop'
+import { reactive, ref, useTemplateRef } from 'vue'
 
 const visible = ref(false)
 const formRef = useTemplateRef('form')
@@ -221,8 +221,8 @@ function onClosed() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDialog } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 const rows = Array.from({ length: 60 }, (_, i) => `第 ${i + 1} 行内容`)
@@ -248,8 +248,8 @@ const rows = Array.from({ length: 60 }, (_, i) => `第 ${i + 1} 行内容`)
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDialog } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>

@@ -36,9 +36,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UButton, UDrawer } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>
@@ -122,9 +121,8 @@ export interface DrawerExposed {}
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UButton, UDrawer } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const visible = ref(false)
 
@@ -152,9 +150,8 @@ function onClosed() {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UButton, UDrawer } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 const visible = reactive({ left: false, right: false, top: false, bottom: false, plain: false })
 </script>
@@ -247,9 +244,8 @@ function onClosed() {
 
 ```vue
 <script setup lang="ts">
-import { reactive, shallowRef } from 'vue'
-
 import { UDrawer } from '@veltra/mobile'
+import { reactive, shallowRef } from 'vue'
 
 const visible = shallowRef(false)
 const cache = reactive<{ payload?: unknown }>({})

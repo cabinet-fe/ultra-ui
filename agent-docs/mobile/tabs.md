@@ -32,9 +32,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/mobile'
 import type { TabItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const active = ref('home')
 const items: TabItem[] = [
@@ -122,7 +122,7 @@ export interface TabsEmits {
 | `rounded`                 | `boolean`                                | `false`     |  否  | 胶囊卡片风格：标签栏带底色、激活项卡片高亮（覆盖默认下划线指示）；水平布局时容器也变胶囊，垂直布局容器保持常规圆角 |
 | `position`                | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'`     |  否  | 四向布局；`bottom` 时标签栏在内容下方                                                                              |
 | `keepAlive`               | `boolean`                                | `false`     |  否  | `true` 时面板包在 `KeepAlive` 中，切走再切回保留内部状态                                                           |
-| `size`                    | `'small' \| 'default' \| 'large'`        | `'default'` |  否  | 移动端未传时固定 `'default'`，不读取全局配置                                                                       |
+| `size`                    | `'small' \| 'default' \| 'large'`        | `'default'` |  否  | 未传时回退全局 `useConfig().config.size`，兜底 `'default'`                                                         |
 
 ## 方法与事件
 
@@ -151,9 +151,9 @@ export interface TabsEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/mobile'
 import type { TabItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const active = ref('t1')
 let seq = 3
@@ -190,9 +190,9 @@ function onClose(item: TabItem, index: number) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/mobile'
 import type { TabItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const active = ref('feed')
 const items: TabItem[] = [
@@ -216,9 +216,9 @@ const items: TabItem[] = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/mobile'
 import type { TabItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const active = ref('home')
 const items: TabItem[] = [
@@ -256,7 +256,7 @@ const items: TabItem[] = [
 > - `close` 事件不会删除页签：必须在自己的处理函数里从 `items` 移除并处理 `modelValue`，否则页签仍在。
 > - 禁用页签（`disabled: true`）点击无事件，且不显示关闭按钮，即使设置了 `closable`。
 > - `block` 仅对水平标签栏生效，`position: left`/`right` 时设置无效。
-> - 移动端 `size` 未传时固定 `'default'`，不读取全局尺寸配置。
+> - 移动端 `size` 未传时回退全局 `useConfig().config.size`，兜底 `'default'`。
 > - 移动端按需样式路径是 `@veltra/mobile/components/tabs/style`，不是 `@veltra/desktop/components/tabs/style`。
 
 ## 常见问题
@@ -267,9 +267,9 @@ const items: TabItem[] = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/mobile'
 import type { TabItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const active = ref('a')
 const items = ref<TabItem[]>([

@@ -33,10 +33,10 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UDualNav } from '@veltra/desktop'
 import type { DualNavRootItem, NavItem } from '@veltra/desktop'
 import { HouseFilled, Setting } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/apps/home')
 
@@ -123,11 +123,11 @@ export interface DualNavExposed {}
 
 ## 参数说明
 
-| 参数          | 类型                  | 默认     | 必填 | 约束                                                                                                                            |
-| ------------- | --------------------- | -------- | :--: | ------------------------------------------------------------------------------------------------------------------------------- |
-| `menus`       | `DualNavRootItem[]`   | —        |  否  | 根级每项是一个应用；`title`、`path` 必填；无 `icon` 时左轨显示 `title` 首字                                                     |
+| 参数          | 类型                  | 默认     | 必填 | 约束                                                                                                                                                                                                      |
+| ------------- | --------------------- | -------- | :--: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menus`       | `DualNavRootItem[]`   | —        |  否  | 根级每项是一个应用；`title`、`path` 必填；无 `icon` 时左轨显示 `title` 首字                                                                                                                               |
 | `currentPath` | `string`              | —        |  否  | 深度优先反查所属根应用：命中的应用在左轨呈激活态，未完整落在左轨可视区时左轨把该项滚到垂直居中（点击左轨导致的激活不滚动）；右栏展示其子菜单并高亮命中叶子；未命中且尚未手动切换时右栏默认展示 `menus[0]` |
-| `railVariant` | `'icon' \| 'labeled'` | `'icon'` |  否  | `labeled` 时名称取 `title` 前 4 个字；`labeled` 且名称未截断且无 `description` 时左轨不弹 tooltip                               |
+| `railVariant` | `'icon' \| 'labeled'` | `'icon'` |  否  | `labeled` 时名称取 `title` 前 4 个字；`labeled` 且名称未截断且无 `description` 时左轨不弹 tooltip                                                                                                         |
 
 事件：
 
@@ -151,11 +151,11 @@ export interface DualNavExposed {}
 
 ```vue
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { UDualNav } from '@veltra/desktop'
 import type { DualNavRootItem, NavItem } from '@veltra/desktop'
 import { HouseFilled, Setting, UserGroup } from '@veltra/icons/normal'
+import { computed, shallowRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
@@ -202,10 +202,10 @@ function handleItemClick(item: NavItem) {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UDualNav } from '@veltra/desktop'
 import type { DualNavRootItem } from '@veltra/desktop'
 import { HouseFilled, UserGroup } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/apps/home')
 
@@ -236,10 +236,10 @@ const menus = shallowRef<DualNavRootItem[]>([
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UDualNav } from '@veltra/desktop'
 import type { DualNavRootItem, NavItem } from '@veltra/desktop'
 import { Cart } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/docs/start')
 

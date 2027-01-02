@@ -132,7 +132,7 @@ export interface RadioEmits {
 | `field`                  | `string`                                                   | —           |  否  | `UForm` 字段名；表单内单选组用 `URadioGroup` + `field`，禁止给多个 `URadio` 写同一个 `field` |
 | `tips`                   | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                            |
 | `span`                   | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                               |
-| `readonly`               | `boolean`                                                  | `false`     |  否  | 只读（禁用原生 input 并阻止更新值）；未设置时继承 `<u-form>` 的 `readonly`                  |
+| `readonly`               | `boolean`                                                  | `false`     |  否  | 只读（禁用原生 input 并阻止更新值）；未设置时继承 `<u-form>` 的 `readonly`                   |
 | `rules`                  | `ValidateRule`                                             | —           |  否  | 校验规则；仅在 `UForm` 内生效                                                                |
 
 插槽：默认插槽承载选项文本，优先于 `label` 属性。

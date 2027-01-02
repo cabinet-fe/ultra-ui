@@ -35,8 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { useDrag } from '@veltra/compositions'
+import { shallowRef } from 'vue'
 
 const boxRef = shallowRef<HTMLElement>()
 const pos = shallowRef({ x: 0, y: 0 })
@@ -132,8 +132,8 @@ export function useDrag(options: DragOptions): {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { useDrag } from '@veltra/compositions'
+import { shallowRef } from 'vue'
 
 const headerRef = shallowRef<HTMLElement>()
 const dialogRef = shallowRef<HTMLElement>()
@@ -169,8 +169,8 @@ useDrag({
 
 ```vue
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
 import { useDrag } from '@veltra/compositions'
+import { computed, shallowRef } from 'vue'
 
 const thumbRef = shallowRef<HTMLElement>()
 const disabled = shallowRef(false)
@@ -208,8 +208,8 @@ defineExpose({ reset })
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { useDrag } from '@veltra/compositions'
+import { shallowRef } from 'vue'
 
 const resizerRef = shallowRef<HTMLElement>()
 let offset = 200

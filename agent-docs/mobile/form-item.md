@@ -97,7 +97,7 @@ export interface ValidateRule {
 
 /** 表单项属性（FormItemProps 继承的 FormComponentProps 已展开） */
 export interface FormItemProps {
-  /** 组件尺寸。默认 'default'，未传时回退 UForm 的 size */
+  /** 组件尺寸；回退链：自身 → UForm size → 全局 useConfig().config.size → 'default' */
   size?: ComponentSize
   /** 校验规则；必须同时有 field 与所在表单的 model 才生效 */
   rules?: ValidateRule
@@ -145,7 +145,7 @@ export interface FormItemExposed {}
 | `rules`         | `ValidateRule`                      | —                |       否       | 执行顺序：`required` 先行，其余规则按对象键序，`validator` 最后；需所在 `UForm` 的 `model`                                                            |
 | `tips`          | `string`                            | —                |       否       | 声明保留；移动端不渲染悬浮提示                                                                                                                        |
 | `span`          | `number \| 'full' \| BreakpointMap` | —                |       否       | 声明保留；移动端 UForm 单列呈现，不生效                                                                                                               |
-| `size`          | `'small' \| 'default' \| 'large'`   | `'default'`      |       否       | 回退链：自身 → UForm `size` → `'default'`                                                                                                             |
+| `size`          | `'small' \| 'default' \| 'large'`   | `'default'`      |       否       | 回退链：自身 → UForm `size` → 全局 `useConfig().config.size` → `'default'`                                                                            |
 | `disabled`      | `boolean`                           | UForm `disabled` |       否       | 回退链：自身 → UForm                                                                                                                                  |
 | `readonly`      | `boolean`                           | UForm `readonly` |       否       | 只读时错误提示区隐藏                                                                                                                                  |
 | `labelWidth`    | `string \| number`                  | 内容自适应       |       否       | number 单位 px；传了固定宽对齐，未传时按内容自适应；回退链：自身 → UForm `labelWidth`；仅 `labelPosition='left'` 时生效                               |
@@ -266,6 +266,7 @@ label 不出现的原因是没传 `label` prop 也没有 `#label` 插槽——la
 <script setup lang="ts">
 import { UForm, UFormItem } from '@veltra/mobile'
 import { reactive } from 'vue'
+
 import CustomInput from './CustomInput.vue'
 
 const formData = reactive({ code: '' })

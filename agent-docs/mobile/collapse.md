@@ -34,9 +34,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCollapse, UCollapseItem } from '@veltra/mobile'
 import type { CollapseModelValue } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const active = ref<CollapseModelValue>(['basic'])
 </script>
@@ -118,13 +118,13 @@ export interface CollapseItemEmits {
 
 ### UCollapse
 
-| 参数                 | 类型                               | 默认        | 必填 | 约束                                                                                                                                                 |
-| -------------------- | ---------------------------------- | ----------- | :--: | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`         | `CollapseValue \| CollapseValue[]` | —           |  否  | 手风琴模式传单值，普通模式传数组；普通模式传单值也兼容。未传或为 `undefined`/`null`/`[]` 时按 `defaultCollapseAll` 决定初始展开                      |
-| `accordion`          | `boolean`                          | `false`     |  否  | 手风琴：点击新项展开并收起旧项；点击已展开项收起（modelValue 变 `[]`）                                                                               |
-| `defaultCollapseAll` | `boolean`                          | `false`     |  否  | `false` 且无有效初始 `modelValue` 时，子项注册后自动全部展开（手风琴只展开第一个注册项）；`true` 时初始全部折叠                                      |
-| `expandIcon`         | `Component`                        | `ArrowDown` |  否  | 展开图标组件（默认取 `@veltra/icons/normal` 的 `ArrowDown`），活动态自动旋转 180°；统管所有子项                                                      |
-| `size`               | `'small' \| 'default' \| 'large'`  | `'default'` |  否  | 控制标题与内容的间距密度（8 / 12 / 16px，走 `--um-spacing-*`）；字号统一 16px（`--um-font-size-main`）。移动端未传时固定 `'default'`，不读取全局配置 |
+| 参数                 | 类型                               | 默认        | 必填 | 约束                                                                                                                                                               |
+| -------------------- | ---------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `modelValue`         | `CollapseValue \| CollapseValue[]` | —           |  否  | 手风琴模式传单值，普通模式传数组；普通模式传单值也兼容。未传或为 `undefined`/`null`/`[]` 时按 `defaultCollapseAll` 决定初始展开                                    |
+| `accordion`          | `boolean`                          | `false`     |  否  | 手风琴：点击新项展开并收起旧项；点击已展开项收起（modelValue 变 `[]`）                                                                                             |
+| `defaultCollapseAll` | `boolean`                          | `false`     |  否  | `false` 且无有效初始 `modelValue` 时，子项注册后自动全部展开（手风琴只展开第一个注册项）；`true` 时初始全部折叠                                                    |
+| `expandIcon`         | `Component`                        | `ArrowDown` |  否  | 展开图标组件（默认取 `@veltra/icons/normal` 的 `ArrowDown`），活动态自动旋转 180°；统管所有子项                                                                    |
+| `size`               | `'small' \| 'default' \| 'large'`  | `'default'` |  否  | 控制标题与内容的间距密度（8 / 12 / 16px，走 `--um-spacing-*`）；字号统一 16px（`--um-font-size-main`）。未传时回退全局 `useConfig().config.size`，兜底 `'default'` |
 
 ### UCollapseItem
 
@@ -156,9 +156,9 @@ export interface CollapseItemEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCollapse, UCollapseItem } from '@veltra/mobile'
 import type { CollapseModelValue } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // accordion 模式绑定单值
 const active = ref<CollapseModelValue>('a')
@@ -185,10 +185,10 @@ const collapsed = ref<CollapseModelValue>()
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
+import { Plus } from '@veltra/icons/normal'
 import { UCollapse, UCollapseItem } from '@veltra/mobile'
 import type { CollapseModelValue } from '@veltra/mobile'
-import { Plus } from '@veltra/icons/normal'
+import { ref } from 'vue'
 
 const active = ref<CollapseModelValue>(['account'])
 </script>
@@ -214,8 +214,8 @@ const active = ref<CollapseModelValue>(['account'])
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCollapseItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const standalone = ref(false)
 </script>

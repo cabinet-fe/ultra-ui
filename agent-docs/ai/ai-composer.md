@@ -1,6 +1,6 @@
 ---
 title: UAiComposer AI 输入与控件组合件
-description: "@veltra/ai 独立导出的 6 个输入与控制组件：全插槽化输入卡 UAiComposer（支持拖拽上传、剪贴板粘贴与回车策略）、纯拾取器 UAiContextPicker、Token 用量环 UAiContextUsage、一体化模型与推理滑块选择器 UAiModelPicker、独立胶囊滑块推理选择器 UAiReasoningPicker 与附件列表 UAiAttachments。"
+description: '@veltra/ai 独立导出的 6 个输入与控制组件：全插槽化输入卡 UAiComposer（支持拖拽上传、剪贴板粘贴与回车策略）、纯拾取器 UAiContextPicker、Token 用量环 UAiContextUsage、一体化模型与推理滑块选择器 UAiModelPicker、独立胶囊滑块推理选择器 UAiReasoningPicker 与附件列表 UAiAttachments。'
 aliases:
   [
     AiComposer,
@@ -260,33 +260,33 @@ export interface AiAttachmentsEmits {
 
 ### UAiComposer
 
-| 参数 | 类型 | 默认 | 必填 | 约束 |
-| --- | --- | --- | :--: | --- |
-| `modelValue` | `string` | `''` | 否 | `v-model` 双向绑定 |
-| `attachments` | `ChatAttachment[]` | `[]` | 否 | `v-model:attachments`，变更时产出新数组引用 |
-| `running` | `boolean` | `false` | 否 | `true` 且文本与附件皆为空时显示停止按钮，否则显示发送（入队） |
-| `placeholder` | `string` | `'输入消息...'` | 否 | `running: false` 时生效，缺省取 `locale.inputPlaceholder` |
-| `runningPlaceholder` | `string` | `'会话进行中，发送的消息将进入待发送队列'` | 否 | `running: true` 时生效 |
-| `disabled` | `boolean` | `false` | 否 | `true` 时禁止输入、拖拽、粘贴、删附件与提交 |
-| `maxAttachmentSize` | `number` | `10485760` | 否 | 单文件字节上限（10MB）；超限文件经 `attachment-error` 事件上报 |
-| `resolveAttachment` | `ChatAttachmentResolver` | `undefined` | 否 | 自定义本地文件转附件解析器（返回 `ChatAttachment` 接管该文件，返回空值回退默认逻辑；异常经 `attachment-error` 上报） |
-| `allowPasteImage` | `boolean` | `true` | 否 | 为 `false` 时忽略剪贴板中的位图图片文件（非图片文件不受影响） |
-| `droppable` | `boolean` | `true` | 否 | 为 `true` 时支持文件拖入并显示拖放提示蒙层 |
-| `enterBehavior` | `'enter' \| 'mod-enter'` | `'enter'` | 否 | `'enter'` 单按回车发送（Shift+Enter 换行）；`'mod-enter'` 需 Ctrl/Cmd+Enter 发送；均规避 IME 组合态 |
-| `maxHeight` | `number` | `160` | 否 | 文本域自适应像素上限，超出转为纵向滚动 |
+| 参数                 | 类型                     | 默认                                       | 必填 | 约束                                                                                                                 |
+| -------------------- | ------------------------ | ------------------------------------------ | :--: | -------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`         | `string`                 | `''`                                       |  否  | `v-model` 双向绑定                                                                                                   |
+| `attachments`        | `ChatAttachment[]`       | `[]`                                       |  否  | `v-model:attachments`，变更时产出新数组引用                                                                          |
+| `running`            | `boolean`                | `false`                                    |  否  | `true` 且文本与附件皆为空时显示停止按钮，否则显示发送（入队）                                                        |
+| `placeholder`        | `string`                 | `'输入消息...'`                            |  否  | `running: false` 时生效，缺省取 `locale.inputPlaceholder`                                                            |
+| `runningPlaceholder` | `string`                 | `'会话进行中，发送的消息将进入待发送队列'` |  否  | `running: true` 时生效                                                                                               |
+| `disabled`           | `boolean`                | `false`                                    |  否  | `true` 时禁止输入、拖拽、粘贴、删附件与提交                                                                          |
+| `maxAttachmentSize`  | `number`                 | `10485760`                                 |  否  | 单文件字节上限（10MB）；超限文件经 `attachment-error` 事件上报                                                       |
+| `resolveAttachment`  | `ChatAttachmentResolver` | `undefined`                                |  否  | 自定义本地文件转附件解析器（返回 `ChatAttachment` 接管该文件，返回空值回退默认逻辑；异常经 `attachment-error` 上报） |
+| `allowPasteImage`    | `boolean`                | `true`                                     |  否  | 为 `false` 时忽略剪贴板中的位图图片文件（非图片文件不受影响）                                                        |
+| `droppable`          | `boolean`                | `true`                                     |  否  | 为 `true` 时支持文件拖入并显示拖放提示蒙层                                                                           |
+| `enterBehavior`      | `'enter' \| 'mod-enter'` | `'enter'`                                  |  否  | `'enter'` 单按回车发送（Shift+Enter 换行）；`'mod-enter'` 需 Ctrl/Cmd+Enter 发送；均规避 IME 组合态                  |
+| `maxHeight`          | `number`                 | `160`                                      |  否  | 文本域自适应像素上限，超出转为纵向滚动                                                                               |
 
 ### 其余 5 个输入与控制组件
 
-| 组件 | 参数 | 类型 | 默认 | 必填 | 约束 |
-| --- | --- | --- | :--: | :--: | --- |
-| `UAiContextPicker` | `items` | `AiContextPickerItem[]` | `[]` | 否 | `key` 唯一，`disabled: true` 项不可选中；支持键盘上下/Home/End/Enter/Escape 导航 |
-| `UAiContextPicker` | `upload` / `uploadLabel` | `boolean` / `string` | `true` / `'上传附件'` | 否 | `upload: false` 隐藏文件上传入口；`uploadLabel` 缺省取 `locale.uploadAttachment` |
-| `UAiContextPicker` | `accept` / `multiple` | `string` / `boolean` | `undefined` / `true` | 否 | 透传 `UFilePicker`；仅派发原始 `File[]`，不负责文件读取 |
-| `UAiContextUsage` | `usage` / `lastRequestUsage` / `contextWindow` / `detail` | 见签名 | `undefined` / `undefined` / `undefined` / `false` | 否 | `usage` 为空不渲染；`lastRequestUsage` 与 `contextWindow > 0` 同时存在时绘制进度环占比 |
-| `UAiModelPicker` | `models` / `modelValue` / `reasoningLevel` / `placeholder` | `ChatModel[]` / `string` / `string` / `string` | — / `undefined` / `undefined` / `'模型'` | `models` 必填 | `models` 为空不渲染；当前模型 `reasoningLevels.length > 1` 时面板默认展示「模型名 > · 当前档位」与 `USlider`，点击模型名弹出独立模型列表气泡（`Escape` 仅关闭内层列表，选中多档模型后保持外层滑块卡片并更新段数） |
-| `UAiReasoningPicker` | `levels` / `modelValue` / `placeholder` | `ChatReasoningLevel[]` / `string` / `string` | — / `undefined` / `'推理'` | `levels` 必填 | 仅 `levels.length > 1` 时渲染；面板使用 `USlider` 胶囊滑块，支持关闭档位（`value` 为 `''` / `'off'` / `'none'`） |
-| 通用浮层属性 | `direction` / `alignment` / `disabled` | 见签名 | 见签名 | 否 | `UAiContextUsage` 无 `disabled`；面板经 `UDropdown` Teleport 挂载 |
-| `UAiAttachments` | `items` / `removable` / `size` | `ChatAttachment[]` / `boolean` / `'compact' \| 'default'` | — / `false` / `'default'` | `items` 必填 | 空数组不渲染；位图（不含 SVG）渲染缩略图，非位图显示扩展名徽标与大小 |
+| 组件                 | 参数                                                       | 类型                                                      |                       默认                        |     必填      | 约束                                                                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------- | --------------------------------------------------------- | :-----------------------------------------------: | :-----------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UAiContextPicker`   | `items`                                                    | `AiContextPickerItem[]`                                   |                       `[]`                        |      否       | `key` 唯一，`disabled: true` 项不可选中；支持键盘上下/Home/End/Enter/Escape 导航                                                                                                                                  |
+| `UAiContextPicker`   | `upload` / `uploadLabel`                                   | `boolean` / `string`                                      |               `true` / `'上传附件'`               |      否       | `upload: false` 隐藏文件上传入口；`uploadLabel` 缺省取 `locale.uploadAttachment`                                                                                                                                  |
+| `UAiContextPicker`   | `accept` / `multiple`                                      | `string` / `boolean`                                      |               `undefined` / `true`                |      否       | 透传 `UFilePicker`；仅派发原始 `File[]`，不负责文件读取                                                                                                                                                           |
+| `UAiContextUsage`    | `usage` / `lastRequestUsage` / `contextWindow` / `detail`  | 见签名                                                    | `undefined` / `undefined` / `undefined` / `false` |      否       | `usage` 为空不渲染；`lastRequestUsage` 与 `contextWindow > 0` 同时存在时绘制进度环占比                                                                                                                            |
+| `UAiModelPicker`     | `models` / `modelValue` / `reasoningLevel` / `placeholder` | `ChatModel[]` / `string` / `string` / `string`            |     — / `undefined` / `undefined` / `'模型'`      | `models` 必填 | `models` 为空不渲染；当前模型 `reasoningLevels.length > 1` 时面板默认展示「模型名 > · 当前档位」与 `USlider`，点击模型名弹出独立模型列表气泡（`Escape` 仅关闭内层列表，选中多档模型后保持外层滑块卡片并更新段数） |
+| `UAiReasoningPicker` | `levels` / `modelValue` / `placeholder`                    | `ChatReasoningLevel[]` / `string` / `string`              |            — / `undefined` / `'推理'`             | `levels` 必填 | 仅 `levels.length > 1` 时渲染；面板使用 `USlider` 胶囊滑块，支持关闭档位（`value` 为 `''` / `'off'` / `'none'`）                                                                                                  |
+| 通用浮层属性         | `direction` / `alignment` / `disabled`                     | 见签名                                                    |                      见签名                       |      否       | `UAiContextUsage` 无 `disabled`；面板经 `UDropdown` Teleport 挂载                                                                                                                                                 |
+| `UAiAttachments`     | `items` / `removable` / `size`                             | `ChatAttachment[]` / `boolean` / `'compact' \| 'default'` |             — / `false` / `'default'`             | `items` 必填  | 空数组不渲染；位图（不含 SVG）渲染缩略图，非位图显示扩展名徽标与大小                                                                                                                                              |
 
 ### 推理档位与滑轨背景
 

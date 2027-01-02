@@ -1,12 +1,12 @@
 ---
 title: Ultra UI AI 对话集成场景
-description: "端到端接入 @veltra/ai v3 AI 对话：Node 端（Hono）自建服务端代理持有 API Key（不下发浏览器），浏览器端 UAiChat + createOpenAITransport + defineTool 完整 SFC，以及 @veltra/ai/chat 纯无头 useChat 分支。"
+description: '端到端接入 @veltra/ai v3 AI 对话：Node 端（Hono）自建服务端代理持有 API Key（不下发浏览器），浏览器端 UAiChat + createOpenAITransport + defineTool 完整 SFC，以及 @veltra/ai/chat 纯无头 useChat 分支。'
 aliases: [AI 对话, 聊天接入, 大模型接入, AI 助手, UAiChat]
 keywords:
   [
     UAiChat,
     useChat,
-    "@veltra/ai/chat",
+    '@veltra/ai/chat',
     createOpenAITransport,
     defineTool,
     ChatTool,

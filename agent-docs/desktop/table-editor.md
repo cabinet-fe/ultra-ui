@@ -35,8 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UNumberInput, UTableEditor, UTextarea, defineTableColumns } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const columns = defineTableColumns([
   { key: 'name', name: '姓名', minWidth: 150 },
@@ -181,8 +181,8 @@ export interface TableEditorExposed {
 - `validate(): Promise<boolean>`（模板 ref 方法，异步、不抛错）：并行校验所有行的全部配置了 `rules` 的列（不懒校验、不中途停止），未通过的单元格一次全部标出。全部通过 resolve `true`，任一失败 resolve `false`。错误呈现见「API 签名」节的列校验规则。
 
 ```ts
-import { useTemplateRef } from 'vue'
 import type { TableEditorExposed } from '@veltra/desktop'
+import { useTemplateRef } from 'vue'
 
 const editor = useTemplateRef<TableEditorExposed>('editor')
 const pass = await editor.value?.validate() // => boolean
@@ -194,8 +194,8 @@ const pass = await editor.value?.validate() // => boolean
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UInput, UNumberInput, UTableEditor, defineTableColumns } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const list = ref<any[]>([
   { id: 1, name: '张三', age: 28 },
@@ -238,8 +238,8 @@ function handleSubmit() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTableEditor, defineTableColumns } from '@veltra/desktop'
+import { ref } from 'vue'
 
 // 初始为空：空态区域自动渲染「添加」按钮，点击在末尾追加一行空对象
 const list = ref<any[]>([])
@@ -259,9 +259,9 @@ const columns = defineTableColumns([
 
 ```vue
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
 import type { TableEditorColumn, TableEditorExposed } from '@veltra/desktop'
 import { UInput, UTableEditor } from '@veltra/desktop'
+import { ref, useTemplateRef } from 'vue'
 
 const columns: TableEditorColumn[] = [
   { key: 'name', name: '姓名', minWidth: 150, rules: { required: '请输入姓名' } },
@@ -300,8 +300,8 @@ async function handleSubmit() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UInput, UNumberInput, UTableEditor, defineTableColumns } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const list = ref<any[]>([
   { id: 1, name: '张三', age: 28 },
@@ -350,8 +350,8 @@ const columns = defineTableColumns([
 整表校验是并行执行的：`validate()` 同时校验所有行的全部规则列，不懒校验、不中途停止，任一行未通过即 resolve `false`，且所有未通过单元格的错误一次全部标出——表头气泡包含每一处「第 N 行：<错误文案>」明细。这与单元格级的懒校验（只在控件 `change` 事件触发、输入过程不校验）不同；一次修复全部问题后重调 `validate()` 即可通过。
 
 ```ts
-import { useTemplateRef } from 'vue'
 import type { TableEditorExposed } from '@veltra/desktop'
+import { useTemplateRef } from 'vue'
 
 const editor = useTemplateRef<TableEditorExposed>('editor')
 

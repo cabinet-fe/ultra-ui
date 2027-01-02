@@ -218,9 +218,9 @@ function onRemove() {}
 
 ```vue
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
 import { UAction, UActionGroup } from '@veltra/desktop'
 import type { ActionGroupExposed } from '@veltra/desktop'
+import { useTemplateRef } from 'vue'
 
 const groupRef = useTemplateRef<ActionGroupExposed>('group')
 

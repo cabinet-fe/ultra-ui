@@ -35,9 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UCascade } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // 单选 + showFullPath 默认 true：值为从根到叶 value 用 separator 拼接的路径串
 const region = ref<string>()
@@ -170,8 +169,16 @@ export interface CascadeProps {
 export interface CascadeEmits {
   (e: 'update:label', label?: string | string[]): void
   (e: 'update:modelValue', value?: string | string[]): void
-  (e: 'change', items: (Record<string, any> & { fullLabel?: string })[], fullLabels?: string[]): void
-  (e: 'change', item: (Record<string, any> & { fullLabel?: string }) | undefined, fullLabel?: string): void
+  (
+    e: 'change',
+    items: (Record<string, any> & { fullLabel?: string })[],
+    fullLabels?: string[]
+  ): void
+  (
+    e: 'change',
+    item: (Record<string, any> & { fullLabel?: string }) | undefined,
+    fullLabel?: string
+  ): void
   (e: 'clear'): void
 }
 ```
@@ -180,32 +187,32 @@ export interface CascadeEmits {
 
 ## 参数说明
 
-| 参数               | 类型                                  | 默认        | 必填 | 约束                                                                                                                     |
-| ------------------ | ------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------------------------ |
-| `modelValue`       | `string[] \| string`                  | —           |  否  | 单选：`showFullPath` 时为 `separator` 拼接的路径串（如 `'east/hz'`），否则为叶子 value；多选：勾选节点 value 的数组，无路径拼接 |
-| `data`             | `Record<string, any>[]`               | `[]`        |  否  | 按 `childrenKey` 构成层级；value 字段值必须非空且唯一，回显与提交都按 value 匹配                                          |
-| `separator`        | `string`                              | `'/'`       |  否  | 仅单选路径模式生效：拆分回显路径、拼接提交值与展示文案                                                                   |
-| `labelKey`         | `string`                              | `'label'`   |  否  | 展示字段名                                                                                                               |
-| `valueKey`         | `string`                              | `'value'`   |  否  | 绑定值字段名                                                                                                             |
-| `childrenKey`      | `string`                              | `'children'`|  否  | 子级字段名                                                                                                               |
-| `text`             | `string`                              | —           |  否  | 单选回显未命中（路径末级 value 不在数据中）时的兜底文案；未传时展示原始 `modelValue`                                     |
-| `placeholder`      | `string`                              | `'请选择'`  |  否  | 触发器占位文案；同时作为面板标题与面包屑首枚 Tab 文案                                                                    |
-| `clearable`        | `boolean`                             | `true`      |  否  | 有值且非禁用时触发器常显清除按钮（替代箭头）                                                                             |
-| `strict`           | `boolean`                             | `false`     |  否  | `true` 时点击非叶子只展开不提交；`false` 时点击非叶子立即提交当前路径并继续展开                                          |
-| `showFullPath`     | `boolean`                             | `true`      |  否  | 仅单选生效；`false` 时展示、`modelValue`、`update:label` 均只含选中叶子                                                  |
-| `multiple`         | `boolean`                             | `false`     |  否  | 多选：面板头部出现取消/确定，勾选暂存、确定落值                                                                          |
-| `filterable`       | `boolean`                             | `false`     |  否  | 面板顶部出现搜索框，展开时自动聚焦，按 `labelKey` 字段 `includes` 忽略大小写过滤                                         |
-| `visibilityLimit`  | `number`                              | `3`         |  否  | 多选触发器标签上限；禁用/只读时展示全部；宽度不足时自动收缩到标签完整可读（最少 1 个），其余计入 +N                      |
-| `contentStyle`     | `CSSProperties \| string`             | —           |  否  | 底部面板内容容器样式                                                                                                     |
-| `contentClass`     | `unknown`                             | —           |  否  | 底部面板内容容器类名                                                                                                     |
-| `size`             | `ComponentSize`                       | `'default'` |  否  | `'small' \| 'default' \| 'large'`；UForm 上设置的值兜底，组件 prop 优先                                                  |
-| `tips`             | `string`                              | —           |  否  | 仅 UForm（或 UFormItem）内生效；移动端不渲染悬浮提示                                                                     |
-| `span`             | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | — | 否 | 仅 UForm 内生效；移动端单列呈现，不生效                                                                                  |
-| `label`            | `string`                              | —           |  否  | 仅 UForm 内生效，生成 UFormItem 标签                                                                                     |
-| `field`            | `string`                              | —           |  否  | UForm 按该路径读写 `model`；设置后禁止再写 `v-model`                                                                     |
-| `disabled`         | `boolean`                             | `false`     |  否  | 禁用交互：不弹面板、不可清除、多选标签不显示移除按钮                                                                     |
-| `readonly`         | `boolean`                             | `false`     |  否  | 渲染为纯文本：单选展示回显文案、多选展示全部标签；无值显示 `-`                                                          |
-| `rules`            | `ValidateRule`                        | —           |  否  | 仅 UForm 内生效；枚举见 API 签名                                                                                         |
+| 参数              | 类型                                                       | 默认         | 必填 | 约束                                                                                                                            |
+| ----------------- | ---------------------------------------------------------- | ------------ | :--: | ------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`      | `string[] \| string`                                       | —            |  否  | 单选：`showFullPath` 时为 `separator` 拼接的路径串（如 `'east/hz'`），否则为叶子 value；多选：勾选节点 value 的数组，无路径拼接 |
+| `data`            | `Record<string, any>[]`                                    | `[]`         |  否  | 按 `childrenKey` 构成层级；value 字段值必须非空且唯一，回显与提交都按 value 匹配                                                |
+| `separator`       | `string`                                                   | `'/'`        |  否  | 仅单选路径模式生效：拆分回显路径、拼接提交值与展示文案                                                                          |
+| `labelKey`        | `string`                                                   | `'label'`    |  否  | 展示字段名                                                                                                                      |
+| `valueKey`        | `string`                                                   | `'value'`    |  否  | 绑定值字段名                                                                                                                    |
+| `childrenKey`     | `string`                                                   | `'children'` |  否  | 子级字段名                                                                                                                      |
+| `text`            | `string`                                                   | —            |  否  | 单选回显未命中（路径末级 value 不在数据中）时的兜底文案；未传时展示原始 `modelValue`                                            |
+| `placeholder`     | `string`                                                   | `'请选择'`   |  否  | 触发器占位文案；同时作为面板标题与面包屑首枚 Tab 文案                                                                           |
+| `clearable`       | `boolean`                                                  | `true`       |  否  | 有值且非禁用时触发器常显清除按钮（替代箭头）                                                                                    |
+| `strict`          | `boolean`                                                  | `false`      |  否  | `true` 时点击非叶子只展开不提交；`false` 时点击非叶子立即提交当前路径并继续展开                                                 |
+| `showFullPath`    | `boolean`                                                  | `true`       |  否  | 仅单选生效；`false` 时展示、`modelValue`、`update:label` 均只含选中叶子                                                         |
+| `multiple`        | `boolean`                                                  | `false`      |  否  | 多选：面板头部出现取消/确定，勾选暂存、确定落值                                                                                 |
+| `filterable`      | `boolean`                                                  | `false`      |  否  | 面板顶部出现搜索框，展开时自动聚焦，按 `labelKey` 字段 `includes` 忽略大小写过滤                                                |
+| `visibilityLimit` | `number`                                                   | `3`          |  否  | 多选触发器标签上限；禁用/只读时展示全部；宽度不足时自动收缩到标签完整可读（最少 1 个），其余计入 +N                             |
+| `contentStyle`    | `CSSProperties \| string`                                  | —            |  否  | 底部面板内容容器样式                                                                                                            |
+| `contentClass`    | `unknown`                                                  | —            |  否  | 底部面板内容容器类名                                                                                                            |
+| `size`            | `ComponentSize`                                            | `'default'`  |  否  | `'small' \| 'default' \| 'large'`；UForm 上设置的值兜底，组件 prop 优先                                                         |
+| `tips`            | `string`                                                   | —            |  否  | 仅 UForm（或 UFormItem）内生效；移动端不渲染悬浮提示                                                                            |
+| `span`            | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —            |  否  | 仅 UForm 内生效；移动端单列呈现，不生效                                                                                         |
+| `label`           | `string`                                                   | —            |  否  | 仅 UForm 内生效，生成 UFormItem 标签                                                                                            |
+| `field`           | `string`                                                   | —            |  否  | UForm 按该路径读写 `model`；设置后禁止再写 `v-model`                                                                            |
+| `disabled`        | `boolean`                                                  | `false`      |  否  | 禁用交互：不弹面板、不可清除、多选标签不显示移除按钮                                                                            |
+| `readonly`        | `boolean`                                                  | `false`      |  否  | 渲染为纯文本：单选展示回显文案、多选展示全部标签；无值显示 `-`                                                                  |
+| `rules`           | `ValidateRule`                                             | —            |  否  | 仅 UForm 内生效；枚举见 API 签名                                                                                                |
 
 ## 方法与事件
 
@@ -215,12 +222,12 @@ export interface CascadeEmits {
 - 单选 + `showFullPath: false`：`modelValue` 仅叶子节点 value（如 `'hz'`）；回显只显示叶子 label。
 - `multiple: true`：`modelValue` 为 string[]，每个元素是勾选节点自身的 value（不含路径，与 `showFullPath` 无关）。
 
-| 事件                | payload                                                   | 触发时机                                                                                        |
-| ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `update:modelValue` | `value?: string \| string[]`                              | 逐级点选、多选确定、删标签、清空；单选清空为 `undefined`，多选清空为 `[]`                       |
-| `update:label`      | `label?: string \| string[]`                              | 选中项文案：单选为路径 label 串（`showFullPath: false` 时仅叶子 label），多选为 label 数组；清空为 `undefined` |
+| 事件                | payload                                                   | 触发时机                                                                                                                            |
+| ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `update:modelValue` | `value?: string \| string[]`                              | 逐级点选、多选确定、删标签、清空；单选清空为 `undefined`，多选清空为 `[]`                                                           |
+| `update:label`      | `label?: string \| string[]`                              | 选中项文案：单选为路径 label 串（`showFullPath: false` 时仅叶子 label），多选为 label 数组；清空为 `undefined`                      |
 | `change`            | 单选 `(item?, fullLabel?)`；多选 `(items[], fullLabels?)` | 选中变化；`item` 为节点原始数据附加 `fullLabel` 字段（单选为路径文案，多选为该节点 label）。仅用户操作触发，程序改 `v-model` 不触发 |
-| `clear`             | —                                                         | 点击清除按钮                                                                                    |
+| `clear`             | —                                                         | 点击清除按钮                                                                                                                        |
 
 面板交互：点击触发器弹底部面板；单选点击叶子提交并收起，点击非叶子按 `strict` 决定是否同时提交；点面包屑 Tab 回退到对应层级。多选面板头部为「取消 / 标题 / 确定」：点行进级（有子级）或勾选（叶子），点 checkbox 勾选或取消该节点及其全部后代，确定才落值，取消直接收起不落值。搜索结果行主标题为 label、副标题为祖先路径（`separator` 连接）；单选点叶子结果直接提交收起，点非叶子结果跳转到该层级并清空搜索词。点击遮罩直接收起面板（单选不改动已选值，多选丢弃暂存勾选）。
 
@@ -230,9 +237,8 @@ export interface CascadeEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UCascade } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // 多选值为叶子 value 数组，无路径拼接
 const picked = ref<string[]>([])
@@ -271,9 +277,8 @@ function onChange(items: (Record<string, any> & { fullLabel?: string })[]) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UCascade } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // 后端只存末级编码时关闭完整路径
 const categoryId = ref<string>()
@@ -300,9 +305,8 @@ const categories = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UCascade } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const city = ref<string>()
 
@@ -328,25 +332,23 @@ const tree = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UCascade } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 // 编辑回显：后端存了路径与冗余文案；当前数据已不含 hz（如地区缩编）
 const form = reactive({ region: 'east/hz', regionText: '华东/杭州（已撤销）' })
 
-const regions = [
-  {
-    value: 'south',
-    label: '华南',
-    children: [{ value: 'gz', label: '广州' }]
-  }
-]
+const regions = [{ value: 'south', label: '华南', children: [{ value: 'gz', label: '广州' }] }]
 </script>
 
 <template>
   <!-- 路径末级 'hz' 未命中：展示 text 而非原始路径串；重新选择后 update:label 同步新路径文案 -->
-  <UCascade v-model="form.region" :data="regions" :text="form.regionText" @update:label="form.regionText = $event ?? ''" />
+  <UCascade
+    v-model="form.region"
+    :data="regions"
+    :text="form.regionText"
+    @update:label="form.regionText = $event ?? ''"
+  />
 </template>
 ```
 
@@ -374,9 +376,8 @@ const regions = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UCascade } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 // 后端存的 'east/hz' 在当前 options 中已不存在，传冗余文案兜底
 const form = reactive({ region: 'east/hz', regionText: '华东/杭州（已撤销）' })

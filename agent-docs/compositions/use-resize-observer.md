@@ -59,7 +59,8 @@ import type { Ref, ShallowRef } from 'vue'
 
 /** 可观察的元素引用：值可为 HTMLElement | null | undefined */
 export type RefElement =
-  ShallowRef<HTMLElement | undefined | null> | Ref<HTMLElement | undefined | null>
+  | ShallowRef<HTMLElement | undefined | null>
+  | Ref<HTMLElement | undefined | null>
 
 interface ResizeObserverOptions {
   /** 目标节点，单个 ref 或 ref 数组 */

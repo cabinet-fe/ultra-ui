@@ -82,14 +82,14 @@ export function isFieldModified(current: unknown, initial: unknown): boolean
 
 ## 参数说明
 
-| 参数       | 类型                                    | 默认 | 必填 | 约束                                                                                         |
-| ---------- | --------------------------------------- | ---- | :--: | -------------------------------------------------------------------------------------------- |
-| `target`   | `Record<string, any> \| undefined \| null` | —    |  是  | `getFieldValue` 读取源对象；为 `null` / `undefined` 时返回 `undefined`                       |
-| `field`    | `string`                                | —    |  是  | 字段路径，支持 `.` 分隔嵌套对象与数组下标；空串返回 `undefined`                              |
-| `formData` | `Record<string, any>`                   | —    |  是  | `validateField` 表单数据对象，会透传给 `rules.validator(value, formData)`                    |
-| `rules`    | `ValidateRule`                          | —    |  是  | 规则执行顺序：`required` → 其余声明规则按对象键序 → `validator`；空值跳过非 `required` 规则 |
-| `current`  | `unknown`                               | —    |  是  | `isFieldModified` 当前值                                                                     |
-| `initial`  | `unknown`                               | —    |  是  | `isFieldModified` 基准值                                                                     |
+| 参数       | 类型                                       | 默认 | 必填 | 约束                                                                                        |
+| ---------- | ------------------------------------------ | ---- | :--: | ------------------------------------------------------------------------------------------- |
+| `target`   | `Record<string, any> \| undefined \| null` | —    |  是  | `getFieldValue` 读取源对象；为 `null` / `undefined` 时返回 `undefined`                      |
+| `field`    | `string`                                   | —    |  是  | 字段路径，支持 `.` 分隔嵌套对象与数组下标；空串返回 `undefined`                             |
+| `formData` | `Record<string, any>`                      | —    |  是  | `validateField` 表单数据对象，会透传给 `rules.validator(value, formData)`                   |
+| `rules`    | `ValidateRule`                             | —    |  是  | 规则执行顺序：`required` → 其余声明规则按对象键序 → `validator`；空值跳过非 `required` 规则 |
+| `current`  | `unknown`                                  | —    |  是  | `isFieldModified` 当前值                                                                    |
+| `initial`  | `unknown`                                  | —    |  是  | `isFieldModified` 基准值                                                                    |
 
 ## 方法与事件
 

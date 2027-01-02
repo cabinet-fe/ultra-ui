@@ -32,8 +32,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const current = ref(0)
 const items = [{ label: '填写信息' }, { label: '确认订单' }, { label: '支付' }]
@@ -108,7 +108,7 @@ export interface StepsEmits {
 | `alignCenter`                  | `boolean`                    | `false`        |  否  | 仅横向：圆点与文案在步骤格内居中，连线连接相邻圆点中心                                                                 |
 | `currentStepType`              | `ColorType`                  | —              |  否  | 不设置时当前步圆点为 `'primary'`。取值 `'primary'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`             |
 | `finishedStepType`             | `ColorType`                  | `'success'`    |  否  | `'primary'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`；已完成项的圆点、对勾与连线用该颜色，文案不跟随    |
-| `size`                         | `ComponentSize`              | `'default'`    |  否  | `'small'` \| `'default'` \| `'large'`；移动端未传时固定 `'default'`，不读取全局配置                                    |
+| `size`                         | `ComponentSize`              | `'default'`    |  否  | `'small'` \| `'default'` \| `'large'`；未传时回退全局 `useConfig().config.size`，兜底 `'default'`                      |
 
 ## 方法与事件
 
@@ -128,8 +128,8 @@ export interface StepsEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const current = ref(0)
 const items = [{ label: '填写资料' }, { label: '上传附件' }, { label: '提交审核' }]
@@ -156,9 +156,9 @@ function next() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import { USteps } from '@veltra/mobile'
 import { Edit, Loading, Check } from '@veltra/icons/normal'
+import { USteps } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const current = ref('upload')
 const items = [
@@ -196,8 +196,8 @@ function onItemClick(item: (typeof items)[number], index: number) {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { USteps } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const current = shallowRef(3)
 const items = Array.from({ length: 6 }, (_, i) => ({ label: `步骤 ${i + 1}` }))
@@ -237,8 +237,8 @@ const items = Array.from({ length: 6 }, (_, i) => ({ label: `步骤 ${i + 1}` })
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const current = ref('review')
 const items = [
@@ -260,8 +260,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const current = ref(0)
 const items = [{ label: '第一步' }, { label: '第二步' }]

@@ -32,9 +32,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UExpressionEditor } from '@veltra/desktop'
 import type { VariableItem } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const expression = shallowRef('你好{Name}')
 
@@ -168,9 +168,9 @@ export interface ValidateRule {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UExpressionEditor } from '@veltra/desktop'
 import type { VariableItem } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const expression = shallowRef('')
 
@@ -203,9 +203,9 @@ const variables: VariableItem[] = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UExpressionEditor } from '@veltra/desktop'
 import type { VariableItem } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const expression = shallowRef('选中整个分支：{form.user}')
 
@@ -238,9 +238,9 @@ const variables: VariableItem[] = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UExpressionEditor } from '@veltra/desktop'
 import type { VariableItem } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const form = reactive({ template: '' })
 

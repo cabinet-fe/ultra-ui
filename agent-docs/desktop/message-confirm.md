@@ -210,8 +210,8 @@ messageConfirm.closeAll()
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMessageConfirm, type MessageConfirmAction } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 

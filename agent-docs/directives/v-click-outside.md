@@ -30,8 +30,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vClickOutside } from '@veltra/directives'
+import { ref } from 'vue'
 
 const open = ref(true)
 
@@ -60,9 +60,10 @@ function handleClickOutside(event: MouseEvent) {
 在应用入口全局注册后，全项目模板直接写 `v-click-outside`：
 
 ```ts
+import { vClickOutside } from '@veltra/directives'
 // src/main.ts
 import { createApp } from 'vue'
-import { vClickOutside } from '@veltra/directives'
+
 import App from './App.vue'
 
 const app = createApp(App)
@@ -117,8 +118,8 @@ export declare const vClickOutside: ObjectDirective<HTMLElement>
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vClickOutside } from '@veltra/directives'
+import { ref } from 'vue'
 
 const open = ref(false)
 
@@ -155,8 +156,8 @@ function close() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vClickOutside } from '@veltra/directives'
+import { ref } from 'vue'
 
 const trigger = ref<'click' | 'manual'>('click')
 const open = ref(true)
@@ -182,9 +183,10 @@ function handleClickOutside() {
 浮层常被 `Teleport` 到 `body`，回调判定与挂载位置无关，只看 DOM 包含关系，所以指令要绑在浮层内容的根元素上：
 
 ```ts
+import { vClickOutside } from '@veltra/directives'
 // src/main.ts
 import { createApp } from 'vue'
-import { vClickOutside } from '@veltra/directives'
+
 import App from './App.vue'
 
 const app = createApp(App)
@@ -246,8 +248,8 @@ defineEmits<{ (e: 'close'): void }>()
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vClickOutside } from '@veltra/directives'
+import { ref } from 'vue'
 
 const open = ref(false)
 
@@ -275,8 +277,8 @@ function close() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vClickOutside } from '@veltra/directives'
+import { ref } from 'vue'
 
 const enabled = ref(true)
 const open = ref(true)

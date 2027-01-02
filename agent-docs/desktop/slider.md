@@ -33,8 +33,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USlider } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const volume = ref(20)
 </script>
@@ -127,8 +127,8 @@ export type SliderExposed = DeconstructValue<_SliderExposed>
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USlider } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const level = ref(1)
 
@@ -161,8 +161,8 @@ const backgrounds = {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USlider } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const span = ref<[number, number]>([20, 80])
 const height = ref(150)
@@ -182,8 +182,8 @@ const height = ref(150)
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, USlider } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ opacity: 80 })
 </script>
@@ -220,8 +220,8 @@ const formData = reactive({ opacity: 80 })
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USlider } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const value = ref(50)
 </script>
@@ -237,8 +237,8 @@ const value = ref(50)
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USlider } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const ratio = ref(0.5)
 </script>

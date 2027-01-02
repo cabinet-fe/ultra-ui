@@ -57,6 +57,7 @@ src/
 1. `components/<name>/`：`*.vue`、`index.ts`、`style.scss`、`style.ts`
 2. `playground/src/mobile/<name>/index.vue` 演示页，`nav-config.ts` 登记
 3. 一级 `*.vue` 的 script 首部写 `import './style'`（样式随组件按需加载；`bun run style:check` 校验）
+4. 接收 `ComponentSize` 的非表单组件须经 `useFallbackProps` 读取 `size`，与全局 `useConfig` 联动（禁止硬编码回退 `'default'`）
 
 ## 验证
 

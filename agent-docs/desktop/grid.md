@@ -108,7 +108,9 @@ export interface GridItemProps {
    * 'full' 表示整行；对象按容器断点取值，必须带 default 键
    */
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 容器渲染标签，默认 'div' */
   tag?: string
 }
@@ -123,11 +125,11 @@ export interface GridExposed {
 
 ### UGrid
 
-| 参数   | 类型                                                          | 默认    | 必填 | 约束                                                                                                                                           |
-| ------ | ------------------------------------------------------------- | ------- | :--: | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 参数   | 类型                                                          | 默认    | 必填 | 约束                                                                                                                                                                                                                                             |
+| ------ | ------------------------------------------------------------- | ------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `cols` | `number \| BreakCols \| ((breakpoint: Breakpoint) => number)` | `—`     |  否  | 列数经 `repeat(n, minmax(0px, 1fr))` 生成；不传时不设置 `grid-template-columns`，表现为单列。对象按断点表取值，当前断点未指定时向更高断点查找，仍无则取 24；仅 xl 断点读取 `default` 兜底（如 `{ xs: 4, default: 8 }` 在 md 宽度下是 24 而非 8） |
-| `gap`  | `number \| string`                                            | —       |  否  | 数字单位 px；字符串按 `'行间距 列间距'` 顺序拆分，纯数字字符串补 px，带单位字符串原样使用                                                      |
-| `tag`  | `string`                                                      | `'div'` |  否  | 容器渲染的 HTML 标签                                                                                                                           |
+| `gap`  | `number \| string`                                            | —       |  否  | 数字单位 px；字符串按 `'行间距 列间距'` 顺序拆分，纯数字字符串补 px，带单位字符串原样使用                                                                                                                                                        |
+| `tag`  | `string`                                                      | `'div'` |  否  | 容器渲染的 HTML 标签                                                                                                                                                                                                                             |
 
 断点按容器宽度（不是视口宽度）判定：
 
@@ -190,9 +192,9 @@ const boxStyle = { background: 'var(--u-color-primary-light)', padding: '12px' }
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UGrid, UGridItem } from '@veltra/desktop'
 import type { Breakpoint } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const bp = ref<Breakpoint>()
 

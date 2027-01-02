@@ -34,9 +34,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UConditionEditor } from '@veltra/desktop'
 import type { ConditionExpression, ConditionField } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const fields: ConditionField[] = [
   { label: '状态', value: 'status', type: 'string' },
@@ -80,7 +80,8 @@ export interface ConditionField {
 
 /** 条件右侧值：常量或变量引用 */
 export type ConditionValue =
-  { kind: 'constant'; value: string } | { kind: 'variable'; name: string }
+  | { kind: 'constant'; value: string }
+  | { kind: 'variable'; name: string }
 
 /** 单行条件叶子节点 */
 export interface ConditionLeaf {
@@ -219,9 +220,9 @@ export function createEmptyLeaf(): ConditionLeaf
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UConditionEditor } from '@veltra/desktop'
 import type { ConditionExpression, ConditionField } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const fields: ConditionField[] = [
   { label: '状态', value: 'status', type: 'string' },
@@ -265,9 +266,9 @@ const expr = shallowRef<ConditionExpression>({
 
 ```vue
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
 import { UConditionEditor, evaluateConditionExpression } from '@veltra/desktop'
 import type { ConditionExpression, ConditionField, VariableItem } from '@veltra/desktop'
+import { computed, shallowRef } from 'vue'
 
 // 语义：status == 'open' AND (priority > 3 OR tag 包含 '紧急')
 const expr = shallowRef<ConditionExpression>({
@@ -338,9 +339,9 @@ const passed = computed(() => evaluateConditionExpression(expr.value, { fields, 
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UConditionEditor, createEmptyGroup, createEmptyLeaf } from '@veltra/desktop'
 import type { ConditionExpression, ConditionField } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const fields: ConditionField[] = [
   { label: '状态', value: 'status', type: 'string' },

@@ -27,8 +27,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCheckbox } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const agreed = ref(false)
 </script>
@@ -83,21 +83,21 @@ export interface CheckboxExposed {}
 
 ## 参数说明
 
-| 参数                            | 类型                                                       | 默认        | 必填 | 约束                                                                                         |
-| ------------------------------- | ---------------------------------------------------------- | ----------- | :--: | -------------------------------------------------------------------------------------------- |
-| `modelValue`                    | `boolean`                                                  | —           |  否  | 仅 `true` / `false`；本库没有 `trueValue` / `falseValue` 配置                                |
-| `indeterminate`                 | `boolean`                                                  | `false`     |  否  | 仅 `UCheckbox`；`true` 时显示半选样式，不改写 `modelValue`                                   |
-| `type`                          | `ColorType`                                                | `'primary'` |  否  | 仅 `UCheckboxButton`；`'primary'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`    |
-| `round`                         | `boolean`                                                  | `false`     |  否  | 仅 `UCheckboxButton`；圆角样式                                                               |
-| **继承自 `FormComponentProps`** |                                                            |             |      |                                                                                              |
-| `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size`                     |
-| `label`                         | `string`                                                   | —           |  否  | 表单标签文字；仅在 `UForm` / `UFormItem` 内生效。勾选文本不是它，是默认插槽                  |
-| `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名；在 `UForm` 内必须用 `field` 绑定，禁止再写 `v-model`                         |
-| `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                            |
-| `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                               |
-| `disabled`                      | `boolean`                                                  | `false`     |  否  | 禁用；未设置时继承 `<u-form>` 的 `disabled`。`UCheckbox` 禁用原生 input，`UCheckboxButton` 点击不翻转且不触发 `change` |
+| 参数                            | 类型                                                       | 默认        | 必填 | 约束                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------- | ----------- | :--: | -------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`                    | `boolean`                                                  | —           |  否  | 仅 `true` / `false`；本库没有 `trueValue` / `falseValue` 配置                                                                    |
+| `indeterminate`                 | `boolean`                                                  | `false`     |  否  | 仅 `UCheckbox`；`true` 时显示半选样式，不改写 `modelValue`                                                                       |
+| `type`                          | `ColorType`                                                | `'primary'` |  否  | 仅 `UCheckboxButton`；`'primary'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`                                        |
+| `round`                         | `boolean`                                                  | `false`     |  否  | 仅 `UCheckboxButton`；圆角样式                                                                                                   |
+| **继承自 `FormComponentProps`** |                                                            |             |      |                                                                                                                                  |
+| `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size`                                                         |
+| `label`                         | `string`                                                   | —           |  否  | 表单标签文字；仅在 `UForm` / `UFormItem` 内生效。勾选文本不是它，是默认插槽                                                      |
+| `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名；在 `UForm` 内必须用 `field` 绑定，禁止再写 `v-model`                                                             |
+| `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                                                                |
+| `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                                                                   |
+| `disabled`                      | `boolean`                                                  | `false`     |  否  | 禁用；未设置时继承 `<u-form>` 的 `disabled`。`UCheckbox` 禁用原生 input，`UCheckboxButton` 点击不翻转且不触发 `change`           |
 | `readonly`                      | `boolean`                                                  | `false`     |  否  | 只读；未设置时继承 `<u-form>` 的 `readonly`。`UCheckbox` 只读时点击不更新值也不触发 `change`；`UCheckboxButton` 只读时渲染为标签 |
-| `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则（如 `{ required: true }`）；仅在 `UForm` 内生效                                     |
+| `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则（如 `{ required: true }`）；仅在 `UForm` 内生效                                                                         |
 
 ## 方法与事件
 
@@ -115,8 +115,8 @@ export interface CheckboxExposed {}
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { UCheckbox } from '@veltra/desktop'
+import { computed, ref } from 'vue'
 
 const options = ['苹果', '香蕉', '橙子']
 const checkedItems = ref<string[]>([])
@@ -143,8 +143,8 @@ function handleCheckAll(checked: boolean) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCheckboxButton } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const deepThink = ref(false)
 </script>
@@ -159,8 +159,8 @@ const deepThink = ref(false)
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UCheckbox, UCheckboxButton } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ remember: false, deepThink: false })
 </script>

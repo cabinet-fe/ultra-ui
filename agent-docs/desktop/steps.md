@@ -29,8 +29,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const current = ref(0)
 const items = [{ label: '填写信息' }, { label: '确认订单' }, { label: '支付' }]
@@ -122,8 +122,8 @@ export interface StepsEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const current = ref(0)
 const items = [{ label: '填写资料' }, { label: '上传附件' }, { label: '提交审核' }]
@@ -150,9 +150,9 @@ function next() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/desktop'
 import { Edit, Loading, Check } from '@veltra/icons/normal'
+import { ref } from 'vue'
 
 const current = ref('upload')
 const items = [
@@ -213,8 +213,8 @@ function onItemClick(item: (typeof items)[number], index: number) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USteps } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const current = ref('review')
 const items = [

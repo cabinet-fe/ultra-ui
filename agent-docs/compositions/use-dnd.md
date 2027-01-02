@@ -35,8 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { animations, useDnD } from '@veltra/compositions'
+import { ref } from 'vue'
 
 interface Item {
   id: number
@@ -124,16 +124,16 @@ export function useDnD<T>(options?: UseDnDOptions<T>): UseDnDResult<T>
 
 `VueParentConfig` 常用字段（均可选，全部为 `@formkit/drag-and-drop` 原生配置）：
 
-| 字段                                                       | 类型                                                                         | 语义                                                            |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `dragHandle`                                               | `string`                                                                     | 拖拽手柄选择器，在可拖拽元素内任意深度搜索                      |
-| `draggable`                                                | `(el: HTMLElement) => boolean`                                               | 过滤可拖拽节点（如排除容器里的“新增”按钮）                      |
-| `group`                                                    | `string`                                                                     | 相同 group 的容器之间可跨容器转移                               |
-| `disabled`                                                 | `boolean`                                                                    | 禁用整个容器的拖拽                                              |
-| `sortable`                                                 | `boolean`                                                                    | 是否允许容器内部排序                                            |
-| `multiDrag`                                                | `boolean`                                                                    | 多选拖拽                                                        |
+| 字段                                                       | 类型                                                                         | 语义                                                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `dragHandle`                                               | `string`                                                                     | 拖拽手柄选择器，在可拖拽元素内任意深度搜索                                                     |
+| `draggable`                                                | `(el: HTMLElement) => boolean`                                               | 过滤可拖拽节点（如排除容器里的“新增”按钮）                                                     |
+| `group`                                                    | `string`                                                                     | 相同 group 的容器之间可跨容器转移                                                              |
+| `disabled`                                                 | `boolean`                                                                    | 禁用整个容器的拖拽                                                                             |
+| `sortable`                                                 | `boolean`                                                                    | 是否允许容器内部排序                                                                           |
+| `multiDrag`                                                | `boolean`                                                                    | 多选拖拽                                                                                       |
 | `draggingClass` / `dropZoneClass` / `dragPlaceholderClass` | `string`                                                                     | 拖拽中 / 拖放目标 / 占位的 class；`useDnD` 默认已隐藏占位（`u-dnd-placeholder`），无需额外配置 |
-| `accepts`                                                  | `(targetParentData, initialParentData, currentParentData, state) => boolean` | 精细控制容器是否接受外来节点                                    |
+| `accepts`                                                  | `(targetParentData, initialParentData, currentParentData, state) => boolean` | 精细控制容器是否接受外来节点                                                                   |
 
 ## 方法与事件
 
@@ -151,8 +151,8 @@ export function useDnD<T>(options?: UseDnDOptions<T>): UseDnDResult<T>
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { animations, useDnD } from '@veltra/compositions'
+import { ref } from 'vue'
 
 interface Card {
   id: number
@@ -201,8 +201,8 @@ const { parentRef: doneParent, values: doneValues } = useDnD<Card>({
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { animations, useDnD } from '@veltra/compositions'
+import { computed, ref } from 'vue'
 
 interface Field {
   id: number

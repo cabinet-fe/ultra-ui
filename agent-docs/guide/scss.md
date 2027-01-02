@@ -217,10 +217,10 @@ import '@veltra/styles/animations/border-beam.css'
 }
 ```
 
-| 参数        | 默认                         | 说明                                              |
-| ----------- | ---------------------------- | ------------------------------------------------- |
-| `$rgb`      | `var(--u-color-primary-rgb)` | RGB 三元组，不是 `#hex` 或完整颜色值              |
-| `$width`    | `1.5px`                      | 边框环宽度                                        |
+| 参数        | 默认                         | 说明                                                            |
+| ----------- | ---------------------------- | --------------------------------------------------------------- |
+| `$rgb`      | `var(--u-color-primary-rgb)` | RGB 三元组，不是 `#hex` 或完整颜色值                            |
+| `$width`    | `1.5px`                      | 边框环宽度                                                      |
 | `$duration` | `1.2s`                       | 扫过一圈的时长（只播一次）；淡入淡出使用主题 `--u-transition-*` |
 
 mixin 在静止态输出 `opacity: 0` 且不挂 `animation`，只有 `:hover::before` 才淡入并扫一圈；`prefers-reduced-motion: reduce` 时输出 `animation: none`，只剩静态底环。`UCard` 的 `hoverBeam` 属性已封装相同的 mixin 调用并自动引入全局 CSS。

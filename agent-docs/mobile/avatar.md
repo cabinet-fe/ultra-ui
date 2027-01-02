@@ -59,7 +59,7 @@ export interface AvatarProps extends ComponentProps {
   alt?: string
   /** 形状，默认 'circle' */
   shape?: AvatarShape
-  /** 组件尺寸，默认 'default'；宽高取移动端密度 token `--um-avatar-size-*`（small 32px / default 40px / large 48px） */
+  /** 组件尺寸，未传时回退全局 useConfig().config.size（兜底 'default'）；宽高取移动端密度 token `--um-avatar-size-*`（small 32px / default 40px / large 48px） */
   size?: ComponentSize
 }
 
@@ -75,12 +75,12 @@ export type AvatarExposed = {}
 
 ## 参数说明
 
-| 参数    | 类型                              | 默认        | 必填 | 约束                                                                                          |
-| ------- | --------------------------------- | ----------- | :--: | --------------------------------------------------------------------------------------------- |
-| `src`   | `string`                          | —           |  否  | 图片地址；传后优先渲染 `img`，加载失败回退插槽内容；切换时重置失败态                          |
-| `alt`   | `string`                          | —           |  否  | 仅作 `img` 的 `alt`，不参与回退文案                                                           |
-| `shape` | `'circle' \| 'round'`             | `'circle'`  |  否  | `circle` 圆形（`border-radius: 50%`），`round` 圆角方形（`--u-radius-large`）                 |
-| `size`  | `'small' \| 'default' \| 'large'` | `'default'` |  否  | 三档，宽高取 `--um-avatar-size-<size>`（32 / 40 / 48px，编译期回退值），不再沿用桌面 24/32/40 |
+| 参数    | 类型                              | 默认        | 必填 | 约束                                                                                                                                                        |
+| ------- | --------------------------------- | ----------- | :--: | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`   | `string`                          | —           |  否  | 图片地址；传后优先渲染 `img`，加载失败回退插槽内容；切换时重置失败态                                                                                        |
+| `alt`   | `string`                          | —           |  否  | 仅作 `img` 的 `alt`，不参与回退文案                                                                                                                         |
+| `shape` | `'circle' \| 'round'`             | `'circle'`  |  否  | `circle` 圆形（`border-radius: 50%`），`round` 圆角方形（`--u-radius-large`）                                                                               |
+| `size`  | `'small' \| 'default' \| 'large'` | `'default'` |  否  | 三档，未传时回退全局 `useConfig().config.size`（兜底 `'default'`）；宽高取 `--um-avatar-size-<size>`（32 / 40 / 48px，编译期回退值），不再沿用桌面 24/32/40 |
 
 插槽：默认插槽放回退内容（文字或图标）。回退容器 `white-space: nowrap`，长文本会溢出裁切，放一至两个字符。
 

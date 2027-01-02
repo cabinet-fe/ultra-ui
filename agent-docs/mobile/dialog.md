@@ -48,9 +48,8 @@ footer 是**水平按钮组**：不传 `#footer` 插槽时内置「取消 / 确�
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UButton, UDialog } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>
@@ -168,9 +167,8 @@ export interface DialogExposed {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UButton, UDialog } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const visible = ref(false)
 
@@ -198,9 +196,8 @@ function onConfirm() {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UButton, UDialog } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 const visible = reactive({ notice: false, vertical: false })
 </script>
@@ -225,9 +222,8 @@ const visible = reactive({ notice: false, vertical: false })
 
 ```vue
 <script setup lang="ts">
-import { reactive, ref, useTemplateRef } from 'vue'
-
 import { UButton, UDialog, UForm, UInput } from '@veltra/mobile'
+import { reactive, ref, useTemplateRef } from 'vue'
 
 const visible = ref(false)
 const formRef = useTemplateRef<{ validate: () => Promise<boolean> }>('form')
@@ -265,9 +261,8 @@ async function handleConfirm(close: () => void) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UButton, UDialog } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const fullscreenVisible = ref(false)
 const longVisible = ref(false)
@@ -321,9 +316,8 @@ const rows = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行内容`)
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UButton, UDialog } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const visible = ref(false)
 
@@ -350,9 +344,8 @@ async function submit(close: () => void) {
 
 ```vue
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-
 import { UButton, UDialog, UForm, UInput } from '@veltra/mobile'
+import { reactive, ref } from 'vue'
 
 const visible = ref(false)
 const formData = reactive({ name: '' })

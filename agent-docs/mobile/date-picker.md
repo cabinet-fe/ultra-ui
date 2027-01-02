@@ -36,9 +36,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UDatePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const birthday = shallowRef('2026-09-01')
 </script>
@@ -145,24 +144,24 @@ export interface DatePickerExposed {}
 
 ## 参数说明
 
-| 参数                     | 类型                                           | 默认                                               | 必填 | 约束                                                                               |
-| ------------------------ | ---------------------------------------------- | -------------------------------------------------- | :--: | ---------------------------------------------------------------------------------- |
-| `v-model` / `modelValue` | `string \| number \| Date`                     | `undefined`                                        |  否  | 实际类型随 `dataType`；字符串须能按 `valueFormat` 或默认规则解析，解析失败按空处理 |
-| `type`                   | `'date' \| 'month' \| 'year'`                  | `'date'`                                           |  否  | 选择粒度：日 / 月 / 年；本库无周（week）粒度                                       |
-| `format`                 | `string`                                       | 随 `type`：`'yyyy-MM-dd'` / `'yyyy-MM'` / `'yyyy'` |  否  | 触发器显示格式                                                                     |
-| `valueFormat`            | `string`                                       | 复用 `format`                                      |  否  | 仅 `dataType="string"` 时生效：决定提交的字符串格式，并用于解析传入字符串          |
-| `dataType`               | `'string' \| 'date' \| 'timestamp'`            | `'string'`                                         |  否  | 绑定值类型；非 `'string'` 时 `valueFormat` 不生效                                  |
-| `disabledDate`           | `(date: Dater, raw: Date) => boolean`          | —                                                  |  否  | 返回 `true` 的日期不可选；月格以月末 23:59:59、年格以年末 12-31 23:59:59 参与判定  |
-| `clearable`              | `boolean`                                      | `true`                                             |  否  | 有值且非禁用时触发器常显清除按钮（无 hover 概念）                                  |
-| `placeholder`            | `string`                                       | `'选择日期'`                                       |  否  | 无值时的触发器文案；同时作为底部面板标题                                           |
-| `field`                  | `string`                                       | —                                                  |  否  | 表单内生效。绑定 `<UForm :model>` 的字段；有 `field` 禁止再写 `v-model`            |
-| `label`                  | `string`                                       | —                                                  |  否  | 表单内生效。表单标签文字                                                           |
-| `rules`                  | `ValidateRule`                                 | —                                                  |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                 |
-| `tips`                   | `string`                                       | —                                                  |  否  | 表单内生效；移动端不渲染悬浮提示                                                   |
-| `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —                                                  |  否  | 表单内生效；移动端单列呈现，不生效                                                 |
-| `size`                   | `ComponentSize`                                | `'default'`                                        |  否  | `'small' \| 'default' \| 'large'`；组件 props > 表单 > 默认                        |
-| `disabled`               | `boolean`                                      | `false`                                            |  否  | 禁用后不可弹出面板、不可清除                                                       |
-| `readonly`               | `boolean`                                      | `false`                                            |  否  | `true` 时整个组件渲染为纯文本（空值显示 `-`），不渲染触发器与面板                  |
+| 参数                     | 类型                                           | 默认                                               | 必填 | 约束                                                                                                |
+| ------------------------ | ---------------------------------------------- | -------------------------------------------------- | :--: | --------------------------------------------------------------------------------------------------- |
+| `v-model` / `modelValue` | `string \| number \| Date`                     | `undefined`                                        |  否  | 实际类型随 `dataType`；字符串须能按 `valueFormat` 或默认规则解析，解析失败按空处理                  |
+| `type`                   | `'date' \| 'month' \| 'year'`                  | `'date'`                                           |  否  | 选择粒度：日 / 月 / 年；本库无周（week）粒度                                                        |
+| `format`                 | `string`                                       | 随 `type`：`'yyyy-MM-dd'` / `'yyyy-MM'` / `'yyyy'` |  否  | 触发器显示格式                                                                                      |
+| `valueFormat`            | `string`                                       | 复用 `format`                                      |  否  | 仅 `dataType="string"` 时生效：决定提交的字符串格式，并用于解析传入字符串                           |
+| `dataType`               | `'string' \| 'date' \| 'timestamp'`            | `'string'`                                         |  否  | 绑定值类型；非 `'string'` 时 `valueFormat` 不生效                                                   |
+| `disabledDate`           | `(date: Dater, raw: Date) => boolean`          | —                                                  |  否  | 返回 `true` 的日期不可选；月格以月末 23:59:59、年格以年末 12-31 23:59:59 参与判定                   |
+| `clearable`              | `boolean`                                      | `true`                                             |  否  | 有值且非禁用时触发器常显清除按钮（无 hover 概念）                                                   |
+| `placeholder`            | `string`                                       | `'选择日期'`                                       |  否  | 无值时的触发器文案；同时作为底部面板标题                                                            |
+| `field`                  | `string`                                       | —                                                  |  否  | 表单内生效。绑定 `<UForm :model>` 的字段；有 `field` 禁止再写 `v-model`                             |
+| `label`                  | `string`                                       | —                                                  |  否  | 表单内生效。表单标签文字                                                                            |
+| `rules`                  | `ValidateRule`                                 | —                                                  |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                                  |
+| `tips`                   | `string`                                       | —                                                  |  否  | 表单内生效；移动端不渲染悬浮提示                                                                    |
+| `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —                                                  |  否  | 表单内生效；移动端单列呈现，不生效                                                                  |
+| `size`                   | `ComponentSize`                                | `'default'`                                        |  否  | `'small' \| 'default' \| 'large'`；组件 props > 表单 > 全局 `useConfig().config.size` > `'default'` |
+| `disabled`               | `boolean`                                      | `false`                                            |  否  | 禁用后不可弹出面板、不可清除                                                                        |
+| `readonly`               | `boolean`                                      | `false`                                            |  否  | `true` 时整个组件渲染为纯文本（空值显示 `-`），不渲染触发器与面板                                   |
 
 ## 方法与事件
 
@@ -179,9 +178,8 @@ export interface DatePickerExposed {}
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UDatePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const day = shallowRef('2026-09-01')
 const month = shallowRef('2026-09')
@@ -205,9 +203,8 @@ const year = shallowRef('2026')
 ```vue
 <script setup lang="ts">
 import type { Dater } from '@cat-kit/core'
-import { shallowRef } from 'vue'
-
 import { UDatePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const joinAt = shallowRef<number>()
 
@@ -236,9 +233,8 @@ function handleChange(d?: Date) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UDatePicker, UForm } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 const form = reactive({ birthday: '', hiredAt: undefined as number | undefined })
 </script>
@@ -281,9 +277,8 @@ const form = reactive({ birthday: '', hiredAt: undefined as number | undefined }
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UDatePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 // valueFormat="yyyyMMdd" 时初值必须是 8 位数字串
 const day = shallowRef('20260901') // 正确，显示 2026-09-01

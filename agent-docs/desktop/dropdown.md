@@ -139,8 +139,8 @@ export interface DropdownExposed {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDropdown } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 
@@ -168,9 +168,9 @@ function handleKeydown(e: KeyboardEvent) {
 
 ```vue
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
 import { UButton, UDropdown } from '@veltra/desktop'
 import type { DropdownExposed } from '@veltra/desktop'
+import { ref, useTemplateRef } from 'vue'
 
 const dropdownRef = useTemplateRef<DropdownExposed>('dropdown')
 const anchorRef = ref<HTMLSpanElement | null>(null)
@@ -197,8 +197,8 @@ function openAtAnchor() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDropdown } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const disabled = ref(false)
 </script>

@@ -124,7 +124,7 @@ export interface FormExposed {
 | `model`         | `Record<string, any>`             | —                 | 是（field 绑定时） | 必须传 `reactive` 对象；不传时 `field` 绑定与 `field:update` 均不工作       |
 | `cols`          | `number`                          | 断点自动          |         否         | 正整数；传入后所有断点固定该列数，不传按 xs 1 / md 2 / lg 3 / xl 4 自动排列 |
 | `size`          | `'small' \| 'default' \| 'large'` | `'default'`       |         否         | 下发到控件；控件自身 `size` 优先                                            |
-| `showModified`  | `boolean`                         | `false`           |         否         | 开启后逐字段对比当前值与基准值，不同则在控件下方由控件按只读格式展示基准值          |
+| `showModified`  | `boolean`                         | `false`           |         否         | 开启后逐字段对比当前值与基准值，不同则在控件下方由控件按只读格式展示基准值  |
 | `modifiedLabel` | `string`                          | `'变更前：'`      |         否         | 仅 `showModified` 开启时渲染                                                |
 | `initialModel`  | `Record<string, any>`             | model 引用快照    |         否         | 变更判定基准，优先于 reset 快照；结构须与 `model` 字段对应                  |
 | `labelWidth`    | `string \| number`                | `100`（全局配置） |         否         | number 单位 px；string 原样（如 `'110px'`、`'10em'`）                       |
@@ -455,6 +455,7 @@ const formData = reactive({
 <script setup lang="ts">
 import { UForm, UFormItem } from '@veltra/desktop'
 import { reactive } from 'vue'
+
 import CustomInput from './CustomInput.vue'
 
 const formData = reactive({ code: '' })

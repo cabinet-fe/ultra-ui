@@ -29,8 +29,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCheckboxGroup } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const checked = ref<string[]>([])
 const items = [
@@ -81,23 +81,23 @@ export interface CheckboxGroupExposed {}
 
 ## 参数说明
 
-| 参数                            | 类型                                                       | 默认        | 必填 | 约束                                                                     |
-| ------------------------------- | ---------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------ |
-| `modelValue`                    | `Array<any>`                                               | —           |  否  | 选中项 `value` 的数组；勾选/取消都产生新数组                             |
-| `items`                         | `Array<Record<string, any>>`                               | —           |  是  | 选项列表；每项必须有 `valueKey` 指向的字段，且其值必须为 truthy          |
-| `labelKey`                      | `string`                                                   | `'label'`   |  否  | 选项文本字段名；空串按 `'label'` 处理                                    |
-| `valueKey`                      | `string`                                                   | `'value'`   |  否  | 选项值字段名；空串按 `'value'` 处理                                      |
-| `block`                         | `boolean`                                                  | `false`     |  否  | `true` 时选项纵向排列，`false` 时横向排列                                |
+| 参数                            | 类型                                                       | 默认        | 必填 | 约束                                                                                                       |
+| ------------------------------- | ---------------------------------------------------------- | ----------- | :--: | ---------------------------------------------------------------------------------------------------------- |
+| `modelValue`                    | `Array<any>`                                               | —           |  否  | 选中项 `value` 的数组；勾选/取消都产生新数组                                                               |
+| `items`                         | `Array<Record<string, any>>`                               | —           |  是  | 选项列表；每项必须有 `valueKey` 指向的字段，且其值必须为 truthy                                            |
+| `labelKey`                      | `string`                                                   | `'label'`   |  否  | 选项文本字段名；空串按 `'label'` 处理                                                                      |
+| `valueKey`                      | `string`                                                   | `'value'`   |  否  | 选项值字段名；空串按 `'value'` 处理                                                                        |
+| `block`                         | `boolean`                                                  | `false`     |  否  | `true` 时选项纵向排列，`false` 时横向排列                                                                  |
 | `readonlyVisibilityLimit`       | `number`                                                   | —           |  否  | 只读态最多展示的标签数；负值按 `0` 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签 |
-| **继承自 `FormComponentProps`** |                                                            |             |      |                                                                          |
-| `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size` |
-| `label`                         | `string`                                                   | —           |  否  | 表单标签文字；仅在 `UForm` / `UFormItem` 内生效                          |
-| `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名；在 `UForm` 内必须用 `field` 绑定，禁止再写 `v-model`     |
-| `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                        |
-| `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填           |
-| `disabled`                      | `boolean`                                                  | `false`     |  否  | 整组禁用；未设置时继承 `<u-form>` 的 `disabled`                          |
-| `readonly`                      | `boolean`                                                  | `false`     |  否  | 只读：渲染选中项文本为标签列表，无选中时显示 `-`                         |
-| `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则（如 `{ required: true }`）；仅在 `UForm` 内生效                 |
+| **继承自 `FormComponentProps`** |                                                            |             |      |                                                                                                            |
+| `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size`                                   |
+| `label`                         | `string`                                                   | —           |  否  | 表单标签文字；仅在 `UForm` / `UFormItem` 内生效                                                            |
+| `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名；在 `UForm` 内必须用 `field` 绑定，禁止再写 `v-model`                                       |
+| `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                                          |
+| `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                                             |
+| `disabled`                      | `boolean`                                                  | `false`     |  否  | 整组禁用；未设置时继承 `<u-form>` 的 `disabled`                                                            |
+| `readonly`                      | `boolean`                                                  | `false`     |  否  | 只读：渲染选中项文本为标签列表，无选中时显示 `-`                                                           |
+| `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则（如 `{ required: true }`）；仅在 `UForm` 内生效                                                   |
 
 ## 方法与事件
 
@@ -113,8 +113,8 @@ export interface CheckboxGroupExposed {}
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCheckboxGroup } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const checked = ref<number[]>([])
 const users = [
@@ -135,8 +135,8 @@ const users = [
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { UCheckbox, UCheckboxGroup } from '@veltra/desktop'
+import { computed, ref } from 'vue'
 
 const items = [
   { label: '阅读', value: 'reading' },
@@ -167,8 +167,8 @@ function handleCheckAll(checked: boolean) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UCheckboxGroup } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ hobbies: ['reading'] as string[] })
 const hobbyList = [
@@ -189,8 +189,8 @@ const hobbyList = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCheckboxGroup } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const checked = ref<string[]>(['apple', 'banana', 'orange', 'grape'])
 const items = [
@@ -203,12 +203,7 @@ const items = [
 
 <template>
   <!-- 只读态最多展示 2 个标签，其余折叠为 +2；悬停 +2 展示全部标签 -->
-  <u-checkbox-group
-    :model-value="checked"
-    :items="items"
-    readonly
-    :readonly-visibility-limit="2"
-  />
+  <u-checkbox-group :model-value="checked" :items="items" readonly :readonly-visibility-limit="2" />
 </template>
 ```
 
@@ -232,8 +227,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCheckboxGroup } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const checked = ref<number[]>([])
 // id 为 0 时勾选无效，改为从 1 开始

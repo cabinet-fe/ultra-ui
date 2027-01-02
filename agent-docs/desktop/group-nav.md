@@ -28,10 +28,10 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UGroupNav } from '@veltra/desktop'
 import type { GroupNavGroup, NavItem } from '@veltra/desktop'
 import { HouseFilled } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/home')
 
@@ -111,7 +111,7 @@ export interface GroupNavEmits {
 | 参数          | 类型              | 默认 | 必填 | 约束                                                                                                        |
 | ------------- | ----------------- | ---- | :--: | ----------------------------------------------------------------------------------------------------------- |
 | `groups`      | `GroupNavGroup[]` | —    |  否  | 每组 `title`、`children` 必填；组间间距 16px；`children` 里再嵌套的 `children` 被舍弃，该节点仍作为叶子展示 |
-| `currentPath` | `string`          | —    |  否  | 与叶子项 `path` 全等才高亮（激活底色与文字色）；没有自动展开、自动滚动逻辑（组件无折叠）          |
+| `currentPath` | `string`          | —    |  否  | 与叶子项 `path` 全等才高亮（激活底色与文字色）；没有自动展开、自动滚动逻辑（组件无折叠）                    |
 
 事件：
 
@@ -133,10 +133,10 @@ export interface GroupNavEmits {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UGroupNav } from '@veltra/desktop'
 import type { GroupNavGroup, NavItem } from '@veltra/desktop'
 import { Cart, HouseFilled, Lock, Setting } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/business/modules')
 
@@ -184,10 +184,10 @@ function onItemClick(item: NavItem) {
 
 ```vue
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { UGroupNav } from '@veltra/desktop'
 import type { GroupNavGroup, NavItem } from '@veltra/desktop'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()

@@ -57,10 +57,11 @@ button {
 在应用入口全局注册后，全项目模板直接写 `v-ripple`：
 
 ```ts
+import { vRipple } from '@veltra/directives'
 // src/main.ts
 import { createApp } from 'vue'
-import { vRipple } from '@veltra/directives'
 import '@veltra/directives/ripple/style.js'
+
 import App from './App.vue'
 
 const app = createApp(App)
@@ -111,13 +112,13 @@ interface RippleConfig {
 
 ## 参数说明
 
-| 参数     | 类型                             | 默认        | 必填 | 约束                                                                                                                                                                              |
-| -------- | -------------------------------- | ----------- | :--: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 绑定值   | `string \| boolean \| undefined` | `undefined` |  否  | `string`：波纹元素附加该类名（本库组件传 BEM 元素类，如 `u-option__ripple`）；`true`：启用波纹，波纹元素不附加类名；`false`：禁用（仅精确等于 `false` 生效，`0`、`''`、`null`、`undefined` 都不禁用）；省略：仅默认样式 |
-| 指令参数 | `v-ripple:<毫秒数>`              | `300`       |  否  | `v-ripple:600` 表示过渡时长 600ms；值为 `0` 或空时按默认 300ms；时长同时作用于扩散与淡出过渡                                                                                      |
-| 修饰符   | 无                               | —           |  —   | 不支持任何修饰符                                                                                                                                                                  |
-| 触发时机 | `mousedown`                      | —           |  —   | 仅鼠标左键（`e.button === 0`）；右键、中键、纯触摸不触发                                                                                                                          |
-| 清理行为 | —                                | —           |  —   | `mouseup` / `mouseleave` 时波纹淡出（加 `is-removing` 类，`opacity` 过渡结束或取消后从 DOM 移除；未收到过渡事件时在动画时长 + 100ms 后兜底移除）；最后一个波纹移除时一并移除内部波纹层；`unmounted` 时注销事件并移除未结束的波纹                                       |
+| 参数     | 类型                             | 默认        | 必填 | 约束                                                                                                                                                                                                                             |
+| -------- | -------------------------------- | ----------- | :--: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 绑定值   | `string \| boolean \| undefined` | `undefined` |  否  | `string`：波纹元素附加该类名（本库组件传 BEM 元素类，如 `u-option__ripple`）；`true`：启用波纹，波纹元素不附加类名；`false`：禁用（仅精确等于 `false` 生效，`0`、`''`、`null`、`undefined` 都不禁用）；省略：仅默认样式          |
+| 指令参数 | `v-ripple:<毫秒数>`              | `300`       |  否  | `v-ripple:600` 表示过渡时长 600ms；值为 `0` 或空时按默认 300ms；时长同时作用于扩散与淡出过渡                                                                                                                                     |
+| 修饰符   | 无                               | —           |  —   | 不支持任何修饰符                                                                                                                                                                                                                 |
+| 触发时机 | `mousedown`                      | —           |  —   | 仅鼠标左键（`e.button === 0`）；右键、中键、纯触摸不触发                                                                                                                                                                         |
+| 清理行为 | —                                | —           |  —   | `mouseup` / `mouseleave` 时波纹淡出（加 `is-removing` 类，`opacity` 过渡结束或取消后从 DOM 移除；未收到过渡事件时在动画时长 + 100ms 后兜底移除）；最后一个波纹移除时一并移除内部波纹层；`unmounted` 时注销事件并移除未结束的波纹 |
 
 运行期间的 DOM 与样式管理：首个波纹创建时在宿主内追加内部波纹层 `<span class="u-ripple__layer">`，所有波纹元素都渲染在该层内，由层（`position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit`）负责定位与裁剪，指令不再修改宿主 `overflow`。仅在宿主计算样式 `position` 为 `static` 时临时内联 `position: relative` 作为层的包含块（不改变布局尺寸，flex/grid item 的自动最小尺寸不受影响）；最后一个波纹移除时移除波纹层并把宿主定位恢复为修改前的值。引用计数写在宿主 `dataset` 上，多实例可安全协作。
 
@@ -136,8 +137,8 @@ interface RippleConfig {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vRipple } from '@veltra/directives'
+import { ref } from 'vue'
 import '@veltra/directives/ripple/style.js'
 
 const rippleOn = ref(true)
@@ -218,8 +219,8 @@ li {
 
 ```vue
 <script setup lang="ts">
-import { onBeforeUnmount, shallowRef } from 'vue'
 import { Ripple } from '@veltra/directives'
+import { onBeforeUnmount, shallowRef } from 'vue'
 import '@veltra/directives/ripple/style.js'
 
 const rippleRef = shallowRef<Ripple | null>(null)
@@ -310,8 +311,8 @@ import '@veltra/directives/ripple/style.js'
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { vRipple } from '@veltra/directives'
+import { computed, ref } from 'vue'
 import '@veltra/directives/ripple/style.js'
 
 const theme = ref<'blue' | 'red'>('blue')

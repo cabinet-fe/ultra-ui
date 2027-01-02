@@ -69,7 +69,6 @@ createApp(App).mount('#app')
 ```vue
 <!-- src/views/UserPage.vue —— 布局 + 搜索 + 表格 + 分页 + 确认 + 抽屉详情 + 弹窗表单 -->
 <script setup lang="ts">
-import { h, reactive, ref, shallowRef } from 'vue'
 // 模板、h() 渲染函数与函数式 API 一律显式 import，样式随组件自动按需加载
 import {
   UAction,
@@ -95,6 +94,7 @@ import {
 } from '@veltra/desktop'
 import type { DualNavRootItem, FormExposed, NavItem } from '@veltra/desktop'
 import { HouseFilled, Setting, User } from '@veltra/icons/normal'
+import { h, reactive, ref, shallowRef } from 'vue'
 
 // ---- 侧栏导航 ----
 const currentPath = ref('/users')
@@ -272,12 +272,8 @@ query()
         <u-card integrate>
           <u-card-header>用户详情</u-card-header>
           <u-card-content>
-            <div class="detail-row">
-              <span>姓名</span><span>{{ detail['name'] }}</span>
-            </div>
-            <div class="detail-row">
-              <span>状态</span><span>{{ detail['status'] }}</span>
-            </div>
+            <div class="detail-row"><span>姓名</span><span>{{ detail['name'] }}</span></div>
+            <div class="detail-row"><span>状态</span><span>{{ detail['status'] }}</span></div>
           </u-card-content>
         </u-card>
       </u-drawer>

@@ -34,9 +34,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { USelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const city = shallowRef<string>()
 
@@ -190,9 +189,8 @@ export interface SelectEmits {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { USelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const userId = shallowRef<number>()
 
@@ -222,9 +220,8 @@ const users = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { USelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const productId = shallowRef<number>()
 
@@ -252,9 +249,8 @@ async function searchProducts(qs: string) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { USelect } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 // 编辑回显：后端存了 code 与冗余文案；当前 options 已不含 A121（如数据权限收窄）
 const form = reactive({ makerCode: 'A121', makerText: '张三（已离职）' })
@@ -275,9 +271,8 @@ const makers = [
 
 ```vue
 <script setup lang="ts">
-import { reactive, useTemplateRef } from 'vue'
-
 import { UButton, UForm, USelect } from '@veltra/mobile'
+import { reactive, useTemplateRef } from 'vue'
 
 // UForm 按 field 路径读写 model；控件上禁止再写 v-model
 const form = reactive({ grade: undefined as number | undefined, gradeText: '' })
@@ -343,9 +338,8 @@ async function submit() {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { USelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 // 原因 1：选项为 { label: '一年级', value: 1 } 时，初值必须是 number
 const grade = shallowRef<number>(1) // 正确

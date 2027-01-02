@@ -88,17 +88,17 @@ export interface PopConfirmExposed {}
 
 ## 参数说明
 
-| 参数          | 类型                                     | 默认             | 必填 | 约束                                                                    |
-| ------------- | ---------------------------------------- | ---------------- | :--: | ----------------------------------------------------------------------- |
-| `title`       | `string`                                 | —                |  否  | 确认文案，纯文本渲染；要换行/富文本时本组件不支持，改用 UTip 自定义内容 |
-| `icon`        | `Component`                              | `QuestionFilled` |  否  | 文案左侧图标，尺寸固定 16px                                             |
+| 参数          | 类型                                     | 默认             | 必填 | 约束                                                                                              |
+| ------------- | ---------------------------------------- | ---------------- | :--: | ------------------------------------------------------------------------------------------------- |
+| `title`       | `string`                                 | —                |  否  | 确认文案，纯文本渲染；要换行/富文本时本组件不支持，改用 UTip 自定义内容                           |
+| `icon`        | `Component`                              | `QuestionFilled` |  否  | 文案左侧图标，尺寸固定 16px                                                                       |
 | `iconColor`   | `string`                                 | `''`             |  否  | 图标颜色，非空时写入内联 `color`；为空时图标颜色取主题 `warning` 色（v1.15.1 前默认 `'#ffc107'`） |
-| `confirmText` | `string`                                 | `'确认'`         |  否  | 确认按钮文字（primary 实心小按钮）                                      |
-| `cancelText`  | `string`                                 | `'取消'`         |  否  | 取消按钮文字（text 小按钮）                                             |
-| `trigger`     | `'hover' \| 'click'`                     | `'click'`        |  否  | `click` 时点击外部也关闭；`hover` 时移出触发元素/气泡关闭               |
-| `direction`   | `'top' \| 'bottom' \| 'left' \| 'right'` | `'bottom'`       |  否  | 气泡相对触发元素的弹出方向                                              |
-| `alignment`   | `'center' \| 'start' \| 'end'`           | `'center'`       |  否  | 气泡沿弹出方向的对齐方式                                                |
-| `contentTag`  | `string`                                 | `'div'`          |  否  | 气泡内容容器标签名                                                      |
+| `confirmText` | `string`                                 | `'确认'`         |  否  | 确认按钮文字（primary 实心小按钮）                                                                |
+| `cancelText`  | `string`                                 | `'取消'`         |  否  | 取消按钮文字（text 小按钮）                                                                       |
+| `trigger`     | `'hover' \| 'click'`                     | `'click'`        |  否  | `click` 时点击外部也关闭；`hover` 时移出触发元素/气泡关闭                                         |
+| `direction`   | `'top' \| 'bottom' \| 'left' \| 'right'` | `'bottom'`       |  否  | 气泡相对触发元素的弹出方向                                                                        |
+| `alignment`   | `'center' \| 'start' \| 'end'`           | `'center'`       |  否  | 气泡沿弹出方向的对齐方式                                                                          |
+| `contentTag`  | `string`                                 | `'div'`          |  否  | 气泡内容容器标签名                                                                                |
 
 ## 方法与事件
 

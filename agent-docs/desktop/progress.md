@@ -84,9 +84,9 @@ export type ProgressExposed = DeconstructValue<_ProgressExposed>
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UProgress } from '@veltra/desktop'
 import type { ColorType } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const percentage = ref(85)
 
@@ -126,8 +126,8 @@ import { UProgress } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
 import { UProgress } from '@veltra/desktop'
+import { onBeforeUnmount, ref } from 'vue'
 
 const percentage = ref(0)
 const timer = setInterval(() => {

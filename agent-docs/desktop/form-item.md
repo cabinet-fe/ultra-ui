@@ -140,18 +140,18 @@ export interface FormItemExposed {}
 
 ## 参数说明
 
-| 参数            | 类型                                | 默认              |         必填          | 约束                                                                                       |
-| --------------- | ----------------------------------- | ----------------- | :-------------------: | ------------------------------------------------------------------------------------------ |
+| 参数            | 类型                                | 默认              |      必填      | 约束                                                                                                                                                  |
+| --------------- | ----------------------------------- | ----------------- | :------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `field`         | `string`                            | —                 | 是（需校验时） | 支持 `a.b` 嵌套路径；缺失时字段不注册进表单，校验与 model 联动不生效；label 与必填星标不受影响（分别取决于 `label`/`#label` 插槽与 `rules.required`） |
-| `label`         | `string`                            | —                 |          否           | 与 `#label` 插槽二选一；`labelPosition='left'` 时自动追加冒号                              |
-| `rules`         | `ValidateRule`                      | —                 |          否           | 执行顺序：`required` 先行，其余规则按对象键序，`validator` 最后；需所在 `UForm` 的 `model` |
-| `tips`          | `string`                            | —                 |          否           | 悬浮提示文案；包裹 label，hover 500ms 后显示，字号随 `size` 档（同 `UTip`）                |
-| `span`          | `number \| 'full' \| BreakpointMap` | `1`               |          否           | `number` 占 N 列；`'full'` 占满整行；对象按断点取值回落 `default`；`0` 时不渲染            |
-| `size`          | `'small' \| 'default' \| 'large'`   | `'default'`       |          否           | 回退链：自身 → UForm `size` → `'default'`                                                  |
-| `disabled`      | `boolean`                           | UForm `disabled`  |          否           | 回退链：自身 → UForm                                                                       |
-| `readonly`      | `boolean`                           | UForm `readonly`  |          否           | 只读时错误提示区隐藏                                                                       |
-| `labelWidth`    | `string \| number`                  | `100`（全局配置） |          否           | number 单位 px；回退链：自身 → UForm `labelWidth` → 全局配置                               |
-| `labelPosition` | `'top' \| 'left'`                   | `'left'`          |          否           | 回退链：自身 → UForm `labelPosition`；`'top'` 时忽略 `labelWidth` 且不追加冒号             |
+| `label`         | `string`                            | —                 |       否       | 与 `#label` 插槽二选一；`labelPosition='left'` 时自动追加冒号                                                                                         |
+| `rules`         | `ValidateRule`                      | —                 |       否       | 执行顺序：`required` 先行，其余规则按对象键序，`validator` 最后；需所在 `UForm` 的 `model`                                                            |
+| `tips`          | `string`                            | —                 |       否       | 悬浮提示文案；包裹 label，hover 500ms 后显示，字号随 `size` 档（同 `UTip`）                                                                           |
+| `span`          | `number \| 'full' \| BreakpointMap` | `1`               |       否       | `number` 占 N 列；`'full'` 占满整行；对象按断点取值回落 `default`；`0` 时不渲染                                                                       |
+| `size`          | `'small' \| 'default' \| 'large'`   | `'default'`       |       否       | 回退链：自身 → UForm `size` → `'default'`                                                                                                             |
+| `disabled`      | `boolean`                           | UForm `disabled`  |       否       | 回退链：自身 → UForm                                                                                                                                  |
+| `readonly`      | `boolean`                           | UForm `readonly`  |       否       | 只读时错误提示区隐藏                                                                                                                                  |
+| `labelWidth`    | `string \| number`                  | `100`（全局配置） |       否       | number 单位 px；回退链：自身 → UForm `labelWidth` → 全局配置                                                                                          |
+| `labelPosition` | `'top' \| 'left'`                   | `'left'`          |       否       | 回退链：自身 → UForm `labelPosition`；`'top'` 时忽略 `labelWidth` 且不追加冒号                                                                        |
 
 `required: true` 的默认文案为「该项不能为空」；`preset` 各档默认文案：`email`「邮箱格式不正确」（支持 `.`/`+`/`%`）、`phone`「手机号格式不正确」、`num`「数字格式不正确」、`url`「链接格式不正确」（支持 `http:`/`https:`/`ftp:`、端口与 `localhost`）、`idCard`「身份证格式不正确」（支持大小写 `X`/`x`）。空值（`null`、`undefined`、`''`、空数组）跳过 `length` / `min` / `max` / `minLen` / `maxLen` / `match` / `preset` 校验。
 
@@ -272,6 +272,7 @@ label 不出现的原因是没传 `label` prop 也没有 `#label` 插槽——la
 <script setup lang="ts">
 import { UForm, UFormItem } from '@veltra/desktop'
 import { reactive } from 'vue'
+
 import CustomInput from './CustomInput.vue'
 
 const formData = reactive({ code: '' })

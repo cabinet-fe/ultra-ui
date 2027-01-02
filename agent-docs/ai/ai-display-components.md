@@ -1,6 +1,6 @@
 ---
 title: UAiMessageList AI 消息展示与编排组件
-description: "@veltra/ai 独立导出的 11 个展示与状态编排组件：UAiMessageList（支持有序 parts 渲染与编辑重发）、UAiBubble、UAiStepGroup（并行工具摘要）、UAiToolCall、UAiReasoning、UAiQuestionCard、UAiSidePanel、UAiMessageQueue、UAiJobBar、UAiApprovalBanner（统一 ChatApprovalInteraction）与 UAiSessionNav。"
+description: '@veltra/ai 独立导出的 11 个展示与状态编排组件：UAiMessageList（支持有序 parts 渲染与编辑重发）、UAiBubble、UAiStepGroup（并行工具摘要）、UAiToolCall、UAiReasoning、UAiQuestionCard、UAiSidePanel、UAiMessageQueue、UAiJobBar、UAiApprovalBanner（统一 ChatApprovalInteraction）与 UAiSessionNav。'
 aliases:
   [
     AiMessageList,
@@ -63,7 +63,11 @@ const messages = ref<ChatMessage[]>([
     durationMs: 1200,
     parts: [
       { type: 'reasoning', id: 'r1', text: '组织简明要点。', durationMs: 400 },
-      { type: 'text', id: 't1', text: '流式输出按增量写入 `parts` 并结合 `smooth-mark` 增量引擎渲染。' }
+      {
+        type: 'text',
+        id: 't1',
+        text: '流式输出按增量写入 `parts` 并结合 `smooth-mark` 增量引擎渲染。'
+      }
     ]
   }
 ])
@@ -320,19 +324,19 @@ export interface AiSessionNavEmits {
 
 ## 参数说明
 
-| 组件 | 必填参数 | 关键默认值与约束 |
-| --- | --- | --- |
-| `UAiMessageList` | `messages` | `running=false`、`readonly=false`、`showWelcome=true`、`showNavigator=true`；按 `ChatAssistantMessage.parts` 顺序渲染，向下 `provide` 合并后的 `tools`/`toolIcons`/`toolIconMatcher`/`locale`/`slots` |
-| `UAiBubble` | `message` | `isLast=false`、`editable=false`、`showActions=undefined`、`showRegenerate=undefined`；`durationMs` 单位 ms（`<60s` 显示 `Xs`，`>=60s` 显示 `Xm Ys`）；用户消息在 `editable: true` 时可原地编辑重发 |
-| `UAiStepGroup` | `steps` | `live=false`、`defaultExpanded=undefined`；多个工具并行活跃时头部自动切换为「正在执行 N 个工具 · …」；`endStatus` 仅 `'error' \| 'aborted'` 着危险色 |
-| `UAiToolCall` | `toolCall` | `defaultExpanded=undefined`；未传 `autoCollapse` 时，自定义卡片内 `render`/插槽保持展开，通用卡片与 `panel` 工具完成后自动折叠；卡片头部不渲染 `toolCall.durationMs` |
-| `UAiReasoning` | `content` | `thinking=false`、`defaultExpanded=false`；展开区限高 `220px` 且流式自动吸底；`durationMs >= 1000` 时标题显示「思考了 …」，亚秒级显示 `locale.thoughtProcess` |
-| `UAiQuestionCard` | `questions` | `answers` 非空切入只读摘要态；支持 `questionKey` 隔离草稿、单选自动跳下一题、多选 `UCheckbox`、`(推荐)` 徽标与键盘快捷键（`1-9` / `Enter` / `←` `→`） |
-| `UAiSidePanel` | 无（全可选） | `tabsClosable=true`、`refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=false`；传入 `tabs` 时头部渲染水平标签栏并允许全屏内切换标签，无 `tabs` 时切换 `toolCall.id` 或按 `Escape` 自动退出全屏 |
-| `UAiMessageQueue` | `queue` | `readonly=false`（`true` 隐藏操作按钮）；空数组不渲染 |
-| `UAiJobBar` | `jobs` | `defaultExpanded=true`；`status === 'running'` 文字带 `u-shine` 扫光；空数组不渲染 |
-| `UAiApprovalBanner` | 无 | 读取 `interactions ?? approvals ?? []`；`filterUnlinked=true` 时仅保留无 `callId` 项；`loadingIds` 命中时禁用重复点击；过滤为空不渲染 |
-| `UAiSessionNav` | `items` | `scrollable=true`、`minItems=3`、`placement='left'`；需同时满足 `items.length >= minItems && scrollable` 才渲染 |
+| 组件                | 必填参数     | 关键默认值与约束                                                                                                                                                                                                     |
+| ------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UAiMessageList`    | `messages`   | `running=false`、`readonly=false`、`showWelcome=true`、`showNavigator=true`；按 `ChatAssistantMessage.parts` 顺序渲染，向下 `provide` 合并后的 `tools`/`toolIcons`/`toolIconMatcher`/`locale`/`slots`                |
+| `UAiBubble`         | `message`    | `isLast=false`、`editable=false`、`showActions=undefined`、`showRegenerate=undefined`；`durationMs` 单位 ms（`<60s` 显示 `Xs`，`>=60s` 显示 `Xm Ys`）；用户消息在 `editable: true` 时可原地编辑重发                  |
+| `UAiStepGroup`      | `steps`      | `live=false`、`defaultExpanded=undefined`；多个工具并行活跃时头部自动切换为「正在执行 N 个工具 · …」；`endStatus` 仅 `'error' \| 'aborted'` 着危险色                                                                 |
+| `UAiToolCall`       | `toolCall`   | `defaultExpanded=undefined`；未传 `autoCollapse` 时，自定义卡片内 `render`/插槽保持展开，通用卡片与 `panel` 工具完成后自动折叠；卡片头部不渲染 `toolCall.durationMs`                                                 |
+| `UAiReasoning`      | `content`    | `thinking=false`、`defaultExpanded=false`；展开区限高 `220px` 且流式自动吸底；`durationMs >= 1000` 时标题显示「思考了 …」，亚秒级显示 `locale.thoughtProcess`                                                        |
+| `UAiQuestionCard`   | `questions`  | `answers` 非空切入只读摘要态；支持 `questionKey` 隔离草稿、单选自动跳下一题、多选 `UCheckbox`、`(推荐)` 徽标与键盘快捷键（`1-9` / `Enter` / `←` `→`）                                                                |
+| `UAiSidePanel`      | 无（全可选） | `tabsClosable=true`、`refreshable=true`、`fullscreenable=true`、`closable=true`、`fullscreen=false`；传入 `tabs` 时头部渲染水平标签栏并允许全屏内切换标签，无 `tabs` 时切换 `toolCall.id` 或按 `Escape` 自动退出全屏 |
+| `UAiMessageQueue`   | `queue`      | `readonly=false`（`true` 隐藏操作按钮）；空数组不渲染                                                                                                                                                                |
+| `UAiJobBar`         | `jobs`       | `defaultExpanded=true`；`status === 'running'` 文字带 `u-shine` 扫光；空数组不渲染                                                                                                                                   |
+| `UAiApprovalBanner` | 无           | 读取 `interactions ?? approvals ?? []`；`filterUnlinked=true` 时仅保留无 `callId` 项；`loadingIds` 命中时禁用重复点击；过滤为空不渲染                                                                                |
+| `UAiSessionNav`     | `items`      | `scrollable=true`、`minItems=3`、`placement='left'`；需同时满足 `items.length >= minItems && scrollable` 才渲染                                                                                                      |
 
 ## 方法与事件
 
@@ -401,18 +405,8 @@ const messages = ref<ChatMessage[]>([
 ])
 
 // useChatPanel 管理 renderTo: 'panel' 的语义复用、LRU 上限、自动打开与单轮聚焦节流
-const {
-  activePanelCall,
-  activeTabKey,
-  panelTabs,
-  openPanel,
-  selectTab,
-  closeTab,
-  closePanel
-} = useChatPanel({
-  messages,
-  toolMap
-})
+const { activePanelCall, activeTabKey, panelTabs, openPanel, selectTab, closeTab, closePanel } =
+  useChatPanel({ messages, toolMap })
 
 const handlePreviewImage = (src: string, alt?: string) => {
   if (!src) return

@@ -84,11 +84,11 @@ const visible = ref(true)
 
 `border-beam.css` 没有可见类名，只注册供 `mixins.border-beam` 使用的全局声明：
 
-| 名称             | 内容                                                                                        | 源文件                       |
-| ---------------- | ------------------------------------------------------------------------------------------- | ---------------------------- |
-| `--u-beam-angle` | `@property` 注册的角度属性：`syntax: "<angle>"`、`inherits: false`、`initial-value: -90deg` | `animations/border-beam.css` |
+| 名称             | 内容                                                                                                          | 源文件                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `--u-beam-angle` | `@property` 注册的角度属性：`syntax: "<angle>"`、`inherits: false`、`initial-value: -90deg`                   | `animations/border-beam.css` |
 | `--u-beam-arc`   | `@property` 注册的拖尾弧长系数：`syntax: "<number>"`、`inherits: false`、`initial-value: 0`（0 为收拢成一点） | `animations/border-beam.css` |
-| `u-border-beam`  | 单次扫光关键帧：`--u-beam-angle` 从 `-90deg` 到 `270deg`，`--u-beam-arc` 前 55% 保持 `1`、末段收拢到 `0` | `animations/border-beam.css` |
+| `u-border-beam`  | 单次扫光关键帧：`--u-beam-angle` 从 `-90deg` 到 `270deg`，`--u-beam-arc` 前 55% 保持 `1`、末段收拢到 `0`      | `animations/border-beam.css` |
 
 使用 `@include m.border-beam(...)` 时必须同时引入该文件（`UCard` 的 `hoverBeam` 已自动引入）。动画只在 `:hover::before` 上启动且只播一次，扫完后由静态底环接管，静止态不挂 `animation`；`prefers-reduced-motion: reduce` 下 mixin 会输出 `animation: none`（只剩静态底环）。
 
@@ -117,7 +117,7 @@ const visible = ref(true)
 | -------------------- | ------------------------ | -------- | :--: | ------------------------------------------------------------- |
 | `--u-shine-duration` | CSS 自定义属性（时长值） | `2.4s`   |  否  | `u-shine` 的单轮扫光时长；在元素或祖先上覆盖                  |
 | `--u-beam-angle`     | `<angle>`（Houdini）     | `-90deg` |  否  | 边框流光的当前角度；由 `u-border-beam` 动画驱动，业务不要手写 |
-| `--u-beam-arc`       | `<number>`（Houdini）    | `0`      |  否  | 彗星拖尾弧长系数；由 `u-border-beam` 动画驱动，业务不要手写 |
+| `--u-beam-arc`       | `<number>`（Houdini）    | `0`      |  否  | 彗星拖尾弧长系数；由 `u-border-beam` 动画驱动，业务不要手写   |
 | `<Transition name>`  | `string`                 | —        |  是  | 只接受上表列出的 10 个过渡名；其他名字无对应 CSS，不产生动画  |
 
 `u-shine`、`border-beam` 与 `spring` 等预设消费的主题 token（`--u-text-color-*`、`--u-transition-*`）来自 `loadTheme()` 注入，前置要求见 `styles/theme.md`。

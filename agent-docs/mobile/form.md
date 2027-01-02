@@ -320,6 +320,7 @@ const formData = reactive({ name: '' })
 <script setup lang="ts">
 import { UForm, UFormItem } from '@veltra/mobile'
 import { reactive } from 'vue'
+
 import CustomInput from './CustomInput.vue'
 
 const formData = reactive({ code: '' })

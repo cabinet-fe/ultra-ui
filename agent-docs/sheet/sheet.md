@@ -497,9 +497,9 @@ workbook.activeSheet.setCellValue({ row: 0, col: 0 }, '选中格子后点工具�
 <script setup lang="ts">
 import { USheet } from '@veltra/sheet'
 import type { SheetExposed } from '@veltra/sheet'
+import { registerFormulaFunction } from 'infinitable'
 // 引擎直导：模型走 infinitable/sheet；公式注册表走 infinitable 主入口（宿主 package.json 须显式声明 infinitable 依赖）
 import { Workbook } from 'infinitable/sheet'
-import { registerFormulaFunction } from 'infinitable'
 import '@veltra/sheet/components/sheet/style'
 import { useTemplateRef } from 'vue'
 

@@ -29,9 +29,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 // script setup 中名为 vLoading 的变量会被模板识别为 v-loading 指令
 import { vLoading } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const loading = shallowRef(false)
 
@@ -98,8 +98,8 @@ export const vLoading: ObjectDirective<HTMLElement>
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { vLoading } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const loading = shallowRef(false)
 const type = shallowRef<'dual-ring' | 'ring'>('dual-ring')
@@ -124,8 +124,8 @@ async function reload() {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { vLoading } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const fullscreenLoading = shallowRef(false)
 

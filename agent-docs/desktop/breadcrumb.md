@@ -128,9 +128,9 @@ export interface BreadcrumbExposed {}
 
 ```vue
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import { UBreadcrumb } from '@veltra/desktop'
 import type { BreadcrumbItem } from '@veltra/desktop'
+import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
@@ -158,8 +158,8 @@ function onItemClick(item: BreadcrumbItem, index: number) {
 ```vue
 <script setup lang="ts">
 import { UBreadcrumb } from '@veltra/desktop'
-import { ArrowRight } from '@veltra/icons/normal'
 import type { BreadcrumbItem } from '@veltra/desktop'
+import { ArrowRight } from '@veltra/icons/normal'
 
 const crumbs: BreadcrumbItem[] = [
   { title: '首页', href: '/' },
@@ -186,9 +186,9 @@ const crumbs: BreadcrumbItem[] = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UBreadcrumb } from '@veltra/desktop'
 import type { BreadcrumbItem } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const items = shallowRef<BreadcrumbItem[]>([
   { title: '文档', href: '/docs' },

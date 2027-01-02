@@ -45,8 +45,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDrawer } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 </script>
@@ -109,23 +109,23 @@ export interface DrawerExposed {}
 
 ## 参数说明
 
-| 参数         | 类型                                     | 默认      | 必填 | 约束                                                                                    |
-| ------------ | ---------------------------------------- | --------- | :--: | --------------------------------------------------------------------------------------- |
-| `modelValue` | `boolean`                                | `false`   |  否  | 用 `v-model` 绑定显隐                                                                   |
-| `direction`  | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'` |  否  | 决定滑出方向与对应过渡动画 `drawer-slide-*`                                             |
+| 参数         | 类型                                     | 默认      | 必填 | 约束                                                                                                                           |
+| ------------ | ---------------------------------------- | --------- | :--: | ------------------------------------------------------------------------------------------------------------------------------ |
+| `modelValue` | `boolean`                                | `false`   |  否  | 用 `v-model` 绑定显隐                                                                                                          |
+| `direction`  | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'` |  否  | 决定滑出方向与对应过渡动画 `drawer-slide-*`                                                                                    |
 | `size`       | `number \| string`                       | —         |  否  | 左右方向映射为宽度、上下方向映射为高度；数字按 px，字符串原样输出（如 `'40vh'`）；内联样式，优先级高于 `--u-drawer-size` token |
-| `showClose`  | `boolean`                                | `false`   |  否  | 关闭按钮渲染在抽屉外沿一侧（距边缘外侧 52px 处），点击关闭                              |
-| `title`      | `string`                                 | —         |  否  | 传入时在内容区上方渲染标题栏（高 `48px`、底部一条分隔线）；不传则不渲染标题栏           |
-| `closeOnEsc` | `boolean`                                | `true`    |  否  | 按 Esc 关闭抽屉；为 `false` 时 Esc 不触发关闭                                           |
-| `lockScroll` | `boolean`                                | `true`    |  否  | 打开时锁定 `body` 滚动并补偿滚动条宽度，关闭后恢复原内联样式；多个遮罩叠加按计数恢复    |
+| `showClose`  | `boolean`                                | `false`   |  否  | 关闭按钮渲染在抽屉外沿一侧（距边缘外侧 52px 处），点击关闭                                                                     |
+| `title`      | `string`                                 | —         |  否  | 传入时在内容区上方渲染标题栏（高 `48px`、底部一条分隔线）；不传则不渲染标题栏                                                  |
+| `closeOnEsc` | `boolean`                                | `true`    |  否  | 按 Esc 关闭抽屉；为 `false` 时 Esc 不触发关闭                                                                                  |
+| `lockScroll` | `boolean`                                | `true`    |  否  | 打开时锁定 `body` 滚动并补偿滚动条宽度，关闭后恢复原内联样式；多个遮罩叠加按计数恢复                                           |
 
 ## 方法与事件
 
-| 名称                | 类型                       | 触发时机                                                                                         |
-| ------------------- | -------------------------- | ------------------------------------------------------------------------------------------------ |
+| 名称                | 类型                       | 触发时机                                                                                                                     |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `update:modelValue` | `(value: boolean) => void` | 点遮罩、关闭按钮或按 Esc 时立刻发出 `false`，与 `close` 同一时刻；父级直接把 `v-model` 置 `false` 时只走这条，不触发 `close` |
-| `close`             | `()`                       | 点遮罩、点关闭按钮或按 Esc 时触发一次（开始关闭的时刻，非动画结束后）。父级直接把 `v-model` 置 `false` 不触发 |
-| `closed`            | `()`                       | 面板滑出与遮罩淡出都结束后触发一次（`200ms`），此时遮罩与抽屉节点都已移除。退出过程中再次打开则不触发 |
+| `close`             | `()`                       | 点遮罩、点关闭按钮或按 Esc 时触发一次（开始关闭的时刻，非动画结束后）。父级直接把 `v-model` 置 `false` 不触发                |
+| `closed`            | `()`                       | 面板滑出与遮罩淡出都结束后触发一次（`200ms`），此时遮罩与抽屉节点都已移除。退出过程中再次打开则不触发                        |
 
 `UDrawer` 没有暴露任何 ref 方法（`DrawerExposed` 为空对象）；关闭入口是点遮罩、点关闭按钮、按 Esc（`closeOnEsc` 默认开启）或把 `v-model` 置 `false`。
 
@@ -135,8 +135,8 @@ export interface DrawerExposed {}
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDrawer } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 
@@ -164,8 +164,8 @@ function onClosed() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UDrawer } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const navVisible = ref(false)
 const panelVisible = ref(false)
@@ -221,9 +221,9 @@ const panelVisible = ref(false)
 
 ```vue
 <script setup lang="ts">
-import { reactive, ref, useTemplateRef } from 'vue'
 import { UButton, UDrawer, UForm, UInput } from '@veltra/desktop'
 import type { FormExposed } from '@veltra/desktop'
+import { reactive, ref, useTemplateRef } from 'vue'
 
 const visible = ref(false)
 const formRef = useTemplateRef<FormExposed>('formRef')

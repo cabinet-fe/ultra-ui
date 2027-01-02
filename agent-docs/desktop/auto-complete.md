@@ -29,8 +29,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UAutoComplete } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const city = shallowRef('')
 
@@ -75,7 +75,9 @@ export interface FormComponentProps {
   tips?: string
   /** 所占列的大小 */
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
   /** 表单项 label 宽度；number 单位 px，string 原样使用 */
@@ -166,8 +168,8 @@ export interface AutoCompleteExposed {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UAutoComplete } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const query = shallowRef('')
 
@@ -188,8 +190,8 @@ const users = ['Alice', 'Bob', 'Charlie', 'Diana']
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UAutoComplete } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const keyword = shallowRef('')
 
@@ -224,8 +226,8 @@ function handleSelect(value: string) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UAutoComplete, UForm } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const form = reactive({ city: '' })
 

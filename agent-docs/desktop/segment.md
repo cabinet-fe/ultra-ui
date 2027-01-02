@@ -27,8 +27,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USegment } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const view = ref('list')
 const items = [
@@ -116,8 +116,8 @@ export interface SegmentEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USegment } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const view = ref('board')
 const items = [
@@ -141,8 +141,8 @@ function onChange(item: (typeof items)[number]) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USegment } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const mode = ref('fast')
 // 选项字段名不是 label / value 时用 labelKey / valueKey 指定
@@ -169,8 +169,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, USegment } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ period: 'monthly' })
 const periodItems = [
@@ -207,8 +207,8 @@ const periodItems = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, USegment } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ view: 'list' })
 const items = [
@@ -231,8 +231,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USegment } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const level = ref(1) // 数字；若 items 的 value 是字符串 '1'，这里必须是 '1'
 const items = [

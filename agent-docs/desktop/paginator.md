@@ -29,8 +29,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UPaginator } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const pageNumber = ref(1)
 const pageSize = ref(10)
@@ -45,8 +45,8 @@ const pageSize = ref(10)
 ## API 签名
 
 ```ts
-import type { ShallowRef } from 'vue'
 import type { DeconstructValue } from '@veltra/utils'
+import type { ShallowRef } from 'vue'
 
 /** 分页器组件属性 */
 export interface PaginatorProps {
@@ -119,8 +119,8 @@ setConfig({ paginator: { pageSize: 20, pageSizeOptions: [10, 20, 50, 100] } })
 
 ```vue
 <script setup lang="ts">
-import { ref, watch } from 'vue'
 import { UPaginator } from '@veltra/desktop'
+import { ref, watch } from 'vue'
 
 interface UserRow {
   id: number
@@ -154,8 +154,8 @@ loadPage()
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UPaginator } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const pageNumber = ref(1)
 const pageSize = ref(10)
@@ -179,9 +179,9 @@ const pageSize = ref(10)
 
 ```vue
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { UPaginator } from '@veltra/desktop'
 import { useConfig } from '@veltra/compositions'
+import { UPaginator } from '@veltra/desktop'
+import { onMounted, ref } from 'vue'
 
 const { setConfig } = useConfig()
 
@@ -219,8 +219,8 @@ const pageNumber = ref(1)
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UPaginator } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const pageNumber = ref(1)
 const pageSize = ref(10)

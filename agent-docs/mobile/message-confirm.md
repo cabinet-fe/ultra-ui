@@ -77,7 +77,7 @@ export interface MessageConfirmProps {
   cancelButtonText?: string
   /** 确认按钮颜色类型。默认 'primary' */
   confirmButtonType?: ColorType
-  /** 组件尺寸。默认 'default' */
+  /** 组件尺寸，未传时回退全局 useConfig().config.size（兜底 'default'） */
   size?: ComponentSize
   /** 层级；不传时由 API 按全局自增计数分配 */
   zIndex?: number
@@ -124,17 +124,17 @@ export const messageConfirm: MessageConfirm
 
 `messageConfirm(options)` 选项（快捷方法第二参数 `config` 相同，但不含 `message` / `confirmButtonType`）：
 
-| 参数                | 类型                                                        | 默认                | 必填 | 约束                                                           |
-| ------------------- | ----------------------------------------------------------- | ------------------- | :--: | -------------------------------------------------------------- |
-| `message`           | `string`                                                    | `''`                |  是  | 纯文本渲染，不支持 HTML；长内容自动换行，卡片宽度受视口约束    |
-| `title`             | `string`                                                    | `''`                |  否  | 为空时不渲染标题栏                                             |
-| `confirmButtonText` | `string`                                                    | `'确定'`            |  否  | 确认按钮固定显示                                               |
-| `cancelButtonText`  | `string`                                                    | `''`                |  否  | 为空时取消按钮不渲染                                           |
-| `confirmButtonType` | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'primary'`         |  否  | 快捷方法固定该值，`config` 中不可再传                          |
-| `size`              | `'small' \| 'default' \| 'large'`                           | `'default'`         |  否  | 仅影响正文字号：small 为辅助字号 14px，default / large 为 16px |
-| `zIndex`            | `number`                                                    | 全局自增（1000 起） |  否  | 容器、遮罩、内容框同值                                         |
-| `onClose`           | `(action: MessageConfirmAction) => void`                    | —                   |  否  | 点击按钮触发关闭时回调                                         |
-| `onClosed`          | `(action: MessageConfirmAction) => void`                    | —                   |  否  | 关闭动画结束后回调；`closeAll()` 关闭时 action 为 `'cancel'`   |
+| 参数                | 类型                                                        | 默认                | 必填 | 约束                                                                                                                         |
+| ------------------- | ----------------------------------------------------------- | ------------------- | :--: | ---------------------------------------------------------------------------------------------------------------------------- |
+| `message`           | `string`                                                    | `''`                |  是  | 纯文本渲染，不支持 HTML；长内容自动换行，卡片宽度受视口约束                                                                  |
+| `title`             | `string`                                                    | `''`                |  否  | 为空时不渲染标题栏                                                                                                           |
+| `confirmButtonText` | `string`                                                    | `'确定'`            |  否  | 确认按钮固定显示                                                                                                             |
+| `cancelButtonText`  | `string`                                                    | `''`                |  否  | 为空时取消按钮不渲染                                                                                                         |
+| `confirmButtonType` | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'primary'`         |  否  | 快捷方法固定该值，`config` 中不可再传                                                                                        |
+| `size`              | `'small' \| 'default' \| 'large'`                           | `'default'`         |  否  | 未传时回退全局 `useConfig().config.size`（兜底 `'default'`）；仅影响正文字号：small 为辅助字号 14px，default / large 为 16px |
+| `zIndex`            | `number`                                                    | 全局自增（1000 起） |  否  | 容器、遮罩、内容框同值                                                                                                       |
+| `onClose`           | `(action: MessageConfirmAction) => void`                    | —                   |  否  | 点击按钮触发关闭时回调                                                                                                       |
+| `onClosed`          | `(action: MessageConfirmAction) => void`                    | —                   |  否  | 关闭动画结束后回调；`closeAll()` 关闭时 action 为 `'cancel'`                                                                 |
 
 `UMessageConfirm` 组件（声明式）接收 `MessageConfirmProps`，事件见「方法与事件」。
 
@@ -214,9 +214,8 @@ messageConfirm.closeAll()
 ```vue
 <script setup lang="ts">
 import type { MessageConfirmAction } from '@veltra/mobile'
-import { shallowRef } from 'vue'
-
 import { UMessageConfirm } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const visible = shallowRef(false)
 

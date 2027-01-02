@@ -37,9 +37,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UContextmenu } from '@veltra/desktop'
 import type { ContextmenuItem } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(false)
 const pos = ref({ x: 0, y: 0 })
@@ -168,10 +168,10 @@ export declare const contextmenu: { pop(options: ContextmenuProps): void }
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UContextmenu, UCheckbox } from '@veltra/desktop'
 import type { ContextmenuItem } from '@veltra/desktop'
 import { Copy, Delete, Edit } from '@veltra/icons/normal'
+import { ref } from 'vue'
 
 const visible = ref(false)
 const pos = ref({ x: 0, y: 0 })
@@ -219,10 +219,10 @@ function onContextMenu(e: MouseEvent) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UContextmenu } from '@veltra/desktop'
 import type { ContextmenuItem } from '@veltra/desktop'
 import { Edit } from '@veltra/icons/normal'
+import { ref } from 'vue'
 
 const visible = ref(false)
 const pos = ref({ x: 0, y: 0 })
@@ -267,9 +267,9 @@ function onContextMenu(e: MouseEvent) {
 
 ```vue
 <script setup lang="ts">
-import { defineComponent, h, inject } from 'vue'
 import { UButton, contextmenu } from '@veltra/desktop'
 import { ContextmenuRootDIKey, type ContextmenuItem } from '@veltra/desktop'
+import { defineComponent, h, inject } from 'vue'
 
 // keepOpen 项的内嵌组件：注入根实例，点击按钮后手动结束并关闭菜单
 const CountItem = defineComponent({

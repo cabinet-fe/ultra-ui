@@ -34,9 +34,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UMultiSelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 // 绑定值是数组，元素为各选中项 valueKey 字段的值
 const selected = shallowRef<(string | number)[]>(['beijing'])
@@ -191,9 +190,8 @@ export interface MultiSelectEmits {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UMultiSelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const users = shallowRef<string[]>([])
 
@@ -223,9 +221,8 @@ const userList = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UMultiSelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const tags = shallowRef<(string | number)[]>([])
 
@@ -255,9 +252,8 @@ async function searchTags(qs: string) {
 
 ```vue
 <script setup lang="ts">
-import { reactive, useTemplateRef } from 'vue'
-
 import { UButton, UForm, UMultiSelect } from '@veltra/mobile'
+import { reactive, useTemplateRef } from 'vue'
 
 // UForm 按 field 路径读写 model；控件上禁止再写 v-model
 const form = reactive({ tags: [] as string[] })
@@ -322,9 +318,8 @@ async function submit() {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UMultiSelect } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 // 选项为 { label: '设计', value: 1 } 时，初值元素必须是 number
 const selected = shallowRef<number[]>([1, 2]) // 正确

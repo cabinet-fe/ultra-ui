@@ -52,9 +52,8 @@ setConfig({
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UAiButton } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const answer = ref('')
 
@@ -68,7 +67,12 @@ function onError(error: Error) {
 </script>
 
 <template>
-  <UAiButton prompt="总结这段需求文档的要点" system-prompt="你是需求分析助手" @success="onSuccess" @error="onError" />
+  <UAiButton
+    prompt="总结这段需求文档的要点"
+    system-prompt="你是需求分析助手"
+    @success="onSuccess"
+    @error="onError"
+  />
   <!-- 点击按钮即发请求；生成中按钮 loading 并忽略重复点击 -->
 </template>
 ```
@@ -133,13 +137,13 @@ export interface AiButtonEmits {
 
 ## 参数说明
 
-| 参数           | 类型                        | 默认        | 必填 | 约束                                                                                                |
-| -------------- | --------------------------- | ----------- | :--: | --------------------------------------------------------------------------------------------------- |
-| `provider`     | `Partial<AiProviderConfig>` | —           |  否  | 与全局 `config.ai` 按字段合并：实例字段 > 全局同名字段 > 默认值；合并后 `url` 与 `model` 必须有值   |
-| `systemPrompt` | `string`                    | —           |  否  | 存在时作为首条 system 消息；不存在时 messages 只有 user 一条                                        |
-| `prompt`       | `string`                    | —           |  否  | user 消息内容；未传按空串发送                                                                       |
-| `variant`      | `'default' \| 'pre-input'`  | `'default'` |  否  | `default` 点击即请求；`pre-input` 点击先开气泡，确认后才请求                                        |
-| `size`         | `'small' \| 'default' \| 'large'` | `'default'` |  否  | 透传给内部 UButton                                                                                  |
+| 参数           | 类型                              | 默认        | 必填 | 约束                                                                                              |
+| -------------- | --------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------- |
+| `provider`     | `Partial<AiProviderConfig>`       | —           |  否  | 与全局 `config.ai` 按字段合并：实例字段 > 全局同名字段 > 默认值；合并后 `url` 与 `model` 必须有值 |
+| `systemPrompt` | `string`                          | —           |  否  | 存在时作为首条 system 消息；不存在时 messages 只有 user 一条                                      |
+| `prompt`       | `string`                          | —           |  否  | user 消息内容；未传按空串发送                                                                     |
+| `variant`      | `'default' \| 'pre-input'`        | `'default'` |  否  | `default` 点击即请求；`pre-input` 点击先开气泡，确认后才请求                                      |
+| `size`         | `'small' \| 'default' \| 'large'` | `'default'` |  否  | 透传给内部 UButton                                                                                |
 
 ## 方法与事件
 
@@ -160,9 +164,8 @@ export interface AiButtonEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UAiButton } from '@veltra/desktop'
+import { ref } from 'vue'
 
 // 全局配置在入口 setConfig 一次即可；此处实例只再开流式
 const streaming = ref(false)
@@ -180,7 +183,12 @@ function onSuccess(text: string) {
 </script>
 
 <template>
-  <UAiButton prompt="把这段话改写成公告语气" :provider="{ stream: true }" @delta="onDelta" @success="onSuccess" />
+  <UAiButton
+    prompt="把这段话改写成公告语气"
+    :provider="{ stream: true }"
+    @delta="onDelta"
+    @success="onSuccess"
+  />
 </template>
 ```
 
@@ -188,9 +196,8 @@ function onSuccess(text: string) {
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-
 import { UAiButton } from '@veltra/desktop'
+import { computed, ref } from 'vue'
 
 // #pre-input 插槽内容不会自动进入请求；prompt 必须响应式派生自插槽状态
 const extra = ref('')

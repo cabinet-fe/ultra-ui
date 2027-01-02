@@ -308,29 +308,29 @@ export function requestOpenAIResponsesStream(
 
 ### buildOpenAIBody
 
-| 参数             | 类型                      | 默认 | 必填 | 约束                                                                                         |
-| ---------------- | ------------------------- | ---- | :--: | -------------------------------------------------------------------------------------------- |
-| `model`          | `string`                  | —    |  是  | 写入请求体 `model`                                                                           |
+| 参数             | 类型                      | 默认 | 必填 | 约束                                                                                                                                       |
+| ---------------- | ------------------------- | ---- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model`          | `string`                  | —    |  是  | 写入请求体 `model`                                                                                                                         |
 | `messages`       | `readonly AiMessage[]`    | —    |  是  | 转 wire 格式：图片附件转 `image_url` 分片，非图片附件并入文本内容，assistant `reasoning` 转 `reasoning_content`，toolCalls 转 `tool_calls` |
-| `systemPrompt`   | `string`                  | —    |  否  | 存在时作为首条 system 消息                                                                   |
-| `tools`          | `readonly AiTool[]`       | —    |  否  | 非空才写 `tools` 字段                                                                        |
-| `stream`         | `boolean`                 | 否   |  否  | 写入请求体 `stream`；`true` 时附 `stream_options.include_usage`                              |
-| `reasoningLevel` | `string`                  | —    |  否  | 提供时由 `applyReasoning` 写入，缺省写 `reasoning_effort`                                    |
-| `applyReasoning` | `(level, body) => void`   | —    |  否  | 自定义推理等级写入字段                                                                       |
-| `extraBody`      | `Record<string, unknown>` | —    |  否  | 展开在最前；其 `stream_options` 与 `include_usage` 合并保留                                  |
+| `systemPrompt`   | `string`                  | —    |  否  | 存在时作为首条 system 消息                                                                                                                 |
+| `tools`          | `readonly AiTool[]`       | —    |  否  | 非空才写 `tools` 字段                                                                                                                      |
+| `stream`         | `boolean`                 | 否   |  否  | 写入请求体 `stream`；`true` 时附 `stream_options.include_usage`                                                                            |
+| `reasoningLevel` | `string`                  | —    |  否  | 提供时由 `applyReasoning` 写入，缺省写 `reasoning_effort`                                                                                  |
+| `applyReasoning` | `(level, body) => void`   | —    |  否  | 自定义推理等级写入字段                                                                                                                     |
+| `extraBody`      | `Record<string, unknown>` | —    |  否  | 展开在最前；其 `stream_options` 与 `include_usage` 合并保留                                                                                |
 
 ### buildOpenAIResponsesBody
 
-| 参数             | 类型                      | 默认 | 必填 | 约束                                                                                          |
-| ---------------- | ------------------------- | ---- | :--: | --------------------------------------------------------------------------------------------- |
-| `model`          | `string`                  | —    |  是  | 写入请求体 `model`                                                                            |
+| 参数             | 类型                      | 默认 | 必填 | 约束                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------- | ---- | :--: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`          | `string`                  | —    |  是  | 写入请求体 `model`                                                                                                                                                                                                                            |
 | `messages`       | `readonly AiMessage[]`    | —    |  是  | 转 `input` 项：用户消息附件转 `input_text` / `input_image` 分片，assistant `reasoning` 转 `{ type: 'reasoning', summary: [], content: [{ type: 'reasoning_text', text }] }`，toolCalls 转 `function_call`，tool 结果转 `function_call_output` |
-| `systemPrompt`   | `string`                  | —    |  否  | 存在时写入 `instructions`（不产生 system 消息项）                                              |
-| `tools`          | `readonly AiTool[]`       | —    |  否  | 非空才写 `tools`；扁平结构 `{ type: 'function', name, description, parameters }`               |
-| `stream`         | `boolean`                 | 否   |  否  | 写入请求体 `stream`；Responses API 不需要 `stream_options`                                    |
-| `reasoningLevel` | `string`                  | —    |  否  | 提供时由 `applyReasoning` 写入，缺省写 `reasoning: { effort: level }`                          |
-| `applyReasoning` | `(level, body) => void`   | —    |  否  | 自定义推理等级写入字段                                                                         |
-| `extraBody`      | `Record<string, unknown>` | —    |  否  | 展开在最前；同名字段以构造结果为准                                                             |
+| `systemPrompt`   | `string`                  | —    |  否  | 存在时写入 `instructions`（不产生 system 消息项）                                                                                                                                                                                             |
+| `tools`          | `readonly AiTool[]`       | —    |  否  | 非空才写 `tools`；扁平结构 `{ type: 'function', name, description, parameters }`                                                                                                                                                              |
+| `stream`         | `boolean`                 | 否   |  否  | 写入请求体 `stream`；Responses API 不需要 `stream_options`                                                                                                                                                                                    |
+| `reasoningLevel` | `string`                  | —    |  否  | 提供时由 `applyReasoning` 写入，缺省写 `reasoning: { effort: level }`                                                                                                                                                                         |
+| `applyReasoning` | `(level, body) => void`   | —    |  否  | 自定义推理等级写入字段                                                                                                                                                                                                                        |
+| `extraBody`      | `Record<string, unknown>` | —    |  否  | 展开在最前；同名字段以构造结果为准                                                                                                                                                                                                            |
 
 input 项转换细节：
 
@@ -481,15 +481,21 @@ async function responsesFirst(messages: readonly { role: 'user'; content: string
   const base = { model: 'gpt-5', messages, stream: true }
 
   // 非 2xx 返回原 Response（不报错），可按状态码降级
-  const response = await postOpenAI(
-    { url: 'https://api.example.com/v1/responses', apiKey: 'sk-<your-key>', body: buildOpenAIResponsesBody(base) }
-  )
+  const response = await postOpenAI({
+    url: 'https://api.example.com/v1/responses',
+    apiKey: 'sk-<your-key>',
+    body: buildOpenAIResponsesBody(base)
+  })
   if (!response) return // 网络错误（无 onError 入参时静默）
 
   if (response.status === 404 || response.status === 405) {
     // 服务端没有 /responses 路由，回退 chat/completions
     await requestOpenAIStream(
-      { url: 'https://api.example.com/v1/chat/completions', apiKey: 'sk-<your-key>', body: buildOpenAIBody(base) },
+      {
+        url: 'https://api.example.com/v1/chat/completions',
+        apiKey: 'sk-<your-key>',
+        body: buildOpenAIBody(base)
+      },
       { onTextDelta: (delta) => console.log(delta) }
     )
     return

@@ -27,8 +27,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { URadioGroup } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const gender = ref('')
 const items = [
@@ -120,8 +120,8 @@ export type RadioGroupExposed = DeconstructValue<_RadioGroupExposed>
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { URadioGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef(2)
 const users = [
@@ -153,8 +153,8 @@ function handleChange(item: Record<string, any>) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, URadioGroup } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ choice: '' })
 const options = [
@@ -191,8 +191,8 @@ const options = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { URadioGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef(2) // 必须是数字 2，写成 '2' 无法回显
 const items = [

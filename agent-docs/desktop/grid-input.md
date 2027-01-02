@@ -78,14 +78,14 @@ export interface GridInputExposed {
 
 ## 参数说明
 
-| 参数         | 类型      | 默认    | 必填 | 约束                                                                             |
-| ------------ | --------- | ------- | :--: | -------------------------------------------------------------------------------- |
-| `modelValue` | `string`  | —       |  否  | 各格字符按 `separator` 拼接；`separator` 为空字符串时为纯数字串（如 `'102030'`） |
-| `length`     | `number`  | `6`     |  否  | 格子数量，正整数；超出 `length` 的输入不再写入                                   |
-| `zero`       | `boolean` | `false` |  否  | `false`：每位仅 1-9，键入 0 被忽略（无提示）；`true`：0-9 均可                   |
-| `separator`     | `string`  | `'-'`   |  否  | 格子分隔符；`''` 无分隔符；常用取值 `'-'`、`' '`（空格）、`''`                   |
-| `size` / `disabled` / `readonly` | `ComponentSize` / `boolean` / `boolean` | `'default'` / `false` / `false` |  否  | 未传时继承 `UForm`；`disabled` / `readonly` 阻止输入与聚焦                      |
-| `label` / `field` / `rules` / `tips` / `span` / `labelWidth` / `labelPosition` | 同 `FormComponentProps` | —       |  否  | 表单内生效；`field` 参与 `model` 绑定与校验                                      |
+| 参数                                                                           | 类型                                    | 默认                            | 必填 | 约束                                                                             |
+| ------------------------------------------------------------------------------ | --------------------------------------- | ------------------------------- | :--: | -------------------------------------------------------------------------------- |
+| `modelValue`                                                                   | `string`                                | —                               |  否  | 各格字符按 `separator` 拼接；`separator` 为空字符串时为纯数字串（如 `'102030'`） |
+| `length`                                                                       | `number`                                | `6`                             |  否  | 格子数量，正整数；超出 `length` 的输入不再写入                                   |
+| `zero`                                                                         | `boolean`                               | `false`                         |  否  | `false`：每位仅 1-9，键入 0 被忽略（无提示）；`true`：0-9 均可                   |
+| `separator`                                                                    | `string`                                | `'-'`                           |  否  | 格子分隔符；`''` 无分隔符；常用取值 `'-'`、`' '`（空格）、`''`                   |
+| `size` / `disabled` / `readonly`                                               | `ComponentSize` / `boolean` / `boolean` | `'default'` / `false` / `false` |  否  | 未传时继承 `UForm`；`disabled` / `readonly` 阻止输入与聚焦                       |
+| `label` / `field` / `rules` / `tips` / `span` / `labelWidth` / `labelPosition` | 同 `FormComponentProps`                 | —                               |  否  | 表单内生效；`field` 参与 `model` 绑定与校验                                      |
 
 ## 方法与事件
 

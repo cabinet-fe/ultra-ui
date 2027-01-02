@@ -84,7 +84,10 @@ export interface FormComponentProps extends ComponentProps {
   /** 在表单控件内时的提示 */
   tips?: string
   /** 所占列的大小 */
-  span?: number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+  span?:
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
   /** 表单项 label 宽度；number 单位 px，string 原样使用 */
@@ -139,32 +142,32 @@ export interface TimePickerExposed {}
 
 ## 参数说明
 
-| 参数                     | 类型                                           | 默认              |  必填   | 约束                                                                               |
-| ------------------------ | ---------------------------------------------- | ----------------- | :-----: | ---------------------------------------------------------------------------------- |
-| `v-model` / `modelValue` | `string \| number \| Date`                     | `undefined`       |  否  | 实际类型随 `dataType`；字符串先按 `valueFormat ?? format` 解析，失败再按原生规则解析，仍失败按空处理 |
-| `format`                 | `string`                                       | `'HH:mm:ss'`      |  否  | 输入框显示格式；占位符 `HH` 时、`mm` 分、`ss` 秒                                    |
-| `valueFormat`            | `string`                                       | 复用 `format`     |  否  | 仅 `dataType="string"` 时生效：决定提交的字符串格式，并用于解析传入字符串           |
-| `dataType`               | `'string' \| 'date' \| 'timestamp'`            | `'string'`        |  否  | 绑定值类型；非 `'string'` 时 `valueFormat` 不生效                                   |
-| `disabledHours`          | `() => number[]`                               | —                 |  否  | 返回的时值（0~23）在面板不可选                                                      |
-| `disabledMinutes`        | `(hour: number) => number[]`                   | —                 |  否  | `hour` 为当前选中的时；返回的分值（0~59）不可选                                     |
-| `disabledSeconds`        | `(hour: number, minute: number) => number[]`   | —                 |  否  | `hour` / `minute` 为当前选中的时 / 分；返回的秒值（0~59）不可选                     |
-| `clearable`              | `boolean`                                      | `true`            |  否  | 清除图标显示条件：悬停 + 有值 + 非禁用                                              |
-| `placeholder`            | `string`                                       | `'选择时间'`      |  否  | —                                                                                   |
-| `field`                  | `string`                                       | —                 |  否  | 表单内生效。绑定 `<u-form :model>` 的字段；有 `field` 禁止再写 `v-model`            |
-| `label`                  | `string`                                       | —                 |  否  | 表单内生效。表单标签文字                                                            |
-| `rules`                  | `ValidateRule`                                 | —                 |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                  |
-| `tips`                   | `string`                                       | —                 |  否  | 表单内生效。表单项提示文案                                                          |
-| `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —                 |  否  | 表单内生效。`'full'` 占满一行；对象形态必须含 `default` 键                          |
-| `size`                   | `ComponentSize`                                | `'default'`       |  否  | `'small' \| 'default' \| 'large'`；优先级：组件 props > 表单 > 全局配置 > 默认      |
-| `disabled`               | `boolean`                                      | `false`           |  否  | 禁用后不可弹出面板、不可清除；优先级同 `size`                                        |
-| `readonly`               | `boolean`                                      | `false`           |  否  | `true` 时整个组件渲染为纯文本（空值显示 `-`），不渲染下拉                            |
+| 参数                     | 类型                                           | 默认          | 必填 | 约束                                                                                                 |
+| ------------------------ | ---------------------------------------------- | ------------- | :--: | ---------------------------------------------------------------------------------------------------- |
+| `v-model` / `modelValue` | `string \| number \| Date`                     | `undefined`   |  否  | 实际类型随 `dataType`；字符串先按 `valueFormat ?? format` 解析，失败再按原生规则解析，仍失败按空处理 |
+| `format`                 | `string`                                       | `'HH:mm:ss'`  |  否  | 输入框显示格式；占位符 `HH` 时、`mm` 分、`ss` 秒                                                     |
+| `valueFormat`            | `string`                                       | 复用 `format` |  否  | 仅 `dataType="string"` 时生效：决定提交的字符串格式，并用于解析传入字符串                            |
+| `dataType`               | `'string' \| 'date' \| 'timestamp'`            | `'string'`    |  否  | 绑定值类型；非 `'string'` 时 `valueFormat` 不生效                                                    |
+| `disabledHours`          | `() => number[]`                               | —             |  否  | 返回的时值（0~23）在面板不可选                                                                       |
+| `disabledMinutes`        | `(hour: number) => number[]`                   | —             |  否  | `hour` 为当前选中的时；返回的分值（0~59）不可选                                                      |
+| `disabledSeconds`        | `(hour: number, minute: number) => number[]`   | —             |  否  | `hour` / `minute` 为当前选中的时 / 分；返回的秒值（0~59）不可选                                      |
+| `clearable`              | `boolean`                                      | `true`        |  否  | 清除图标显示条件：悬停 + 有值 + 非禁用                                                               |
+| `placeholder`            | `string`                                       | `'选择时间'`  |  否  | —                                                                                                    |
+| `field`                  | `string`                                       | —             |  否  | 表单内生效。绑定 `<u-form :model>` 的字段；有 `field` 禁止再写 `v-model`                             |
+| `label`                  | `string`                                       | —             |  否  | 表单内生效。表单标签文字                                                                             |
+| `rules`                  | `ValidateRule`                                 | —             |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                                   |
+| `tips`                   | `string`                                       | —             |  否  | 表单内生效。表单项提示文案                                                                           |
+| `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —             |  否  | 表单内生效。`'full'` 占满一行；对象形态必须含 `default` 键                                           |
+| `size`                   | `ComponentSize`                                | `'default'`   |  否  | `'small' \| 'default' \| 'large'`；优先级：组件 props > 表单 > 全局配置 > 默认                       |
+| `disabled`               | `boolean`                                      | `false`       |  否  | 禁用后不可弹出面板、不可清除；优先级同 `size`                                                        |
+| `readonly`               | `boolean`                                      | `false`       |  否  | `true` 时整个组件渲染为纯文本（空值显示 `-`），不渲染下拉                                            |
 
 ## 方法与事件
 
-| 事件                | payload                                 | 触发时机                                                                                                                                                             |
-| ------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 事件                | payload                                 | 触发时机                                                                                                                                                           |
+| ------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `update:modelValue` | `string \| number \| Date \| undefined` | 点击任一列项时按 `dataType` 提交：`'string'` → 按 `valueFormat ?? format` 格式化的字符串；`'timestamp'` → 毫秒数；`'date'` → 原生 `Date`；点击清除时为 `undefined` |
-| `change`            | `Date \| undefined`                     | 与 `update:modelValue` 同步触发；payload 始终是选中时间的原生 `Date`，清除时为 `undefined`                                                                          |
+| `change`            | `Date \| undefined`                     | 与 `update:modelValue` 同步触发；payload 始终是选中时间的原生 `Date`，清除时为 `undefined`                                                                         |
 
 组件 `ref` 无暴露成员。输入框原生只读，禁止键入，只能通过面板选择；面板展开期间点击列项不会收起面板，点击面板外或触发框收起。无值时打开面板三列停在顶部（不预选当前时刻）。
 

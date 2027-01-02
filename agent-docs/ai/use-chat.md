@@ -1,7 +1,7 @@
 ---
 title: useChat 无头对话状态机与传输层
-description: "@veltra/ai/chat 纯无头对话核心：零 UI 依赖的 useChat(options) 状态机、有序 parts 消息与工具辅助函数、createOpenAITransport（Responses 优先、指数退避重试与 onRequest 钩子）、自定义 ChatTransport（支持流式工具参数增量）与 createServerTransport 服务端会话。"
-aliases: [use-chat, "@veltra/ai/chat", 对话状态机, Chat Hook, AI 对话 Hook]
+description: '@veltra/ai/chat 纯无头对话核心：零 UI 依赖的 useChat(options) 状态机、有序 parts 消息与工具辅助函数、createOpenAITransport（Responses 优先、指数退避重试与 onRequest 钩子）、自定义 ChatTransport（支持流式工具参数增量）与 createServerTransport 服务端会话。'
+aliases: [use-chat, '@veltra/ai/chat', 对话状态机, Chat Hook, AI 对话 Hook]
 keywords:
   [
     UseChatOptions,
@@ -37,22 +37,12 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import {
-  useChat,
-  createOpenAITransport,
-  getMessageText
-} from '@veltra/ai/chat'
+import { useChat, createOpenAITransport, getMessageText } from '@veltra/ai/chat'
 import { ref } from 'vue'
 
 // 指向服务端代理；API Key 只保留在服务端
 const transport = createOpenAITransport({
-  providers: [
-    {
-      id: 'proxy',
-      endpoint: 'https://<你的代理地址>/v1',
-      models: [{ id: '<模型id>' }]
-    }
-  ]
+  providers: [{ id: 'proxy', endpoint: 'https://<你的代理地址>/v1', models: [{ id: '<模型id>' }] }]
 })
 
 const chat = useChat({
@@ -82,8 +72,8 @@ const submit = () => {
 ## API 签名
 
 ```ts
-import type { AiMessage } from '@veltra/utils'
 import type { AskQuestionItem, ChatModelOption, ChatProvider } from '@veltra/ai'
+import type { AiMessage } from '@veltra/utils'
 import type { Component, ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
 
 /** 消息模型（不再包含独立 role: 'tool' 消息） */
@@ -119,7 +109,11 @@ export interface ChatToolCall {
   durationMs?: number
 }
 
-export interface ChatTextPart { type: 'text'; id: string; text: string }
+export interface ChatTextPart {
+  type: 'text'
+  id: string
+  text: string
+}
 export interface ChatReasoningPart {
   type: 'reasoning'
   id: string
@@ -128,8 +122,17 @@ export interface ChatReasoningPart {
   startedAt?: number
   durationMs?: number
 }
-export interface ChatToolPart { type: 'tool'; id: string; toolCall: ChatToolCall }
-export interface ChatCustomPart { type: 'custom'; id: string; kind: string; data: unknown }
+export interface ChatToolPart {
+  type: 'tool'
+  id: string
+  toolCall: ChatToolCall
+}
+export interface ChatCustomPart {
+  type: 'custom'
+  id: string
+  kind: string
+  data: unknown
+}
 export type ChatMessagePart = ChatTextPart | ChatReasoningPart | ChatToolPart | ChatCustomPart
 
 export interface ChatUserMessage {
@@ -161,7 +164,10 @@ export interface ChatApprovalPayload {
   callId?: string
   reason?: string
 }
-export interface ChatQuestionPayload { questions: AskQuestionItem[]; callId?: string }
+export interface ChatQuestionPayload {
+  questions: AskQuestionItem[]
+  callId?: string
+}
 
 export interface ChatApprovalInteraction {
   id: string
@@ -234,8 +240,12 @@ export interface ChatTool<A = any, R = any> extends ChatToolMeta<A, R> {
   execute: (args: A, ctx: ChatToolContext) => R | Promise<R>
 }
 
-export function defineTool<A = Record<string, unknown>, R = unknown>(tool: ChatTool<A, R>): ChatTool<A, R>
-export function defineToolMeta<A = Record<string, unknown>, R = unknown>(meta: ChatToolMeta<A, R>): ChatToolMeta<A, R>
+export function defineTool<A = Record<string, unknown>, R = unknown>(
+  tool: ChatTool<A, R>
+): ChatTool<A, R>
+export function defineToolMeta<A = Record<string, unknown>, R = unknown>(
+  meta: ChatToolMeta<A, R>
+): ChatToolMeta<A, R>
 
 /** useChat 配置与返回值 */
 export interface UseChatOptions {
@@ -353,13 +363,65 @@ export interface ChatFetchHistoryOptions {
 export type ChatApprovalOutcome = 'approved' | 'rejected' | 'cancelled'
 
 export type ChatSessionEvent =
-  | { type: 'user/message'; messageId: string; seq?: number; content: string; attachments?: ChatAttachment[]; history?: boolean }
-  | { type: 'assistant/chunk'; messageId: string; seq?: number; delta: string; reasoningDelta?: string }
-  | { type: 'assistant/message'; messageId: string; seq?: number; parts?: ChatMessagePart[]; content?: string; reasoning?: string; toolCalls?: ChatToolCall[]; history?: boolean }
-  | { type: 'tool/call-delta'; callId: string; name?: string; argumentsDelta: string; messageId?: string; seq?: number }
-  | { type: 'tool/call'; callId: string; name: string; arguments: string; messageId?: string; seq?: number; view?: unknown }
-  | { type: 'tool/result'; callId: string; status: 'success' | 'error' | 'rejected'; result?: string; error?: string; seq?: number; view?: unknown }
-  | { type: 'approval/requested'; approvalId: string; toolName: string; callId?: string; reason?: string; rpcId: string }
+  | {
+      type: 'user/message'
+      messageId: string
+      seq?: number
+      content: string
+      attachments?: ChatAttachment[]
+      history?: boolean
+    }
+  | {
+      type: 'assistant/chunk'
+      messageId: string
+      seq?: number
+      delta: string
+      reasoningDelta?: string
+    }
+  | {
+      type: 'assistant/message'
+      messageId: string
+      seq?: number
+      parts?: ChatMessagePart[]
+      content?: string
+      reasoning?: string
+      toolCalls?: ChatToolCall[]
+      history?: boolean
+    }
+  | {
+      type: 'tool/call-delta'
+      callId: string
+      name?: string
+      argumentsDelta: string
+      messageId?: string
+      seq?: number
+    }
+  | {
+      type: 'tool/call'
+      callId: string
+      name: string
+      arguments: string
+      messageId?: string
+      seq?: number
+      view?: unknown
+    }
+  | {
+      type: 'tool/result'
+      callId: string
+      status: 'success' | 'error' | 'rejected'
+      result?: string
+      error?: string
+      seq?: number
+      view?: unknown
+    }
+  | {
+      type: 'approval/requested'
+      approvalId: string
+      toolName: string
+      callId?: string
+      reason?: string
+      rpcId: string
+    }
   | { type: 'approval/resolved'; approvalId: string; outcome: ChatApprovalOutcome }
   | { type: 'question/requested'; questions: AskQuestionItem[]; rpcId: string; callId?: string }
   | { type: 'question/resolved'; questionRpcId: string; outcome: 'answered' | 'cancelled' }
@@ -374,7 +436,9 @@ export interface ChatSessionOperations {
   send(content: string, attachments?: ChatAttachment[]): Promise<void>
   cancel(): Promise<void>
   respond(rpcId: string, ok: boolean, value?: unknown): Promise<void>
-  fetchHistory(options?: ChatFetchHistoryOptions): Promise<{ events: ChatSessionEvent[]; hasMore: boolean }>
+  fetchHistory(
+    options?: ChatFetchHistoryOptions
+  ): Promise<{ events: ChatSessionEvent[]; hasMore: boolean }>
   selectModel(provider: string, model: string): Promise<void>
 }
 
@@ -414,7 +478,10 @@ export function getMessageText(msg: ChatMessage): string
 export function getMessageReasoning(msg: ChatMessage): string
 export function getMessageToolCalls(msg: ChatMessage): ChatToolCall[]
 export function createUserMessage(content: string, attachments?: ChatAttachment[]): ChatUserMessage
-export function createAssistantMessage(parts?: ChatMessagePart[], status?: ChatMessageStatus): ChatAssistantMessage
+export function createAssistantMessage(
+  parts?: ChatMessagePart[],
+  status?: ChatMessageStatus
+): ChatAssistantMessage
 export function parseToolArgs<A = Record<string, unknown>>(raw: string | undefined): A | undefined
 export function parseToolResult<R = unknown>(raw: string | undefined): R | undefined
 export function isToolAborted(call: ChatToolCall): boolean
@@ -427,45 +494,45 @@ export function isToolPart(part: ChatMessagePart): part is ChatToolPart
 
 ### UseChatOptions
 
-| 参数 | 类型 | 默认 | 必填 | 约束 |
-| --- | --- | --- | :--: | --- |
-| `transport` | `MaybeRefOrGetter<ChatTransport \| ChatSessionTransport \| undefined>` | — | 是 | 函数型传输层可直接传入（内部区分函数参数个数与 `.models` 属性，不会误当作 getter 执行）；动态切换时传 Ref 或 0 参 getter |
-| `tools` | `MaybeRefOrGetter<(ChatTool \| ChatToolMeta)[] \| undefined>` | `undefined` | 否 | 函数 transport 仅执行含 `execute` 的项；session 忽略 `execute` |
-| `builtinTools` | `MaybeRefOrGetter<ChatTool[] \| undefined>` | `undefined` | 否 | 同名工具优先于 `tools`；`useChat` 自身零 UI 依赖，不会自动注入 `askQuestion` |
-| `systemPrompt` | `MaybeRefOrGetter<string \| undefined>` | `undefined` | 否 | 透传给函数型 transport 的 `request.systemPrompt` |
-| `maxToolRounds` | `MaybeRefOrGetter<number \| undefined>` | `10` | 否 | 仅函数型 transport 生效；达到上限后置助手消息为 `done` 并触发 `onFinish` |
-| `messages` | `Ref<ChatMessage[]> \| MaybeRefOrGetter<ChatMessage[] \| undefined>` | `[]` | 否 | 传可写 `Ref` 时直接复用双向绑定；传只读 `Ref`/getter/数组时单向同步 |
-| `models` | `MaybeRefOrGetter<ChatModelOption[] \| undefined>` | `transport.models` | 否 | 显式非空数组优先，缺省回落读取 `transport.models` |
-| `model` / `reasoningLevel` | `Ref<string \| undefined> \| MaybeRefOrGetter<string \| undefined>` | 自动校正 | 否 | 传可写 `Ref` 双向绑定；`models` 变化或切模型时自动校正合法值 |
-| `onSend` / `onFinish` / `onError` / `onToolCall` | 回调函数 | `undefined` | 否 | 对应用户发送、轮次自然完成、请求出错与完整工具调用到达 |
+| 参数                                             | 类型                                                                   | 默认               | 必填 | 约束                                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------- | ------------------ | :--: | ------------------------------------------------------------------------------------------------------------------------ |
+| `transport`                                      | `MaybeRefOrGetter<ChatTransport \| ChatSessionTransport \| undefined>` | —                  |  是  | 函数型传输层可直接传入（内部区分函数参数个数与 `.models` 属性，不会误当作 getter 执行）；动态切换时传 Ref 或 0 参 getter |
+| `tools`                                          | `MaybeRefOrGetter<(ChatTool \| ChatToolMeta)[] \| undefined>`          | `undefined`        |  否  | 函数 transport 仅执行含 `execute` 的项；session 忽略 `execute`                                                           |
+| `builtinTools`                                   | `MaybeRefOrGetter<ChatTool[] \| undefined>`                            | `undefined`        |  否  | 同名工具优先于 `tools`；`useChat` 自身零 UI 依赖，不会自动注入 `askQuestion`                                             |
+| `systemPrompt`                                   | `MaybeRefOrGetter<string \| undefined>`                                | `undefined`        |  否  | 透传给函数型 transport 的 `request.systemPrompt`                                                                         |
+| `maxToolRounds`                                  | `MaybeRefOrGetter<number \| undefined>`                                | `10`               |  否  | 仅函数型 transport 生效；达到上限后置助手消息为 `done` 并触发 `onFinish`                                                 |
+| `messages`                                       | `Ref<ChatMessage[]> \| MaybeRefOrGetter<ChatMessage[] \| undefined>`   | `[]`               |  否  | 传可写 `Ref` 时直接复用双向绑定；传只读 `Ref`/getter/数组时单向同步                                                      |
+| `models`                                         | `MaybeRefOrGetter<ChatModelOption[] \| undefined>`                     | `transport.models` |  否  | 显式非空数组优先，缺省回落读取 `transport.models`                                                                        |
+| `model` / `reasoningLevel`                       | `Ref<string \| undefined> \| MaybeRefOrGetter<string \| undefined>`    | 自动校正           |  否  | 传可写 `Ref` 双向绑定；`models` 变化或切模型时自动校正合法值                                                             |
+| `onSend` / `onFinish` / `onError` / `onToolCall` | 回调函数                                                               | `undefined`        |  否  | 对应用户发送、轮次自然完成、请求出错与完整工具调用到达                                                                   |
 
 ### createOpenAITransport 配置
 
-| 参数 | 类型 | 默认 | 必填 | 约束 |
-| --- | --- | --- | :--: | --- |
-| `providers` | `ChatProvider[]` | — | 是 | 至少 1 个，空数组抛 `Error('[createOpenAITransport] providers 不能为空')` |
-| `providers[].endpoint` | `string` | — | 是 | 完整 http(s) URL 或相对路径；裸 base URL 探测顺序：`<base>/responses` -> `<base>/chat/completions` -> `<endpoint>`（404/405 回退，命中 2xx 按 Provider 记忆） |
-| `providers[].mode` | `'responses' \| 'chat' \| 'auto'` | `'auto'` | 否 | `'responses'` / `'chat'` 原样使用 endpoint；`'auto'` 按 `/responses` / `/chat/completions` 后缀识别，其余视为 base URL |
-| `providers[].models` | `ChatModel[]` | — | 是 | 至少 1 个，否则抛 `Error('[createOpenAITransport] Provider "<id>" 未配置 models')`；`id` 跨 Provider 全局唯一，重复抛 `Error('[createOpenAITransport] 模型 id "<id>" 重复（跨 Provider 须全局唯一）')` |
-| `providers[].apiKey` / `headers` / `applyReasoning` | 可选字段 | `undefined` | 否 | `headers` 与全局合并且 Provider 优先；`applyReasoning` 缺省 chat 写 `body.reasoning_effort`、responses 写 `body.reasoning.effort` |
-| `headers` / `body` | `Record<string, ...>` | `undefined` | 否 | 全局请求头与额外请求体字段；chat 模式强制合并 `stream_options.include_usage: true` |
-| `retry` | `OpenAIRetryOptions` | `{ maxRetries: 0, baseDelayMs: 500 }` | 否 | 仅重试 HTTP `429 / 502 / 503 / 504`，按 `baseDelayMs * 2^attempt` 退避并遵守 `signal` 中断 |
-| `onRequest` | `(ctx: OpenAIRequestHookContext) => void \| Promise<void>` | `undefined` | 否 | 每次请求（含重试）发起前调用，可原地修改 `url` / `headers` / `body` |
+| 参数                                                | 类型                                                       | 默认                                  | 必填 | 约束                                                                                                                                                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `providers`                                         | `ChatProvider[]`                                           | —                                     |  是  | 至少 1 个，空数组抛 `Error('[createOpenAITransport] providers 不能为空')`                                                                                                                              |
+| `providers[].endpoint`                              | `string`                                                   | —                                     |  是  | 完整 http(s) URL 或相对路径；裸 base URL 探测顺序：`<base>/responses` -> `<base>/chat/completions` -> `<endpoint>`（404/405 回退，命中 2xx 按 Provider 记忆）                                          |
+| `providers[].mode`                                  | `'responses' \| 'chat' \| 'auto'`                          | `'auto'`                              |  否  | `'responses'` / `'chat'` 原样使用 endpoint；`'auto'` 按 `/responses` / `/chat/completions` 后缀识别，其余视为 base URL                                                                                 |
+| `providers[].models`                                | `ChatModel[]`                                              | —                                     |  是  | 至少 1 个，否则抛 `Error('[createOpenAITransport] Provider "<id>" 未配置 models')`；`id` 跨 Provider 全局唯一，重复抛 `Error('[createOpenAITransport] 模型 id "<id>" 重复（跨 Provider 须全局唯一）')` |
+| `providers[].apiKey` / `headers` / `applyReasoning` | 可选字段                                                   | `undefined`                           |  否  | `headers` 与全局合并且 Provider 优先；`applyReasoning` 缺省 chat 写 `body.reasoning_effort`、responses 写 `body.reasoning.effort`                                                                      |
+| `headers` / `body`                                  | `Record<string, ...>`                                      | `undefined`                           |  否  | 全局请求头与额外请求体字段；chat 模式强制合并 `stream_options.include_usage: true`                                                                                                                     |
+| `retry`                                             | `OpenAIRetryOptions`                                       | `{ maxRetries: 0, baseDelayMs: 500 }` |  否  | 仅重试 HTTP `429 / 502 / 503 / 504`，按 `baseDelayMs * 2^attempt` 退避并遵守 `signal` 中断                                                                                                             |
+| `onRequest`                                         | `(ctx: OpenAIRequestHookContext) => void \| Promise<void>` | `undefined`                           |  否  | 每次请求（含重试）发起前调用，可原地修改 `url` / `headers` / `body`                                                                                                                                    |
 
 ## 方法与事件
 
 ### useChat 返回方法与行为
 
-| 方法 | 签名 | 行为与空操作条件 |
-| --- | --- | --- |
-| `send` | `(content, attachments?) => void` | 空内容且无附件为空操作；session 转发 `transport.send`；客户端空闲立即执行、生成中入队 |
-| `abort` | `() => void` | 客户端中止 `AbortController` 并以 `{ ok: false }` 结束挂起交互、保留队列；session 调用 `transport.cancel()`；作用域销毁时自动调用 `abort()` |
-| `regenerate` | `(messageId?) => void` | 重新生成指定用户/助手消息所在轮次（缺省末轮）；session 模式、生成中或找不到目标用户消息时为空操作 |
-| `editAndResend` | `(messageId, content, attachments?) => void` | 修改指定用户消息并截断其后历史重发；session 模式、生成中或目标非用户消息为空操作 |
-| `clear` | `() => void` | 生成中先中止；重置 `messages`、`queue`、`pendingInteractions`、`error` 与三级 usage（session 模式执行本地 fold 归零） |
-| `respondInteraction` | `(id, ok, value?) => void` | 统一响应 `pendingInteractions` 中的交互（审批、提问、自定义），客户端与 Session 同构 |
-| `respondToolCall` | `(toolCallId, approved) => void` | 按 `callId` 匹配挂起的 `approval` 交互并转发给 `respondInteraction` |
-| `enqueue` / `startQueued` / `removeQueued` | 队列操作 | 仅客户端模式生效（session 下 `enqueue` 仅返回对象不入队，`startQueued` 为空操作，`removeQueued` 返回 `undefined`）；自然完成时 FIFO 自动接续，`abort`/`error` 保留队列 |
+| 方法                                       | 签名                                         | 行为与空操作条件                                                                                                                                                       |
+| ------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `send`                                     | `(content, attachments?) => void`            | 空内容且无附件为空操作；session 转发 `transport.send`；客户端空闲立即执行、生成中入队                                                                                  |
+| `abort`                                    | `() => void`                                 | 客户端中止 `AbortController` 并以 `{ ok: false }` 结束挂起交互、保留队列；session 调用 `transport.cancel()`；作用域销毁时自动调用 `abort()`                            |
+| `regenerate`                               | `(messageId?) => void`                       | 重新生成指定用户/助手消息所在轮次（缺省末轮）；session 模式、生成中或找不到目标用户消息时为空操作                                                                      |
+| `editAndResend`                            | `(messageId, content, attachments?) => void` | 修改指定用户消息并截断其后历史重发；session 模式、生成中或目标非用户消息为空操作                                                                                       |
+| `clear`                                    | `() => void`                                 | 生成中先中止；重置 `messages`、`queue`、`pendingInteractions`、`error` 与三级 usage（session 模式执行本地 fold 归零）                                                  |
+| `respondInteraction`                       | `(id, ok, value?) => void`                   | 统一响应 `pendingInteractions` 中的交互（审批、提问、自定义），客户端与 Session 同构                                                                                   |
+| `respondToolCall`                          | `(toolCallId, approved) => void`             | 按 `callId` 匹配挂起的 `approval` 交互并转发给 `respondInteraction`                                                                                                    |
+| `enqueue` / `startQueued` / `removeQueued` | 队列操作                                     | 仅客户端模式生效（session 下 `enqueue` 仅返回对象不入队，`startQueued` 为空操作，`removeQueued` 返回 `undefined`）；自然完成时 FIFO 自动接续，`abort`/`error` 保留队列 |
 
 ### 工具并行编排与流式增量规则
 
@@ -495,13 +562,7 @@ import {
 import { ref } from 'vue'
 
 const transport = createOpenAITransport({
-  providers: [
-    {
-      id: 'proxy',
-      endpoint: 'https://<你的代理地址>/v1',
-      models: [{ id: '<模型id>' }]
-    }
-  ],
+  providers: [{ id: 'proxy', endpoint: 'https://<你的代理地址>/v1', models: [{ id: '<模型id>' }] }],
   retry: { maxRetries: 2, baseDelayMs: 500 }
 })
 
@@ -522,11 +583,7 @@ const tools = [
   })
 ]
 
-const chat = useChat({
-  transport,
-  tools,
-  onError: (err) => console.error(err.message)
-})
+const chat = useChat({ transport, tools, onError: (err) => console.error(err.message) })
 
 const input = ref('')
 </script>
@@ -654,10 +711,7 @@ const adapter: ChatSessionAdapter = {
 const transport = createServerTransport(adapter)
 console.log(isServerTransport(transport)) // => true
 
-const chat = useChat({
-  transport,
-  onError: (err) => console.error(err.message)
-})
+const chat = useChat({ transport, onError: (err) => console.error(err.message) })
 
 chat.send('在吗')
 </script>

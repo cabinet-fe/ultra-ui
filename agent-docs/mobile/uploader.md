@@ -35,10 +35,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UUploader } from '@veltra/mobile'
 import type { UploaderFileItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // 不传 upload：选择后立即以本地 blob 地址直显（仅本地预览，未上传到服务器）
 const files = ref<UploaderFileItem[]>([])
@@ -152,25 +151,25 @@ export interface UploaderEmits {
 
 ## 参数说明
 
-| 参数        | 类型                                                         | 默认                                    | 必填 | 约束                                                                                                     |
-| ----------- | ------------------------------------------------------------ | --------------------------------------- | :--: | --------------------------------------------------------------------------------------------------------- |
-| `modelValue`| `UploaderFileItem[]`                                         | —                                       |  否  | 瓦片按数组顺序渲染；组件追加/删除后整体写回                                                              |
-| `accept`    | `string`                                                     | `'image/*,.pdf,.doc,.docx,.xls,.xlsx'`  |  否  | 逗号分隔；MIME 项精确或 `*` 通配比对，扩展名项（`.pdf`）按文件名后缀比对；不匹配的文件被静默丢弃          |
-| `multiple`  | `boolean`                                                    | `false`                                 |  否  | 单选时系统选择器一次只能选一个文件                                                                        |
-| `maxCount`  | `number`                                                     | 无限                                    |  否  | 已有数量达到上限隐藏上传入口；选择时超出余量的文件被静默丢弃                                             |
-| `maxSize`   | `number`                                                     | —                                       |  否  | 字节；超出上限的文件触发 `oversize`（payload 为被丢弃的 File 数组）并丢弃                                 |
-| `deletable` | `((file: UploaderFileItem, index: number) => boolean) \| boolean` | `true`                             |  否  | `false` 全部隐藏删除按钮；函数按文件控制，返回 `false` 隐藏该文件的删除按钮                              |
-| `preview`   | `boolean`                                                    | `true`                                  |  否  | `true` 时点击图片瓦片（非上传中）打开内置全屏大图预览；`false` 时点击一律只派发 `click-file`             |
-| `upload`    | `(file: File) => Promise<string>`                            | —                                       |  否  | 不传：本地 blob 直显（`status: 'done'`）；传：先占位 `uploading`（url 为空串），resolve 回填地址并置 `done`，reject 置 `failed` |
-| `beforeRead`| `(file: File) => boolean \| Promise<boolean>`                | —                                       |  否  | 多个文件并行校验；返回 false、resolve false 或抛异常的文件被剔除                                         |
-| `size`      | `ComponentSize`                                              | `'default'`                             |  否  | `'small' \| 'default' \| 'large'`；UForm 上设置的值兜底，组件 prop 优先                                   |
-| `tips`      | `string`                                                     | —                                       |  否  | 仅 UForm（或 UFormItem）内生效；移动端不渲染悬浮提示                                                      |
-| `span`      | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }`   | —                                       |  否  | 仅 UForm 内生效；移动端单列呈现，不生效                                                                   |
-| `label`     | `string`                                                     | —                                       |  否  | 仅 UForm 内生效，生成 UFormItem 标签                                                                      |
-| `field`     | `string`                                                     | —                                       |  否  | UForm 按该路径读写 `model`；设置后禁止再写 `v-model`                                                      |
-| `disabled`  | `boolean`                                                    | `false`                                 |  否  | 隐藏上传入口与删除按钮；点击瓦片无任何响应（不派发 `click-file`、不预览）                                 |
-| `readonly`  | `boolean`                                                    | `false`                                 |  否  | 隐藏上传入口与删除按钮；保留点击瓦片：`click-file` 照常派发、图片可预览（查看场景）                       |
-| `rules`     | `ValidateRule`                                               | —                                       |  否  | 仅 UForm 内生效；枚举见 API 签名                                                                          |
+| 参数         | 类型                                                              | 默认                                   | 必填 | 约束                                                                                                                            |
+| ------------ | ----------------------------------------------------------------- | -------------------------------------- | :--: | ------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue` | `UploaderFileItem[]`                                              | —                                      |  否  | 瓦片按数组顺序渲染；组件追加/删除后整体写回                                                                                     |
+| `accept`     | `string`                                                          | `'image/*,.pdf,.doc,.docx,.xls,.xlsx'` |  否  | 逗号分隔；MIME 项精确或 `*` 通配比对，扩展名项（`.pdf`）按文件名后缀比对；不匹配的文件被静默丢弃                                |
+| `multiple`   | `boolean`                                                         | `false`                                |  否  | 单选时系统选择器一次只能选一个文件                                                                                              |
+| `maxCount`   | `number`                                                          | 无限                                   |  否  | 已有数量达到上限隐藏上传入口；选择时超出余量的文件被静默丢弃                                                                    |
+| `maxSize`    | `number`                                                          | —                                      |  否  | 字节；超出上限的文件触发 `oversize`（payload 为被丢弃的 File 数组）并丢弃                                                       |
+| `deletable`  | `((file: UploaderFileItem, index: number) => boolean) \| boolean` | `true`                                 |  否  | `false` 全部隐藏删除按钮；函数按文件控制，返回 `false` 隐藏该文件的删除按钮                                                     |
+| `preview`    | `boolean`                                                         | `true`                                 |  否  | `true` 时点击图片瓦片（非上传中）打开内置全屏大图预览；`false` 时点击一律只派发 `click-file`                                    |
+| `upload`     | `(file: File) => Promise<string>`                                 | —                                      |  否  | 不传：本地 blob 直显（`status: 'done'`）；传：先占位 `uploading`（url 为空串），resolve 回填地址并置 `done`，reject 置 `failed` |
+| `beforeRead` | `(file: File) => boolean \| Promise<boolean>`                     | —                                      |  否  | 多个文件并行校验；返回 false、resolve false 或抛异常的文件被剔除                                                                |
+| `size`       | `ComponentSize`                                                   | `'default'`                            |  否  | `'small' \| 'default' \| 'large'`；UForm 上设置的值兜底，组件 prop 优先                                                         |
+| `tips`       | `string`                                                          | —                                      |  否  | 仅 UForm（或 UFormItem）内生效；移动端不渲染悬浮提示                                                                            |
+| `span`       | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }`        | —                                      |  否  | 仅 UForm 内生效；移动端单列呈现，不生效                                                                                         |
+| `label`      | `string`                                                          | —                                      |  否  | 仅 UForm 内生效，生成 UFormItem 标签                                                                                            |
+| `field`      | `string`                                                          | —                                      |  否  | UForm 按该路径读写 `model`；设置后禁止再写 `v-model`                                                                            |
+| `disabled`   | `boolean`                                                         | `false`                                |  否  | 隐藏上传入口与删除按钮；点击瓦片无任何响应（不派发 `click-file`、不预览）                                                       |
+| `readonly`   | `boolean`                                                         | `false`                                |  否  | 隐藏上传入口与删除按钮；保留点击瓦片：`click-file` 照常派发、图片可预览（查看场景）                                             |
+| `rules`      | `ValidateRule`                                                    | —                                      |  否  | 仅 UForm 内生效；枚举见 API 签名                                                                                                |
 
 ## 方法与事件
 
@@ -182,13 +181,13 @@ export interface UploaderEmits {
 4. `beforeRead`：并行校验，未通过的文件剔除。
 5. 加入列表：写回 `update:modelValue` 并触发 `change`（payload 为全量数组）。
 
-| 事件                | payload                            | 触发时机                                                                                     |
-| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `update:modelValue` | `files: UploaderFileItem[]`        | 追加与删除后整体写回；`v-model` 即绑定此事件                                                  |
-| `change`            | `files: UploaderFileItem[]`        | 追加与删除后触发，payload 为全量数组；在 `UFormItem` 内会冒泡为 Item 的 `change`              |
-| `oversize`          | `files: File[]`                    | 本次选择中超出 `maxSize` 的原始 File 数组；组件不弹提示，需自行反馈                            |
-| `delete`            | `(file, index)`                    | 点击删除按钮后；组件同时回收该文件由组件创建的 `blob:` 预览地址                                |
-| `click-file`        | `(file, index)`                    | 点击文件瓦片；`disabled` 下不触发；文档类型（非图片）点击只触发本事件                          |
+| 事件                | payload                     | 触发时机                                                                         |
+| ------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `update:modelValue` | `files: UploaderFileItem[]` | 追加与删除后整体写回；`v-model` 即绑定此事件                                     |
+| `change`            | `files: UploaderFileItem[]` | 追加与删除后触发，payload 为全量数组；在 `UFormItem` 内会冒泡为 Item 的 `change` |
+| `oversize`          | `files: File[]`             | 本次选择中超出 `maxSize` 的原始 File 数组；组件不弹提示，需自行反馈              |
+| `delete`            | `(file, index)`             | 点击删除按钮后；组件同时回收该文件由组件创建的 `blob:` 预览地址                  |
+| `click-file`        | `(file, index)`             | 点击文件瓦片；`disabled` 下不触发；文档类型（非图片）点击只触发本事件            |
 
 删除行为：`deletable` 判定通过且非 `disabled` / `readonly` 时展示删除按钮；删除后写回数组、回收组件创建的 `blob:` 地址并触发 `delete` + `change`。
 
@@ -200,10 +199,9 @@ export interface UploaderEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UUploader } from '@veltra/mobile'
 import type { UploaderFileItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const files = ref<UploaderFileItem[]>([])
 
@@ -224,7 +222,14 @@ function onOversize(oversizeFiles: File[]) {
 </script>
 
 <template>
-  <UUploader v-model="files" :upload="upload" multiple :max-count="9" :max-size="10 * 1024 * 1024" @oversize="onOversize" />
+  <UUploader
+    v-model="files"
+    :upload="upload"
+    multiple
+    :max-count="9"
+    :max-size="10 * 1024 * 1024"
+    @oversize="onOversize"
+  />
 </template>
 ```
 
@@ -232,10 +237,9 @@ function onOversize(oversizeFiles: File[]) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UUploader } from '@veltra/mobile'
 import type { UploaderFileItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const files = ref<UploaderFileItem[]>([])
 
@@ -263,13 +267,14 @@ function deletable(file: UploaderFileItem, index: number) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UUploader } from '@veltra/mobile'
 import type { UploaderFileItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // 只读回显：不渲染上传入口与删除按钮，点击图片仍可预览、click-file 照常派发
-const files = ref<UploaderFileItem[]>([{ url: '/files/report.pdf', name: '报销单.pdf', status: 'done' }])
+const files = ref<UploaderFileItem[]>([
+  { url: '/files/report.pdf', name: '报销单.pdf', status: 'done' }
+])
 
 function onClickFile(file: UploaderFileItem, index: number) {
   console.log(`点击了第 ${index} 个文件：${file.name}`) // 文档类型点击只派发 click-file
@@ -313,10 +318,9 @@ function onClickFile(file: UploaderFileItem, index: number) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UUploader } from '@veltra/mobile'
 import type { UploaderFileItem } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const files = ref<UploaderFileItem[]>([])
 

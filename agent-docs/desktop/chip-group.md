@@ -28,8 +28,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChipGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const city = shallowRef('sh')
 const items = [
@@ -119,8 +119,8 @@ export type ChipGroupExposed = DeconstructValue<Record<string, never>>
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChipGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef(2)
 const users = [
@@ -151,8 +151,8 @@ function handleChange(item: Record<string, any>) {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChipGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const region = shallowRef('north')
 const items = [
@@ -178,8 +178,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UChipGroup } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ choice: '' })
 const options = [
@@ -221,8 +221,8 @@ const options = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChipGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef(2)
 const items = [
@@ -242,8 +242,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChipGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef('a')
 const items = [
@@ -266,8 +266,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChipGroup } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef('a')
 const items = [

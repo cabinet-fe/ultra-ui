@@ -1,6 +1,6 @@
 ---
 title: UAiChat AI 对话组件
-description: "@veltra/ai 的 AI 对话组合壳层：必填 transport 接入 OpenAI 兼容或服务端 Session 后端，内置有序 parts 消息流、并行与流式工具编排、统一底部停靠交互（审批与提问）、侧边面板、待发送队列、国际化词典与可扩展 smooth-mark Markdown 渲染。"
+description: '@veltra/ai 的 AI 对话组合壳层：必填 transport 接入 OpenAI 兼容或服务端 Session 后端，内置有序 parts 消息流、并行与流式工具编排、统一底部停靠交互（审批与提问）、侧边面板、待发送队列、国际化词典与可扩展 smooth-mark Markdown 渲染。'
 aliases: [AiChat, ai-chat, AI 对话, 聊天组件, Chat]
 keywords:
   [
@@ -305,45 +305,45 @@ export function useQueueEditor(options: {
 
 ## 参数说明
 
-| 参数 | 类型 | 默认 | 必填 | 约束 |
-| --- | --- | --- | :--: | --- |
-| `transport` | `ChatTransport \| ChatSessionTransport` | — | 是 | 函数型（`createOpenAITransport()`）与 `kind: 'session'` 对象（`createServerTransport()`）互斥 |
-| `tools` | `(ChatTool \| ChatToolMeta)[]` | `undefined` | 否 | 函数 transport 下仅保留含 `execute` 的 `ChatTool`；session 下只读取渲染元信息；与启用的 `builtinTools` 同名时内置优先 |
-| `builtinTools` | `boolean \| ChatTool[]` | `true` | 否 | 仅函数 transport 生效；`true` 注入内置 `askQuestion`（装配 `AskQuestionRender`）；`false` 禁用；数组为自定义内置工具列表 |
-| `systemPrompt` | `string` | `undefined` | 否 | 仅透传给模型，不参与 UI 渲染 |
-| `maxToolRounds` | `number` | `10` | 否 | 一轮为一次模型生成及其工具执行；达到上限停止请求并触发 `finish` |
-| `messages` | `ChatMessage[]` | `[]` | 否 | `v-model:messages`；采用 `ChatUserMessage \| ChatAssistantMessage` 判别联合，助手消息内容存于有序 `parts` |
-| `models` | `ChatModelOption[]` | `undefined` | 否 | 未传且 `transport` 挂有 `.models` 时自动回落；为空数组时不显示模型选择器 |
-| `model` | `string` | `models[0].id` | 否 | `v-model:model`；`models` 非空时自动校正为合法 id |
-| `reasoningLevel` | `string` | `undefined` | 否 | 支持 `v-model:reasoning-level`。切换模型时保留仍有效的等级，否则回落到 `defaultReasoningLevel` 或首项，无等级时清空。模型有多档推理时，滑轨首档默认使用中性底色，选中末档且该档未关闭推理时显示流光粒子 |
-| `welcome` | `string \| string[]` | `undefined` | 否 | 字符串按单项处理；未传或为空时仅显示粒子球，不展示快捷提问 |
-| `placeholder` | `string` | `'输入消息...'` | 否 | 缺省取 `locale.inputPlaceholder`；生成中占位文案固定为「会话进行中，发送的消息将进入待发送队列」 |
-| `accept` | `string` | `undefined` | 否 | 透传给 `UAiContextPicker`，缺省不限制文件类型 |
-| `maxAttachmentSize` | `number` | `10485760` | 否 | 单个附件字节上限（10MB），超限拒绝读取 |
-| `resolveAttachment` | `ChatAttachmentResolver` | `undefined` | 否 | 自定义本地文件转附件解析器（返回 `ChatAttachment` 接管该文件，返回空值回退默认逻辑；上传/拖拽/粘贴统一经过） |
-| `rendererProps` | `AiMarkdownOptions` | `undefined` | 否 | 定制 `smooth-mark` 扩展、高亮、公式、URL 过滤与节点渲染；流式封口原地调用 `engine.end()` 避免整树闪烁 |
-| `tokenUsageDetail` | `boolean` | `false` | 否 | `true` 时在用量环面板追加有数据的缓存命中/未命中/写入行；接口未返回 usage 时不显示用量环 |
-| `toolIcons` | `Record<string, Component>` | `undefined` | 否 | 键为工具名，精确名优先于 `toolIconMatcher` 与内置名称规则 |
-| `toolIconMatcher` | `(name: string) => Component \| undefined` | `undefined` | 否 | 未命中 `toolIcons` 精确名时调用的动态图标匹配函数 |
-| `panelPolicy` | `AiChatPanelPolicy` | `{ maxTabs: 6, tabMode: 'call', defaultAutoOpen: 'success', maxAutoFocusPerTurn: 1 }` | 否 | 控制侧边面板多标签数量上限（LRU 淘汰，`Infinity` 或 `<= 0` 不限）、默认复用策略、默认自动打开时机、单轮最多自动抢焦点次数与宿主级 `resolve` 覆写 |
-| `clearable` | `boolean` | `true` | 否 | `false` 时隐藏工具栏左侧清除会话按钮 |
-| `locale` | `Partial<AiLocale>` | `DEFAULT_AI_LOCALE` | 否 | 局部覆写内置文案（忽略 `undefined` 键），向下透传给消息列表、气泡、输入区与 Markdown |
-| `readonly` | `boolean` | `false` | 否 | `true` 时不渲染输入区，禁止编辑重发、重新生成、欢迎语发送与队列修改 |
+| 参数                | 类型                                       | 默认                                                                                  | 必填 | 约束                                                                                                                                                                                                    |
+| ------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`         | `ChatTransport \| ChatSessionTransport`    | —                                                                                     |  是  | 函数型（`createOpenAITransport()`）与 `kind: 'session'` 对象（`createServerTransport()`）互斥                                                                                                           |
+| `tools`             | `(ChatTool \| ChatToolMeta)[]`             | `undefined`                                                                           |  否  | 函数 transport 下仅保留含 `execute` 的 `ChatTool`；session 下只读取渲染元信息；与启用的 `builtinTools` 同名时内置优先                                                                                   |
+| `builtinTools`      | `boolean \| ChatTool[]`                    | `true`                                                                                |  否  | 仅函数 transport 生效；`true` 注入内置 `askQuestion`（装配 `AskQuestionRender`）；`false` 禁用；数组为自定义内置工具列表                                                                                |
+| `systemPrompt`      | `string`                                   | `undefined`                                                                           |  否  | 仅透传给模型，不参与 UI 渲染                                                                                                                                                                            |
+| `maxToolRounds`     | `number`                                   | `10`                                                                                  |  否  | 一轮为一次模型生成及其工具执行；达到上限停止请求并触发 `finish`                                                                                                                                         |
+| `messages`          | `ChatMessage[]`                            | `[]`                                                                                  |  否  | `v-model:messages`；采用 `ChatUserMessage \| ChatAssistantMessage` 判别联合，助手消息内容存于有序 `parts`                                                                                               |
+| `models`            | `ChatModelOption[]`                        | `undefined`                                                                           |  否  | 未传且 `transport` 挂有 `.models` 时自动回落；为空数组时不显示模型选择器                                                                                                                                |
+| `model`             | `string`                                   | `models[0].id`                                                                        |  否  | `v-model:model`；`models` 非空时自动校正为合法 id                                                                                                                                                       |
+| `reasoningLevel`    | `string`                                   | `undefined`                                                                           |  否  | 支持 `v-model:reasoning-level`。切换模型时保留仍有效的等级，否则回落到 `defaultReasoningLevel` 或首项，无等级时清空。模型有多档推理时，滑轨首档默认使用中性底色，选中末档且该档未关闭推理时显示流光粒子 |
+| `welcome`           | `string \| string[]`                       | `undefined`                                                                           |  否  | 字符串按单项处理；未传或为空时仅显示粒子球，不展示快捷提问                                                                                                                                              |
+| `placeholder`       | `string`                                   | `'输入消息...'`                                                                       |  否  | 缺省取 `locale.inputPlaceholder`；生成中占位文案固定为「会话进行中，发送的消息将进入待发送队列」                                                                                                        |
+| `accept`            | `string`                                   | `undefined`                                                                           |  否  | 透传给 `UAiContextPicker`，缺省不限制文件类型                                                                                                                                                           |
+| `maxAttachmentSize` | `number`                                   | `10485760`                                                                            |  否  | 单个附件字节上限（10MB），超限拒绝读取                                                                                                                                                                  |
+| `resolveAttachment` | `ChatAttachmentResolver`                   | `undefined`                                                                           |  否  | 自定义本地文件转附件解析器（返回 `ChatAttachment` 接管该文件，返回空值回退默认逻辑；上传/拖拽/粘贴统一经过）                                                                                            |
+| `rendererProps`     | `AiMarkdownOptions`                        | `undefined`                                                                           |  否  | 定制 `smooth-mark` 扩展、高亮、公式、URL 过滤与节点渲染；流式封口原地调用 `engine.end()` 避免整树闪烁                                                                                                   |
+| `tokenUsageDetail`  | `boolean`                                  | `false`                                                                               |  否  | `true` 时在用量环面板追加有数据的缓存命中/未命中/写入行；接口未返回 usage 时不显示用量环                                                                                                                |
+| `toolIcons`         | `Record<string, Component>`                | `undefined`                                                                           |  否  | 键为工具名，精确名优先于 `toolIconMatcher` 与内置名称规则                                                                                                                                               |
+| `toolIconMatcher`   | `(name: string) => Component \| undefined` | `undefined`                                                                           |  否  | 未命中 `toolIcons` 精确名时调用的动态图标匹配函数                                                                                                                                                       |
+| `panelPolicy`       | `AiChatPanelPolicy`                        | `{ maxTabs: 6, tabMode: 'call', defaultAutoOpen: 'success', maxAutoFocusPerTurn: 1 }` |  否  | 控制侧边面板多标签数量上限（LRU 淘汰，`Infinity` 或 `<= 0` 不限）、默认复用策略、默认自动打开时机、单轮最多自动抢焦点次数与宿主级 `resolve` 覆写                                                        |
+| `clearable`         | `boolean`                                  | `true`                                                                                |  否  | `false` 时隐藏工具栏左侧清除会话按钮                                                                                                                                                                    |
+| `locale`            | `Partial<AiLocale>`                        | `DEFAULT_AI_LOCALE`                                                                   |  否  | 局部覆写内置文案（忽略 `undefined` 键），向下透传给消息列表、气泡、输入区与 Markdown                                                                                                                    |
+| `readonly`          | `boolean`                                  | `false`                                                                               |  否  | `true` 时不渲染输入区，禁止编辑重发、重新生成、欢迎语发送与队列修改                                                                                                                                     |
 
 ## 方法与事件
 
 ### 事件
 
-| 事件 | payload | 触发时机 |
-| --- | --- | --- |
-| `update:messages` | `ChatMessage[]` | 消息在发送、工具批执行结束、流式收尾等关键节点变化（流式增量不逐字 emit） |
-| `update:model` | `string \| undefined` | 模型切换或自动校正 |
-| `update:reasoningLevel` | `string \| undefined` | 推理等级切换或校正 |
-| `send` | `ChatUserMessage` | 用户消息追加至列表或编辑重发后 |
-| `finish` | `ChatAssistantMessage` | 本轮自然完成（无更多工具调用、`terminal` 工具成功或达 `maxToolRounds` 上限） |
-| `error` | `Error` | transport 报错或抛错且未被中断 |
-| `tool-call` | `ChatToolCall` | 模型每次产出完整工具调用（状态置为 `pending`） |
-| `attachment-error` | `[Error, File]` | 透传 `UAiComposer` 附件读取、解析或大小校验失败事件 |
+| 事件                    | payload                | 触发时机                                                                     |
+| ----------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| `update:messages`       | `ChatMessage[]`        | 消息在发送、工具批执行结束、流式收尾等关键节点变化（流式增量不逐字 emit）    |
+| `update:model`          | `string \| undefined`  | 模型切换或自动校正                                                           |
+| `update:reasoningLevel` | `string \| undefined`  | 推理等级切换或校正                                                           |
+| `send`                  | `ChatUserMessage`      | 用户消息追加至列表或编辑重发后                                               |
+| `finish`                | `ChatAssistantMessage` | 本轮自然完成（无更多工具调用、`terminal` 工具成功或达 `maxToolRounds` 上限） |
+| `error`                 | `Error`                | transport 报错或抛错且未被中断                                               |
+| `tool-call`             | `ChatToolCall`         | 模型每次产出完整工具调用（状态置为 `pending`）                               |
+| `attachment-error`      | `[Error, File]`        | 透传 `UAiComposer` 附件读取、解析或大小校验失败事件                          |
 
 ### 暴露方法（模板引用）
 
@@ -418,11 +418,7 @@ const deleteFile = defineTool<{ path: string }, { deleted: string }>({
   name: 'deleteFile',
   description: '删除指定路径的文件',
   needsConfirm: true, // 执行前在底部停靠区弹出审批横幅
-  parameters: {
-    type: 'object',
-    properties: { path: { type: 'string' } },
-    required: ['path']
-  },
+  parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
   execute: async ({ path }) => {
     await fetch(`/api/files?path=${encodeURIComponent(path)}`, { method: 'DELETE' })
     return { deleted: path }
@@ -434,11 +430,7 @@ const getWeather = defineTool<{ city: string }, { city: string; temperature: num
   description: '查询城市实时天气并直接以卡片答复',
   terminal: true, // 成功后不再回灌模型，工具 UI 即最终答复
   renderTo: 'reply',
-  parameters: {
-    type: 'object',
-    properties: { city: { type: 'string' } },
-    required: ['city']
-  },
+  parameters: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },
   execute: async ({ city }) => {
     const res = await fetch(`/api/weather?city=${encodeURIComponent(city)}`)
     if (!res.ok) throw new Error(`天气接口异常（${res.status}）`)
@@ -491,13 +483,7 @@ import {
 import { ref, useTemplateRef, watch } from 'vue'
 
 const transport = createOpenAITransport({
-  providers: [
-    {
-      id: 'proxy',
-      endpoint: 'https://<你的代理地址>/v1',
-      models: [{ id: '<模型id>' }]
-    }
-  ]
+  providers: [{ id: 'proxy', endpoint: 'https://<你的代理地址>/v1', models: [{ id: '<模型id>' }] }]
 })
 
 const messages = ref<ChatMessage[]>([])
@@ -546,13 +532,7 @@ const resetAll = () => {
 import { UAiChat, createOpenAITransport, type ChatMessage } from '@veltra/ai'
 
 const transport = createOpenAITransport({
-  providers: [
-    {
-      id: 'proxy',
-      endpoint: 'https://<你的代理地址>/v1',
-      models: [{ id: '<模型id>' }]
-    }
-  ]
+  providers: [{ id: 'proxy', endpoint: 'https://<你的代理地址>/v1', models: [{ id: '<模型id>' }] }]
 })
 
 const history: ChatMessage[] = [

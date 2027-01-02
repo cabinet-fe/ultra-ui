@@ -56,7 +56,9 @@ export interface FormComponentProps {
   tips?: string
   /** 所占列的大小 */
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
   /** 表单项 label 宽度；number 单位 px，string 原样使用 */
@@ -110,9 +112,9 @@ export type PaletteExposed = Record<string, never>
 
 ## 方法与事件
 
-| 事件                | payload         | 触发时机                                                                |
-| ------------------- | --------------- | ----------------------------------------------------------------------- |
-| `update:modelValue` | `value: string` | 拖动 SV 区 / 色相条 / 透明度条、在输入框确认合法 HEX(A)、点击「清除」时 |
+| 事件                | payload         | 触发时机                                                                                      |
+| ------------------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `update:modelValue` | `value: string` | 拖动 SV 区 / 色相条 / 透明度条、在输入框确认合法 HEX(A)、点击「清除」时                       |
 | `change`            | `value: string` | 用户拖动 SV 区 / 色相条 / 透明度条、在输入框确认合法 HEX(A)、点击「清除」时（外部回显不触发） |
 
 无插槽、无暴露方法。弹出面板由内置 `UTip`（`trigger="click"`）承载。

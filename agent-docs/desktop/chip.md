@@ -25,8 +25,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChip } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const city = shallowRef('sh')
 </script>
@@ -74,26 +74,26 @@ export type ChipExposed = DeconstructValue<Record<string, never>>
 
 ## 参数说明
 
-| 参数                            | 类型                                                       | 默认        | 必填 | 约束                                                                                                    |
-| ------------------------------- | ---------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------- |
-| `value`                         | `any`                                                      | —           |  否  | 该选项的值；同一 `name` 下各项必须互不相等                                                              |
-| `label`                         | `string`                                                   | —           |  否  | 选项文本。本组件的 `label` 是纸片文案，不是 `UForm` 的表单标签文字                                     |
-| `name`                          | `string`                                                   | —           |  否  | 同一组单选必须相同且非空。不传时各项互不组成 radio 组，方向键不跨项移动                                |
-| `v-model`（`modelValue`）       | `any`                                                      | —           |  否  | 与 `value` 全等（`===`）时选中                                                                          |
-| `disabled`                      | `boolean`                                                  | `false`     |  否  | 禁用当前项；未设置时继承 `<u-form>` 的 `disabled`                                                       |
-| **继承自 `FormComponentProps`** |                                                            |             |      |                                                                                                         |
-| `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size`                                |
-| `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名。表单内一组单选必须用 `UChipGroup` + `field`，禁止给多个 `UChip` 写同一个 `field`        |
-| `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                                       |
-| `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                                          |
-| `readonly`                      | `boolean`                                                  | `false`     |  否  | 只读（同时禁用原生 input 并阻止更新值）；未设置时继承 `<u-form>` 的 `readonly` |
-| `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则；仅在 `UForm` 内生效。规则挂在 `UChipGroup` 上，不要挂在单个 `UChip`                          |
+| 参数                            | 类型                                                       | 默认        | 必填 | 约束                                                                                             |
+| ------------------------------- | ---------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------ |
+| `value`                         | `any`                                                      | —           |  否  | 该选项的值；同一 `name` 下各项必须互不相等                                                       |
+| `label`                         | `string`                                                   | —           |  否  | 选项文本。本组件的 `label` 是纸片文案，不是 `UForm` 的表单标签文字                               |
+| `name`                          | `string`                                                   | —           |  否  | 同一组单选必须相同且非空。不传时各项互不组成 radio 组，方向键不跨项移动                          |
+| `v-model`（`modelValue`）       | `any`                                                      | —           |  否  | 与 `value` 全等（`===`）时选中                                                                   |
+| `disabled`                      | `boolean`                                                  | `false`     |  否  | 禁用当前项；未设置时继承 `<u-form>` 的 `disabled`                                                |
+| **继承自 `FormComponentProps`** |                                                            |             |      |                                                                                                  |
+| `size`                          | `ComponentSize`                                            | `'default'` |  否  | `'small'` \| `'default'` \| `'large'`；未设置时继承 `<u-form>` 的 `size`                         |
+| `field`                         | `string`                                                   | —           |  否  | `UForm` 字段名。表单内一组单选必须用 `UChipGroup` + `field`，禁止给多个 `UChip` 写同一个 `field` |
+| `tips`                          | `string`                                                   | —           |  否  | 表单内提示文字；仅在 `UForm` / `UFormItem` 内生效                                                |
+| `span`                          | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }` | —           |  否  | 表单中所占列数；`'full'` 占满一行，响应式对象的 `default` 必填                                   |
+| `readonly`                      | `boolean`                                                  | `false`     |  否  | 只读（同时禁用原生 input 并阻止更新值）；未设置时继承 `<u-form>` 的 `readonly`                   |
+| `rules`                         | `ValidateRule`                                             | —           |  否  | 校验规则；仅在 `UForm` 内生效。规则挂在 `UChipGroup` 上，不要挂在单个 `UChip`                    |
 
 ## 方法与事件
 
-| 事件                | payload      | 触发时机                                                     |
-| ------------------- | ------------ | ------------------------------------------------------------ |
-| `update:modelValue` | `value: any` | 点选未选中项后，发出该项的 `value`。点选已选中项不触发       |
+| 事件                | payload      | 触发时机                                               |
+| ------------------- | ------------ | ------------------------------------------------------ |
+| `update:modelValue` | `value: any` | 点选未选中项后，发出该项的 `value`。点选已选中项不触发 |
 
 组件未 `defineExpose` 任何方法，模板 `ref` 上无可调用属性。
 
@@ -103,8 +103,8 @@ export type ChipExposed = DeconstructValue<Record<string, never>>
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChip } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef('1')
 const items = [
@@ -133,8 +133,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChip } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef('a')
 </script>
@@ -165,8 +165,8 @@ const selected = shallowRef('a')
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChip } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef(2)
 </script>
@@ -183,8 +183,8 @@ const selected = shallowRef(2)
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UChip } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef('a')
 </script>

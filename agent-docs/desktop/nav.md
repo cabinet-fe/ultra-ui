@@ -32,10 +32,10 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UNav } from '@veltra/desktop'
 import type { NavItem } from '@veltra/desktop'
 import { HouseFilled, Setting } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/home')
 
@@ -150,11 +150,11 @@ export interface NavExposed {
 
 ```vue
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { UNav } from '@veltra/desktop'
 import type { NavItem } from '@veltra/desktop'
 import { HouseFilled, Setting } from '@veltra/icons/normal'
+import { computed, ref, shallowRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
@@ -196,9 +196,9 @@ function onItemClick(item: NavItem) {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue'
 import { UNav } from '@veltra/desktop'
 import type { NavExposed, NavItem } from '@veltra/desktop'
+import { shallowRef, useTemplateRef } from 'vue'
 
 // NavExposed 已解包：ref.value 上直接是 expandAll / collapseAll 方法
 const navRef = useTemplateRef<NavExposed>('navRef')
@@ -231,10 +231,10 @@ const menus = shallowRef<NavItem[]>([
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UNav } from '@veltra/desktop'
 import type { NavItem } from '@veltra/desktop'
 import { Lock } from '@veltra/icons/normal'
+import { shallowRef } from 'vue'
 
 const currentPath = shallowRef('/biz/role/list')
 

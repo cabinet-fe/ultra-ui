@@ -33,8 +33,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UNumber } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const amount = ref(12345.678)
 </script>
@@ -127,8 +127,8 @@ import { UNumber } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UButton, UNumber } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const count = ref(1000)
 </script>
@@ -146,8 +146,8 @@ const count = ref(1000)
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UCard, UCardContent, UNumber, UText } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const gmv = ref(9876543.21)
 const rate = ref(0.1234)
@@ -191,8 +191,8 @@ const rate = ref(0.1234)
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { UNumber } from '@veltra/desktop'
+import { computed, ref } from 'vue'
 
 const rawAmount = ref('12345.678') // 后端字符串
 const amount = computed(() => Number(rawAmount.value))

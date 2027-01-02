@@ -233,8 +233,8 @@ const keyword = shallowRef('')
 
 ```vue
 <script setup lang="ts">
-import { UIcon, UInput } from '@veltra/mobile'
 import { Search } from '@veltra/icons/normal'
+import { UIcon, UInput } from '@veltra/mobile'
 import { shallowRef } from 'vue'
 
 const keyword = shallowRef('ultra')

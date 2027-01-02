@@ -88,109 +88,109 @@ createApp(App).mount('#app')
 
 ### 指南与公共入口
 
-| 模块              | 用途                                                                                                                                                                         | 文档路径                |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 安装与初始化      | 安装 peer 依赖、入口 normalize + loadTheme、两种注册方式（样式随组件按需加载）、TSX 的 `@vitejs/plugin-vue-jsx`、SCSS 配置与验证、resolver 迁移                              | `guide/installation.md` |
-| 跨主题 DESIGN.md  | 面向下游 Agent 的主题无关视觉设计契约：跨主题的表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色、组件优先原则与预设选型速查表                            | `design.md`             |
-| 图标库            | `@veltra/icons/normal` / `@veltra/icons/colorful` 导入、两个集合 218 个导出名（根入口可导入 217 个）的完整清单与检索、PascalCase / kebab 命名、无 props 组件的尺寸与着色规则 | `icons.md`              |
+| 模块             | 用途                                                                                                                                                                         | 文档路径                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 安装与初始化     | 安装 peer 依赖、入口 normalize + loadTheme、两种注册方式（样式随组件按需加载）、TSX 的 `@vitejs/plugin-vue-jsx`、SCSS 配置与验证、resolver 迁移                              | `guide/installation.md` |
+| 跨主题 DESIGN.md | 面向下游 Agent 的主题无关视觉设计契约：跨主题的表面分层、对比度铁律、几何/阴影/动效自适应、图表动态取色、组件优先原则与预设选型速查表                                        | `design.md`             |
+| 图标库           | `@veltra/icons/normal` / `@veltra/icons/colorful` 导入、两个集合 218 个导出名（根入口可导入 217 个）的完整清单与检索、PascalCase / kebab 命名、无 props 组件的尺寸与着色规则 | `icons.md`              |
 
 ### desktop 组件（@veltra/desktop）
 
-| 模块                              | 用途                                                                         | 文档路径                        |
-| --------------------------------- | ---------------------------------------------------------------------------- | ------------------------------- |
-| UAction / UActionGroup            | 操作按钮组：紧凑的行内操作集合                                               | `desktop/action.md`             |
-| UAiButton                         | AI 按钮：点击发起一次 OpenAI 兼容文本生成，pre-input 变体先收集补充输入      | `desktop/ai-button.md`          |
-| UAlert                            | 警告提示：行内提示条，四种语义类型、标题描述与可关闭                         | `desktop/alert.md`              |
-| UAnchor / UAnchorItem             | 锚点导航：点击滚动定位页内锚点、滚动高亮当前项                               | `desktop/anchor.md`             |
-| UAutoComplete                     | 自动补全输入框：输入时下拉匹配候选项                                         | `desktop/auto-complete.md`      |
-| UAvatar / UAvatarGroup            | 头像：图片与文字回退、形状尺寸；头像组重叠展示与 max 溢出 +N                 | `desktop/avatar.md`             |
-| UBackTop                          | 回到顶部：滚动超出阈值出现的回顶按钮，可指定滚动容器                         | `desktop/back-top.md`           |
-| UBadge                            | 徽标：元素角标计数与状态点                                                   | `desktop/badge.md`              |
-| UBatchEdit                        | 批量编辑：多字段批量赋值的编辑面板                                           | `desktop/batch-edit.md`         |
-| UBreadcrumb                       | 面包屑：层级路径导航                                                         | `desktop/breadcrumb.md`         |
-| UButton                           | 按钮：type / size / plain / disabled 等形态                                  | `desktop/button.md`             |
-| UCalendar                         | 日历：月视图日期面板与日期选择                                               | `desktop/calendar.md`           |
-| UCard 系列                        | 卡片：UCard / UCardHeader / UCardCover / UCardContent / UCardAction 内容容器 | `desktop/card.md`               |
-| UCarousel / UCarouselItem         | 走马灯：多页横向轮播，自动播放 / 循环 / 箭头与指示器圆点切换                 | `desktop/carousel.md`           |
-| UCascade                          | 级联选择器：多级选项逐级下拉选择                                             | `desktop/cascade.md`            |
-| UCheckTag                         | 可选中标签：标签形态的勾选项                                                 | `desktop/check-tag.md`          |
-| UCheckbox / UCheckboxButton       | 复选框：单勾选与按钮形态                                                     | `desktop/checkbox.md`           |
-| UCheckboxGroup                    | 复选框组：多选值绑定与全选                                                   | `desktop/checkbox-group.md`     |
-| UChip                             | 胶囊单选：单个胶囊纸片，语义同 URadio                                        | `desktop/chip.md`               |
-| UChipGroup                        | 胶囊单选组：单行纸片，溢出横向滚动后点选                                     | `desktop/chip-group.md`         |
-| UCodeEditor                       | 代码编辑器：CodeMirror 封装，多语言高亮                                      | `desktop/code-editor.md`        |
-| UCollapse / UCollapseItem         | 折叠面板：分组展开收起                                                       | `desktop/collapse.md`           |
-| UConditionEditor                  | 条件编辑器：可视化组合查询条件                                               | `desktop/condition-editor.md`   |
-| UContextmenu                      | 右键菜单：自定义右键菜单项                                                   | `desktop/contextmenu.md`        |
-| UDatePanel                        | 日期面板：平铺的日期选择面板                                                 | `desktop/date-panel.md`         |
-| UDatePicker                       | 日期选择器：弹层日期选择输入框                                               | `desktop/date-picker.md`        |
-| UDateRangePicker                  | 日期范围选择器：起止日期选择                                                 | `desktop/date-range-picker.md`  |
-| UDialog                           | 对话框：模态弹窗，v-model 控制显隐，#footer 放操作按钮                       | `desktop/dialog.md`             |
-| UDescriptions / UDescriptionsItem | 描述列表：键值对详情，多列、边框模式、水平 / 垂直布局                        | `desktop/descriptions.md`       |
-| UDivider                          | 分割线：水平 / 垂直方向、虚线与嵌套文字对齐                                  | `desktop/divider.md`            |
-| UDrawer                           | 抽屉：四方向滑出面板，size 自定义尺寸（默认 320px）                          | `desktop/drawer.md`             |
-| UDropdown                         | 下拉菜单：触发器弹出菜单项                                                   | `desktop/dropdown.md`           |
-| UDualNav                          | 双栏导航：左轨应用 + 右栏子菜单的两层导航，currentPath 受控                  | `desktop/dual-nav.md`           |
-| UEmpty                            | 空状态：无数据占位插画与文案                                                 | `desktop/empty.md`              |
-| UExpressionEditor                 | 表达式编辑器：字段与函数的表达式输入                                         | `desktop/expression-editor.md`  |
-| UFilePicker                       | 文件选择器：本地文件选择上传                                                 | `desktop/file-picker.md`        |
-| UFileViewer                       | 文件查看器：图片 / 视频 / PDF / 表格 / Word / OFD 在线预览                   | `desktop/file-viewer.md`        |
-| UFloatButton                      | 浮动按钮：悬浮固定位置的操作按钮                                             | `desktop/float-button.md`       |
+| 模块                              | 用途                                                                           | 文档路径                        |
+| --------------------------------- | ------------------------------------------------------------------------------ | ------------------------------- |
+| UAction / UActionGroup            | 操作按钮组：紧凑的行内操作集合                                                 | `desktop/action.md`             |
+| UAiButton                         | AI 按钮：点击发起一次 OpenAI 兼容文本生成，pre-input 变体先收集补充输入        | `desktop/ai-button.md`          |
+| UAlert                            | 警告提示：行内提示条，四种语义类型、标题描述与可关闭                           | `desktop/alert.md`              |
+| UAnchor / UAnchorItem             | 锚点导航：点击滚动定位页内锚点、滚动高亮当前项                                 | `desktop/anchor.md`             |
+| UAutoComplete                     | 自动补全输入框：输入时下拉匹配候选项                                           | `desktop/auto-complete.md`      |
+| UAvatar / UAvatarGroup            | 头像：图片与文字回退、形状尺寸；头像组重叠展示与 max 溢出 +N                   | `desktop/avatar.md`             |
+| UBackTop                          | 回到顶部：滚动超出阈值出现的回顶按钮，可指定滚动容器                           | `desktop/back-top.md`           |
+| UBadge                            | 徽标：元素角标计数与状态点                                                     | `desktop/badge.md`              |
+| UBatchEdit                        | 批量编辑：多字段批量赋值的编辑面板                                             | `desktop/batch-edit.md`         |
+| UBreadcrumb                       | 面包屑：层级路径导航                                                           | `desktop/breadcrumb.md`         |
+| UButton                           | 按钮：type / size / plain / disabled 等形态                                    | `desktop/button.md`             |
+| UCalendar                         | 日历：月视图日期面板与日期选择                                                 | `desktop/calendar.md`           |
+| UCard 系列                        | 卡片：UCard / UCardHeader / UCardCover / UCardContent / UCardAction 内容容器   | `desktop/card.md`               |
+| UCarousel / UCarouselItem         | 走马灯：多页横向轮播，自动播放 / 循环 / 箭头与指示器圆点切换                   | `desktop/carousel.md`           |
+| UCascade                          | 级联选择器：多级选项逐级下拉选择                                               | `desktop/cascade.md`            |
+| UCheckTag                         | 可选中标签：标签形态的勾选项                                                   | `desktop/check-tag.md`          |
+| UCheckbox / UCheckboxButton       | 复选框：单勾选与按钮形态                                                       | `desktop/checkbox.md`           |
+| UCheckboxGroup                    | 复选框组：多选值绑定与全选                                                     | `desktop/checkbox-group.md`     |
+| UChip                             | 胶囊单选：单个胶囊纸片，语义同 URadio                                          | `desktop/chip.md`               |
+| UChipGroup                        | 胶囊单选组：单行纸片，溢出横向滚动后点选                                       | `desktop/chip-group.md`         |
+| UCodeEditor                       | 代码编辑器：CodeMirror 封装，多语言高亮                                        | `desktop/code-editor.md`        |
+| UCollapse / UCollapseItem         | 折叠面板：分组展开收起                                                         | `desktop/collapse.md`           |
+| UConditionEditor                  | 条件编辑器：可视化组合查询条件                                                 | `desktop/condition-editor.md`   |
+| UContextmenu                      | 右键菜单：自定义右键菜单项                                                     | `desktop/contextmenu.md`        |
+| UDatePanel                        | 日期面板：平铺的日期选择面板                                                   | `desktop/date-panel.md`         |
+| UDatePicker                       | 日期选择器：弹层日期选择输入框                                                 | `desktop/date-picker.md`        |
+| UDateRangePicker                  | 日期范围选择器：起止日期选择                                                   | `desktop/date-range-picker.md`  |
+| UDialog                           | 对话框：模态弹窗，v-model 控制显隐，#footer 放操作按钮                         | `desktop/dialog.md`             |
+| UDescriptions / UDescriptionsItem | 描述列表：键值对详情，多列、边框模式、水平 / 垂直布局                          | `desktop/descriptions.md`       |
+| UDivider                          | 分割线：水平 / 垂直方向、虚线与嵌套文字对齐                                    | `desktop/divider.md`            |
+| UDrawer                           | 抽屉：四方向滑出面板，size 自定义尺寸（默认 320px）                            | `desktop/drawer.md`             |
+| UDropdown                         | 下拉菜单：触发器弹出菜单项                                                     | `desktop/dropdown.md`           |
+| UDualNav                          | 双栏导航：左轨应用 + 右栏子菜单的两层导航，currentPath 受控                    | `desktop/dual-nav.md`           |
+| UEmpty                            | 空状态：无数据占位插画与文案                                                   | `desktop/empty.md`              |
+| UExpressionEditor                 | 表达式编辑器：字段与函数的表达式输入                                           | `desktop/expression-editor.md`  |
+| UFilePicker                       | 文件选择器：本地文件选择上传                                                   | `desktop/file-picker.md`        |
+| UFileViewer                       | 文件查看器：图片 / 视频 / PDF / 表格 / Word / OFD 在线预览                     | `desktop/file-viewer.md`        |
+| UFloatButton                      | 浮动按钮：悬浮固定位置的操作按钮                                               | `desktop/float-button.md`       |
 | UForm                             | 表单容器：控件通过 field 主动接入并自动生成表单项，校验 / showModified / reset | `desktop/form.md`               |
-| UFormItem                         | 表单项：单字段 label / rules / tips / span 容器与 ValidateRule 校验规则      | `desktop/form-item.md`          |
-| UGanttChart                       | 甘特图：任务时间轴条状图                                                     | `desktop/gantt-chart.md`        |
-| UGrid / UGridItem                 | 栅格布局：24 栅格响应式分栏                                                  | `desktop/grid.md`               |
-| UGridInput                        | 网格输入框：网格状多格输入（如验证码）                                       | `desktop/grid-input.md`         |
-| UGroupInput                       | 分组输入：前后置附件的组合输入框                                             | `desktop/group-input.md`        |
-| UGroupNav                         | 分组导航：分组标题 + 一层叶子的扁平导航                                      | `desktop/group-nav.md`          |
-| UIcon                             | 图标：渲染 @veltra/icons 图标组件                                            | `desktop/icon.md`               |
-| UImageCropper                     | 图片裁剪：交互式裁剪区域选择                                                 | `desktop/image-cropper.md`      |
-| UInput                            | 输入框：文本输入，前后缀、清空、autocomplete                                 | `desktop/input.md`              |
-| UKanban                           | 看板：列内卡片拖拽排序与跨列转移，v-model:columns 写回                       | `desktop/kanban.md`             |
-| UKbd                              | 键盘按键：快捷键按键样式展示                                                 | `desktop/kbd.md`                |
-| ULayout                           | 布局：CSS Grid 分栏容器，cols / rows / resizable 拖拽调宽                    | `desktop/layout.md`             |
-| ULoading / vLoading               | 加载：四种加载动画组件与元素级加载遮罩指令                                   | `desktop/loading.md`            |
-| message / UMessage                | 全局消息：页面顶部自动消失的轻提示，success / warn / info / error            | `desktop/message.md`            |
-| messageConfirm / UMessageConfirm  | 确认框：函数式阻断确认，onClosed 以 Promise 返回 confirm / cancel            | `desktop/message-confirm.md`    |
-| UMultiSelect                      | 多选选择器：多选下拉与标签回显                                               | `desktop/multi-select.md`       |
-| UMultiTreeSelect                  | 多选树选择器：树形结构多选                                                   | `desktop/multi-tree-select.md`  |
-| UNav                              | 侧边导航：不限层级多级菜单                                                   | `desktop/nav.md`                |
-| UNodeRender                       | 节点渲染：VNode / 字符串 / 函数多形态渲染器                                  | `desktop/node-render.md`        |
-| notification / UNotification      | 通知：四角堆叠通知条，操作按钮与悬停暂停                                     | `desktop/notification.md`       |
-| UNumber                           | 数字：数值的动画展示与格式化                                                 | `desktop/number.md`             |
-| UNumberInput                      | 数字输入框：数值输入，min / max / step                                       | `desktop/number-input.md`       |
-| UNumberRangeInput                 | 数字范围输入框：起止数值双输入                                               | `desktop/number-range-input.md` |
-| UPaginator                        | 分页器：v-model:pageNumber / page-size 服务端分页                            | `desktop/paginator.md`          |
-| UPalette                          | 调色板：颜色选择面板                                                         | `desktop/palette.md`            |
-| UPasswordInput                    | 密码输入框：原生密码语义，密码管理器可填充，明文切换                         | `desktop/password-input.md`     |
-| UPopConfirm                       | 气泡确认：点击操作的轻量二次确认气泡                                         | `desktop/pop-confirm.md`        |
-| UProgress                         | 进度条：线性 / 环形进度展示                                                  | `desktop/progress.md`           |
-| URadio                            | 单选框：单个单选项                                                           | `desktop/radio.md`              |
-| URadioGroup                       | 单选框组：单选值绑定                                                         | `desktop/radio-group.md`        |
-| URate                             | 评分：星形打分，半星 / 只读禁用 / 字符与颜色定制                             | `desktop/rate.md`               |
-| URichTextEditor                   | 富文本编辑器：Lexical 封装，含链接弹层与可配置图片上传 / base64              | `desktop/rich-text-editor.md`   |
-| UScroll                           | 滚动容器：自绘 6px 细滚动条，scrollTo / update()                             | `desktop/scroll.md`             |
-| USegment                          | 分段控制器：互斥选项切换                                                     | `desktop/segment.md`            |
-| USelect                           | 单选选择器：单选下拉框                                                       | `desktop/select.md`             |
-| USkeleton                         | 骨架屏：标题 / 段落 / 头像 / 按钮占位组合，loading 切换实际内容              | `desktop/skeleton.md`           |
-| USlider                           | 滑块：拖拽选取数值                                                           | `desktop/slider.md`             |
-| USpace                            | 间距容器：档位 / 定值 / 二元组间距，垂直排列与换行                           | `desktop/space.md`              |
-| USteps                            | 步骤条：流程步骤指示                                                         | `desktop/steps.md`              |
-| USwitch                           | 开关：布尔开关切换                                                           | `desktop/switch.md`             |
-| UTable                            | 表格：columns + data 数据表格，多选 / 树形 / 合并 / 表尾合计 / 虚拟滚动      | `desktop/table.md`              |
-| UTableEditor                      | 表格编辑器：可编辑表格                                                       | `desktop/table-editor.md`       |
-| UTabs 系列                        | 标签页：UTabs / UTabsHorizontal / UTabsVertical 页签切换                     | `desktop/tabs.md`               |
-| UTag                              | 标签：状态与分类标记                                                         | `desktop/tag.md`                |
-| UText                             | 文本：省略 / 复制等文本排版                                                  | `desktop/text.md`               |
-| UTextarea                         | 文本域：多行文本输入                                                         | `desktop/textarea.md`           |
-| UTheme                            | 主题编辑器：运行时可视化调整主题 token                                       | `desktop/theme.md`              |
-| UTimePicker                       | 时间选择器：弹层时 / 分 / 秒三列选择                                         | `desktop/time-picker.md`        |
-| UTimeline / UTimelineItem         | 时间线：纵向节点圆点颜色 / #dot 自定义节点、时间戳与内容                     | `desktop/timeline.md`           |
-| UTip                              | 文字提示：悬浮提示气泡                                                       | `desktop/tip.md`                |
-| UToolbar                          | 工具栏：悬浮胶囊容器、横纵排列、分隔线、Tip 提示、Dock 放大与毛玻璃质感      | `desktop/toolbar.md`            |
-| UTree                             | 树形控件：层级节点展开勾选                                                   | `desktop/tree.md`               |
-| UTreeSelect                       | 树选择器：树形下拉选择                                                       | `desktop/tree-select.md`        |
-| UWatermark                        | 水印：页面 / 容器水印                                                        | `desktop/watermark.md`          |
+| UFormItem                         | 表单项：单字段 label / rules / tips / span 容器与 ValidateRule 校验规则        | `desktop/form-item.md`          |
+| UGanttChart                       | 甘特图：任务时间轴条状图                                                       | `desktop/gantt-chart.md`        |
+| UGrid / UGridItem                 | 栅格布局：24 栅格响应式分栏                                                    | `desktop/grid.md`               |
+| UGridInput                        | 网格输入框：网格状多格输入（如验证码）                                         | `desktop/grid-input.md`         |
+| UGroupInput                       | 分组输入：前后置附件的组合输入框                                               | `desktop/group-input.md`        |
+| UGroupNav                         | 分组导航：分组标题 + 一层叶子的扁平导航                                        | `desktop/group-nav.md`          |
+| UIcon                             | 图标：渲染 @veltra/icons 图标组件                                              | `desktop/icon.md`               |
+| UImageCropper                     | 图片裁剪：交互式裁剪区域选择                                                   | `desktop/image-cropper.md`      |
+| UInput                            | 输入框：文本输入，前后缀、清空、autocomplete                                   | `desktop/input.md`              |
+| UKanban                           | 看板：列内卡片拖拽排序与跨列转移，v-model:columns 写回                         | `desktop/kanban.md`             |
+| UKbd                              | 键盘按键：快捷键按键样式展示                                                   | `desktop/kbd.md`                |
+| ULayout                           | 布局：CSS Grid 分栏容器，cols / rows / resizable 拖拽调宽                      | `desktop/layout.md`             |
+| ULoading / vLoading               | 加载：四种加载动画组件与元素级加载遮罩指令                                     | `desktop/loading.md`            |
+| message / UMessage                | 全局消息：页面顶部自动消失的轻提示，success / warn / info / error              | `desktop/message.md`            |
+| messageConfirm / UMessageConfirm  | 确认框：函数式阻断确认，onClosed 以 Promise 返回 confirm / cancel              | `desktop/message-confirm.md`    |
+| UMultiSelect                      | 多选选择器：多选下拉与标签回显                                                 | `desktop/multi-select.md`       |
+| UMultiTreeSelect                  | 多选树选择器：树形结构多选                                                     | `desktop/multi-tree-select.md`  |
+| UNav                              | 侧边导航：不限层级多级菜单                                                     | `desktop/nav.md`                |
+| UNodeRender                       | 节点渲染：VNode / 字符串 / 函数多形态渲染器                                    | `desktop/node-render.md`        |
+| notification / UNotification      | 通知：四角堆叠通知条，操作按钮与悬停暂停                                       | `desktop/notification.md`       |
+| UNumber                           | 数字：数值的动画展示与格式化                                                   | `desktop/number.md`             |
+| UNumberInput                      | 数字输入框：数值输入，min / max / step                                         | `desktop/number-input.md`       |
+| UNumberRangeInput                 | 数字范围输入框：起止数值双输入                                                 | `desktop/number-range-input.md` |
+| UPaginator                        | 分页器：v-model:pageNumber / page-size 服务端分页                              | `desktop/paginator.md`          |
+| UPalette                          | 调色板：颜色选择面板                                                           | `desktop/palette.md`            |
+| UPasswordInput                    | 密码输入框：原生密码语义，密码管理器可填充，明文切换                           | `desktop/password-input.md`     |
+| UPopConfirm                       | 气泡确认：点击操作的轻量二次确认气泡                                           | `desktop/pop-confirm.md`        |
+| UProgress                         | 进度条：线性 / 环形进度展示                                                    | `desktop/progress.md`           |
+| URadio                            | 单选框：单个单选项                                                             | `desktop/radio.md`              |
+| URadioGroup                       | 单选框组：单选值绑定                                                           | `desktop/radio-group.md`        |
+| URate                             | 评分：星形打分，半星 / 只读禁用 / 字符与颜色定制                               | `desktop/rate.md`               |
+| URichTextEditor                   | 富文本编辑器：Lexical 封装，含链接弹层与可配置图片上传 / base64                | `desktop/rich-text-editor.md`   |
+| UScroll                           | 滚动容器：自绘 6px 细滚动条，scrollTo / update()                               | `desktop/scroll.md`             |
+| USegment                          | 分段控制器：互斥选项切换                                                       | `desktop/segment.md`            |
+| USelect                           | 单选选择器：单选下拉框                                                         | `desktop/select.md`             |
+| USkeleton                         | 骨架屏：标题 / 段落 / 头像 / 按钮占位组合，loading 切换实际内容                | `desktop/skeleton.md`           |
+| USlider                           | 滑块：拖拽选取数值                                                             | `desktop/slider.md`             |
+| USpace                            | 间距容器：档位 / 定值 / 二元组间距，垂直排列与换行                             | `desktop/space.md`              |
+| USteps                            | 步骤条：流程步骤指示                                                           | `desktop/steps.md`              |
+| USwitch                           | 开关：布尔开关切换                                                             | `desktop/switch.md`             |
+| UTable                            | 表格：columns + data 数据表格，多选 / 树形 / 合并 / 表尾合计 / 虚拟滚动        | `desktop/table.md`              |
+| UTableEditor                      | 表格编辑器：可编辑表格                                                         | `desktop/table-editor.md`       |
+| UTabs 系列                        | 标签页：UTabs / UTabsHorizontal / UTabsVertical 页签切换                       | `desktop/tabs.md`               |
+| UTag                              | 标签：状态与分类标记                                                           | `desktop/tag.md`                |
+| UText                             | 文本：省略 / 复制等文本排版                                                    | `desktop/text.md`               |
+| UTextarea                         | 文本域：多行文本输入                                                           | `desktop/textarea.md`           |
+| UTheme                            | 主题编辑器：运行时可视化调整主题 token                                         | `desktop/theme.md`              |
+| UTimePicker                       | 时间选择器：弹层时 / 分 / 秒三列选择                                           | `desktop/time-picker.md`        |
+| UTimeline / UTimelineItem         | 时间线：纵向节点圆点颜色 / #dot 自定义节点、时间戳与内容                       | `desktop/timeline.md`           |
+| UTip                              | 文字提示：悬浮提示气泡                                                         | `desktop/tip.md`                |
+| UToolbar                          | 工具栏：悬浮胶囊容器、横纵排列、分隔线、Tip 提示、Dock 放大与毛玻璃质感        | `desktop/toolbar.md`            |
+| UTree                             | 树形控件：层级节点展开勾选                                                     | `desktop/tree.md`               |
+| UTreeSelect                       | 树选择器：树形下拉选择                                                         | `desktop/tree-select.md`        |
+| UWatermark                        | 水印：页面 / 容器水印                                                          | `desktop/watermark.md`          |
 
 上表按导出名字母序，便于已知组件名时定位。不知道组件名、只按界面意图选组件时用下面这张按分类组织的索引（组件名与用途同表，文档路径见上表）：
 
@@ -227,8 +227,8 @@ createApp(App).mount('#app')
 | UDivider                          | 分割线：水平 / 垂直、虚线、嵌文字对齐                           | `mobile/divider.md`           |
 | UDrawer                           | 抽屉：四向滑出、底部把手下拉关闭                                | `mobile/drawer.md`            |
 | UEmpty                            | 空状态：图标 + 描述文案                                         | `mobile/empty.md`             |
-| UForm                             | 表单容器：校验、失败滚动该字段错误、label 默认在上方              | `mobile/form.md`              |
-| UFormItem                         | 表单项：label / rules / 内部控件 change 转发、错误提示            | `mobile/form-item.md`         |
+| UForm                             | 表单容器：校验、失败滚动该字段错误、label 默认在上方            | `mobile/form.md`              |
+| UFormItem                         | 表单项：label / rules / 内部控件 change 转发、错误提示          | `mobile/form-item.md`         |
 | UIcon                             | 图标容器：1em 缩放、加载旋转                                    | `mobile/icon.md`              |
 | UInput                            | 输入框：inputmode / enterkeyhint 透传、autocomplete             | `mobile/input.md`             |
 | ULoading / vLoading               | 加载：指令与组件两种用法                                        | `mobile/loading.md`           |
@@ -259,21 +259,21 @@ createApp(App).mount('#app')
 
 ### compositions 组合式函数（@veltra/compositions）
 
-| 模块                                    | 用途                                               | 文档路径                              |
-| --------------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| useComponentProps                       | 插槽公共属性注入：向插槽内容批量下发属性           | `compositions/use-component-props.md` |
-| useConfig                               | 全局配置：size / form.labelWidth 等全局默认值读写  | `compositions/use-config.md`          |
-| useDnD                                  | 拖拽排序：列表拖拽换位组合式函数                   | `compositions/use-dnd.md`             |
-| useDrag                                 | 元素拖拽：单元素自由拖拽                           | `compositions/use-drag.md`            |
-| useFallbackProps / useFormFallbackProps | 属性多级回退：props 未传时按链取默认               | `compositions/use-fallback-props.md`  |
-| useFormFields / useFormItem / useFormControl | 表单核心：字段注册校验、表单项逻辑、控件主动接入与快照 reset | `compositions/use-form.md` |
-| useModel                                | 双向绑定：自定义组件的 modelValue 封装             | `compositions/use-model.md`           |
-| usePop                                  | 浮层定位：弹层锚点定位与翻转                       | `compositions/use-pop.md`             |
-| useReactiveSize                         | 元素响应式宽高：按容器尺寸切档                     | `compositions/use-reactive-size.md`   |
-| useResizeObserver / useObserverCallback | 尺寸观察：ResizeObserver 封装回调                  | `compositions/use-resize-observer.md` |
-| useTransition                           | 过渡动效：命令式触发进出场过渡                     | `compositions/use-transition.md`      |
-| useUserAction / useFocus                | 用户交互：用户操作意图判定（本篇含 useFocus 说明） | `compositions/use-user-action.md`     |
-| useVirtualizer                          | 虚拟滚动：大数据量列表虚拟化                       | `compositions/use-virtualizer.md`     |
+| 模块                                         | 用途                                                         | 文档路径                              |
+| -------------------------------------------- | ------------------------------------------------------------ | ------------------------------------- |
+| useComponentProps                            | 插槽公共属性注入：向插槽内容批量下发属性                     | `compositions/use-component-props.md` |
+| useConfig                                    | 全局配置：size / form.labelWidth 等全局默认值读写            | `compositions/use-config.md`          |
+| useDnD                                       | 拖拽排序：列表拖拽换位组合式函数                             | `compositions/use-dnd.md`             |
+| useDrag                                      | 元素拖拽：单元素自由拖拽                                     | `compositions/use-drag.md`            |
+| useFallbackProps / useFormFallbackProps      | 属性多级回退：props 未传时按链取默认                         | `compositions/use-fallback-props.md`  |
+| useFormFields / useFormItem / useFormControl | 表单核心：字段注册校验、表单项逻辑、控件主动接入与快照 reset | `compositions/use-form.md`            |
+| useModel                                     | 双向绑定：自定义组件的 modelValue 封装                       | `compositions/use-model.md`           |
+| usePop                                       | 浮层定位：弹层锚点定位与翻转                                 | `compositions/use-pop.md`             |
+| useReactiveSize                              | 元素响应式宽高：按容器尺寸切档                               | `compositions/use-reactive-size.md`   |
+| useResizeObserver / useObserverCallback      | 尺寸观察：ResizeObserver 封装回调                            | `compositions/use-resize-observer.md` |
+| useTransition                                | 过渡动效：命令式触发进出场过渡                               | `compositions/use-transition.md`      |
+| useUserAction / useFocus                     | 用户交互：用户操作意图判定（本篇含 useFocus 说明）           | `compositions/use-user-action.md`     |
+| useVirtualizer                               | 虚拟滚动：大数据量列表虚拟化                                 | `compositions/use-virtualizer.md`     |
 
 ### directives 指令（@veltra/directives）
 
@@ -285,26 +285,26 @@ createApp(App).mount('#app')
 
 ### utils 工具函数（@veltra/utils）
 
-| 模块       | 用途                                                                    | 文档路径              |
-| ---------- | ----------------------------------------------------------------------- | --------------------- |
-| class-name | DOM 类名与 BEM 工具                                                     | `utils/class-name.md` |
-| style      | 内联样式与层叠工具                                                      | `utils/style.md`      |
-| scroll     | 滚动位置与滚动行为工具                                                  | `utils/scroll.md`     |
-| vnode      | VNode 判断与提取工具                                                    | `utils/vnode.md`      |
-| animation  | 动画与帧工具                                                            | `utils/animation.md`  |
-| reactive   | 响应式与上下文辅助                                                      | `utils/reactive.md`   |
+| 模块       | 用途                                                                                    | 文档路径              |
+| ---------- | --------------------------------------------------------------------------------------- | --------------------- |
+| class-name | DOM 类名与 BEM 工具                                                                     | `utils/class-name.md` |
+| style      | 内联样式与层叠工具                                                                      | `utils/style.md`      |
+| scroll     | 滚动位置与滚动行为工具                                                                  | `utils/scroll.md`     |
+| vnode      | VNode 判断与提取工具                                                                    | `utils/vnode.md`      |
+| animation  | 动画与帧工具                                                                            | `utils/animation.md`  |
+| reactive   | 响应式与上下文辅助                                                                      | `utils/reactive.md`   |
 | form       | 表单字段路径读取、规则校验与变更判定（getFieldValue / validateField / isFieldModified） | `utils/form.md`       |
-| text-nav   | 文本高亮、溢出导航与通用类型工具                                        | `utils/text-nav.md`   |
-| ai-request | OpenAI 兼容 AI 文本请求与 SSE 解析（chat/completions 与 Responses API） | `utils/ai-request.md` |
+| text-nav   | 文本高亮、溢出导航与通用类型工具                                                        | `utils/text-nav.md`   |
+| ai-request | OpenAI 兼容 AI 文本请求与 SSE 解析（chat/completions 与 Responses API）                 | `utils/ai-request.md` |
 
 ### ai AI 对话（@veltra/ai）
 
-| 模块 | 用途 | 文档路径 |
-| --- | --- | --- |
-| UAiChat | 完整对话壳层：有序 `parts` 消息流、`defineTool` / `defineToolMeta`、`createQuestionToolMeta`、统一底部停靠交互、`useChatPanel` / `useQueueEditor`、`DEFAULT_AI_LOCALE` / `resolveLocale`、`DEFAULT_EXTENSIONS` / `sanitizeUrl` / `serializeTableMarkdown`、侧边面板与默认输入栏 | `ai/ai-chat.md` |
-| UAiComposer 等输入组合件 | 独立输入与控件：`UAiComposer`（拖拽上传 / 粘贴 / `enterBehavior`）/ `UAiContextPicker`（纯拾取 `pick-files`）/ `UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments` | `ai/ai-composer.md` |
-| UAiMessageList 等展示编排件 | 独立展示与状态组件：`UAiMessageList` / `UAiBubble` / `UAiStepGroup` / `UAiToolCall` / `UAiReasoning` / `UAiQuestionCard` / `UAiSidePanel` / `UAiMessageQueue` / `UAiJobBar` / `UAiApprovalBanner` / `UAiSessionNav` | `ai/ai-display-components.md` |
-| useChat（`@veltra/ai/chat`） | 纯无头零 UI 依赖对话核心：`useChat(options)`、有序 `parts` 辅助函数、`defineTool` / `defineToolMeta`、并行与流式工具增量、`ChatInteraction` 统一交互、三种传输层（OpenAI Responses 优先 + 重试 / 自定义 / `createServerTransport` 服务端会话） | `ai/use-chat.md` |
+| 模块                         | 用途                                                                                                                                                                                                                                                                            | 文档路径                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| UAiChat                      | 完整对话壳层：有序 `parts` 消息流、`defineTool` / `defineToolMeta`、`createQuestionToolMeta`、统一底部停靠交互、`useChatPanel` / `useQueueEditor`、`DEFAULT_AI_LOCALE` / `resolveLocale`、`DEFAULT_EXTENSIONS` / `sanitizeUrl` / `serializeTableMarkdown`、侧边面板与默认输入栏 | `ai/ai-chat.md`               |
+| UAiComposer 等输入组合件     | 独立输入与控件：`UAiComposer`（拖拽上传 / 粘贴 / `enterBehavior`）/ `UAiContextPicker`（纯拾取 `pick-files`）/ `UAiContextUsage` / `UAiModelPicker` / `UAiReasoningPicker` / `UAiAttachments`                                                                                   | `ai/ai-composer.md`           |
+| UAiMessageList 等展示编排件  | 独立展示与状态组件：`UAiMessageList` / `UAiBubble` / `UAiStepGroup` / `UAiToolCall` / `UAiReasoning` / `UAiQuestionCard` / `UAiSidePanel` / `UAiMessageQueue` / `UAiJobBar` / `UAiApprovalBanner` / `UAiSessionNav`                                                             | `ai/ai-display-components.md` |
+| useChat（`@veltra/ai/chat`） | 纯无头零 UI 依赖对话核心：`useChat(options)`、有序 `parts` 辅助函数、`defineTool` / `defineToolMeta`、并行与流式工具增量、`ChatInteraction` 统一交互、三种传输层（OpenAI Responses 优先 + 重试 / 自定义 / `createServerTransport` 服务端会话）                                  | `ai/use-chat.md`              |
 
 ### sheet 电子表格 UI（@veltra/sheet）
 
@@ -317,12 +317,12 @@ createApp(App).mount('#app')
 
 ### styles 样式与主题（@veltra/styles）
 
-| 模块         | 用途                                                                                      | 文档路径               |
-| ------------ | ----------------------------------------------------------------------------------------- | ---------------------- |
-| loadTheme / themePresets | 运行时主题的预设清单、派生、深浅色热替换与 nav 外观                                      | `styles/theme.md`      |
-| --u-* tokens | 设计令牌 CSS 变量参考                                                                     | `styles/tokens.md`     |
-| SCSS         | pkg:@veltra/styles 的 vars / functions / mixins 与 NodePackageImporter 的解析基准目录规则 | `guide/scss.md`        |
-| animations   | 动画与过渡 CSS 类参考                                                                     | `styles/animations.md` |
+| 模块                     | 用途                                                                                      | 文档路径               |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ---------------------- |
+| loadTheme / themePresets | 运行时主题的预设清单、派生、深浅色热替换与 nav 外观                                       | `styles/theme.md`      |
+| --u-* tokens             | 设计令牌 CSS 变量参考                                                                     | `styles/tokens.md`     |
+| SCSS                     | pkg:@veltra/styles 的 vars / functions / mixins 与 NodePackageImporter 的解析基准目录规则 | `guide/scss.md`        |
+| animations               | 动画与过渡 CSS 类参考                                                                     | `styles/animations.md` |
 
 ### recipes 场景方案
 

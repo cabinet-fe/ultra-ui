@@ -83,9 +83,9 @@ export interface ProgressEmits {}
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UProgress } from '@veltra/mobile'
 import type { ColorType } from '@veltra/utils'
+import { ref } from 'vue'
 
 const percentage = ref(85)
 
@@ -125,8 +125,8 @@ import { UProgress } from '@veltra/mobile'
 
 ```vue
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
 import { UProgress } from '@veltra/mobile'
+import { onBeforeUnmount, ref } from 'vue'
 
 const percentage = ref(0)
 const timer = setInterval(() => {

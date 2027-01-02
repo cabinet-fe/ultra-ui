@@ -35,8 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMultiTreeSelect } from '@veltra/desktop'
+import { ref } from 'vue'
 
 // 勾选节点的 valueKey 字段值数组；默认勾选「中国」「英国」
 const selected = ref<(string | number)[]>(['cn', 'uk'])
@@ -98,7 +98,9 @@ export interface FormComponentProps {
   tips?: string
   /** 所占列的大小 */
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   /** 表单标签文字 */
   label?: string
   /** 表单项 label 宽度；number 单位 px，string 原样使用 */
@@ -124,7 +126,8 @@ export interface MultiTreeSelectProps extends FormComponentProps {
    * 初始以空串调用一次，输入变化以 200ms 防抖调用，此时 filterable 被强制开启
    */
   data?:
-    Record<string, any>[] | ((qs: string) => Promise<Record<string, any>[]> | Record<string, any>[])
+    | Record<string, any>[]
+    | ((qs: string) => Promise<Record<string, any>[]> | Record<string, any>[])
   /** 标签字段名，默认 'label' */
   labelKey?: string
   /**
@@ -197,37 +200,37 @@ export type MultiTreeSelectExposed = {}
 
 ## 参数说明
 
-| 参数                | 类型                                                                                                 | 默认             | 必填 | 约束                                                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | :--: | -------------------------------------------------------------------------------------------------------------------------------- |
-| `v-model`           | `(string \| number)[]`                                                                               | `[]`             |  否  | 每个元素必须等于 `data` 中某节点的 `valueKey` 字段值；匹配不到的值在回显时被忽略                                                 |
-| `data`              | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])` | `[]`             |  否  | 数组为本地数据，须一次性传入全部层级；传函数时启用远程搜索，`filterable` 强制开启，初始以空串调用一次，输入变化以 200ms 防抖调用 |
-| `labelKey`          | `string`                                                                                             | `'label'`        |  否  | 标签文案读取该字段；配置 `labelTemplate` 时为模板渲染结果，模板字段缺失整体回退该字段                                                                                                               |
-| `labelTemplate`     | `string`                                                                                             | —                | 否   | 标签展示模板：`{fieldKey}` 占位符按节点数据字段插值（支持嵌套路径）；任一占位字段缺失 / `null` / 空串时整体回退 `labelKey` 取值。配置后树节点文本与已选标签（含 `readonly` 纯标签态）统一渲染模板结果 |
-| `valueKey`          | `string`                                                                                             | `'value'`        |  否  | 值比对与提交读取该字段                                                                                                           |
-| `childrenKey`       | `string`                                                                                             | `'children'`     |  否  | 子级数组字段名                                                                                                                   |
-| `expandAll`         | `boolean`                                                                                            | `false`          |  否  | 初始展开全部节点；面板内有「展开全部 / 收起全部」按钮                                                                            |
-| `expandOnClickNode` | `boolean`                                                                                            | `false`          |  否  | 点击节点文本是否展开/收缩                                                                                                        |
-| `disabledNode`      | `(item, node) => boolean`                                                                            | —                |  否  | 返回 `true` 的节点不可勾选                                                                                                       |
-| `showCheckbox`      | `(item, node) => boolean`                                                                            | —                |  否  | 返回 `false` 的节点不渲染 checkbox，也不作为勾选值：勾选父级不会把它写入 `modelValue`，子级全选时也不会勾选它；面板头部「全选」总数只统计本函数未返回 `false` 的节点；`modelValue` 中已含此类节点的值时不作为标签回显。后代各自判定，不受影响；不传时每个节点都渲染复选框 |
-| `checkStrictly`     | `boolean`                                                                                            | `false`          |  否  | 父子勾选策略，见「方法与事件」                                                                                                   |
-| `checkOnClickNode`  | `boolean`                                                                                            | `true`           |  否  | 点击节点文本即切换勾选；`false` 时仅点击 checkbox                                                                                |
-| `placeholder`       | `string`                                                                                             | `'请选择'`       |  否  | 无选中值时的占位文字                                                                                                             |
-| `clearable`         | `boolean`                                                                                            | `true`           |  否  | 悬停且已有勾选时显示清除按钮；清空后值为 `[]`                                                                                    |
-| `filterable`        | `boolean`                                                                                            | `false`          |  否  | 开启后标签区出现输入框，按节点 `label` 做子串匹配（区分大小写；配置 `labelTemplate` 后同时匹配模板渲染结果），命中节点的祖先自动展开；`data` 传函数时强制开启（无需设置）     |
-| `visibilityLimit`   | `number`                                                                                             | `3`              |  否  | 可见标签上限，超出折叠为 `+N`；负数按 `0`；禁用时显示全部；只读时使用 `readonlyVisibilityLimit`，未设置则显示全部                     |
-| `readonlyVisibilityLimit` | `number`                                                                                      | —                |  否  | 只读态最多展示的标签数；负值按 `0` 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签                              |
-| `minWidth`          | `string`                                                                                             | `'280px'`        |  否  | 面板最小宽度                                                                                                                     |
-| `width`             | `string`                                                                                             | 跟随触发元素宽度 |  否  | 面板宽度                                                                                                                         |
-| `contentStyle`      | `CSSProperties \| string`                                                                            | —                |  否  | 面板容器内联样式                                                                                                                 |
-| `contentClass`      | `unknown`                                                                                            | —                |  否  | 面板容器类名                                                                                                                     |
-| `size`              | `'small' \| 'default' \| 'large'`                                                                    | `'default'`      |  否  | 组件未设置时继承 `UForm` 的 `size`                                                                                               |
-| `label`             | `string`                                                                                             | —                |  否  | 标签文字，仅 `UForm` / `UFormItem` 内生效                                                                                        |
-| `field`             | `string`                                                                                             | —                |  否  | `UForm` 内必须用它绑定字段；写了 `field` 禁止再写 `v-model`                                                                      |
-| `rules`             | `ValidateRule`                                                                                       | —                |  否  | 校验规则，仅 `UForm` 内生效                                                                                                      |
-| `tips`              | `string`                                                                                             | —                |  否  | 表单内提示文字，仅 `UForm` 内生效                                                                                                |
-| `span`              | `number \| 'full' \| 响应式对象`                                                                     | —                |  否  | 所占列宽，仅 `UForm` 内生效                                                                                                      |
-| `disabled`          | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm`；禁用时标签不可关闭                                                                                         |
-| `readonly`          | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm`；只读时仅展示已选标签，无下拉                                                                               |
+| 参数                      | 类型                                                                                                 | 默认             | 必填 | 约束                                                                                                                                                                                                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | :--: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v-model`                 | `(string \| number)[]`                                                                               | `[]`             |  否  | 每个元素必须等于 `data` 中某节点的 `valueKey` 字段值；匹配不到的值在回显时被忽略                                                                                                                                                                                          |
+| `data`                    | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])` | `[]`             |  否  | 数组为本地数据，须一次性传入全部层级；传函数时启用远程搜索，`filterable` 强制开启，初始以空串调用一次，输入变化以 200ms 防抖调用                                                                                                                                          |
+| `labelKey`                | `string`                                                                                             | `'label'`        |  否  | 标签文案读取该字段；配置 `labelTemplate` 时为模板渲染结果，模板字段缺失整体回退该字段                                                                                                                                                                                     |
+| `labelTemplate`           | `string`                                                                                             | —                |  否  | 标签展示模板：`{fieldKey}` 占位符按节点数据字段插值（支持嵌套路径）；任一占位字段缺失 / `null` / 空串时整体回退 `labelKey` 取值。配置后树节点文本与已选标签（含 `readonly` 纯标签态）统一渲染模板结果                                                                     |
+| `valueKey`                | `string`                                                                                             | `'value'`        |  否  | 值比对与提交读取该字段                                                                                                                                                                                                                                                    |
+| `childrenKey`             | `string`                                                                                             | `'children'`     |  否  | 子级数组字段名                                                                                                                                                                                                                                                            |
+| `expandAll`               | `boolean`                                                                                            | `false`          |  否  | 初始展开全部节点；面板内有「展开全部 / 收起全部」按钮                                                                                                                                                                                                                     |
+| `expandOnClickNode`       | `boolean`                                                                                            | `false`          |  否  | 点击节点文本是否展开/收缩                                                                                                                                                                                                                                                 |
+| `disabledNode`            | `(item, node) => boolean`                                                                            | —                |  否  | 返回 `true` 的节点不可勾选                                                                                                                                                                                                                                                |
+| `showCheckbox`            | `(item, node) => boolean`                                                                            | —                |  否  | 返回 `false` 的节点不渲染 checkbox，也不作为勾选值：勾选父级不会把它写入 `modelValue`，子级全选时也不会勾选它；面板头部「全选」总数只统计本函数未返回 `false` 的节点；`modelValue` 中已含此类节点的值时不作为标签回显。后代各自判定，不受影响；不传时每个节点都渲染复选框 |
+| `checkStrictly`           | `boolean`                                                                                            | `false`          |  否  | 父子勾选策略，见「方法与事件」                                                                                                                                                                                                                                            |
+| `checkOnClickNode`        | `boolean`                                                                                            | `true`           |  否  | 点击节点文本即切换勾选；`false` 时仅点击 checkbox                                                                                                                                                                                                                         |
+| `placeholder`             | `string`                                                                                             | `'请选择'`       |  否  | 无选中值时的占位文字                                                                                                                                                                                                                                                      |
+| `clearable`               | `boolean`                                                                                            | `true`           |  否  | 悬停且已有勾选时显示清除按钮；清空后值为 `[]`                                                                                                                                                                                                                             |
+| `filterable`              | `boolean`                                                                                            | `false`          |  否  | 开启后标签区出现输入框，按节点 `label` 做子串匹配（区分大小写；配置 `labelTemplate` 后同时匹配模板渲染结果），命中节点的祖先自动展开；`data` 传函数时强制开启（无需设置）                                                                                                 |
+| `visibilityLimit`         | `number`                                                                                             | `3`              |  否  | 可见标签上限，超出折叠为 `+N`；负数按 `0`；禁用时显示全部；只读时使用 `readonlyVisibilityLimit`，未设置则显示全部                                                                                                                                                         |
+| `readonlyVisibilityLimit` | `number`                                                                                             | —                |  否  | 只读态最多展示的标签数；负值按 `0` 处理；未设置时展示全部；超出部分折叠为 `+N`，悬停 `+N` 气泡展示全部标签                                                                                                                                                                |
+| `minWidth`                | `string`                                                                                             | `'280px'`        |  否  | 面板最小宽度                                                                                                                                                                                                                                                              |
+| `width`                   | `string`                                                                                             | 跟随触发元素宽度 |  否  | 面板宽度                                                                                                                                                                                                                                                                  |
+| `contentStyle`            | `CSSProperties \| string`                                                                            | —                |  否  | 面板容器内联样式                                                                                                                                                                                                                                                          |
+| `contentClass`            | `unknown`                                                                                            | —                |  否  | 面板容器类名                                                                                                                                                                                                                                                              |
+| `size`                    | `'small' \| 'default' \| 'large'`                                                                    | `'default'`      |  否  | 组件未设置时继承 `UForm` 的 `size`                                                                                                                                                                                                                                        |
+| `label`                   | `string`                                                                                             | —                |  否  | 标签文字，仅 `UForm` / `UFormItem` 内生效                                                                                                                                                                                                                                 |
+| `field`                   | `string`                                                                                             | —                |  否  | `UForm` 内必须用它绑定字段；写了 `field` 禁止再写 `v-model`                                                                                                                                                                                                               |
+| `rules`                   | `ValidateRule`                                                                                       | —                |  否  | 校验规则，仅 `UForm` 内生效                                                                                                                                                                                                                                               |
+| `tips`                    | `string`                                                                                             | —                |  否  | 表单内提示文字，仅 `UForm` 内生效                                                                                                                                                                                                                                         |
+| `span`                    | `number \| 'full' \| 响应式对象`                                                                     | —                |  否  | 所占列宽，仅 `UForm` 内生效                                                                                                                                                                                                                                               |
+| `disabled`                | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm`；禁用时标签不可关闭                                                                                                                                                                                                                                  |
+| `readonly`                | `boolean`                                                                                            | `false`          |  否  | 未设置时继承 `UForm`；只读时仅展示已选标签，无下拉                                                                                                                                                                                                                        |
 
 ## 方法与事件
 
@@ -250,8 +253,8 @@ export type MultiTreeSelectExposed = {}
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMultiTreeSelect } from '@veltra/desktop'
+import { ref } from 'vue'
 
 // 勾选「亚洲」后 selected 为 ['asia', 'cn', 'jp']（含全部子孙）
 const selected = ref<(string | number)[]>([])
@@ -332,12 +335,7 @@ function showLeafCheckbox(item: Record<string, any>, node: TreeNode) {
 </script>
 
 <template>
-  <UMultiTreeSelect
-    v-model="selected"
-    :data="data"
-    expand-all
-    :show-checkbox="showLeafCheckbox"
-  />
+  <UMultiTreeSelect v-model="selected" :data="data" expand-all :show-checkbox="showLeafCheckbox" />
   <!-- 勾选全部叶子后 selected = ['cn', 'jp', 'uk', 'fr']，不含 asia / europe -->
   <!-- 头部「全选」总数 4，只统计复选框可见的节点 -->
 </template>
@@ -347,8 +345,8 @@ function showLeafCheckbox(item: Record<string, any>, node: TreeNode) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMultiTreeSelect } from '@veltra/desktop'
+import { ref } from 'vue'
 
 // check-strictly 下勾选「亚洲」只写入 ['asia']，不包含子孙
 const selected = ref<(string | number)[]>([])
@@ -390,8 +388,8 @@ const data = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, UMultiTreeSelect } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const form = reactive({ depts: [] as (string | number)[] })
 
@@ -426,9 +424,8 @@ const data = [
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UMultiTreeSelect } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const orgIds = shallowRef<(string | number)[]>([])
 
@@ -456,8 +453,8 @@ async function searchOrg(qs: string) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMultiTreeSelect } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const selected = ref<(string | number)[]>(['shanghai', 'hangzhou', 'guangzhou', 'shenzhen'])
 
@@ -471,12 +468,7 @@ const data = [
 
 <template>
   <!-- 只读态最多展示 2 个标签，其余折叠为 +2；悬停 +2 展示全部标签 -->
-  <UMultiTreeSelect
-    :model-value="selected"
-    :data="data"
-    readonly
-    :readonly-visibility-limit="2"
-  />
+  <UMultiTreeSelect :model-value="selected" :data="data" readonly :readonly-visibility-limit="2" />
 </template>
 ```
 
@@ -484,8 +476,8 @@ const data = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMultiTreeSelect } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const selected = ref<(string | number)[]>([])
 

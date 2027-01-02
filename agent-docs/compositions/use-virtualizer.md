@@ -35,8 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
 import { useVirtualizer } from '@veltra/compositions'
+import { computed, ref, shallowRef } from 'vue'
 
 // 数据源自定义，count 只需是响应式的项数
 const rows = ref(Array.from({ length: 10000 }, (_, i) => `Item ${i}`))
@@ -162,8 +162,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): UseVirtualizerRe
 
 ```vue
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
 import { useVirtualizer } from '@veltra/compositions'
+import { computed, ref, shallowRef } from 'vue'
 
 interface Row {
   id: number
@@ -210,8 +210,8 @@ defineExpose({ jumpToRow })
 ### 运行时更新配置与批量测量
 
 ```ts
-import { ref, shallowRef } from 'vue'
 import { useVirtualizer } from '@veltra/compositions'
+import { ref, shallowRef } from 'vue'
 
 const count = ref(0)
 const scrollEl = shallowRef<HTMLElement>()
@@ -237,8 +237,8 @@ virtualizer.setOptions({ estimateSize: () => 48, buffer: 8 })
 
 ```vue
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
 import { useVirtualizer } from '@veltra/compositions'
+import { computed, ref, shallowRef } from 'vue'
 
 const rows = ref(Array.from({ length: 20000 }, (_, i) => i))
 const scrollEl = shallowRef<HTMLElement>()

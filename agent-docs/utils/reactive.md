@@ -1,7 +1,8 @@
 ---
 title: 响应式与上下文辅助
 description: Vue 响应式与依赖注入辅助：middleProxy 为深层对象建可监听批量变更的中间代理，shallowComputed 基于 shallowRef 的浅层计算属性，provideFormContext / injectFormContext 提供 UForm 表单上下文（字段注册、校验、布局与基准数据读取）。
-aliases: [middleProxy, shallowComputed, provideFormContext, injectFormContext, useFormControl, 表单上下文]
+aliases:
+  [middleProxy, shallowComputed, provideFormContext, injectFormContext, useFormControl, 表单上下文]
 keywords:
   [
     middleProxy,
@@ -148,16 +149,16 @@ export function injectFormContext(): {
 
 ### provideFormContext 的 context（DIContext）
 
-| 字段                | 类型                                              | 必填 | 约束                                                                |
-| ------------------- | ------------------------------------------------- | :--: | ------------------------------------------------------------------- |
+| 字段                | 类型                                              | 必填 | 约束                                                                                  |
+| ------------------- | ------------------------------------------------- | :--: | ------------------------------------------------------------------------------------- |
 | `formProps`         | `Partial<FormContextProps> & Record<string, any>` |  是  | 表单属性来源，控件据此回退 size / disabled / readonly；含 `model` / `showModified` 等 |
-| `FormItemLayout`    | `Component`                                       |  否  | 由各端 `UForm` 提供，`useFormControl` 据此渲染自动表单项布局 |
-| `getBaselineModel`  | `() => Record<string, any> \| undefined`          |  否  | 返回变更前基准数据；未传 `initialModel` 时回退到 `model` 快照 |
-| `registerField`     | `(field, item) => void`                           |  是  | `item.validate` 必填且返回 `Promise<boolean>`；`clearValidate`、`validation` 可选 |
-| `unregisterField`   | `(field: string, item?: FormFieldItem) => void`   |  是  | 注销字段；传入 `item` 时仅注销该实例，不传则清空该 `field` 全部注册 |
-| `validateFields`    | `(keys?) => Promise<boolean>`                     |  否  | 全部通过 resolve `true`，任一失败 resolve `false`                   |
-| `shouldValidate`    | `() => boolean`                                   |  否  | 控件据此决定是否触发校验                                            |
-| `handleFieldUpdate` | `(field, value, item?: FormFieldItem) => void`    |  是  | 字段 model 更新（watch 触发）；同名字段多个实例时仅第一个仍挂载项触发 |
+| `FormItemLayout`    | `Component`                                       |  否  | 由各端 `UForm` 提供，`useFormControl` 据此渲染自动表单项布局                          |
+| `getBaselineModel`  | `() => Record<string, any> \| undefined`          |  否  | 返回变更前基准数据；未传 `initialModel` 时回退到 `model` 快照                         |
+| `registerField`     | `(field, item) => void`                           |  是  | `item.validate` 必填且返回 `Promise<boolean>`；`clearValidate`、`validation` 可选     |
+| `unregisterField`   | `(field: string, item?: FormFieldItem) => void`   |  是  | 注销字段；传入 `item` 时仅注销该实例，不传则清空该 `field` 全部注册                   |
+| `validateFields`    | `(keys?) => Promise<boolean>`                     |  否  | 全部通过 resolve `true`，任一失败 resolve `false`                                     |
+| `shouldValidate`    | `() => boolean`                                   |  否  | 控件据此决定是否触发校验                                                              |
+| `handleFieldUpdate` | `(field, value, item?: FormFieldItem) => void`    |  是  | 字段 model 更新（watch 触发）；同名字段多个实例时仅第一个仍挂载项触发                 |
 
 ## 典型示例
 

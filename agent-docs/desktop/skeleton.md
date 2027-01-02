@@ -31,8 +31,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USkeleton } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const loading = ref(true)
 </script>
@@ -88,16 +88,16 @@ export interface SkeletonEmits {}
 
 ## 参数说明
 
-| 参数        | 类型      | 默认     | 必填 | 约束                                                            |
-| ----------- | --------- | -------- | :--: | --------------------------------------------------------------- |
-| `loading`   | `boolean` | `true`   |  否  | `true` 渲染 `.u-skeleton` 根元素；`false` 直接渲染插槽内容       |
-| `avatar`    | `boolean` | `false`  |  否  | 40px 圆形占位，位于内容左侧，始终为圆形（不受 `round` 影响）     |
-| `title`     | `boolean` | `true`   |  否  | 高 16px、宽 33% 的占位条                                        |
-| `paragraph` | `boolean` | `true`   |  否  | 高 14px 的占位条；最后一行固定宽 60% 模拟自然段落               |
-| `rows`      | `number`  | `3`      |  否  | 段落行数，取值 ≥ 1；`paragraph` 为 `false` 时无效               |
-| `button`    | `boolean` | `false`  |  否  | 宽 80px、高 `--u-form-component-height-default` 的按钮形态占位   |
-| `round`     | `boolean` | `false`  |  否  | 标题 / 段落 / 按钮占位条圆角改为 `--u-radius-large` 胶囊形      |
-| `animated`  | `boolean` | `false`  |  否  | 占位块 1.4s 周期呼吸明暗（opacity 1 → 0.4 → 1）                 |
+| 参数        | 类型      | 默认    | 必填 | 约束                                                           |
+| ----------- | --------- | ------- | :--: | -------------------------------------------------------------- |
+| `loading`   | `boolean` | `true`  |  否  | `true` 渲染 `.u-skeleton` 根元素；`false` 直接渲染插槽内容     |
+| `avatar`    | `boolean` | `false` |  否  | 40px 圆形占位，位于内容左侧，始终为圆形（不受 `round` 影响）   |
+| `title`     | `boolean` | `true`  |  否  | 高 16px、宽 33% 的占位条                                       |
+| `paragraph` | `boolean` | `true`  |  否  | 高 14px 的占位条；最后一行固定宽 60% 模拟自然段落              |
+| `rows`      | `number`  | `3`     |  否  | 段落行数，取值 ≥ 1；`paragraph` 为 `false` 时无效              |
+| `button`    | `boolean` | `false` |  否  | 宽 80px、高 `--u-form-component-height-default` 的按钮形态占位 |
+| `round`     | `boolean` | `false` |  否  | 标题 / 段落 / 按钮占位条圆角改为 `--u-radius-large` 胶囊形     |
+| `animated`  | `boolean` | `false` |  否  | 占位块 1.4s 周期呼吸明暗（opacity 1 → 0.4 → 1）                |
 
 ## 典型示例
 
@@ -121,8 +121,8 @@ import { USkeleton } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
 import { USkeleton } from '@veltra/desktop'
+import { onMounted, ref } from 'vue'
 
 const loading = ref(true)
 const article = ref<{ title: string; body: string } | null>(null)

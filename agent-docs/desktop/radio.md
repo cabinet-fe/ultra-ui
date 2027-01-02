@@ -24,8 +24,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { URadio } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const selected = ref('a')
 </script>
@@ -98,8 +98,8 @@ export type RadioExposed = DeconstructValue<_RadioExposed>
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { URadio } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const selected = shallowRef('1')
 const items = [
@@ -127,8 +127,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { URadio } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const selected = ref('a')
 </script>
@@ -145,8 +145,8 @@ const selected = ref('a')
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
 import { UForm, URadioGroup } from '@veltra/desktop'
+import { reactive } from 'vue'
 
 const formData = reactive({ gender: '' })
 const genderList = [
@@ -182,8 +182,8 @@ const genderList = [
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { URadio } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const selected = ref('a')
 </script>

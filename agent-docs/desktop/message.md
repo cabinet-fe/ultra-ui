@@ -199,8 +199,8 @@ function notify() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UMessage, message } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const visible = ref(true)
 

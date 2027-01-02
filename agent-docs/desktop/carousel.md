@@ -30,8 +30,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UCarousel, UCarouselItem } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 </script>
 
 <template>
@@ -111,8 +111,8 @@ export interface CarouselItemProps {}
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { UCarousel, UCarouselItem } from '@veltra/desktop'
+import { shallowRef } from 'vue'
 
 const active = shallowRef(0)
 </script>

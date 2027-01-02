@@ -97,36 +97,36 @@ loadTheme()
 
 ### 语义色与派生语义 token
 
-| 变量                                               | 说明                                                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `--u-color-{type}`                                 | 7 个语义色：`primary` `success` `warning` `danger` `info` `disabled` `default`                    |
-| `--u-color-on-primary`                             | 主色前景优先取 `theme.color.onPrimary`，否则按对比度选色，无法解析时用 `var(--u-text-color-white)`                  |
-| `--u-color-primary-text`                           | 深色表面上的可读主色文字；`light` 系列为 `var(--u-color-primary)`，`dark` 系列自动与 `#fff` 混亮 30% |
-| `--u-alpha-subtle`                                 | 语义浅底透明叠层比例；`light` 为 `0.1`，`dark` 为 `0.16`                                          |
-| `--u-focus-ring` / `--u-focus-ring-danger`         | 统一焦点光晕（`light` 28% / `dark` 35% 透明叠层：`0 0 0 3px rgba(var(--u-color-*-rgb), ...)`）    |
+| 变量                                       | 说明                                                                                                 |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `--u-color-{type}`                         | 7 个语义色：`primary` `success` `warning` `danger` `info` `disabled` `default`                       |
+| `--u-color-on-primary`                     | 主色前景优先取 `theme.color.onPrimary`，否则按对比度选色，无法解析时用 `var(--u-text-color-white)`   |
+| `--u-color-primary-text`                   | 深色表面上的可读主色文字；`light` 系列为 `var(--u-color-primary)`，`dark` 系列自动与 `#fff` 混亮 30% |
+| `--u-alpha-subtle`                         | 语义浅底透明叠层比例；`light` 为 `0.1`，`dark` 为 `0.16`                                             |
+| `--u-focus-ring` / `--u-focus-ring-danger` | 统一焦点光晕（`light` 28% / `dark` 35% 透明叠层：`0 0 0 3px rgba(var(--u-color-*-rgb), ...)`）       |
 
 ### RGB 三元组（共 15 个）
 
 由 `UITheme` 自动从对应色值解析为 `r, g, b` 三元组，配合 `rgba(var(--u-*-rgb), <opacity>)` 或 `fn.color-a()` / `fn.alpha()` 使用：
 
-| 类别     | 变量名                                                                                      |
-| -------- | ------------------------------------------------------------------------------------------- |
-| 语义色   | `--u-color-primary-rgb` / `-success-rgb` / `-warning-rgb` / `-danger-rgb` / `-info-rgb`      |
-| 文字色   | `--u-text-color-title-rgb` / `-main-rgb` / `-second-rgb` / `-assist-rgb` / `-white-rgb`      |
-| 背景色   | `--u-bg-color-top-rgb` / `-bottom-rgb` / `-black-rgb`                                        |
-| 边框阴影 | `--u-border-color-rgb`、`--u-shadow-color-rgb`                                               |
+| 类别     | 变量名                                                                                  |
+| -------- | --------------------------------------------------------------------------------------- |
+| 语义色   | `--u-color-primary-rgb` / `-success-rgb` / `-warning-rgb` / `-danger-rgb` / `-info-rgb` |
+| 文字色   | `--u-text-color-title-rgb` / `-main-rgb` / `-second-rgb` / `-assist-rgb` / `-white-rgb` |
+| 背景色   | `--u-bg-color-top-rgb` / `-bottom-rgb` / `-black-rgb`                                   |
+| 边框阴影 | `--u-border-color-rgb`、`--u-shadow-color-rgb`                                          |
 
 ### 背景组
 
-| 变量                                                             | 说明                                                                                      |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `--u-bg-color-bottom` / `-middle` / `-top` / `-hover` / `-black` | 五层背景：页底、卡面、浮面、悬停、纯黑                                                    |
-| `--u-bg-color-selected`                                          | 中性选中底色（如表格勾选行，不随 primary 变动；light `#ebf2fc`，dark `#262f3d`）          |
-| `--u-bg-color-row-stripe`                                        | 数据行斑马纹不透明实底（基于 `bg.color.top` 沿 `hover` 方向柔和限幅派生，兼容固定列不透字） |
-| `--u-bg-color-row-hover`                                         | 数据行悬停不透明实底（基于 `bg.color.top` 沿 `hover` 方向柔和限幅派生，层次介于斑马纹与当前行之间） |
-| `--u-bg-color-option-hover`                                      | 列表/下拉选项悬停背景（light `--u-bg-color-hover`，dark `rgba(var(--u-text-color-title-rgb), 0.16)`） |
-| `--u-bg-color-option-selected`                                   | 列表/下拉选项选中背景（light `rgba(var(--u-color-primary-rgb), 0.16)`，dark `0.22`）      |
-| `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；全局 `glass` 关闭或 `blur` 为 `'none'` 时为 `'none'` |
+| 变量                                                             | 说明                                                                                                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--u-bg-color-bottom` / `-middle` / `-top` / `-hover` / `-black` | 五层背景：页底、卡面、浮面、悬停、纯黑                                                                                                               |
+| `--u-bg-color-selected`                                          | 中性选中底色（如表格勾选行，不随 primary 变动；light `#ebf2fc`，dark `#262f3d`）                                                                     |
+| `--u-bg-color-row-stripe`                                        | 数据行斑马纹不透明实底（基于 `bg.color.top` 沿 `hover` 方向柔和限幅派生，兼容固定列不透字）                                                          |
+| `--u-bg-color-row-hover`                                         | 数据行悬停不透明实底（基于 `bg.color.top` 沿 `hover` 方向柔和限幅派生，层次介于斑马纹与当前行之间）                                                  |
+| `--u-bg-color-option-hover`                                      | 列表/下拉选项悬停背景（light `--u-bg-color-hover`，dark `rgba(var(--u-text-color-title-rgb), 0.16)`）                                                |
+| `--u-bg-color-option-selected`                                   | 列表/下拉选项选中背景（light `rgba(var(--u-color-primary-rgb), 0.16)`，dark `0.22`）                                                                 |
+| `--u-bg-filter`                                                  | `bg.filter.blur + ' ' + saturate` 合成；全局 `glass` 关闭或 `blur` 为 `'none'` 时为 `'none'`                                                         |
 | `--u-bg-surface-top` / `--u-bg-surface-middle`                   | 毛玻璃状态派生表面底色：开启时按 `bg.surfaceAlpha.*`（默认浅色 90/86、深色 85/82）将 `bg.color.*` 转为半透明 `rgba()`；关闭回落实底 `--u-bg-color-*` |
 
 ### 文字色组
@@ -144,28 +144,28 @@ loadTheme()
 
 ### 阴影组
 
-| 变量                | 说明                                            |
-| ------------------- | ----------------------------------------------- |
-| `--u-shadow-color`  | 阴影色                                          |
+| 变量                | 说明                                                          |
+| ------------------- | ------------------------------------------------------------- |
+| `--u-shadow-color`  | 阴影色                                                        |
 | `--u-shadow`        | 简写：`<x>px <y>px <blur>px <spread>px var(--u-shadow-color)` |
-| `--u-shadow-sm`     | 低层级阴影（卡片等贴面元素），完整 box-shadow   |
-| `--u-shadow-lg`     | 高层级阴影（弹窗、下拉等浮层），完整 box-shadow |
-| `--u-shadow-emboss` | 浮雕阴影；非浮雕主题为 `none`                   |
+| `--u-shadow-sm`     | 低层级阴影（卡片等贴面元素），完整 box-shadow                 |
+| `--u-shadow-lg`     | 高层级阴影（弹窗、下拉等浮层），完整 box-shadow               |
+| `--u-shadow-emboss` | 浮雕阴影；非浮雕主题为 `none`                                 |
 
 ### 尺寸组（数字写入时补 px）
 
-| 变量                                                      | 默认（lightTheme） |
-| --------------------------------------------------------- | ------------------ |
-| `--u-radius-small` / `-default` / `-large`                | 6 / 8 / 12px       |
-| `--u-form-component-height-small` / `-default` / `-large` | 24 / 32 / 40px     |
-| `--u-gap-small` / `-default` / `-large`                   | 6 / 8 / 12px       |
-| `--u-font-family`                                         | system-ui 字体栈   |
+| 变量                                                      | 默认（lightTheme）               |
+| --------------------------------------------------------- | -------------------------------- |
+| `--u-radius-small` / `-default` / `-large`                | 6 / 8 / 12px                     |
+| `--u-form-component-height-small` / `-default` / `-large` | 24 / 32 / 40px                   |
+| `--u-gap-small` / `-default` / `-large`                   | 6 / 8 / 12px                     |
+| `--u-font-family`                                         | system-ui 字体栈                 |
 | `--u-font-family-display`                                 | 未声明时回落到 `--u-font-family` |
 | `--u-font-family-label`                                   | 未声明时回落到 `--u-font-family` |
-| `--u-font-weight-title` / `--u-font-weight-body`          | 组件回落到 `600` / `400` |
-| `--u-font-size-title-{size}`                              | 14 / 16 / 18px     |
-| `--u-font-size-main-{size}`                               | 12 / 14 / 16px     |
-| `--u-font-size-assist-{size}`                             | 11 / 12 / 13px     |
+| `--u-font-weight-title` / `--u-font-weight-body`          | 组件回落到 `600` / `400`         |
+| `--u-font-size-title-{size}`                              | 14 / 16 / 18px                   |
+| `--u-font-size-main-{size}`                               | 12 / 14 / 16px                   |
+| `--u-font-size-assist-{size}`                             | 11 / 12 / 13px                   |
 
 ### 动效组
 
@@ -175,26 +175,26 @@ loadTheme()
 
 各组件通过 `fn.component-var(comp, prop, fallback)` 消费以下变量。`theme.<comp>.<prop>` 显式配置优先。实心按钮没有指定文字色或悬停叠层时，主题会按需生成 `-text-color` 和 `-hover-overlay`。
 
-| 组                | 可覆盖变量模式                                                                                                                                                                                      |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| table             | `--u-table-border-color`、`--u-table-header-bg` / `-color`、`--u-table-stripe-bg` / `-color`、`--u-table-hover-bg` / `-color`、`--u-table-current-bg` / `-color`、`--u-table-checked-bg` / `-color` |
+| 组                | 可覆盖变量模式                                                                                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| table             | `--u-table-border-color`、`--u-table-header-bg` / `-color`、`--u-table-stripe-bg` / `-color`、`--u-table-hover-bg` / `-color`、`--u-table-current-bg` / `-color`、`--u-table-checked-bg` / `-color`                                         |
 | button            | `--u-button-default-bg` / `-border` / `-color` / `-hover-bg` / `-hover-border`；`--u-button-{type}-plain-bg` / `-text-color` / `-border` / `-hover-bg` / `-hover-color` / `-hover-overlay`（`{type}`：primary success warning danger info） |
-| tag               | `--u-tag-{type}-bg` / `-color` / `-border` / `-dark-bg` / `-dark-color` × 5 语义色；尺寸 `--u-tag-small` / `-default` / `-large`（默认 20 / 24 / 28px）                                             |
-| select            | `--u-select-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                                  |
-| auto-complete     | `--u-auto-complete-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                           |
-| contextmenu       | `--u-contextmenu-item-hover-bg` / `-hover-color`；`--u-contextmenu-item-height-small` / `-default` / `-large`（默认 24 / 28 / 32px）                                                                |
-| tree              | `--u-tree-node-selected-bg` / `-selected-color`                                                                                                                                                     |
-| cascade           | `--u-cascade-node-active-bg` / `-active-color`                                                                                                                                                      |
-| tabs              | `--u-tabs-bar-bg`、`--u-tabs-active-bg`                                                                                                                                                             |
-| paginator         | `--u-paginator-btn-hover-bg` / `-hover-color` / `-active-bg` / `-active-color`                                                                                                                      |
-| expression-editor | `--u-expression-editor-chip-bg` / `-color`                                                                                                                                                          |
-| card              | `--u-card-padding-small` / `-default` / `-large`（未声明时回落 `--u-gap-*`：6 / 8 / 12px）、`--u-card-radius`；根节点另暴露 `--u-card-padding`（内边距）与 `--u-card-gap`（区块间距）供覆写 |
-| switch            | `--u-switch-height-small` / `-default` / `-large`（默认 18 / 20 / 24px）                                                                                                                            |
-| breadcrumb        | `--u-breadcrumb-small` / `-default` / `-large`（默认 20 / 22 / 24px）                                                                                                                               |
-| steps             | `--u-steps-finished-color`、`--u-steps-{type}-finished-bg`                                                                                                                                          |
-| radio / checkbox  | `--u-radio-border`、`--u-checkbox-border`、`--u-checkbox-color`                                                                                                                                     |
-| batch-edit / kbd  | `--u-batch-edit-form-header-bg`、`--u-kbd-inset-shadow` / `-border-shadow` / `-drop-shadow`                                                                                                         |
-| drawer            | `--u-drawer-size`（默认 320px）                                                                                                                                                                     |
+| tag               | `--u-tag-{type}-bg` / `-color` / `-border` / `-dark-bg` / `-dark-color` × 5 语义色；尺寸 `--u-tag-small` / `-default` / `-large`（默认 20 / 24 / 28px）                                                                                     |
+| select            | `--u-select-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                                                                          |
+| auto-complete     | `--u-auto-complete-option-hover-bg` / `-hover-color` / `-selected-bg` / `-selected-color`                                                                                                                                                   |
+| contextmenu       | `--u-contextmenu-item-hover-bg` / `-hover-color`；`--u-contextmenu-item-height-small` / `-default` / `-large`（默认 24 / 28 / 32px）                                                                                                        |
+| tree              | `--u-tree-node-selected-bg` / `-selected-color`                                                                                                                                                                                             |
+| cascade           | `--u-cascade-node-active-bg` / `-active-color`                                                                                                                                                                                              |
+| tabs              | `--u-tabs-bar-bg`、`--u-tabs-active-bg`                                                                                                                                                                                                     |
+| paginator         | `--u-paginator-btn-hover-bg` / `-hover-color` / `-active-bg` / `-active-color`                                                                                                                                                              |
+| expression-editor | `--u-expression-editor-chip-bg` / `-color`                                                                                                                                                                                                  |
+| card              | `--u-card-padding-small` / `-default` / `-large`（未声明时回落 `--u-gap-*`：6 / 8 / 12px）、`--u-card-radius`；根节点另暴露 `--u-card-padding`（内边距）与 `--u-card-gap`（区块间距）供覆写                                                 |
+| switch            | `--u-switch-height-small` / `-default` / `-large`（默认 18 / 20 / 24px）                                                                                                                                                                    |
+| breadcrumb        | `--u-breadcrumb-small` / `-default` / `-large`（默认 20 / 22 / 24px）                                                                                                                                                                       |
+| steps             | `--u-steps-finished-color`、`--u-steps-{type}-finished-bg`                                                                                                                                                                                  |
+| radio / checkbox  | `--u-radio-border`、`--u-checkbox-border`、`--u-checkbox-color`                                                                                                                                                                             |
+| batch-edit / kbd  | `--u-batch-edit-form-header-bg`、`--u-kbd-inset-shadow` / `-border-shadow` / `-drop-shadow`                                                                                                                                                 |
+| drawer            | `--u-drawer-size`（默认 320px）                                                                                                                                                                                                             |
 
 ### nav 组（nav / dual-nav / group-nav 专用）
 

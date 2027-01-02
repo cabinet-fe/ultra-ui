@@ -31,8 +31,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { UIcon } from '@veltra/mobile'
 import { Search } from '@veltra/icons/normal'
+import { UIcon } from '@veltra/mobile'
 </script>
 
 <template>
@@ -82,8 +82,8 @@ export interface IconExposed {}
 
 ```vue
 <script setup lang="ts">
-import { UIcon } from '@veltra/mobile'
 import { Star, User } from '@veltra/icons/normal'
+import { UIcon } from '@veltra/mobile'
 </script>
 
 <template>
@@ -104,9 +104,9 @@ import { Star, User } from '@veltra/icons/normal'
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-import { UIcon, UButton } from '@veltra/mobile'
 import { Setting } from '@veltra/icons/normal'
+import { UIcon, UButton } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const loading = shallowRef(true)
 </script>
@@ -125,9 +125,9 @@ const loading = shallowRef(true)
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-import { UIcon } from '@veltra/mobile'
 import { HouseFilled, User } from '@veltra/icons/normal'
+import { UIcon } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const active = shallowRef<'home' | 'user'>('home')
 
@@ -174,8 +174,8 @@ const items = [
 
 ```vue
 <script setup lang="ts">
-import { UIcon } from '@veltra/mobile'
 import { Search } from '@veltra/icons/normal'
+import { UIcon } from '@veltra/mobile'
 </script>
 
 <template>

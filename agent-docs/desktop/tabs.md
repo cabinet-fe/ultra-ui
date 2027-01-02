@@ -29,9 +29,9 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/desktop'
 import type { TabItem } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const active = ref('home')
 const items: TabItem[] = [
@@ -166,9 +166,9 @@ export interface TabsVerticalProps {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/desktop'
 import type { TabItem } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const active = ref('t1')
 let seq = 3
@@ -206,9 +206,9 @@ function onClose(item: TabItem, index: number) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/desktop'
 import type { TabItem } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const active = ref('t01')
 // 页签足够多时标签栏溢出，自动出现左右箭头
@@ -234,9 +234,9 @@ const items: TabItem[] = Array.from({ length: 15 }, (_, i) => ({
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabsHorizontal, UTabsVertical } from '@veltra/desktop'
 import type { TabItem } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const active = ref('home')
 const items = ref<TabItem[]>([
@@ -283,9 +283,9 @@ function onClose(item: TabItem) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UTabs } from '@veltra/desktop'
 import type { TabItem } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const active = ref('a')
 const items = ref<TabItem[]>([

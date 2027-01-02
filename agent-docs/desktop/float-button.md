@@ -114,9 +114,9 @@ export type FloatButtonExposed = DeconstructValue<_FloatButtonExposed>
 
 ```vue
 <script setup lang="ts">
-import { Plus, Edit, Delete } from '@veltra/icons/normal'
 import { UFloatButton } from '@veltra/desktop'
 import type { FloatButtonItem } from '@veltra/desktop'
+import { Plus, Edit, Delete } from '@veltra/icons/normal'
 
 const items: FloatButtonItem[] = [
   { key: 'create', name: '新建', icon: Plus },
@@ -159,9 +159,9 @@ const items: FloatButtonItem[] = [
 
 ```vue
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { Plus, Search } from '@veltra/icons/normal'
 import { UFloatButton } from '@veltra/desktop'
+import { Plus, Search } from '@veltra/icons/normal'
+import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
@@ -215,8 +215,8 @@ const items: FloatButtonItem[] = [{ key: 'top', name: '顶部' }]
 
 ```vue
 <script setup lang="ts">
-import { Bell } from '@veltra/icons/normal'
 import { UFloatButton } from '@veltra/desktop'
+import { Bell } from '@veltra/icons/normal'
 
 const items = [{ key: 'notice', name: '通知', icon: Bell }]
 </script>

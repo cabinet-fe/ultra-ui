@@ -27,7 +27,7 @@ keywords:
 
 # useConfig 全局配置
 
-`@veltra/compositions` 导出 `useConfig` 与 `setDocumentSize`。`useConfig` 返回全局配置的只读对象 `config` 与深合并写入函数 `setConfig`，配置为模块级单例，任意位置调用共享同一份数据；首次调用后 `config.size` 变化会自动把尺寸 class 同步到 `<html>` 根节点。桌面组件用 `config.form.labelWidth`、`config.paginator.pageSize` 等作为未显式传参时的全局默认值；AI 组件用 `config.ai` 作为服务商配置的全局兜底，多个组件共用一份。
+`@veltra/compositions` 导出 `useConfig` 与 `setDocumentSize`。`useConfig` 返回全局配置的只读对象 `config` 与深合并写入函数 `setConfig`，配置为模块级单例，任意位置调用共享同一份数据；首次调用后 `config.size` 变化会自动把尺寸 class 同步到 `<html>` 根节点。字段按生效范围分为两类：`size`、`animation`、`ai` 为跨端（desktop / mobile）全局生效字段；`form.labelWidth`、`paginator` 为桌面端专用字段（`@veltra/desktop` 组件作为未显式传参时的全局默认值，`@veltra/mobile` 不消费）。
 
 ## 快速上手
 
@@ -55,18 +55,18 @@ console.log(config.paginator.pageSizeOptions) // => [40, 100, 200, 500, 1000] �
 import type { AiProviderConfig, ComponentSize } from '@veltra/utils'
 
 interface State {
-  /** 是否开启动画；机器性能差时可置 false */
+  /** 跨端全局（desktop / mobile 生效）：是否开启动画；机器性能差时可置 false */
   animation: boolean
-  /** 全局组件尺寸 */
+  /** 跨端全局（desktop / mobile 生效）：组件默认尺寸档位 */
   size: ComponentSize // 'small' | 'default' | 'large'
-  /** 表单全局配置 */
+  /** 桌面端专用：表单默认标签宽度 */
   form: {
     /** 标签宽度，值为数字时组件按 px 处理 */
     labelWidth?: number | string
   }
-  /** 分页器全局配置 */
+  /** 桌面端专用：分页器默认每页条数及可选项 */
   paginator: { pageSize: number; pageSizeOptions: number[] }
-  /** AI 服务商全局兜底配置（OpenAI 兼容），与组件实例 prop 字段级合并 */
+  /** 跨端全局（desktop / mobile 生效）：AI 服务商全局兜底配置（OpenAI 兼容），与组件实例 prop 字段级合并 */
   ai: Partial<AiProviderConfig>
 }
 
@@ -85,14 +85,14 @@ export function setDocumentSize(size: ComponentSize, oldSize?: ComponentSize): v
 
 `useConfig()` 无参数。`setConfig` 的 `conf` 为 `Partial<State>`，各字段默认值与约束：
 
-| 字段                        | 类型                              | 默认                        | 必填 | 约束                                       |
-| --------------------------- | --------------------------------- | --------------------------- | :--: | ------------------------------------------ |
-| `animation`                 | `boolean`                         | `true`                      |  否  | 组件是否播放动画                           |
-| `size`                      | `'small' \| 'default' \| 'large'` | `'default'`                 |  否  | 仅这三个值；变化自动同步到 `<html>` class  |
-| `form.labelWidth`           | `number \| string`                | `100`                       |  否  | `UFormItem` 未显式传 `labelWidth` 时使用   |
-| `paginator.pageSize`        | `number`                          | `40`                        |  否  | `UPaginator` 未传 `pageSize` 时使用        |
-| `paginator.pageSizeOptions` | `number[]`                        | `[40, 100, 200, 500, 1000]` |  否  | `UPaginator` 未传 `pageSizeOptions` 时使用 |
-| `ai`                        | `Partial<AiProviderConfig>`       | `{}`                        |  否  | AI 服务商全局兜底配置，各字段全可选        |
+| 字段                        | 类型                              | 默认                        | 必填 | 约束                                                                         |
+| --------------------------- | --------------------------------- | --------------------------- | :--: | ---------------------------------------------------------------------------- |
+| `animation`                 | `boolean`                         | `true`                      |  否  | 跨端全局（desktop / mobile 生效）；组件是否播放动画                          |
+| `size`                      | `'small' \| 'default' \| 'large'` | `'default'`                 |  否  | 跨端全局（desktop / mobile 生效）；仅这三个值，变化自动同步到 `<html>` class |
+| `form.labelWidth`           | `number \| string`                | `100`                       |  否  | 桌面端专用；`@veltra/desktop` 的 `UFormItem` 未显式传 `labelWidth` 时使用    |
+| `paginator.pageSize`        | `number`                          | `40`                        |  否  | 桌面端专用；`@veltra/desktop` 的 `UPaginator` 未传 `pageSize` 时使用         |
+| `paginator.pageSizeOptions` | `number[]`                        | `[40, 100, 200, 500, 1000]` |  否  | 桌面端专用；`@veltra/desktop` 的 `UPaginator` 未传 `pageSizeOptions` 时使用  |
+| `ai`                        | `Partial<AiProviderConfig>`       | `{}`                        |  否  | 跨端全局（desktop / mobile 生效）；AI 服务商全局兜底配置，各字段全可选       |
 
 `ai` 各字段约束见 `@veltra/utils` 的 `AiProviderConfig`：`url` 为 OpenAI 兼容 chat/completions 完整请求地址，`apiKey` 为 Bearer Token（缺省不带 `Authorization` 头），`model` 为模型 id，`reasoningLevel` 为推理等级，`stream` 控制流式返回（缺省 `false`）。
 
@@ -110,10 +110,9 @@ export function setDocumentSize(size: ComponentSize, oldSize?: ComponentSize): v
 ### 入口统一设置全局默认值
 
 ```ts
+import { useConfig } from '@veltra/compositions'
 // src/main.ts
 import { loadTheme } from '@veltra/styles/theme'
-import { useConfig } from '@veltra/compositions'
-
 import '@veltra/styles/normalize'
 
 loadTheme() // 主题必须初始化，否则 --u-* token 为空
@@ -124,11 +123,7 @@ setConfig({
   form: { labelWidth: 140 },
   paginator: { pageSize: 100, pageSizeOptions: [50, 100, 200] },
   // AI 服务商全局兜底配置；后续再 setConfig({ ai: { model: '...' } }) 只改 model，其余字段保留
-  ai: {
-    url: 'https://api.example.com/v1/chat/completions',
-    apiKey: '<token>',
-    model: 'gpt-4o'
-  }
+  ai: { url: 'https://api.example.com/v1/chat/completions', apiKey: '<token>', model: 'gpt-4o' }
 })
 ```
 
@@ -174,6 +169,7 @@ setDocumentSize('large')
 
 > [!WARNING]
 >
+> - 作用域划分：`size`、`animation`、`ai` 为跨端（desktop / mobile）全局生效字段；`form.labelWidth` 与 `paginator` 为桌面端专用字段，`@veltra/mobile` 表单标签默认按内容自适应且无分页器，写入这两个字段不会影响移动端组件。
 > - `config` 是只读代理，禁止直接 `config.size = 'small'` 赋值，写入必须走 `setConfig`。
 > - `setConfig` 是深合并不是整体替换；想重置 `paginator.pageSizeOptions` 必须显式传完整数组。
 > - `form` 只有 `labelWidth`，没有 `labelPosition` 等字段；标签位置由 `UForm` 组件自身属性控制，写进 `setConfig` 不会生效。

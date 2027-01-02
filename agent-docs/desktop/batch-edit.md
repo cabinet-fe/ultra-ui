@@ -118,7 +118,8 @@ export interface BatchEditProps extends TableProps {
    * true 视为开启。不传时默认开放 create / update / delete / createChild；view 不参与入口判定，只读查看由 update 控制
    */
   features?:
-    Array<BatchEditFeature> | { [key in BatchEditFeature]?: boolean | ((row: TableRow) => boolean) }
+    | Array<BatchEditFeature>
+    | { [key in BatchEditFeature]?: boolean | ((row: TableRow) => boolean) }
   /** 行内操作按钮属性（ActionProps：needConfirm、inDropdown 及 Button 属性）；当前由 delete 与 update（编辑/查看按钮）消费 */
   actionsProps?: Partial<Record<BatchEditFeature, ActionProps>>
 }

@@ -31,8 +31,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USkeleton } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const loading = ref(true)
 </script>
@@ -121,8 +121,8 @@ import { USkeleton } from '@veltra/mobile'
 
 ```vue
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
 import { USkeleton } from '@veltra/mobile'
+import { onMounted, ref } from 'vue'
 
 const loading = ref(true)
 const article = ref<{ title: string; body: string } | null>(null)
@@ -148,8 +148,8 @@ onMounted(async () => {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { USkeleton } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const loading = shallowRef(true)
 </script>
@@ -182,8 +182,8 @@ const loading = shallowRef(true)
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { USkeleton } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const loading = ref(true)
 

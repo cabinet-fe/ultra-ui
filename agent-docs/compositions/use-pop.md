@@ -37,8 +37,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { usePop } from '@veltra/compositions'
+import { shallowRef } from 'vue'
 
 const triggerRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()
@@ -145,8 +145,8 @@ export function usePop(options: Options): PopResult
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { usePop } from '@veltra/compositions'
+import { shallowRef } from 'vue'
 
 const triggerRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()
@@ -187,8 +187,8 @@ const { update, popperContainerId } = usePop({
 
 ```vue
 <script setup lang="ts">
-import { shallowRef, toRef } from 'vue'
 import { usePop } from '@veltra/compositions'
+import { shallowRef, toRef } from 'vue'
 
 const props = defineProps<{ direction?: 'top' | 'bottom' | 'left' | 'right' }>()
 
@@ -219,8 +219,8 @@ defineExpose({ update })
 `triggerRef` 的变化不在自动更新监听范围内，触发元素被替换后必须手动 `update()`：
 
 ```ts
-import { nextTick, shallowRef } from 'vue'
 import { usePop } from '@veltra/compositions'
+import { nextTick, shallowRef } from 'vue'
 
 const triggerRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()

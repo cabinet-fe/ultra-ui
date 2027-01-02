@@ -87,13 +87,13 @@ export interface TextExposed {}
 
 `as` 五档预设（走主题字号 token，下表为默认主题回落值）：
 
-| 预设         | 字号 token（默认）                    | 字重 | 颜色 token                   |
-| ------------ | ------------------------------------- | ---- | ---------------------------- |
-| `main-title` | `--u-font-size-title-large`（18px）   | 600  | `--u-text-color-title`       |
-| `title`      | `--u-font-size-title-default`（16px） | 600  | `--u-text-color-main`        |
-| `sub-title`  | `--u-font-size-title-small`（14px）   | 500  | `--u-text-color-placeholder` |
-| `content`    | `--u-font-size-main-default`（14px）  | 300  | `--u-text-color-second`      |
-| `additional` | `--u-font-size-assist-default`（12px）| 300  | `--u-text-color-assist`      |
+| 预设         | 字号 token（默认）                     | 字重 | 颜色 token                   |
+| ------------ | -------------------------------------- | ---- | ---------------------------- |
+| `main-title` | `--u-font-size-title-large`（18px）    | 600  | `--u-text-color-title`       |
+| `title`      | `--u-font-size-title-default`（16px）  | 600  | `--u-text-color-main`        |
+| `sub-title`  | `--u-font-size-title-small`（14px）    | 500  | `--u-text-color-placeholder` |
+| `content`    | `--u-font-size-main-default`（14px）   | 300  | `--u-text-color-second`      |
+| `additional` | `--u-font-size-assist-default`（12px） | 300  | `--u-text-color-assist`      |
 
 ## 方法与事件
 

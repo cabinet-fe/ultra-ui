@@ -27,8 +27,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UGanttChart } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const taskId = ref<string>()
 </script>
@@ -85,8 +85,8 @@ export interface GanttChartExposed {}
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UGanttChart } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const taskId = ref<string>('task-001')
 </script>
@@ -102,8 +102,8 @@ const taskId = ref<string>('task-001')
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UGanttChart } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const taskId = ref<string>()
 
@@ -121,8 +121,8 @@ function onSelect(value: string) {
 
 ```vue
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { UGanttChart } from '@veltra/desktop'
+import { computed, ref } from 'vue'
 
 const taskId = ref<string>()
 const summary = computed(() => (taskId.value ? `当前任务：${taskId.value}` : '未选中任务'))

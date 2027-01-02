@@ -179,7 +179,6 @@ async function submit() {
 ```vue
 <script setup lang="ts">
 import { CircleCheck } from '@veltra/icons/normal'
-
 import { message } from '@veltra/mobile'
 
 function notify() {
@@ -198,9 +197,8 @@ function notify() {
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UMessage, message } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const visible = shallowRef(true)
 

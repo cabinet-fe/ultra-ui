@@ -48,9 +48,10 @@ import { vFocus } from '@veltra/directives'
 在应用入口用 `app.directive()` 全局注册后，全项目模板直接写 `v-focus`，无需逐个导入：
 
 ```ts
+import { vFocus } from '@veltra/directives'
 // src/main.ts
 import { createApp } from 'vue'
-import { vFocus } from '@veltra/directives'
+
 import App from './App.vue'
 
 const app = createApp(App)
@@ -94,8 +95,8 @@ export declare const vFocus: ObjectDirective<HTMLElement>
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vFocus } from '@veltra/directives'
+import { ref } from 'vue'
 
 const keyword = ref('')
 
@@ -118,9 +119,9 @@ function handleKeydown(e: KeyboardEvent) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import { vFocus } from '@veltra/directives'
 import { UInput } from '@veltra/desktop'
+import { vFocus } from '@veltra/directives'
+import { ref } from 'vue'
 
 const editing = ref(false)
 const name = ref('')
@@ -142,9 +143,10 @@ function startEdit() {
 ### 全局注册后在任意组件直接使用
 
 ```ts
+import { vFocus } from '@veltra/directives'
 // src/main.ts
 import { createApp } from 'vue'
-import { vFocus } from '@veltra/directives'
+
 import App from './App.vue'
 
 const app = createApp(App)
@@ -206,8 +208,8 @@ import { vFocus } from '@veltra/directives'
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { vFocus } from '@veltra/directives'
+import { ref } from 'vue'
 
 const visible = ref(false)
 

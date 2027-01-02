@@ -139,9 +139,9 @@ export type ScrollExposed = DeconstructValue<_ScrollExposed>
 
 ```vue
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
 import { UButton, UScroll } from '@veltra/desktop'
 import type { ScrollExposed } from '@veltra/desktop'
+import { useTemplateRef } from 'vue'
 
 const scrollRef = useTemplateRef<ScrollExposed>('scroll')
 
@@ -162,9 +162,9 @@ function toTop() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UScroll } from '@veltra/desktop'
 import type { ScrollPosition } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const items = ref(Array.from({ length: 30 }, (_, i) => `条目 ${i + 1}`))
 
@@ -238,9 +238,9 @@ import { UScroll } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { nextTick, useTemplateRef } from 'vue'
 import { UScroll } from '@veltra/desktop'
 import type { ScrollExposed } from '@veltra/desktop'
+import { nextTick, useTemplateRef } from 'vue'
 
 const scrollRef = useTemplateRef<ScrollExposed>('scroll')
 

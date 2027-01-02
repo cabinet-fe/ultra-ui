@@ -37,9 +37,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UTimePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const startAt = shallowRef('09:30:00')
 </script>
@@ -156,7 +155,7 @@ export interface TimePickerExposed {}
 | `rules`                  | `ValidateRule`                                 | —             |  否  | 表单内生效。结构见 `## API 签名` 的 `ValidateRule`                                                   |
 | `tips`                   | `string`                                       | —             |  否  | 表单内生效；移动端不渲染悬浮提示                                                                     |
 | `span`                   | `number \| 'full' \| 按 BreakpointName 的对象` | —             |  否  | 表单内生效；移动端单列呈现，不生效                                                                   |
-| `size`                   | `ComponentSize`                                | `'default'`   |  否  | `'small' \| 'default' \| 'large'`；组件 props > 表单 > 默认                                          |
+| `size`                   | `ComponentSize`                                | `'default'`   |  否  | `'small' \| 'default' \| 'large'`；组件 props > 表单 > 全局 `useConfig().config.size` > `'default'`  |
 | `disabled`               | `boolean`                                      | `false`       |  否  | 禁用后不可弹出面板、不可清除                                                                         |
 | `readonly`               | `boolean`                                      | `false`       |  否  | `true` 时整个组件渲染为纯文本（空值显示 `-`），不渲染触发器与面板                                    |
 
@@ -182,9 +181,8 @@ export interface TimePickerExposed {}
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UTimePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const str = shallowRef('09:30:00')
 const ts = shallowRef<number>(Date.now())
@@ -205,9 +203,8 @@ const d = shallowRef<Date>(new Date())
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UTimePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 const startAt = shallowRef('08:30:30')
 
@@ -241,9 +238,8 @@ function disabledSeconds(hour: number, minute: number) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UForm, UTimePicker } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 const form = reactive({ startAt: '', endAt: undefined as number | undefined })
 </script>
@@ -292,9 +288,8 @@ const form = reactive({ startAt: '', endAt: undefined as number | undefined })
 
 ```vue
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-
 import { UTimePicker } from '@veltra/mobile'
+import { shallowRef } from 'vue'
 
 // valueFormat="HH:mm" 时初值必须是对应格式的字符串
 const startAt = shallowRef('09:30') // 正确，滚轮定位到 09:30:00

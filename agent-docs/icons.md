@@ -35,10 +35,10 @@ keywords:
 
 ```vue
 <script setup lang="ts">
+import { UIcon } from '@veltra/desktop'
+import { Excel } from '@veltra/icons/colorful'
 // 图标从集合子路径按名称具名导入；导出名是 PascalCase，没有 Icon 后缀
 import { Search, Plus } from '@veltra/icons/normal'
-import { Excel } from '@veltra/icons/colorful'
-import { UIcon } from '@veltra/desktop'
 </script>
 
 <template>
@@ -96,7 +96,7 @@ export * from './colorful'
 
 | 用法                  | 类型                                                                        | 默认                      | 必填 | 约束                                                                                                                                          |
 | --------------------- | --------------------------------------------------------------------------- | ------------------------- | :--: | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 导入路径              | `'@veltra/icons/normal'` \| `'@veltra/icons/colorful'` \| `'@veltra/icons'` | —                         |  是  | 单色图标从 `normal` 导入，多色图标从 `colorful` 导入；根入口覆盖两者且 `FontColor` 默认指向 `normal` 单色版，按需场景优先用子路径 |
+| 导入路径              | `'@veltra/icons/normal'` \| `'@veltra/icons/colorful'` \| `'@veltra/icons'` | —                         |  是  | 单色图标从 `normal` 导入，多色图标从 `colorful` 导入；根入口覆盖两者且 `FontColor` 默认指向 `normal` 单色版，按需场景优先用子路径             |
 | 导出名                | PascalCase 具名导出                                                         | —                         |  是  | 由 kebab 文件名按 `-` 分段、每段首字母大写推导（`circle-check-filled` → `CircleCheckFilled`）；无 `Icon` 后缀；必须与「完整导出清单」逐字一致 |
 | 尺寸                  | `UIcon` 的 `size`，或图标自身 `style` 的 `width`/`height`                   | `1em × 1em`（`UIcon` 内） |  否  | `<svg>` 无宽高；放进 `UIcon` 由 `size` 决定，脱离 `UIcon` 必须自带尺寸样式                                                                    |
 | 颜色                  | CSS `currentColor`                                                          | 继承父级 `color`          |  否  | `normal` 集合跟随父级 `color`；`colorful` 集合用源文件固定配色，忽略 `currentColor`                                                           |
@@ -177,10 +177,10 @@ import { Search, Loading } from '@veltra/icons/normal'
 
 ```vue
 <script setup lang="ts">
+import { UIcon } from '@veltra/desktop'
+import * as NormalIcons from '@veltra/icons/normal'
 import { computed } from 'vue'
 import type { Component } from 'vue'
-import * as NormalIcons from '@veltra/icons/normal'
-import { UIcon } from '@veltra/desktop'
 
 const query = 'arrow'
 
@@ -238,9 +238,9 @@ const matched = computed(() =>
 
 ```vue
 <script setup lang="ts">
+import { UIcon } from '@veltra/desktop'
 // 开关控件图标是 FormSwitch（不是 Switch / SwitchButton）
 import { FormSwitch, ArrowRight, DArrowRight, PageLast, InsertToNext } from '@veltra/icons/normal'
-import { UIcon } from '@veltra/desktop'
 </script>
 
 <template>
@@ -259,8 +259,8 @@ import { UIcon } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { User } from '@veltra/icons/normal'
 import { UIcon } from '@veltra/desktop'
+import { User } from '@veltra/icons/normal'
 </script>
 
 <template>
@@ -277,8 +277,8 @@ import { UIcon } from '@veltra/desktop'
 原因：`FontColor` 在两个集合中重名，根入口 `@veltra/icons` 显式重导出的是 `normal` 单色版。修复：按集合子路径导入并指明集合：
 
 ```ts
-import { FontColor } from '@veltra/icons/normal' // 单色版（与根入口一致）
 import { FontColor as ColorfulFontColor } from '@veltra/icons/colorful' // 多色版
+import { FontColor } from '@veltra/icons/normal' // 单色版（与根入口一致）
 ```
 
 ### 想找某个图标但不确定导出名

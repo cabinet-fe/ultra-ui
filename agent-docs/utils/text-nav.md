@@ -133,7 +133,12 @@ export type DeconstructValue<E extends Record<string, any>> = {
 export type Index<Keys extends string, Val> = { [key in Keys]?: Val }
 /** 渲染函数返回内容 */
 export type RenderReturn =
-  (undefined | VNode | string | null | number)[] | undefined | VNode | string | null | number
+  | (undefined | VNode | string | null | number)[]
+  | undefined
+  | VNode
+  | string
+  | null
+  | number
 
 /** 组件尺寸 */
 export type ComponentSize = 'small' | 'default' | 'large'
@@ -163,7 +168,9 @@ export interface ValidateRule {
 export interface FormComponentProps extends ComponentProps {
   tips?: string
   span?:
-    number | 'full' | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
+    | number
+    | 'full'
+    | ({ [key in BreakpointName]?: 'full' | number } & { default: number | 'full' })
   label?: string
   /** 表单项 label 宽度；number 单位 px，string 原样使用 */
   labelWidth?: string | number

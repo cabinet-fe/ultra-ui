@@ -1,7 +1,17 @@
 ---
 title: useFormFields / useFormItem / useFormControl 表单核心组合式函数
 description: '从 @veltra/compositions 导出的表单核心组合式函数：useFormFields 管理字段注册、校验与快照 reset；useFormItem 管理表单项注册、异步校验与上下文下发；useFormControl 让表单控件按 field 主动接入表单、生成表单项与变更前预览。'
-aliases: [use-form, useFormFields, useFormItem, useFormControl, useNodeInterceptor, forkUnmountedVNode, 表单字段管理, 表单控件接入]
+aliases:
+  [
+    use-form,
+    useFormFields,
+    useFormItem,
+    useFormControl,
+    useNodeInterceptor,
+    forkUnmountedVNode,
+    表单字段管理,
+    表单控件接入
+  ]
 keywords:
   [
     useFormFields,
@@ -92,7 +102,7 @@ export interface UseFormItemOptions {
 }
 
 export function useFormItem(options: UseFormItemOptions): {
-  formProps: Partial<FormContextProps> & Record<string, any> | undefined
+  formProps: (Partial<FormContextProps> & Record<string, any>) | undefined
   size: ComputedRef<ComponentSize>
   disabled: ComputedRef<boolean>
   readonly: ComputedRef<boolean>
@@ -124,16 +134,16 @@ export function useFormControl<T, E extends Emit | undefined = undefined>(
 
 ## 参数说明
 
-| 参数                                | 类型                                          | 默认    | 必填 | 约束                                                                                                                               |
-| ----------------------------------- | --------------------------------------------- | ------- | :--: | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `options.props`（useFormFields）    | `UseFormFieldsProps`                          | —       |  是  | 须传响应式组件 props 对象（浅监听 `() => props.model` 的引用变更）                                                                  |
-| `options.onFieldUpdate`             | `(field: string, value: any) => void`         | —       |  否  | 字段 model 变化通知；同一 `field` 挂载多个表单项时，仅第一个仍挂载项调用                                                             |
-| `options.props`（useFormItem）      | `FormComponentProps`                          | —       |  是  | 响应式组件 props；读取 `field` / `rules` / `labelWidth` / `labelPosition` 并参与 `size` / `disabled` / `readonly` 回退              |
-| `options.onControlChange`           | `(...args: any[]) => void`                    | —       |  否  | 作为最近表单项的 `change` 监听；组合控件提供后会阻断内部子控件继续冒泡                                                               |
-| `options.hidden`                    | `MaybeRefOrGetter<boolean>`                   | —       |  否  | 为真时与 `readonly` 一样跳过校验、清除错误并返回通过                                                                               |
-| `props`（useFormControl）           | `FormComponentProps & { modelValue?: T }`     | —       |  是  | 控件组件 props；须包含 `field`、`modelValue`、`disabled`、`readonly` 等声明                                                          |
-| `localModel`                        | `Ref<T>`                                      | 内部 ref |  否  | 控件独立使用或未写 `field` 时的本地模型；通常直接传 `defineModel()` 返回值                                                          |
-| `emitEvent`                         | `(...args: any[]) => void`                    | —       |  否  | 控件的 `defineEmits()`；提供且存在上层手写 `UFormItem` 时，`change` 事件同步上报给表单项                                           |
+| 参数                             | 类型                                      | 默认     | 必填 | 约束                                                                                                                   |
+| -------------------------------- | ----------------------------------------- | -------- | :--: | ---------------------------------------------------------------------------------------------------------------------- |
+| `options.props`（useFormFields） | `UseFormFieldsProps`                      | —        |  是  | 须传响应式组件 props 对象（浅监听 `() => props.model` 的引用变更）                                                     |
+| `options.onFieldUpdate`          | `(field: string, value: any) => void`     | —        |  否  | 字段 model 变化通知；同一 `field` 挂载多个表单项时，仅第一个仍挂载项调用                                               |
+| `options.props`（useFormItem）   | `FormComponentProps`                      | —        |  是  | 响应式组件 props；读取 `field` / `rules` / `labelWidth` / `labelPosition` 并参与 `size` / `disabled` / `readonly` 回退 |
+| `options.onControlChange`        | `(...args: any[]) => void`                | —        |  否  | 作为最近表单项的 `change` 监听；组合控件提供后会阻断内部子控件继续冒泡                                                 |
+| `options.hidden`                 | `MaybeRefOrGetter<boolean>`               | —        |  否  | 为真时与 `readonly` 一样跳过校验、清除错误并返回通过                                                                   |
+| `props`（useFormControl）        | `FormComponentProps & { modelValue?: T }` | —        |  是  | 控件组件 props；须包含 `field`、`modelValue`、`disabled`、`readonly` 等声明                                            |
+| `localModel`                     | `Ref<T>`                                  | 内部 ref |  否  | 控件独立使用或未写 `field` 时的本地模型；通常直接传 `defineModel()` 返回值                                             |
+| `emitEvent`                      | `(...args: any[]) => void`                | —        |  否  | 控件的 `defineEmits()`；提供且存在上层手写 `UFormItem` 时，`change` 事件同步上报给表单项                               |
 
 `useFormControl` 生成的 `FormControl` 插槽：
 

@@ -113,8 +113,8 @@ import { UWatermark } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { computed } from 'vue'
 import { UWatermark } from '@veltra/desktop'
+import { computed } from 'vue'
 
 const account = { name: '李四', id: 'u_1024' }
 
@@ -162,8 +162,8 @@ const text = computed(() => `${account.name}（${account.id}）仅供内部传�
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
 import { UWatermark } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const text = ref('第一版')
 const wmKey = ref(0)

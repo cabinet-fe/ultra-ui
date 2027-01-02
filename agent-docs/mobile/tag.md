@@ -67,7 +67,7 @@ export interface TagProps {
   type?: ColorType
   /** 是否可移除；为 true 时右侧渲染关闭图标 */
   closable?: boolean
-  /** 尺寸大小，默认 'default' */
+  /** 尺寸大小；未传时回退链：所在 UForm 的 size > 全局 useConfig().config.size > 'default' */
   size?: ComponentSize
   /** 是否为圆角（胶囊形） */
   round?: boolean
@@ -84,13 +84,13 @@ export interface TagExposed {}
 
 ## 参数说明
 
-| 参数       | 类型                                                        | 默认        | 必填 | 约束                                                              |
-| ---------- | ----------------------------------------------------------- | ----------- | :--: | ----------------------------------------------------------------- |
-| `type`     | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 不传或传 `undefined` 时渲染默认灰样式                             |
-| `closable` | `boolean`                                                   | `false`     |  否  | 为 `true` 时右侧渲染关闭图标；点击仅发出 `close` 事件，不移除自身 |
-| `size`     | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 回退链：自身 `size` > 所在 `UForm` 的 `size` > `'default'`        |
-| `round`    | `boolean`                                                   | `false`     |  否  | 圆角胶囊形，圆角半径为标签高度的一半                              |
-| `dark`     | `boolean`                                                   | `false`     |  否  | 深色实底变体，文字反白                                            |
+| 参数       | 类型                                                        | 默认        | 必填 | 约束                                                                                        |
+| ---------- | ----------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------- |
+| `type`     | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 不传或传 `undefined` 时渲染默认灰样式                                                       |
+| `closable` | `boolean`                                                   | `false`     |  否  | 为 `true` 时右侧渲染关闭图标；点击仅发出 `close` 事件，不移除自身                           |
+| `size`     | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 回退链：自身 `size` > 所在 `UForm` 的 `size` > 全局 `useConfig().config.size` > `'default'` |
+| `round`    | `boolean`                                                   | `false`     |  否  | 圆角胶囊形，圆角半径为标签高度的一半                                                        |
+| `dark`     | `boolean`                                                   | `false`     |  否  | 深色实底变体，文字反白                                                                      |
 
 三档密度走 `--um-*` 移动端 token：字号 `small` 12px / `default` 14px / `large` 16px（`--um-font-size-*`），高度为字号的 2 倍（24px / 28px / 32px），内边距 4 / 8 / 12px（`--um-spacing-*`）；`round` 圆角半径等于字号（高度的一半）。
 
@@ -179,7 +179,7 @@ import { UTag } from '@veltra/mobile'
 >
 > - 移动端关闭图标的触控热区经 `::after` 扩到 44×44（视觉尺寸仍跟随字号，不撑破标签布局）；桌面端关闭图标是 `1em` 视觉与热区同尺寸、无热区扩展。
 > - 移动端关闭图标的按压反馈是 `:active`（图标变对应类型色）；桌面端是 `:hover`（图标描边）。关闭图标常显，不依赖 hover 展示。
-> - 移动端 `size` 回退链是「自身 `size` > 所在 `UForm` 的 `size` > `'default'`」，没有全局配置层。
+> - 移动端 `size` 回退链为「自身 `size` > 所在 `UForm` 的 `size` > 全局 `useConfig().config.size` > `'default'`」，与桌面端一致。
 > - 本库 `type` 取值是 `primary` / `info` / `success` / `warning` / `danger`，没有 Element Plus 的 `el-tag` 的 `effect` 属性；深色变体用 `dark` 布尔值表达。
 > - `close` 事件不会移除标签；禁止只写 `closable` 不监听 `close` 并更新数据，否则标签不会消失。
 > - 本库是 `UTag`（内容放默认插槽），不是 `<u-tag name="xx">` 之类的属性式文案传法。

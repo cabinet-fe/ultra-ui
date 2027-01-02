@@ -74,7 +74,7 @@ export type BadgeOffset = [number | string, number | string]
 
 /** 徽章组件属性（size 继承自 ComponentProps） */
 export interface BadgeProps extends ComponentProps {
-  /** 组件尺寸，默认 'default' */
+  /** 组件尺寸，未传时回退全局 useConfig().config.size（兜底 'default'） */
   size?: ComponentSize
   /** 显示值，数字或文本 */
   value?: number | string
@@ -109,19 +109,19 @@ export type BadgeExposed = {}
 
 ## 参数说明
 
-| 参数       | 类型                                                           | 默认            | 必填 | 约束                                                                                                                                         |
-| ---------- | -------------------------------------------------------------- | --------------- | :--: | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`    | `number \| string`                                             | —               |  否  | 数字时参与 `max` 截断；字符串原样显示；`dot` 为 true 时不显示                                                                                |
-| `type`     | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'`    | —               |  否  | 枚举仅这五个值；设置后徽标变为浅底彩字（`rgba(var(--u-color-<type>-rgb), 0.2)` 底 + 类型色文字）；不传时为默认红底白字（`--u-color-danger`） |
-| `color`    | `string`                                                       | —               |  否  | 任意 CSS 颜色（如 `#ff6b6b` 或 `var(--u-color-success)`）；以内联 `backgroundColor` 覆盖背景，优先级高于 `type` 的背景，支持响应式更新       |
-| `hidden`   | `boolean`                                                      | `false`         |  否  | `true` 时 `v-if` 移除徽标元素，插槽内容正常显示                                                                                              |
-| `max`      | `number`                                                       | `99`            |  否  | 仅 `value` 为 `number` 时生效；`value > max` 时显示 `` `${max}+` ``                                                                          |
-| `dot`      | `boolean`                                                      | `false`         |  否  | 8×8（`--um-spacing-sm`）圆点；为 true 时徽标内容为空                                                                                         |
-| `size`     | `'small' \| 'default' \| 'large'`                              | `'default'`     |  否  | 控制字号与内边距，走 `--um-*` 密度 token：`small` 12px 字 / 20px 高、`default` 14px 字 / 22px 高、`large` 16px 字 / 24px 高                  |
-| `position` | `'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | `'top-right'`   |  否  | 仅包裹默认插槽时生效；切换角标锚定边角及对应 `±50%` 偏移方向                                                                                 |
-| `offset`   | `[number \| string, number \| string]`                         | —               |  否  | 仅通过 CSS 变量 `--um-badge-ox` / `--um-badge-oy` 叠加偏移；数字转 `px`，`0` 与 `'0'` 归一化为 `'0px'`，正 x 向右、正 y 向下                 |
-| `inset`    | `boolean`                                                      | `false`         |  否  | `true` 时移除角标半宽高向外探出（`±50%` 归零为 `0%`），角标完全落在宿主边界内，防止被 `overflow: hidden` 裁剪                                |
-| `overlap`  | `'rectangular' \| 'circular'`                                  | `'rectangular'` |  否  | `'circular'` 时将四个方向的边缘锚点从 `0%` 收进至 `14%`，贴合圆形头像或圆形按钮边缘                                                          |
+| 参数       | 类型                                                           | 默认            | 必填 | 约束                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------- | --------------- | :--: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`    | `number \| string`                                             | —               |  否  | 数字时参与 `max` 截断；字符串原样显示；`dot` 为 true 时不显示                                                                                                                             |
+| `type`     | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'`    | —               |  否  | 枚举仅这五个值；设置后徽标变为浅底彩字（`rgba(var(--u-color-<type>-rgb), 0.2)` 底 + 类型色文字）；不传时为默认红底白字（`--u-color-danger`）                                              |
+| `color`    | `string`                                                       | —               |  否  | 任意 CSS 颜色（如 `#ff6b6b` 或 `var(--u-color-success)`）；以内联 `backgroundColor` 覆盖背景，优先级高于 `type` 的背景，支持响应式更新                                                    |
+| `hidden`   | `boolean`                                                      | `false`         |  否  | `true` 时 `v-if` 移除徽标元素，插槽内容正常显示                                                                                                                                           |
+| `max`      | `number`                                                       | `99`            |  否  | 仅 `value` 为 `number` 时生效；`value > max` 时显示 `` `${max}+` ``                                                                                                                       |
+| `dot`      | `boolean`                                                      | `false`         |  否  | 8×8（`--um-spacing-sm`）圆点；为 true 时徽标内容为空                                                                                                                                      |
+| `size`     | `'small' \| 'default' \| 'large'`                              | `'default'`     |  否  | 未传时回退全局 `useConfig().config.size`（兜底 `'default'`）；控制字号与内边距，走 `--um-*` 密度 token：`small` 12px 字 / 20px 高、`default` 14px 字 / 22px 高、`large` 16px 字 / 24px 高 |
+| `position` | `'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | `'top-right'`   |  否  | 仅包裹默认插槽时生效；切换角标锚定边角及对应 `±50%` 偏移方向                                                                                                                              |
+| `offset`   | `[number \| string, number \| string]`                         | —               |  否  | 仅通过 CSS 变量 `--um-badge-ox` / `--um-badge-oy` 叠加偏移；数字转 `px`，`0` 与 `'0'` 归一化为 `'0px'`，正 x 向右、正 y 向下                                                              |
+| `inset`    | `boolean`                                                      | `false`         |  否  | `true` 时移除角标半宽高向外探出（`±50%` 归零为 `0%`），角标完全落在宿主边界内，防止被 `overflow: hidden` 裁剪                                                                             |
+| `overlap`  | `'rectangular' \| 'circular'`                                  | `'rectangular'` |  否  | `'circular'` 时将四个方向的边缘锚点从 `0%` 收进至 `14%`，贴合圆形头像或圆形按钮边缘                                                                                                       |
 
 插槽：默认插槽放被包裹的内容（按钮、图标、文本）；不传默认插槽时，组件自动进入独立行内模式（`position: static`）。
 

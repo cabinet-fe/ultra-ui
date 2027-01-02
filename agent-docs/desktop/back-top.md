@@ -99,8 +99,8 @@ import { UBackTop } from '@veltra/desktop'
 
 ```vue
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
 import { UBackTop } from '@veltra/desktop'
+import { useTemplateRef } from 'vue'
 
 const box = useTemplateRef('box')
 

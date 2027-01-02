@@ -64,7 +64,7 @@ export type ComponentSize = 'small' | 'default' | 'large'
 
 /** 按钮属性类型（size 继承自 ComponentProps） */
 export interface ButtonProps extends ComponentProps {
-  /** 组件尺寸，默认 'default' */
+  /** 组件尺寸，未传时回退全局 useConfig().config.size（兜底 'default'） */
   size?: ComponentSize
   /** 按钮语义色，不传时为无语义的默认灰样式 */
   type?: ButtonType
@@ -105,20 +105,20 @@ export interface ButtonExposed {
 
 ## 参数说明
 
-| 参数           | 类型                                                        | 默认        | 必填 | 约束                                                                                                                |
-| -------------- | ----------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------------------- |
-| `type`         | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；不传时渲染无语义色的默认灰底按钮                                                                    |
-| `size`         | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 控制字号（small 14px、其余 16px，走 `--um-*` 密度 token）、圆角与档位高度；可点击热区始终不小于 44×44（见注意事项） |
-| `text`         | `boolean`                                                   | `false`     |  否  | 文本按钮：无底色、无边框、无阴影                                                                                    |
-| `plain`        | `boolean`                                                   | `false`     |  否  | 朴素模式：类型色文字 + 10%/16% 类型色透明浅底 + 透明描边                                                             |
-| `circle`       | `boolean`                                                   | `false`     |  否  | 圆形；无内边距，热区不小于 44×44，只放图标时使用                                                                    |
-| `loading`      | `boolean`                                                   | `false`     |  否  | 显示加载图标（替换左侧图标）并屏蔽 click                                                                            |
-| `loadingIcon`  | `Component`                                                 | `Loading`   |  否  | 加载图标组件，从 `@veltra/icons` 导入                                                                               |
-| `disabled`     | `boolean`                                                   | `false`     |  否  | 禁用；屏蔽 click、去阴影、字色变次要色                                                                              |
-| `icon`         | `Component`                                                 | —           |  否  | 图标组件；`loading` 为 true 时左侧图标被加载图标替换                                                                |
-| `iconSize`     | `number`                                                    | —           |  否  | 图标边长，单位 px；写入图标容器 `font-size`                                                                         |
-| `iconPosition` | `'left' \| 'right'`                                         | `'left'`    |  否  | `right` 时图标在文字之后                                                                                            |
-| `propagate`    | `boolean`                                                   | `true`      |  否  | `false` 时点击调用 `stopPropagation()`，事件不再冒泡到父元素                                                        |
+| 参数           | 类型                                                        | 默认        | 必填 | 约束                                                                                                                                                                              |
+| -------------- | ----------------------------------------------------------- | ----------- | :--: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`         | `'primary' \| 'info' \| 'success' \| 'warning' \| 'danger'` | —           |  否  | 枚举仅这五个值；不传时渲染无语义色的默认灰底按钮                                                                                                                                  |
+| `size`         | `'small' \| 'default' \| 'large'`                           | `'default'` |  否  | 未传时回退全局 `useConfig().config.size`（兜底 `'default'`）；控制字号（small 14px、其余 16px，走 `--um-*` 密度 token）、圆角与档位高度；可点击热区始终不小于 44×44（见注意事项） |
+| `text`         | `boolean`                                                   | `false`     |  否  | 文本按钮：无底色、无边框、无阴影                                                                                                                                                  |
+| `plain`        | `boolean`                                                   | `false`     |  否  | 朴素模式：类型色文字 + 10%/16% 类型色透明浅底 + 透明描边                                                                                                                          |
+| `circle`       | `boolean`                                                   | `false`     |  否  | 圆形；无内边距，热区不小于 44×44，只放图标时使用                                                                                                                                  |
+| `loading`      | `boolean`                                                   | `false`     |  否  | 显示加载图标（替换左侧图标）并屏蔽 click                                                                                                                                          |
+| `loadingIcon`  | `Component`                                                 | `Loading`   |  否  | 加载图标组件，从 `@veltra/icons` 导入                                                                                                                                             |
+| `disabled`     | `boolean`                                                   | `false`     |  否  | 禁用；屏蔽 click、去阴影、字色变次要色                                                                                                                                            |
+| `icon`         | `Component`                                                 | —           |  否  | 图标组件；`loading` 为 true 时左侧图标被加载图标替换                                                                                                                              |
+| `iconSize`     | `number`                                                    | —           |  否  | 图标边长，单位 px；写入图标容器 `font-size`                                                                                                                                       |
+| `iconPosition` | `'left' \| 'right'`                                         | `'left'`    |  否  | `right` 时图标在文字之后                                                                                                                                                          |
+| `propagate`    | `boolean`                                                   | `true`      |  否  | `false` 时点击调用 `stopPropagation()`，事件不再冒泡到父元素                                                                                                                      |
 
 插槽：默认插槽放按钮文字内容。
 

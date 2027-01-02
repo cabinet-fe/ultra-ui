@@ -36,8 +36,8 @@ keywords:
 ```vue
 <script setup lang="ts">
 import { UCollapse, UCollapseItem } from '@veltra/desktop'
-import { ref } from 'vue'
 import type { CollapseModelValue } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const active = ref<CollapseModelValue>(['basic'])
 </script>
@@ -164,8 +164,8 @@ export interface CollapseItemEmits {
 ```vue
 <script setup lang="ts">
 import { UCollapse, UCollapseItem } from '@veltra/desktop'
-import { ref } from 'vue'
 import type { CollapseModelValue } from '@veltra/desktop'
+import { ref } from 'vue'
 
 // accordion 模式绑定单值
 const active = ref<CollapseModelValue>('a')
@@ -193,9 +193,9 @@ const collapsed = ref<CollapseModelValue>()
 ```vue
 <script setup lang="ts">
 import { UCollapse, UCollapseItem } from '@veltra/desktop'
+import type { CollapseModelValue } from '@veltra/desktop'
 import { Plus } from '@veltra/icons/normal'
 import { ref } from 'vue'
-import type { CollapseModelValue } from '@veltra/desktop'
 
 const active = ref<CollapseModelValue>(['account'])
 </script>
@@ -222,8 +222,8 @@ const active = ref<CollapseModelValue>(['account'])
 ```vue
 <script setup lang="ts">
 import { UCollapse, UCollapseItem } from '@veltra/desktop'
-import { ref } from 'vue'
 import type { CollapseModelValue } from '@veltra/desktop'
+import { ref } from 'vue'
 
 const outer = ref<CollapseModelValue>(['pkg'])
 const inner = ref<CollapseModelValue>(['pkg-components'])

@@ -35,9 +35,8 @@ keywords:
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UTreeSelect } from '@veltra/mobile'
+import { ref } from 'vue'
 
 // v-model 绑定选中节点 valueKey 字段的值
 const orgId = ref<string | number>()
@@ -170,29 +169,29 @@ export interface TreeSelectEmits {
 
 ## 参数说明
 
-| 参数           | 类型                                                                                                  | 默认        | 必填 | 约束                                                                                                               |
-| -------------- | ----------------------------------------------------------------------------------------------------- | ----------- | :--: | ------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `string \| number`                                                                                    | —           |  否  | 选中节点 `valueKey` 字段的值；回显按字符串化对比，`'1'` 能命中 `1`；选中落值时写入节点原值类型                     |
-| `data`         | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])`  | `[]`        |  否  | 数组为静态树；传函数强制开启搜索、初始以空串调用一次、输入 200ms 防抖调用，函数必须能处理空串                      |
-| `valueKey`     | `string`                                                                                              | `'value'`   |  否  | 绑定值字段名，支持 `a.b` 链式取值                                                                                   |
-| `labelKey`     | `string`                                                                                              | `'label'`   |  否  | 展示字段名；搜索仅按该字段 `includes` 匹配                                                                          |
-| `childrenKey`  | `string`                                                                                              | `'children'`|  否  | 子级字段名                                                                                                          |
-| `disabledNode` | `string \| ((data: Record<string, any>) => boolean)`                                                  | —           |  否  | 字段名按节点数据真值禁用，函数返回真值禁用；禁用节点不可选中、仍可展开                                              |
-| `text`         | `string`                                                                                              | —           |  否  | `modelValue` 未命中树节点时的兜底文案（如回显数据对应节点已删除）；命中时展示节点 label                             |
-| `placeholder`  | `string`                                                                                              | `'请选择'`  |  否  | 触发器占位文案；同时作为面板标题                                                                                    |
-| `clearable`    | `boolean`                                                                                             | `true`      |  否  | 有展示文案且非禁用时触发器常显清除按钮（替代箭头）                                                                  |
-| `filterable`   | `boolean`                                                                                             | `false`     |  否  | 面板顶部搜索框，展开时自动聚焦；静态树为本地过滤，函数为远程搜索（200ms 防抖 + 过期响应丢弃）                       |
-| `expandAll`    | `boolean`                                                                                             | `false`     |  否  | `true` 面板展开时展开全部含子级节点；`false` 仅展开选中节点的祖先链（含选中节点自身）                               |
-| `contentStyle` | `CSSProperties \| string`                                                                             | —           |  否  | 底部面板内容容器样式                                                                                                |
-| `contentClass` | `unknown`                                                                                             | —           |  否  | 底部面板内容容器类名                                                                                                |
-| `size`         | `ComponentSize`                                                                                       | `'default'` |  否  | `'small' \| 'default' \| 'large'`；UForm 上设置的值兜底，组件 prop 优先                                             |
-| `tips`         | `string`                                                                                              | —           |  否  | 仅 UForm（或 UFormItem）内生效；移动端不渲染悬浮提示                                                                |
-| `span`         | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }`                                            | —           |  否  | 仅 UForm 内生效；移动端单列呈现，不生效                                                                             |
-| `label`        | `string`                                                                                              | —           |  否  | 仅 UForm 内生效，生成 UFormItem 标签                                                                                |
-| `field`        | `string`                                                                                              | —           |  否  | UForm 按该路径读写 `model`；设置后禁止再写 `v-model`                                                                |
-| `disabled`     | `boolean`                                                                                             | `false`     |  否  | 禁用交互（不弹面板、不可清除）                                                                                      |
-| `readonly`     | `boolean`                                                                                             | `false`     |  否  | 渲染为纯文本，不渲染触发器与面板；无值显示 `-`                                                                      |
-| `rules`        | `ValidateRule`                                                                                        | —           |  否  | 仅 UForm 内生效；枚举见 API 签名                                                                                    |
+| 参数           | 类型                                                                                                 | 默认         | 必填 | 约束                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ------------ | :--: | ---------------------------------------------------------------------------------------------- |
+| `modelValue`   | `string \| number`                                                                                   | —            |  否  | 选中节点 `valueKey` 字段的值；回显按字符串化对比，`'1'` 能命中 `1`；选中落值时写入节点原值类型 |
+| `data`         | `Record<string, any>[] \| ((qs: string) => Promise<Record<string, any>[]> \| Record<string, any>[])` | `[]`         |  否  | 数组为静态树；传函数强制开启搜索、初始以空串调用一次、输入 200ms 防抖调用，函数必须能处理空串  |
+| `valueKey`     | `string`                                                                                             | `'value'`    |  否  | 绑定值字段名，支持 `a.b` 链式取值                                                              |
+| `labelKey`     | `string`                                                                                             | `'label'`    |  否  | 展示字段名；搜索仅按该字段 `includes` 匹配                                                     |
+| `childrenKey`  | `string`                                                                                             | `'children'` |  否  | 子级字段名                                                                                     |
+| `disabledNode` | `string \| ((data: Record<string, any>) => boolean)`                                                 | —            |  否  | 字段名按节点数据真值禁用，函数返回真值禁用；禁用节点不可选中、仍可展开                         |
+| `text`         | `string`                                                                                             | —            |  否  | `modelValue` 未命中树节点时的兜底文案（如回显数据对应节点已删除）；命中时展示节点 label        |
+| `placeholder`  | `string`                                                                                             | `'请选择'`   |  否  | 触发器占位文案；同时作为面板标题                                                               |
+| `clearable`    | `boolean`                                                                                            | `true`       |  否  | 有展示文案且非禁用时触发器常显清除按钮（替代箭头）                                             |
+| `filterable`   | `boolean`                                                                                            | `false`      |  否  | 面板顶部搜索框，展开时自动聚焦；静态树为本地过滤，函数为远程搜索（200ms 防抖 + 过期响应丢弃）  |
+| `expandAll`    | `boolean`                                                                                            | `false`      |  否  | `true` 面板展开时展开全部含子级节点；`false` 仅展开选中节点的祖先链（含选中节点自身）          |
+| `contentStyle` | `CSSProperties \| string`                                                                            | —            |  否  | 底部面板内容容器样式                                                                           |
+| `contentClass` | `unknown`                                                                                            | —            |  否  | 底部面板内容容器类名                                                                           |
+| `size`         | `ComponentSize`                                                                                      | `'default'`  |  否  | `'small' \| 'default' \| 'large'`；UForm 上设置的值兜底，组件 prop 优先                        |
+| `tips`         | `string`                                                                                             | —            |  否  | 仅 UForm（或 UFormItem）内生效；移动端不渲染悬浮提示                                           |
+| `span`         | `number \| 'full' \| { default, xs?, sm?, md?, lg?, xl? }`                                           | —            |  否  | 仅 UForm 内生效；移动端单列呈现，不生效                                                        |
+| `label`        | `string`                                                                                             | —            |  否  | 仅 UForm 内生效，生成 UFormItem 标签                                                           |
+| `field`        | `string`                                                                                             | —            |  否  | UForm 按该路径读写 `model`；设置后禁止再写 `v-model`                                           |
+| `disabled`     | `boolean`                                                                                            | `false`      |  否  | 禁用交互（不弹面板、不可清除）                                                                 |
+| `readonly`     | `boolean`                                                                                            | `false`      |  否  | 渲染为纯文本，不渲染触发器与面板；无值显示 `-`                                                 |
+| `rules`        | `ValidateRule`                                                                                       | —            |  否  | 仅 UForm 内生效；枚举见 API 签名                                                               |
 
 ## 方法与事件
 
@@ -210,21 +209,30 @@ export interface TreeSelectEmits {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UTreeSelect } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const deviceId = ref<string | number>()
 
 // data 传函数即远程搜索：filterable 自动开启，200ms 防抖，初始以空串调用一次
 async function searchDevices(qs: string) {
   const res = await fetch(`/api/devices/tree?q=${encodeURIComponent(qs)}`)
-  return (await res.json()) as { value: number; label: string; children: { value: number; label: string }[] }[]
+  return (await res.json()) as {
+    value: number
+    label: string
+    children: { value: number; label: string }[]
+  }[]
 }
 </script>
 
 <template>
-  <UTreeSelect v-model="deviceId" :data="searchDevices" value-key="value" label-key="label" placeholder="搜索设备" />
+  <UTreeSelect
+    v-model="deviceId"
+    :data="searchDevices"
+    value-key="value"
+    label-key="label"
+    placeholder="搜索设备"
+  />
 </template>
 ```
 
@@ -232,9 +240,8 @@ async function searchDevices(qs: string) {
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import { UTreeSelect } from '@veltra/mobile'
+import { ref } from 'vue'
 
 const regionId = ref<string | number>()
 
@@ -267,9 +274,8 @@ function disableRoot(data: Record<string, any>) {
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UTreeSelect } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 // 编辑回显：后端存 id 与冗余名称；id 不在树中时展示 text 兜底
 const form = reactive({ deptId: 'd-legacy' as string | number, deptName: '原事业部（已撤销）' })
@@ -326,9 +332,8 @@ const deptTree = [
 
 ```vue
 <script setup lang="ts">
-import { reactive } from 'vue'
-
 import { UTreeSelect } from '@veltra/mobile'
+import { reactive } from 'vue'
 
 // 节点已不在树中：传冗余文案兜底（模板上 :text="form.deptName"）
 const form = reactive({ deptId: 'd-legacy', deptName: '原事业部（已撤销）' })
