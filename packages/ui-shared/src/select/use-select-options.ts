@@ -63,22 +63,31 @@ export function useSelectOptions(params: UseSelectOptionsOptions): UseSelectOpti
 
   /** 无查询时同步展示完整列表（含已创建项），避免选择后等高亮索引错位 */
   function resetToSourceOptions() {
-    const sourceOptions = getSourceOptions(props.options)
     if (typeof props.options === 'function') {
-      setTempOption('', remoteOptions.value)
+      tempOptions.value = []
       return
     }
-    filteredOptions.value = sourceOptions
+    filteredOptions.value = getSourceOptions(props.options)
     tempOptions.value = []
   }
 
   function temOptionsToCreatedOptions() {
     if (!tempOptions.value.length) return
 
-    createdOptions.value = [
-      ...createdOptions.value,
-      ...tempOptions.value.map((item) => ({ ...item, __isTemp: false as const }))
-    ]
+    const valueKey = fieldKey(props.valueKey, 'value')
+    const existingValues = new Set(
+      createdOptions.value.map((item) => getFieldValue(item, valueKey))
+    )
+    const nextCreated: ({ __isTemp: false } & Record<string, any>)[] = []
+    for (const item of tempOptions.value) {
+      if (!existingValues.has(getFieldValue(item, valueKey))) {
+        nextCreated.push({ ...item, __isTemp: false })
+      }
+    }
+
+    if (nextCreated.length) {
+      createdOptions.value = [...createdOptions.value, ...nextCreated]
+    }
     // 立即清掉临时项并回到完整列表，不等待过滤防抖
     resetToSourceOptions()
   }
@@ -112,7 +121,15 @@ export function useSelectOptions(params: UseSelectOptionsOptions): UseSelectOpti
 
   const allOptions = computed(() => {
     const { options } = props
-    if (typeof options === 'function') return remoteOptions.value
+    if (typeof options === 'function') {
+      if (!createdOptions.value.length) return remoteOptions.value
+      const valueKey = fieldKey(props.valueKey, 'value')
+      const remoteValues = new Set(remoteOptions.value.map((item) => getFieldValue(item, valueKey)))
+      const uniqueCreated = createdOptions.value.filter(
+        (item) => !remoteValues.has(getFieldValue(item, valueKey))
+      )
+      return [...uniqueCreated, ...remoteOptions.value]
+    }
     return [...createdOptions.value, ...(options ?? [])]
   })
 
@@ -123,7 +140,11 @@ export function useSelectOptions(params: UseSelectOptionsOptions): UseSelectOpti
   const options = computed(() => {
     const { options } = props
 
-    if (typeof options === 'function') return remoteOptions.value
+    if (typeof options === 'function') {
+      return tempOptions.value.length
+        ? [...tempOptions.value, ...remoteOptions.value]
+        : remoteOptions.value
+    }
 
     return [...tempOptions.value, ...filteredOptions.value]
   })
@@ -169,8 +190,8 @@ export function useSelectOptions(params: UseSelectOptionsOptions): UseSelectOpti
       loading.value = true
       try {
         const options = await latestOptions(qs)
-        // 响应到达时查询词可能已变化或已有更新的请求，过期结果直接丢弃
-        if (seq !== remoteSeq || qs !== queryString.value) return
+        // 响应到达时查询词、数据源已变化或已有更新的请求，过期结果直接丢弃
+        if (seq !== remoteSeq || qs !== queryString.value || props.options !== latestOptions) return
         remoteOptions.value = options ?? []
         setTempOption(qs, remoteOptions.value)
       } finally {
@@ -183,11 +204,19 @@ export function useSelectOptions(params: UseSelectOptionsOptions): UseSelectOpti
 
   watch(
     [queryString, () => props.options, createdOptions],
-    ([qs, propsOptions]) => {
+    ([qs, propsOptions], prev) => {
       if (typeof propsOptions === 'function') {
+        // 远程模式下仅查询词或远程函数变化时发起请求，避免 createdOptions 变更触发额外请求
+        if (prev && qs === prev[0] && propsOptions === prev[1]) return
+        // 查询词或数据源变化时立即清掉上一轮临时项，避免等待防抖/请求或请求失败时滞留旧项
+        tempOptions.value = []
         debouncedRemoteFilter()
         return
       }
+
+      // 切回本地数据源时作废在途远程请求并复位 loading
+      remoteSeq++
+      loading.value = false
 
       if (!qs) {
         applyLocalFilter('', propsOptions)

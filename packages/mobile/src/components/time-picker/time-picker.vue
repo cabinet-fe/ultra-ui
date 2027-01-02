@@ -70,16 +70,22 @@
     </BottomSheet>
 
     <template #preview="{ value }">{{
-      parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT
+      parseDateValue(value, valueFormatStr)?.format(formatStr) || FORM_EMPTY_CONTENT
     }}</template>
   </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { date, Dater } from '@cat-kit/core'
+import { date } from '@cat-kit/core'
 import { useFormControl } from '@veltra/compositions'
 import { Close, Time } from '@veltra/icons/normal'
+import {
+  buildTimeValues,
+  formatDateValue,
+  parseDateValue,
+  type TimeValueItem
+} from '@veltra/ui-shared'
 import { FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue'
 
@@ -108,40 +114,18 @@ const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
 )
 
 const formatStr = computed(() => props.format ?? 'HH:mm:ss')
+const valueFormatStr = computed(() => props.valueFormat ?? formatStr.value)
 
-const currentTime = computed(() => parseModelValue(model.value))
+const currentTime = computed(() => parseDateValue(model.value, valueFormatStr.value))
 
 const sheetVisible = shallowRef(false)
-
-function parseModelValue(val?: string | number | Date): Dater | undefined {
-  if (val == null || val === '') return undefined
-  if (val instanceof Date || typeof val === 'number') {
-    const d = date(val)
-    return isNaN(d.timestamp) ? undefined : d
-  }
-  const parsed = Dater.parse(val, props.valueFormat ?? formatStr.value)
-  if (!isNaN(parsed.timestamp)) return parsed
-  const fallback = date(val)
-  return isNaN(fallback.timestamp) ? undefined : fallback
-}
 
 const displayedValue = computed(() => currentTime.value?.format(formatStr.value) ?? '')
 
 /** 移动端无 hover：有值且可清除即展示清除按钮 */
 const showClear = computed(() => props.clearable && !disabled.value && !!displayedValue.value)
 
-function formatModelValue(d: Dater) {
-  if (props.dataType === 'date') return d.raw
-  if (props.dataType === 'timestamp') return d.timestamp
-  return d.format(props.valueFormat ?? formatStr.value)
-}
-
 type TimeUnit = 'hours' | 'minutes' | 'seconds'
-
-interface TimeItem {
-  value: number
-  disabled: boolean
-}
 
 const unitLabels: Record<TimeUnit, string> = { hours: '时', minutes: '分', seconds: '秒' }
 
@@ -151,10 +135,6 @@ const ITEM_HEIGHT = 44
 /** 面板打开期间的暂存时间：确定时落盘，取消时丢弃 */
 const staged = shallowRef<Record<TimeUnit, number>>({ hours: 0, minutes: 0, seconds: 0 })
 
-function buildValues(count: number, disabled: Set<number>): TimeItem[] {
-  return Array.from({ length: count }, (_, value) => ({ value, disabled: disabled.has(value) }))
-}
-
 const columns = computed(() => {
   const { hours, minutes } = staged.value
   const disabledHours = new Set(props.disabledHours?.() ?? [])
@@ -162,9 +142,9 @@ const columns = computed(() => {
   const disabledSeconds = new Set(props.disabledSeconds?.(hours, minutes) ?? [])
 
   return [
-    { name: 'hours' as const, values: buildValues(24, disabledHours) },
-    { name: 'minutes' as const, values: buildValues(60, disabledMinutes) },
-    { name: 'seconds' as const, values: buildValues(60, disabledSeconds) }
+    { name: 'hours' as const, values: buildTimeValues(24, disabledHours) },
+    { name: 'minutes' as const, values: buildTimeValues(60, disabledMinutes) },
+    { name: 'seconds' as const, values: buildTimeValues(60, disabledSeconds) }
   ]
 })
 
@@ -211,7 +191,7 @@ function handleScroll(name: TimeUnit) {
 }
 
 /** 点击选项：落暂存并平滑滚动到中心 */
-function handleSelect(name: TimeUnit, item: TimeItem) {
+function handleSelect(name: TimeUnit, item: TimeValueItem) {
   if (item.disabled) return
   staged.value = { ...staged.value, [name]: item.value }
   scrollToValue(name, item.value, true)
@@ -245,7 +225,7 @@ function handleConfirm() {
     .setMinutes(staged.value.minutes)
     .setSeconds(staged.value.seconds)
 
-  model.value = formatModelValue(next)
+  model.value = formatDateValue(next, { dataType: props.dataType, format: valueFormatStr.value })
   emit('change', next.raw)
   sheetVisible.value = false
 }

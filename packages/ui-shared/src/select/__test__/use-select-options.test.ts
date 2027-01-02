@@ -584,4 +584,175 @@ describe('useSelectOptions 远程请求', () => {
       ctx.stop()
     }
   })
+
+  it('远程模式 creatable：无精确匹配时置顶临时项，精确匹配或空白查询时不生成', async () => {
+    const remote = vi.fn(async (qs: string) => {
+      if (qs === '北京') return [{ label: '北京', value: 'beijing' }]
+      if (qs === '北') return [{ label: '北京', value: 'beijing' }]
+      return []
+    })
+    const ctx = createSource({ options: remote, creatable: true }, false)
+
+    try {
+      await ctx.settleQuery('北')
+      expect(ctx.api.options.value).toEqual([
+        { label: '北', value: '北', __isTemp: true },
+        { label: '北京', value: 'beijing' }
+      ])
+      expect(ctx.api.allOptions.value).toEqual([{ label: '北京', value: 'beijing' }])
+
+      await ctx.settleQuery('北京')
+      expect(ctx.api.options.value).toEqual([{ label: '北京', value: 'beijing' }])
+      expect(ctx.api.options.value.some((o) => o.__isTemp)).toBe(false)
+
+      await ctx.settleQuery('   ')
+      expect(ctx.api.options.value).toEqual([])
+    } finally {
+      ctx.stop()
+    }
+  })
+
+  it('远程模式 creatable：临时项转正后保留在 allOptions，去重且不触发额外远程请求', async () => {
+    const calls: string[] = []
+    const remote = vi.fn(async (qs: string) => {
+      calls.push(qs)
+      if (qs === '上海') return [{ label: '上海', value: 'shanghai' }]
+      if (qs === '同步新A') return [{ label: '新A（服务端）', value: '新A' }]
+      return [{ label: '北京', value: 'beijing' }]
+    })
+    const ctx = createSource({ options: remote, creatable: true }, false)
+
+    try {
+      await ctx.settleQuery('新A')
+      expect(calls).toEqual(['新A'])
+      expect(ctx.api.options.value[0]).toEqual({ label: '新A', value: '新A', __isTemp: true })
+
+      ctx.api.temOptionsToCreatedOptions()
+      await nextTick()
+      // 转正后立即清掉临时项，保留在 allOptions 中
+      expect(ctx.api.options.value).toEqual([{ label: '北京', value: 'beijing' }])
+      expect(ctx.api.allOptions.value).toEqual([
+        { label: '新A', value: '新A', __isTemp: false },
+        { label: '北京', value: 'beijing' }
+      ])
+
+      // createdOptions 变化不触发多余远程请求
+      await ctx.advance(200)
+      expect(calls).toEqual(['新A'])
+
+      // 后续远程查询返回新列表时，已创建项仍保留在 allOptions 中用于标签回显
+      await ctx.settleQuery('上海')
+      expect(ctx.api.options.value).toEqual([{ label: '上海', value: 'shanghai' }])
+      expect(ctx.api.allOptions.value).toEqual([
+        { label: '新A', value: '新A', __isTemp: false },
+        { label: '上海', value: 'shanghai' }
+      ])
+
+      // 远程返回同 value 选项时去重，不出现重复项
+      await ctx.settleQuery('同步新A')
+      expect(ctx.api.allOptions.value).toEqual([{ label: '新A（服务端）', value: '新A' }])
+
+      // clearCreatedOptions 清除已创建项且不发额外请求
+      await ctx.settleQuery('')
+      expect(ctx.api.allOptions.value).toEqual([
+        { label: '新A', value: '新A', __isTemp: false },
+        { label: '北京', value: 'beijing' }
+      ])
+      const callCountBeforeClear = calls.length
+      ctx.api.clearCreatedOptions()
+      await ctx.advance(200)
+      expect(calls).toHaveLength(callCountBeforeClear)
+      expect(ctx.api.allOptions.value).toEqual([{ label: '北京', value: 'beijing' }])
+    } finally {
+      ctx.stop()
+    }
+  })
+
+  it('远程模式 creatable=false 不生成临时项，嵌套字段转正正确去重', async () => {
+    const disabledCtx = createSource(
+      { options: async () => [{ label: '北京', value: 'beijing' }], creatable: false },
+      false
+    )
+    try {
+      await disabledCtx.settleQuery('新A')
+      expect(disabledCtx.api.options.value).toEqual([{ label: '北京', value: 'beijing' }])
+    } finally {
+      disabledCtx.stop()
+    }
+
+    const nestedCtx = createSource(
+      {
+        options: async () => [{ info: { name: '北京' }, meta: { id: 'bj' } }],
+        labelKey: 'info.name',
+        valueKey: 'meta.id',
+        creatable: true
+      },
+      false
+    )
+    try {
+      await nestedCtx.settleQuery('深圳')
+      expect(nestedCtx.api.options.value[0]).toEqual({
+        info: { name: '深圳' },
+        meta: { id: '深圳' },
+        __isTemp: true
+      })
+
+      nestedCtx.api.temOptionsToCreatedOptions()
+      expect(nestedCtx.api.allOptions.value).toEqual([
+        { info: { name: '深圳' }, meta: { id: '深圳' }, __isTemp: false },
+        { info: { name: '北京' }, meta: { id: 'bj' } }
+      ])
+
+      // 再次查询同名并转正不产生重复已创建项
+      await nestedCtx.settleQuery('深圳')
+      nestedCtx.api.temOptionsToCreatedOptions()
+      expect(nestedCtx.api.allOptions.value).toHaveLength(2)
+    } finally {
+      nestedCtx.stop()
+    }
+  })
+
+  it('远程模式切换查询词时立即清空旧临时项，远程切本地时在途响应不污染 tempOptions 且复位 loading', async () => {
+    const pending: ReturnType<typeof deferred<Record<string, any>[]>>[] = []
+    const ctx = createSource(
+      {
+        options: () => {
+          const d = deferred<Record<string, any>[]>()
+          pending.push(d)
+          return d.promise
+        },
+        creatable: true
+      },
+      false
+    )
+
+    try {
+      await ctx.settleQuery('新A')
+      pending[0]!.resolve([{ label: '北京', value: 'beijing' }])
+      await ctx.flush()
+      expect(ctx.api.options.value[0]).toEqual({ label: '新A', value: '新A', __isTemp: true })
+
+      // 切换查询词后在防抖/请求等待期不滞留旧临时项
+      await ctx.setQuery('新B')
+      expect(ctx.api.options.value.some((o) => o.__isTemp)).toBe(false)
+
+      // 发起远程请求后立刻切换为本地数据源（同名精确匹配）
+      await ctx.advance(200)
+      expect(ctx.api.loading.value).toBe(true)
+
+      ctx.props.options = [{ label: '新B', value: 'xinb' }]
+      await nextTick()
+      expect(ctx.api.loading.value).toBe(false)
+
+      // 晚到的远程响应被丢弃，不覆盖本地模式的 tempOptions
+      pending[1]!.resolve([{ label: '北京', value: 'beijing' }])
+      await ctx.flush()
+      await ctx.advance(200)
+      expect(ctx.api.options.value).toEqual([{ label: '新B', value: 'xinb' }])
+      expect(ctx.api.options.value.some((o) => o.__isTemp)).toBe(false)
+      expect(ctx.api.loading.value).toBe(false)
+    } finally {
+      ctx.stop()
+    }
+  })
 })

@@ -51,16 +51,22 @@
       {{ displayedValue || FORM_EMPTY_CONTENT }}
     </template>
     <template #preview="{ value }">
-      {{ parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT }}
+      {{ parseDateValue(value, valueFormatStr)?.format(formatStr) || FORM_EMPTY_CONTENT }}
     </template>
   </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { date, Dater } from '@cat-kit/core'
+import { date, type Dater } from '@cat-kit/core'
 import { useFormControl, useUserAction } from '@veltra/compositions'
 import { Time } from '@veltra/icons/normal'
+import {
+  buildTimeValues,
+  formatDateValue,
+  parseDateValue,
+  type TimeValueItem
+} from '@veltra/ui-shared'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 
@@ -91,28 +97,17 @@ const cls = bem('time-picker')
 const className = computed(() => [cls.b, cls.m(size.value)])
 
 const formatStr = computed(() => props.format ?? 'HH:mm:ss')
+const valueFormatStr = computed(() => props.valueFormat ?? formatStr.value)
 
 const currentTime = shallowRef<Dater>()
 
 const { userAction, isUserActive } = useUserAction()
 
-function parseModelValue(val?: string | number | Date): Dater | undefined {
-  if (val == null || val === '') return undefined
-  if (val instanceof Date || typeof val === 'number') {
-    const d = date(val)
-    return isNaN(d.timestamp) ? undefined : d
-  }
-  const parsed = Dater.parse(val, props.valueFormat ?? formatStr.value)
-  if (!isNaN(parsed.timestamp)) return parsed
-  const fallback = date(val)
-  return isNaN(fallback.timestamp) ? undefined : fallback
-}
-
 watch(
   model,
   (modelValue) => {
     if (isUserActive()) return
-    currentTime.value = parseModelValue(modelValue)
+    currentTime.value = parseDateValue(modelValue, valueFormatStr.value)
   },
   { immediate: true }
 )
@@ -121,11 +116,6 @@ const displayedValue = computed(() => currentTime.value?.format(formatStr.value)
 
 type TimeUnit = 'hours' | 'minutes' | 'seconds'
 
-interface TimeItem {
-  value: number
-  disabled: boolean
-}
-
 const columns = computed(() => {
   const t = currentTime.value
   const disabledHours = new Set(props.disabledHours?.() ?? [])
@@ -133,31 +123,25 @@ const columns = computed(() => {
   const disabledSeconds = new Set(props.disabledSeconds?.(t?.hours ?? 0, t?.minutes ?? 0) ?? [])
 
   return [
-    { name: 'hours' as const, selected: t?.hours, values: buildValues(24, disabledHours) },
-    { name: 'minutes' as const, selected: t?.minutes, values: buildValues(60, disabledMinutes) },
-    { name: 'seconds' as const, selected: t?.seconds, values: buildValues(60, disabledSeconds) }
+    { name: 'hours' as const, selected: t?.hours, values: buildTimeValues(24, disabledHours) },
+    {
+      name: 'minutes' as const,
+      selected: t?.minutes,
+      values: buildTimeValues(60, disabledMinutes)
+    },
+    { name: 'seconds' as const, selected: t?.seconds, values: buildTimeValues(60, disabledSeconds) }
   ]
 })
 
-function buildValues(count: number, disabled: Set<number>): TimeItem[] {
-  return Array.from({ length: count }, (_, value) => ({ value, disabled: disabled.has(value) }))
-}
-
 const pad = (value: number) => `${value}`.padStart(2, '0')
-
-function formatModelValue(d: Dater) {
-  if (props.dataType === 'date') return d.raw
-  if (props.dataType === 'timestamp') return d.timestamp
-  return d.format(props.valueFormat ?? formatStr.value)
-}
 
 const commitSelectedTime = userAction((time: Dater) => {
   currentTime.value = time
-  model.value = formatModelValue(time)
+  model.value = formatDateValue(time, { dataType: props.dataType, format: valueFormatStr.value })
   emit('change', time.raw)
 })
 
-function handleSelect(unit: TimeUnit, item: TimeItem) {
+function handleSelect(unit: TimeUnit, item: TimeValueItem) {
   if (item.disabled) return
   // 无初值时以当天 00:00:00 为基底，只改点击的维度，未选维度保持 0
   const next = (currentTime.value ?? date().setHours(0).setMinutes(0).setSeconds(0)).clone()

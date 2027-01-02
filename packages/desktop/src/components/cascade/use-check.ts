@@ -1,4 +1,5 @@
-import { dfs, type Forest } from '@cat-kit/core'
+import type { Forest } from '@cat-kit/core'
+import { toggleCascadeSubtree, type CascadeNode } from '@veltra/ui-shared'
 import {
   computed,
   shallowRef,
@@ -9,15 +10,15 @@ import {
   type ShallowRef
 } from 'vue'
 
-import type { CascadeProps, CascadeEmits, CascadeNode } from '../../types'
+import type { CascadeProps, CascadeEmits } from '../../types'
 
 interface CheckOptions {
   props: CascadeProps
   model: Ref<CascadeProps['modelValue']>
   emit: CascadeEmits
-  dataMap: ShallowRef<Map<string, CascadeNode>>
+  dataMap: ComputedRef<Map<string, CascadeNode>>
   disabled: Ref<boolean>
-  forest: Ref<Forest<Record<string, unknown>, any>>
+  forest: ComputedRef<Forest<Record<string, any>, any>>
   isUserActive: () => boolean
   getPanelItemList: (data?: CascadeNode[]) => void
 }
@@ -74,24 +75,7 @@ export function useCheck(options: CheckOptions): UseCheckReturned {
   }
 
   function checkItem(item: CascadeNode, checked: boolean) {
-    const childrenKey = props.childrenKey ?? 'children'
-    if (checked) {
-      dfs(
-        item as unknown as Record<string, unknown>,
-        (node) => {
-          checkedSet.value.add(node as unknown as CascadeNode)
-        },
-        childrenKey
-      )
-    } else {
-      dfs(
-        item as unknown as Record<string, unknown>,
-        (node) => {
-          checkedSet.value.delete(node as unknown as CascadeNode)
-        },
-        childrenKey
-      )
-    }
+    toggleCascadeSubtree(checkedSet.value, item, checked)
 
     triggerRef(checkedSet)
 

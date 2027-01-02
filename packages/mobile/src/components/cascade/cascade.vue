@@ -192,16 +192,20 @@
 
 <script lang="ts" setup>
 import './style'
-import { Forest, dfs, o } from '@cat-kit/core'
 import { useFormControl, useResizeObserver } from '@veltra/compositions'
 import { ArrowDown, ArrowRight, Check, Close } from '@veltra/icons/normal'
-import { FORM_EMPTY_CONTENT, fieldKey } from '@veltra/utils'
+import {
+  type CascadeNode,
+  getCascadeAncestors,
+  toggleCascadeSubtree,
+  useCascadeData
+} from '@veltra/ui-shared'
+import { FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
 import type { CascadeEmits, CascadeProps } from '../../types/cascade'
 import { BottomSheet } from '../_internal/bottom-sheet'
-import { CascadeItem } from './node'
 
 defineOptions({ name: 'UCascade', inheritAttrs: false })
 
@@ -231,53 +235,21 @@ const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
   emitEvent
 )
 
-const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
-const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
-
 const multiple = computed(() => props.multiple)
 
 const modelValues = computed(() => (Array.isArray(model.value) ? model.value : []))
 
-const forest = computed(() => {
-  return new Forest<Record<string, unknown>, any>({
-    data: (props.data ?? []) as Record<string, unknown>[],
-    childrenKey: props.childrenKey,
-    createNode: (data, index, depth, _forest, parent) => {
-      if (!data) {
-        return new CascadeItem({ data, index, depth, value: '', label: '', parent })
-      }
-
-      return new CascadeItem({
-        data,
-        index,
-        depth,
-        value: o(data).get(valueKey.value) ?? '',
-        label: o(data).get(labelKey.value) ?? '',
-        parent
-      })
-    }
-  })
-})
-
-const dataMap = computed(() => {
-  const map = new Map<string, CascadeItem>()
-  forest.value.dfs((node) => {
-    if (node.value !== undefined && node.value !== null && node.value !== '') {
-      map.set(node.value, node)
-    }
-  })
-  return map
-})
+const { forest, dataMap } = useCascadeData(props)
 
 /** 当前层级的面包屑路径（不含当前层节点） */
-const path = shallowRef<CascadeItem[]>([])
+const path = shallowRef<CascadeNode[]>([])
 
 /** 单选中高亮的节点 */
-const currentSelected = shallowRef<CascadeItem>()
+const currentSelected = shallowRef<CascadeNode>()
 
 const currentNodes = computed(() => {
   const parent = path.value[path.value.length - 1]
-  return parent ? ((parent.children ?? []) as CascadeItem[]) : (forest.value.roots as CascadeItem[])
+  return parent ? ((parent.children ?? []) as CascadeNode[]) : (forest.value.roots as CascadeNode[])
 })
 
 const tabs = computed(() => [props.placeholder, ...path.value.map((node) => node.label)])
@@ -289,17 +261,17 @@ const searchRef = useTemplateRef<HTMLInputElement>('searchRef')
 
 const filteredNodes = computed(() => {
   const keyword = qs.value.trim().toLowerCase()
-  if (!keyword) return [] as CascadeItem[]
+  if (!keyword) return [] as CascadeNode[]
 
-  const result: CascadeItem[] = []
-  forest.value.dfs((node) => {
+  const result: CascadeNode[] = []
+  forest.value.dfs((node: CascadeNode) => {
     if (node.label?.toLowerCase().includes(keyword)) result.push(node)
   })
   return result
 })
 
 // 多选暂存
-const checkedSet = shallowRef(new Set<CascadeItem>())
+const checkedSet = shallowRef(new Set<CascadeNode>())
 
 const sheetVisible = shallowRef(false)
 
@@ -333,7 +305,7 @@ const maxVisible = computed(() => {
 const allTagNodes = computed(() => {
   return modelValues.value
     .map((value) => dataMap.value.get(value))
-    .filter((node): node is CascadeItem => !!node)
+    .filter((node): node is CascadeNode => !!node)
 })
 
 /** 当前宽度内放得下的标签数：初值不设限，挂载后按实际宽度收敛 */
@@ -384,19 +356,9 @@ const showClear = computed(() => {
   return multiple.value ? modelValues.value.length > 0 : !!displayedValue.value
 })
 
-function ancestorsOf(node: CascadeItem): CascadeItem[] {
-  const result: CascadeItem[] = []
-  let parent = node.parent
-  while (parent) {
-    result.unshift(parent)
-    parent = parent.parent
-  }
-  return result
-}
-
 /** 搜索结果副标题：仅展示祖先路径，避免与主标签重复 */
-function parentLabel(node: CascadeItem): string {
-  return ancestorsOf(node)
+function parentLabel(node: CascadeNode): string {
+  return getCascadeAncestors(node)
     .map((item) => item.label)
     .join(props.separator)
 }
@@ -409,7 +371,7 @@ function initSingle() {
   const { separator, showFullPath } = props
   if (!modelValue || typeof modelValue !== 'string') return
 
-  let node: CascadeItem | undefined
+  let node: CascadeNode | undefined
   if (showFullPath) {
     const keys = modelValue.split(separator)
     node = dataMap.value.get(keys[keys.length - 1]!)
@@ -418,7 +380,7 @@ function initSingle() {
   }
   if (!node) return
 
-  const ancestors = ancestorsOf(node)
+  const ancestors = getCascadeAncestors(node)
   if (node.children?.length) {
     // 已选中非叶子：直接展开其下级
     path.value = [...ancestors, node]
@@ -428,7 +390,7 @@ function initSingle() {
   }
 }
 
-function commitSingle(node: CascadeItem) {
+function commitSingle(node: CascadeNode) {
   const nodes = [...path.value, node]
   const keys = nodes.map((item) => item.value)
   const labels = nodes.map((item) => item.label)
@@ -443,7 +405,7 @@ function commitSingle(node: CascadeItem) {
 function emitMultipleValues(values: string[]) {
   const nodes = values
     .map((value) => dataMap.value.get(value))
-    .filter((node): node is CascadeItem => !!node)
+    .filter((node): node is CascadeNode => !!node)
   const labels = nodes.map((node) => node.label)
 
   model.value = values
@@ -455,11 +417,11 @@ function emitMultipleValues(values: string[]) {
   )
 }
 
-function isSelected(node: CascadeItem) {
+function isSelected(node: CascadeNode) {
   return multiple.value ? checkedSet.value.has(node) : currentSelected.value?.value === node.value
 }
 
-function getOptionCls(node: CascadeItem) {
+function getOptionCls(node: CascadeNode) {
   return [cls.e('option'), bem.is('active', isSelected(node))]
 }
 
@@ -468,7 +430,7 @@ function handleTriggerClick() {
   sheetVisible.value = true
 }
 
-function handleOptionClick(node: CascadeItem) {
+function handleOptionClick(node: CascadeNode) {
   if (multiple.value) {
     if (node.children?.length) {
       path.value = [...path.value, node]
@@ -492,12 +454,12 @@ function handleOptionClick(node: CascadeItem) {
   }
 }
 
-function handleSearchClick(node: CascadeItem) {
+function handleSearchClick(node: CascadeNode) {
   const hasChildren = !!node.children?.length
 
   if (multiple.value) {
     if (hasChildren) {
-      path.value = [...ancestorsOf(node), node]
+      path.value = [...getCascadeAncestors(node), node]
       currentSelected.value = undefined
       qs.value = ''
     } else {
@@ -507,13 +469,13 @@ function handleSearchClick(node: CascadeItem) {
   }
 
   if (hasChildren) {
-    path.value = [...ancestorsOf(node), node]
+    path.value = [...getCascadeAncestors(node), node]
     currentSelected.value = undefined
     qs.value = ''
     return
   }
 
-  path.value = ancestorsOf(node)
+  path.value = getCascadeAncestors(node)
   currentSelected.value = node
   commitSingle(node)
   sheetVisible.value = false
@@ -525,22 +487,9 @@ function handleTabClick(index: number) {
   currentSelected.value = undefined
 }
 
-function toggleCheck(node: CascadeItem) {
+function toggleCheck(node: CascadeNode) {
   const next = new Set(checkedSet.value)
-  const checked = !next.has(node)
-
-  dfs(
-    node as unknown as Record<string, unknown>,
-    (item) => {
-      if (checked) {
-        next.add(item as unknown as CascadeItem)
-      } else {
-        next.delete(item as unknown as CascadeItem)
-      }
-    },
-    props.childrenKey
-  )
-
+  toggleCascadeSubtree(next, node, !next.has(node))
   checkedSet.value = next
 }
 
@@ -549,7 +498,7 @@ function handleConfirm() {
   sheetVisible.value = false
 }
 
-function handleTagClose(tag: CascadeItem) {
+function handleTagClose(tag: CascadeNode) {
   emitMultipleValues(modelValues.value.filter((value) => value !== tag.value))
 }
 
@@ -574,7 +523,7 @@ watch(sheetVisible, (visible) => {
       checkedSet.value = new Set(
         modelValues.value
           .map((value) => dataMap.value.get(value))
-          .filter((node): node is CascadeItem => !!node)
+          .filter((node): node is CascadeNode => !!node)
       )
     } else {
       initSingle()

@@ -102,16 +102,17 @@
     </BottomSheet>
 
     <template #preview="{ value }">{{
-      parseModelValue(value)?.format(formatStr) || FORM_EMPTY_CONTENT
+      parseDateValue(value, valueFormatStr)?.format(formatStr) || FORM_EMPTY_CONTENT
     }}</template>
   </FormControl>
 </template>
 
 <script lang="ts" setup>
 import './style'
-import { date, Dater } from '@cat-kit/core'
+import { date, type Dater } from '@cat-kit/core'
 import { useFormControl } from '@veltra/compositions'
 import { Calendar, Close, Left, Right } from '@veltra/icons/normal'
+import { formatDateValue, parseDateValue } from '@veltra/ui-shared'
 import { FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, shallowRef, watch } from 'vue'
 
@@ -145,27 +146,14 @@ const formats = { date: 'yyyy-MM-dd', month: 'yyyy-MM', year: 'yyyy' } as const
 
 /** 选中格式串：显示与字符串值共用的模板 */
 const formatStr = computed(() => props.format ?? formats[props.type ?? 'date'])
+const valueFormatStr = computed(() => props.valueFormat ?? formatStr.value)
 
-const currentDate = computed(() => parseModelValue(model.value))
+const currentDate = computed(() => parseDateValue(model.value, valueFormatStr.value))
 
 const sheetVisible = shallowRef(false)
 
 /** 面板浏览中的年月（与选中值解耦，翻页不改动选中） */
 const panelDate = shallowRef(date())
-
-function parseModelValue(val?: string | number | Date): Dater | undefined {
-  if (val == null || val === '') return undefined
-  if (val instanceof Date || typeof val === 'number') {
-    const d = date(val)
-    return isNaN(d.timestamp) ? undefined : d
-  }
-  if (props.dataType === 'string' && props.valueFormat) {
-    const parsed = Dater.parse(val, props.valueFormat)
-    if (!isNaN(parsed.timestamp)) return parsed
-  }
-  const fallback = date(val)
-  return isNaN(fallback.timestamp) ? undefined : fallback
-}
 
 // 面板展开时以选中值（无则今天）定位浏览年月
 watch(sheetVisible, (visible) => {
@@ -177,12 +165,6 @@ const displayedValue = computed(() => currentDate.value?.format(formatStr.value)
 
 /** 移动端无 hover：有值且可清除即展示清除按钮 */
 const showClear = computed(() => props.clearable && !disabled.value && !!displayedValue.value)
-
-function formatModelValue(d: Dater) {
-  if (props.dataType === 'date') return d.raw
-  if (props.dataType === 'timestamp') return d.timestamp
-  return d.format(props.valueFormat ?? formatStr.value)
-}
 
 /** 选中比对串（按 type 粒度：日比到日、月比到月、年比到年） */
 const compareFmt = computed(
@@ -307,7 +289,10 @@ function handleTriggerClick() {
 /** 选中即落值并收起（与 desktop 选中关闭一致） */
 function handleSelect(cell: AnyCell) {
   if (cell.disabled) return
-  model.value = formatModelValue(cell.date)
+  model.value = formatDateValue(cell.date, {
+    dataType: props.dataType,
+    format: valueFormatStr.value
+  })
   emit('change', cell.date.raw)
   sheetVisible.value = false
 }

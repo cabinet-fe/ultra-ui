@@ -44,12 +44,12 @@
 import './style'
 import { useFocus, useFormControl } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
+import { calcTextareaHeight } from '@veltra/ui-shared'
 import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
 import type { TextareaProps, TextareaEmits } from '../../types'
 import { UIcon } from '../icon'
-import { calcTextareaHeight } from './utils'
 
 defineOptions({ name: 'UTextarea', inheritAttrs: false })
 

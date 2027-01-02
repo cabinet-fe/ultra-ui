@@ -117,10 +117,10 @@
 
 <script lang="ts" setup>
 import './style'
-import { Forest, o } from '@cat-kit/core'
 import { useFormControl, useUserAction } from '@veltra/compositions'
 import { ArrowDown, Close, Search } from '@veltra/icons/normal'
-import { bem, fieldKey, FORM_EMPTY_CONTENT } from '@veltra/utils'
+import { useCascadeData, type CascadeNode } from '@veltra/ui-shared'
+import { bem, FORM_EMPTY_CONTENT } from '@veltra/utils'
 import { computed, provide, shallowRef, triggerRef, watch } from 'vue'
 
 import type { CascadeProps, CascadeEmits, DropdownExposed } from '../../types'
@@ -132,9 +132,7 @@ import { UInput } from '../input'
 import { UTag } from '../tag'
 import UCascadePanelItem from './cascade-panel-item.vue'
 import { CascadeDIKey } from './di'
-import { CascadeNode } from './node'
 import { useCheck } from './use-check'
-import { useDataMap } from './use-data-map'
 import { useSelect } from './use-select'
 
 defineOptions({ name: 'UCascade', inheritAttrs: false })
@@ -164,33 +162,9 @@ const { model, FormControl, size, disabled, readonly, emit } = useFormControl(
 
 const cls = bem('cascade')
 
-const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
-const valueKey = computed(() => fieldKey(props.valueKey, 'value'))
-
 const dropdownRef = shallowRef<DropdownExposed>()
 
-const forest = computed(() => {
-  return new Forest<Record<string, unknown>, any>({
-    data: (props.data ?? []) as Record<string, unknown>[],
-    childrenKey: props.childrenKey,
-    createNode: (data, index, depth, _forest, parent) => {
-      if (!data) {
-        return new CascadeNode({ data, index, depth, value: '', label: '', parent })
-      }
-
-      return new CascadeNode({
-        data,
-        index,
-        depth,
-        value: o(data).get(valueKey.value) ?? '',
-        label: o(data).get(labelKey.value) ?? '',
-        parent
-      })
-    }
-  })
-})
-
-const { dataMap } = useDataMap({ props, forest })
+const { forest, dataMap } = useCascadeData(props)
 
 const { userAction, isUserActive } = useUserAction()
 

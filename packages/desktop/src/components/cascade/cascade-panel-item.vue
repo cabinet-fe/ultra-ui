@@ -34,10 +34,10 @@
 <script lang="ts" setup>
 import './style'
 import { ArrowRight } from '@veltra/icons/normal'
+import type { CascadeNode } from '@veltra/ui-shared'
 import { bem, scrollIntoContainerView } from '@veltra/utils'
 import { inject, onMounted, shallowRef, useTemplateRef } from 'vue'
 
-import type { CascadeNode } from '../../types'
 import { UCheckbox } from '../checkbox'
 import { UIcon } from '../icon'
 import { UScroll } from '../scroll'

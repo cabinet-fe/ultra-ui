@@ -1,33 +1,26 @@
-import { Forest } from '@cat-kit/core'
+import type { Forest } from '@cat-kit/core'
+import { getCascadePathKeys, type CascadeNode } from '@veltra/ui-shared'
 import { createIncrease } from '@veltra/utils'
-import { nextTick, shallowRef, triggerRef, watch, type Ref, type ShallowRef } from 'vue'
+import {
+  nextTick,
+  shallowRef,
+  triggerRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef
+} from 'vue'
 
-import type {
-  CascadeProps,
-  CascadeEmits,
-  CascadeNode,
-  DropdownExposed,
-  PanelItem
-} from '../../types'
+import type { CascadeProps, CascadeEmits, DropdownExposed, PanelItem } from '../../types'
 
 interface SelectOptions {
   props: CascadeProps
   model: Ref<CascadeProps['modelValue']>
   emit: CascadeEmits
   isUserActive: () => boolean
-  forest: Ref<Forest<Record<string, unknown>, any>>
-  dataMap: Ref<Map<string, CascadeNode>>
+  forest: ComputedRef<Forest<Record<string, any>, any>>
+  dataMap: ComputedRef<Map<string, CascadeNode>>
   dropdownRef: Ref<DropdownExposed | undefined>
-}
-
-function buildPathKeys(leaf: CascadeNode): string[] {
-  const keys: string[] = []
-  let node: CascadeNode | undefined = leaf
-  while (node) {
-    keys.unshift(node.value)
-    node = node.parent
-  }
-  return keys
 }
 
 interface UseSelectReturned {
@@ -124,7 +117,7 @@ export function useSelect(options: SelectOptions): UseSelectReturned {
         keys = modelValue.split(separator!)
       } else {
         const leaf = dataMap.value.get(modelValue)
-        keys = leaf ? buildPathKeys(leaf) : [modelValue]
+        keys = leaf ? getCascadePathKeys(leaf) : [modelValue]
       }
       selectedNodeKeys.value = keys
       getPanelItemList(forest.value.roots)

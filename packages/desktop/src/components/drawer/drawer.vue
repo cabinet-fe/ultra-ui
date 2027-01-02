@@ -52,6 +52,7 @@ const emit = defineEmits<DrawerEmits>()
 const cls = bem('drawer')
 const overlayCls = bem('drawer-overlay')
 
+// 遮罩与面板采用并行双 <transition> 同步淡入与滑入，刻意不接入 useOverlayPresence 的两段串行显隐，避免拖慢抽屉进出场动效
 const visible = defineModel<boolean>({ default: false })
 
 /**
