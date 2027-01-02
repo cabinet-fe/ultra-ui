@@ -6,6 +6,7 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
 import { bem } from '@veltra/utils'
 import { computed } from 'vue'
 
@@ -13,31 +14,33 @@ import type { SpaceProps } from '../../types'
 
 defineOptions({ name: 'USpace' })
 
-const {
-  size = 'default',
-  direction = 'horizontal',
-  align = 'center',
-  wrap = false
-} = defineProps<SpaceProps>()
+const props = withDefaults(defineProps<SpaceProps>(), {
+  direction: 'horizontal',
+  align: 'center',
+  wrap: false
+})
+
+const { size } = useFallbackProps([props], { size: 'default' as NonNullable<SpaceProps['size']> })
 
 const cls = bem('space')
 
 const className = computed(() => [
   cls.b,
-  cls.m(direction),
-  typeof size === 'string' && cls.m(size),
-  cls.m('align-' + align),
-  bem.is('wrap', wrap)
+  cls.m(props.direction),
+  typeof size.value === 'string' && cls.m(size.value),
+  cls.m('align-' + props.align),
+  bem.is('wrap', props.wrap)
 ])
 
 /** 间距档走 token class；数字与二元组写内联 gap */
 const style = computed(() => {
-  if (typeof size === 'number') {
-    return { gap: `${size}px` }
+  const s = size.value
+  if (typeof s === 'number') {
+    return { gap: `${s}px` }
   }
 
-  if (Array.isArray(size)) {
-    const [horizontal, vertical] = size
+  if (Array.isArray(s)) {
+    const [horizontal, vertical] = s
     return { columnGap: `${horizontal}px`, rowGap: `${vertical}px` }
   }
 

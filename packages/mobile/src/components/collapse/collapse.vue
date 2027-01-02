@@ -6,8 +6,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
 import { useCollapse } from '@veltra/ui-shared'
-import { ExpandTransition } from '@veltra/utils'
+import { ExpandTransition, type ComponentSize } from '@veltra/utils'
 import { computed, provide } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -29,7 +30,7 @@ const expandTransition = new ExpandTransition({
   transition: 'height 0.24s cubic-bezier(0.4, 0, 0.2, 1)'
 })
 
-const size = computed(() => props.size ?? 'default')
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
 const expandIcon = computed(() => props.expandIcon)
 

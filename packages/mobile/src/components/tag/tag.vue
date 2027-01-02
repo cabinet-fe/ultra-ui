@@ -12,8 +12,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
-import { injectFormContext } from '@veltra/utils'
+import { injectFormContext, type ComponentSize } from '@veltra/utils'
 import { computed } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -28,10 +29,10 @@ const props = defineProps<TagProps>()
 
 const emit = defineEmits<TagEmits>()
 
-// 表单内继承表单尺寸，与 desktop tag 行为一致
+// 表单内继承表单尺寸，再回退全局配置，与 desktop tag 行为一致
 const { formProps } = injectFormContext()
 
-const size = computed(() => props.size ?? formProps?.size ?? 'default')
+const { size } = useFallbackProps([formProps ?? {}, props], { size: 'default' as ComponentSize })
 
 const handleClose = () => {
   emit('close')

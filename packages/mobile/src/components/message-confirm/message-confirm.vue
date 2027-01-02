@@ -26,8 +26,8 @@
 
 <script lang="ts" setup>
 import './style'
-import { zIndex } from '@veltra/utils'
-import type { ColorType } from '@veltra/utils'
+import { useFallbackProps } from '@veltra/compositions'
+import { zIndex, type ColorType, type ComponentSize } from '@veltra/utils'
 
 import { bem } from '../../shared/bem'
 import type { MessageConfirmEmits, MessageConfirmProps } from '../../types/message-confirm'
@@ -47,7 +47,7 @@ const emit = defineEmits<MessageConfirmEmits>()
 
 const cls = bem('message-confirm')
 
-const size = props.size ?? 'default'
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
 // 函数式调用由 API 层分配层级；组件直用时自增兜底
 const layer = props.zIndex ?? zIndex()

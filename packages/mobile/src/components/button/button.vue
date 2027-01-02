@@ -18,8 +18,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
 import { Loading } from '@veltra/icons'
-import { withUnit } from '@veltra/utils'
+import { withUnit, type ComponentSize } from '@veltra/utils'
 import { computed, shallowRef } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -34,6 +35,8 @@ const props = withDefaults(defineProps<ButtonProps>(), {
   propagate: true
 })
 
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
+
 const emit = defineEmits<ButtonEmits>()
 
 const cls = bem('button')
@@ -41,7 +44,7 @@ const cls = bem('button')
 const classList = computed(() => {
   return [
     cls.b,
-    cls.m(props.size ?? 'default'),
+    cls.m(size.value),
     props.type && cls.m('color-' + props.type),
     bem.is('circle', props.circle),
     bem.is('disabled', props.disabled),

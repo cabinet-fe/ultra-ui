@@ -15,6 +15,8 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
+import type { ComponentSize } from '@veltra/utils'
 import { computed, useSlots, Fragment, isVNode, type VNode, type VNodeChild } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -24,6 +26,8 @@ import UDescriptionsItem from './descriptions-item.vue'
 defineOptions({ name: 'UDescriptions' })
 
 const props = defineProps<DescriptionsProps>()
+
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
 const cls = bem('descriptions')
 
@@ -54,7 +58,7 @@ const items = computed<DescriptionItem[]>(() => {
 const classList = computed(() => [
   cls.b,
   cls.m(props.layout ?? 'horizontal'),
-  cls.m(props.size ?? 'default'),
+  cls.m(size.value),
   bem.is('bordered', !!props.border)
 ])
 </script>

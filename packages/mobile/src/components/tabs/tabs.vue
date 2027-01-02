@@ -43,7 +43,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
 import { Close } from '@veltra/icons/normal'
+import type { ComponentSize } from '@veltra/utils'
 import { computed, createVNode, nextTick, onMounted, shallowRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -58,6 +60,8 @@ const props = withDefaults(defineProps<TabsProps>(), {
   rounded: false,
   keepAlive: false
 })
+
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
 
 const emit = defineEmits<TabsEmits>()
 
@@ -74,7 +78,7 @@ const barClassList = computed(() => [
   barCls.b,
   barCls.m(isHorizontal.value ? 'horizontal' : 'vertical'),
   barCls.m(props.position),
-  barCls.m(props.size ?? 'default'),
+  barCls.m(size.value),
   bem.is('block', props.block),
   bem.is('rounded', props.rounded)
 ])

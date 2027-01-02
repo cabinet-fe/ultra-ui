@@ -36,8 +36,9 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
 import { Check } from '@veltra/icons/normal'
-import { fieldKey } from '@veltra/utils'
+import { fieldKey, type ComponentSize } from '@veltra/utils'
 import { computed, useTemplateRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -57,6 +58,8 @@ defineSlots<{ icon?: (scope: StepsSlotScope) => any; content?: (scope: StepsSlot
 
 const cls = bem('steps')
 
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
+
 const labelKey = computed(() => fieldKey(props.labelKey, 'label'))
 
 const className = computed(() => {
@@ -64,7 +67,7 @@ const className = computed(() => {
   const ret: string[] = [
     cls.b,
     bem.is(direction),
-    cls.m(props.size ?? 'default'),
+    cls.m(size.value),
     bem.is('align-center', props.alignCenter),
     cls.em('finished', finishedStepType)
   ]

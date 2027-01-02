@@ -9,6 +9,8 @@
 
 <script lang="ts" setup>
 import './style'
+import { useFallbackProps } from '@veltra/compositions'
+import type { ComponentSize } from '@veltra/utils'
 import { computed, shallowRef, watch } from 'vue'
 
 import { bem } from '../../shared/bem'
@@ -16,17 +18,19 @@ import type { AvatarEmits, AvatarProps } from '../../types/avatar'
 
 defineOptions({ name: 'UAvatar' })
 
-const { src, alt, shape, size } = defineProps<AvatarProps>()
+const props = defineProps<AvatarProps>()
 
 const emit = defineEmits<AvatarEmits>()
 
 const cls = bem('avatar')
 
+const { size } = useFallbackProps([props], { size: 'default' as ComponentSize })
+
 const errored = shallowRef(false)
 
 // 切换 src 时重置错误态，让新地址的图片重新尝试加载
 watch(
-  () => src,
+  () => props.src,
   () => {
     errored.value = false
   }
@@ -34,8 +38,8 @@ watch(
 
 const classList = computed(() => [
   cls.b,
-  cls.m(size ?? 'default'),
-  bem.is('round', shape === 'round')
+  cls.m(size.value),
+  bem.is('round', props.shape === 'round')
 ])
 
 function handleError(ev: Event) {

@@ -3,12 +3,15 @@ import type { AiProviderConfig, ComponentSize } from '@veltra/utils'
 import { reactive, readonly, watch } from 'vue'
 
 interface State {
-  /** 是否开启动画，机器老旧可以关闭动画来获得性能 */
+  /** 跨端全局：是否开启动画，机器老旧可以关闭动画来获得性能 */
   animation: boolean
+  /** 跨端全局：组件默认尺寸档位（desktop / mobile 均生效） */
   size: ComponentSize
+  /** 桌面端专用：表单默认标签宽度 */
   form: { labelWidth?: number | string }
+  /** 桌面端专用：分页器默认每页条数及可选项 */
   paginator: { pageSize: number; pageSizeOptions: number[] }
-  /** AI 服务商全局兜底配置，与组件实例 prop 字段级合并 */
+  /** 跨端全局：AI 服务商全局兜底配置，与组件实例 prop 字段级合并 */
   ai: Partial<AiProviderConfig>
 }
 
